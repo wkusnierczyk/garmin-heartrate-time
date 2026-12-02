@@ -32,9 +32,12 @@ Pure Python, no SDK.
 """
 import glob
 import re
+import os
+import shutil
 import struct
+import subprocess
 import sys
-import zipfile
+import tempfile
 
 STORE = {'lite.jungle': 'HeartrateTime.prg', 'premium.jungle': 'HeartrateTimePremium.prg'}
 DEV_PRG = 'HeartrateTimeDev.prg'
@@ -106,16 +109,40 @@ def present(binary, strings):
     return [s for s in strings if record(s) in binary]
 
 
+def bundle_binaries(path):
+    """(label, bytes) for each .prg inside the store bundle `path`, or None when the
+    bundle cannot be read.
+
+    An .iq is a 7-zip archive, not a zip (#12: Python's zipfile refuses it), and Python
+    has no reader for one. libarchive's tar does: macOS's tar is it, and on Linux it is
+    bsdtar (apt-get install libarchive-tools), where GNU tar cannot."""
+    tar = shutil.which('bsdtar') or shutil.which('tar')
+    if not tar:
+        return None
+    with tempfile.TemporaryDirectory() as directory:
+        done = subprocess.run([tar, '-xf', path, '-C', directory], capture_output=True, check=False)
+        if done.returncode != 0:
+            return None
+        out = []
+        for folder, _, names in sorted(os.walk(directory)):
+            for name in sorted(names):
+                if name.endswith('.prg'):
+                    member = os.path.relpath(os.path.join(folder, name), directory)
+                    with open(os.path.join(folder, name), 'rb') as handle:
+                        out.append((f'{path}:{member}', handle.read()))
+        return out
+
+
 def store_binaries(arguments):
     """(label, bytes) for each store binary to search."""
     out = []
     paths = arguments or [p for p in STORE.values() if glob.glob(p)] + sorted(glob.glob('export/*.iq'))
     for path in paths:
         if path.endswith('.iq'):
-            with zipfile.ZipFile(path) as bundle:
-                for member in bundle.namelist():
-                    if member.endswith('.prg'):
-                        out.append((f'{path}:{member}', bundle.read(member)))
+            inside = bundle_binaries(path)
+            check(bool(inside), f'{path} must be readable and hold its .prg files (an .iq is a 7-zip '
+                  'archive: this needs libarchive\'s tar, which is macOS\'s tar, and bsdtar on Linux)')
+            out += inside or []
         else:
             out.append((path, open(path, 'rb').read()))
     return out
