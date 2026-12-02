@@ -2,7 +2,7 @@
 name: Feature request
 about: Suggest something Heartrate Time should show or do
 title: "[FEATURE] "
-labels: enhancement
+labels: enhancement, category:G-features
 assignees: wkusnierczyk
 
 ---
