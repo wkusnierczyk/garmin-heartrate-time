@@ -63,7 +63,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
 <div class="wrap">
   <header>
     <h1>Heartrate Time</h1>
-    <p>The simulator of the face as settled on 2026-12-02, and the behavioural reference for <code>design/DESIGN.md</code>. Drawn at 416 by 416 for the epix Pro 47 mm. The switches start at the defaults. The heart rate is made up: eleven days of sleep, rest, walks and workouts, for a wearer whose maximum is 185 bpm. One file with no build step; its fonts come from Google Fonts, with a system fallback offline.</p>
+    <p>The simulator of the face as settled on 2026-12-02, and the behavioural reference for the design record, <code>design/DESIGN.md</code>, which follows with #6. Drawn at 416 by 416 for the epix Pro 47 mm. The switches start at the defaults. The heart rate is made up: eleven days of sleep, rest, walks and workouts, for a wearer whose maximum is 185 bpm. One file with no build step; its fonts come from Google Fonts, with a system fallback offline.</p>
   </header>
 
   <div class="bench">
@@ -155,7 +155,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // the timeline as the gauge and the distribution in the centre with its fixed range.
   function derive() {
     var o = {}, k; for (k in user) o[k] = user[k];
-    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.seconds = 0; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.layout = o.plot === 0 ? 1 : 0; }
+    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.seconds = 0; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.range = 0; o.layout = o.plot === 0 ? 1 : 0; }
     if (o.plot === 1) o.layout = 0;          // the gauge is for the timeline only
     return o;
   }
