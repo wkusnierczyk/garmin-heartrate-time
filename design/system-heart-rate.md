@@ -40,7 +40,7 @@ Every figure carries one of these marks:
 | Period | System history alone, 6 h devices (epix Pro) | System history alone, 48 h devices | Verdict |
 | --- | --- | --- | --- |
 | Hour | Yes **[def]**, at one sample a minute: 60 points | Yes **[def]** | No own recording needed, unless a finer resolution than a minute is wanted |
-| Day (since midnight) | Only until 06:00 | Yes **[def]** | Own recording needed |
+| Day (since midnight) | The last six hours of it: the whole day so far only while the time is before 06:00; later, the hours from midnight to six hours ago are missing | Yes **[def]** | Own recording needed |
 | Last 24 hours | No: a quarter of it | Yes **[def]**, unmeasured, and see the Venu 2 reports below | Own recording needed |
 | Week | No | No | Own recording needed |
 
@@ -235,8 +235,12 @@ Read this table with care:
 ### Gaps and invalid samples
 
 - Off the wrist: invalid samples (`null` or 255) **[report, threads 5977 and 7094]**. Whether the buffer
-  holds an invalid entry per minute or skips the minute is **[measure]**; iterate on `when`, never on
-  the index.
+  holds an invalid entry per minute or skips the minute is **[measure]**; place samples by `when`, never
+  by the index.
+- A sample of the `ActivityMonitor` call may come without a time: `HeartRateSample.when` is declared
+  `Moment or Null` **[doc]**, where `SensorSample.when` is a `Moment`. A sample with no `when` cannot be
+  placed on a timeline: the face skips it, and the probe counts such samples (check B). Whether any
+  occur on the watch is **[measure]**; it is one more reason to prefer the `SensorHistory` call.
 - **During a recorded activity: possibly a hole.** A developer's watch face, which counted time in
   heart-rate zones from the history, reports: "After saving that and returning to my watch face, none
   of the HRs from that session were processed in the history of the watch face" **[report, thread
@@ -357,8 +361,13 @@ How the probe reports, given what a watch face can and cannot do:
 **A. Do the calls exist (page 1).** Once at start, each answer shown and logged: `Toybox has
 :SensorHistory`, `SensorHistory has :getHeartRateHistory`, `ActivityMonitor has :getHeartRateHistory`,
 `Toybox has :Activity`, `Activity has :getActivityInfo`, `info has :currentHeartRate`, `Toybox has
-:Complications`; then whether each of the three calls returned without an exception and returned
-non-null. This is the check that settles *Do the calls work in a watch face*. If the face shows `IQ!`
+:Complications`. Then, for each of the three calls, two answers kept apart: **did the call work** (it
+returned without an exception, and `getActivityInfo()` or the iterator was not `null`), and **was a
+value there** (`currentHeartRate`, or the newest sample, was a number). Only the first is the check
+that settles *Do the calls work in a watch face*: `currentHeartRate` is validly `null` off the wrist
+or with no reading yet, so a `null` value with a working call is a pass, shown as `ok, no value`. Page
+1 also counts, over the whole run, the reads that gave a number and those that gave `null`. If the face
+shows `IQ!`
 instead of page 1, the crash log (`CIQ_LOG.YAML` in `/GARMIN/APPS/LOGS` **[doc:
 `docs/Core_Topics/Debugging.html`]**) should name the failure.
 
@@ -367,7 +376,8 @@ instead of page 1, the crash log (`CIQ_LOG.YAML` in `/GARMIN/APPS/LOGS` **[doc:
 only running figures. One line each:
 
 ```
-H <S|A> <hh:mm> n=<count> old=<age of oldest, min> new=<age of newest, s> d=<min>/<mode>/<max gap, s>
+H <S|A> <hh:mm> n=<count> nw=<samples with no when> old=<age of oldest, min> new=<age of newest, s>
+  d=<min>/<mode>/<max gap, s>
   inv=<invalid count> gaps=<count of gaps over 150 s> maxgap=<s> at=<hh:mm of the longest gap>
   lo=<min bpm> hi=<max bpm> itMin=<getMin()> itMax=<getMax()>
   m0=<bytes> mIt=<bytes> mPeak=<bytes> ms=<wall time>
@@ -375,7 +385,10 @@ H <S|A> <hh:mm> n=<count> old=<age of oldest, min> new=<age of newest, s> d=<min
 
 `S` is `SensorHistory`, `A` is `ActivityMonitor`. The answer to "how far back" is `old`; to "what
 interval", `d`; `n` must stop growing at the buffer size; `S` and `A` agreeing on `n`, `old` and `d` is
-the answer to "the same buffer". `d` uses the mode, kept in a small table of gap lengths, so no array
+the answer to "the same buffer". `nw` counts the samples whose `when` is `null`, which the
+`ActivityMonitor` sample type allows: `old`, `new`, `d`, `gaps`, `maxgap` and `at` are computed over
+the timestamped samples only, and are shown as `-` for a call whose samples all lack a time, in which
+case those figures come from `S` alone. `d` uses the mode, kept in a small table of gap lengths, so no array
 of samples is needed. Memory, by `System.getSystemStats().usedMemory`: `m0` before the call, `mIt` just
 after the iterator is returned (the iterator's own cost is `mIt − m0`), `mPeak` the highest value seen
 when read after every sixteenth `next()` (the cost of walking is `mPeak − m0`). `ms` is wall time from
@@ -397,11 +410,13 @@ up to a minute old also differs from the one before, and a steady pulse does not
 the probe compares each low-power read with independent readings of the same moment:
 
 - *Against the history.* At every low-power `onUpdate()` it stores the time and `currentHeartRate` in a
-  ring of the last 30. At the next history summary it pairs each with the history sample whose `when`
-  is nearest, and shows the pairs (`hh:mm lo=<bpm> hist=<bpm>`) with two totals: the mean absolute
-  difference when pairing each read with the sample of its own minute, and when pairing it with the
-  sample one minute later. During a rise or a fall, a live value matches its own minute; a stale one
-  matches the minute before.
+  ring of the last 30. At the next history summary it pairs each with the `SensorHistory` sample whose
+  `when` is nearest (that call's samples always carry a time), and shows the pairs (`hh:mm lo=<bpm>
+  hist=<bpm>`) with three totals: the mean absolute difference when pairing each read with the sample
+  of **the minute before**, of **its own minute**, and of the minute after. During a rise or a fall, a
+  live value matches its own minute best; a value one minute stale matches the minute before. The
+  minute after is a control, not a test of staleness: if it fits best, it is the history that lags the
+  live value, and the wake comparison below decides.
 - *Against a wake.* Whenever `onExitSleep()` comes within 10 seconds after a low-power read, it stores
   the pair: the low-power value, the first high-power value, the seconds between. Shown as the last
   ten pairs. Two readings a few seconds apart should agree within a few beats if both are live.
