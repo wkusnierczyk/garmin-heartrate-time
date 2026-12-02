@@ -34,8 +34,16 @@ SIM_PORT ?= 1234
 # The edition jungle comes LAST in the list, always: it appends its exclusions to
 # base.excludeAnnotations, and a jungle layered after it that replaced the list would
 # silently drop them. See monkey.jungle.
+#
+# Taken from the command line only: EDITION is a plausible name for an environment
+# variable, and one exported in the shell would otherwise silently build another app
+# (playbook, reference/build.md). Its origin is "environment", or "environment override"
+# under make -e.
 ## lite, the free edition; premium, the paid one; or dev, the development build
 EDITION ?= dev
+ifneq ($(findstring environment,$(origin EDITION)),)
+  override EDITION := dev
+endif
 ifeq ($(EDITION),lite)
   MANIFEST := manifest.xml
   APP := HeartrateTime

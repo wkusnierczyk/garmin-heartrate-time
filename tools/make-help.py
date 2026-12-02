@@ -106,11 +106,11 @@ def check(path):
 
 def columns(lead, text, column):
     """lead, then text wrapped in a column of its own; below lead if lead is too wide."""
-    body = textwrap.wrap(text, max(WIDTH - column, 20), break_long_words=False) or ['']
+    body = textwrap.wrap(text, max(WIDTH - column, 20), break_long_words=False)
     if len(lead) >= column - 1:
         print(lead)
     else:
-        print(f"{lead:<{column}}{body.pop(0)}".rstrip())
+        print(f"{lead:<{column}}{body.pop(0) if body else ''}".rstrip())
     for more in body:
         print(' ' * column + more)
 
