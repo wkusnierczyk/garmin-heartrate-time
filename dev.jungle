@@ -8,13 +8,17 @@
 
 project.manifest = manifest-dev.xml
 
-# Everything Premium has, so that the switch has something to turn on.
-base.sourcePath = $(base.sourcePath);premium/source
+# Everything Premium has, so that the switch has something to turn on, and the
+# development build's own code (dev/source: the collectors, the service that only
+# measures, the on-watch menu and the measurements page), which is on no other build's
+# sourcePath.
+base.sourcePath = $(base.sourcePath);premium/source;dev/source
 
 # Appended, and this jungle last, for the reason lite.jungle gives. Neither edition's
 # compile-time declarations are here: Edition.isPremium is the (:dev) one, which reads
-# the devPremium property.
-base.excludeAnnotations = $(base.excludeAnnotations);lite;premium
+# the devPremium property. (:store) marks what both store builds have and this one
+# replaces with a (:dev) declaration of its own, as in source/App.mc.
+base.excludeAnnotations = $(base.excludeAnnotations);lite;premium;store
 
 # Premium's resources, then the development build's own: its application name, and the
 # devPremium property with its settings entry. The later directory wins, so the name is
