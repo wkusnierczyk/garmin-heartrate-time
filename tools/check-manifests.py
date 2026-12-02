@@ -29,6 +29,8 @@ import re
 import sys
 import uuid
 
+from manifest_id import application_id, normal
+
 LITE = 'manifest.xml'
 OTHERS = ('manifest-premium.xml', 'manifest-dev.xml')
 ALL = (LITE,) + OTHERS
@@ -55,16 +57,13 @@ def application(text, path):
     return tags[0]
 
 
-def attribute(tag, name):
-    m = re.search(rf'\s{name}="([^"]*)"', tag)
-    return m.group(1) if m else None
 
 
 def shared(text, tag):
     """The manifest with the per-edition attributes blanked out."""
     blanked = tag
     for name in PER_EDITION:
-        blanked = re.sub(rf'(\s{name}=")[^"]*(")', rf'\g<1><per-edition>\g<2>', blanked)
+        blanked = re.sub(rf'''(\s{name}\s*=\s*)(?:"[^"]*"|'[^']*')''', r'\g<1>"<per-edition>"', blanked)
     return text.replace(tag, blanked)
 
 
@@ -74,11 +73,6 @@ def valid_uuid(value):
         return True
     except (TypeError, ValueError):
         return False
-
-
-def normal(value):
-    """An id as monkeyc writes it into a bundle: lower case, without the hyphens."""
-    return (value or '').replace('-', '').lower()
 
 
 arguments = sys.argv[1:]
@@ -94,7 +88,8 @@ while arguments:
 
 texts = {path: open(path, encoding='utf-8').read() for path in ALL}
 tags = {path: application(text, path) for path, text in texts.items()}
-ids = {path: attribute(tag, 'id') for path, tag in tags.items()}
+# The id through tools/manifest_id.py, the one parser make export and make beta use too.
+ids = {path: application_id(text) for path, text in texts.items()}
 
 print("\nMANIFESTS")
 for path in ALL:

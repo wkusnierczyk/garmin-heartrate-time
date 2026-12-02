@@ -75,9 +75,15 @@ jobs:
         with:
           lfs: true
 
+      # make test-checks writes made-up store bundles, and an .iq is a 7-zip
+      # archive, which GNU tar cannot write: libarchive-tools is bsdtar.
+      - name: Install bsdtar
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libarchive-tools
+
       # Every check the Makefile has that needs no SDK: the three manifests against
-      # each other, the jungles, and a "## " help line for every target in .PHONY
-      # and every ?= variable. Pure Python, which the runner carries.
+      # each other, the jungles, the tests of the release and id checks, and a "## "
+      # help line for every target in .PHONY and every ?= variable. Pure Python,
+      # which the runner carries.
       - name: Consistency checks
         run: make check
 

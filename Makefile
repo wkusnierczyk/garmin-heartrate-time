@@ -159,7 +159,7 @@ EXPORT_OPTS  := -e -r -w
 EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export beta check check-manifests check-dev-leak check-store \
-        check-release test-release clean help check-help
+        check-release test-release test-checks clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -280,8 +280,7 @@ else
 	$(require_key)
 	@beta=$$(printf '%s' "$(BETA_ID)" | tr -d '-' | tr '[:upper:]' '[:lower:]'); \
 	  for m in manifest*.xml; do \
-	    id=$$(tr '\n\r\t' '   ' < "$$m" | sed -nE 's/.*<iq:application[^>]* id="([^"]*)".*/\1/p' \
-	      | tr -d '-' | tr '[:upper:]' '[:lower:]'); \
+	    id=$$(python3 tools/manifest_id.py --normal "$$m") || exit 1; \
 	    test -z "$$beta" -o "$$id" != "$$beta" || { \
 	      echo "$$m carries the beta id $(BETA_ID): a bundle with it would be the beta's, not $(APP)."; \
 	      echo "Put $$m's own id back; the beta id belongs in the Makefile alone (make beta)."; exit 1; }; \
@@ -305,8 +304,10 @@ endif
 # tools/export-beta.sh copies the tree, puts the beta id into the copy's manifest-dev.xml,
 # exports there with export's flags and checks the id inside the bundle; it refuses a BETA_ID
 # that any manifest here carries. The bundle is then searched as check-dev-leak searches: under
-# the beta id it must hold every string of the development build, since it is that build. Needs
-# the developer key, so CI does not run it: upload only a bundle built here.
+# the beta id it must hold every string of the development build, since it is that build, and its
+# name must match its id. Only then is it moved to BETA_EXPORT, with the commit it was built from
+# (-dirty, and a warning, for uncommitted changes) in a .txt beside it. Needs the developer key,
+# so CI does not run it: upload only a bundle built here.
 ## Build the development build's store bundle under the beta id, for the store beta [DEV_KEY EXPORT_DIR]
 beta:
 ifneq ($(EDITION),dev)
@@ -317,10 +318,8 @@ else
 	$(require_sdk)
 	$(require_key)
 	@SDK_BIN="$(SDK_BIN)" DEV_KEY="$(DEV_KEY)" MANIFEST="$(MANIFEST)" APP="$(APP)" BETA_ID="$(BETA_ID)" \
-	  JUNGLES="$(JUNGLES)" EXPORT_OPTS="$(EXPORT_OPTS)" tools/export-beta.sh "$(BETA_EXPORT)"
-	@python3 tools/check-dev-leak.py --beta-id "$(BETA_ID)" "$(BETA_EXPORT)" \
-	  || { rm -f "$(BETA_EXPORT)"; echo "Removed $(BETA_EXPORT): it is not the development build."; exit 1; }
-	@echo "Upload $(BETA_EXPORT) to the beta app, and type its version: $(APP_VERSION), from $(MANIFEST)."
+	  APP_VERSION="$(APP_VERSION)" JUNGLES="$(JUNGLES)" EXPORT_OPTS="$(EXPORT_OPTS)" \
+	  tools/export-beta.sh "$(BETA_EXPORT)"
 endif
 
 # The three manifests duplicate the product list, and everything else but the application
@@ -371,8 +370,17 @@ test-release:
 # Every check that needs no SDK, so it runs on a bare clone. check-dev-leak fails a Lite or
 # Premium build that holds anything of the development build; on a tree with no build it
 # checks the jungles alone, and check-store is the one that builds first.
-## Run the consistency checks: the manifests, the store builds, the release check's tests and the help
-check: check-manifests check-dev-leak test-release check-help
+# tools/manifest_id.py, the one parser of a manifest's id, and check-dev-leak's bundle names
+# against their ids (#39): an upload publishes to whichever app the id names, so a misnamed
+# bundle must fail. Writes made-up 7-zip bundles, so it needs libarchive's tar: macOS's tar, or
+# bsdtar on Linux (libarchive-tools). No SDK.
+## Test the id checks: the manifest id parser, and bundle names against their ids
+test-checks:
+	@echo "Testing the id checks..."
+	@python3 tools/test-checks.py
+
+## Run the consistency checks: the manifests, the store builds, the tests of the release and id checks, and the help
+check: check-manifests check-dev-leak test-release test-checks check-help
 
 ## Remove build output
 clean:

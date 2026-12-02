@@ -14,9 +14,17 @@
 # make export refuses the development build, so this script, not make export, runs monkeyc in the
 # copy; the flags come from the Makefile (EXPORT_OPTS, JUNGLES), so the two cannot drift apart.
 #
+# The bundle is checked in a staging directory under export/ -- its id, then tools/check-dev-leak.py,
+# which requires the development build's strings in it and its name to match its id -- and only
+# then moved to its upload path, so that an interrupted run leaves nothing there. Beside it goes
+# <bundle>.txt (export/HeartrateTimeDev-0.1.0-beta.txt), recording the commit the beta was built
+# from, -dirty when the tree had uncommitted changes, which are warned about but not refused: a
+# beta of work in progress is a legitimate trial. Matrix Time stamps its commit into Premium's
+# .prg for an About entry instead; this face has none yet.
+#
 # Usage, through the Makefile:
 #   SDK_BIN=... DEV_KEY=... MANIFEST=manifest-dev.xml APP=HeartrateTimeDev BETA_ID=<uuid> \
-#   JUNGLES="monkey.jungle;dev.jungle" EXPORT_OPTS="-e -r -w" \
+#   APP_VERSION=0.1.0 JUNGLES="monkey.jungle;dev.jungle" EXPORT_OPTS="-e -r -w" \
 #   tools/export-beta.sh export/HeartrateTimeDev-0.1.0-beta.iq
 set -eu
 cd "$(dirname "$0")/.."
@@ -26,14 +34,20 @@ if [ $# -ne 1 ]; then
     exit 2
 fi
 output="$1"
-# The previous beta bundle goes first, before anything can fail: a run that stops part way must
-# not leave it at the path that gets uploaded, where it would pass for this run's.
-rm -f "$output"
+case "$output" in
+    *-beta.iq) ;;
+    *) echo "The beta bundle's name must end in -beta.iq, not $output" >&2; exit 2 ;;
+esac
+record="${output%.iq}.txt"
+# The previous beta bundle goes first, before anything can fail: a run that stops part way
+# must not leave it at the path that gets uploaded, where it would pass for this run's.
+rm -f "$output" "$record"
 : "${SDK_BIN:?SDK_BIN is not set; run this through \"make beta\"}"
 : "${DEV_KEY:?DEV_KEY is not set; run this through \"make beta\"}"
 : "${MANIFEST:?MANIFEST is not set}"
 : "${APP:?APP is not set}"
 : "${BETA_ID:?BETA_ID is not set}"
+: "${APP_VERSION:?APP_VERSION is not set}"
 : "${JUNGLES:?JUNGLES is not set}"
 : "${EXPORT_OPTS:?EXPORT_OPTS is not set}"
 
@@ -42,12 +56,12 @@ test -f "$key" || { echo "Developer key not found: $DEV_KEY" >&2; exit 1; }
 # Absolute too: monkeyc runs in the copy, where a relative SDK_BIN would lead nowhere.
 sdk="$(cd "$SDK_BIN" 2> /dev/null && pwd)" || { echo "Connect IQ SDK not found at $SDK_BIN" >&2; exit 1; }
 
-# The id is found by the element, not by its value, so a manifest's id that changes needs
-# nothing here.
-application_id() {  # <manifest> on stdin
-    tr '\n\r\t' '   ' | sed -nE 's/.*<iq:application[^>]* id="([^"]*)".*/\1/p'
+# Every id is read by tools/manifest_id.py, the one parser make export and the Python checks use
+# too: the first <iq:application, its id in either quotes. Ids are compared as monkeyc writes them
+# into a bundle: lower case, without the hyphens.
+manifest_id() {  # [--normal] <manifest>
+    python3 tools/manifest_id.py "$@"
 }
-# Ids compared as monkeyc writes them into a bundle: lower case, without the hyphens.
 normal() {
     printf '%s' "$1" | tr -d '-' | tr '[:upper:]' '[:lower:]'
 }
@@ -58,15 +72,24 @@ printf '%s' "$beta" | grep -qxE '[0-9a-f]{32}' || { echo "BETA_ID $BETA_ID is no
 # development build's id, or a store edition's, would be that app's, and an upload of it
 # publishes at once. And the manifest the copy starts from must still carry its own id.
 for m in manifest*.xml; do
-    id="$(application_id < "$m")"
-    test -n "$id" || { echo "No <iq:application id=...> in $m" >&2; exit 1; }
-    test "$(normal "$id")" != "$beta" || {
+    id="$(manifest_id --normal "$m")" || exit 1
+    test "$id" != "$beta" || {
         echo "$m carries the beta id $BETA_ID." >&2
         echo "The beta id must be in no manifest: a bundle with it is the beta's, and a manifest's id" >&2
         echo "must stay that app's own. Put $m's own id back, or give BETA_ID another value." >&2
         exit 1; }
 done
-own_id="$(application_id < "$MANIFEST")"
+
+# Which commit this beta is, recorded beside it: seven hex digits of HEAD, -dirty when the tree
+# differs from it (a tracked file changed, or a new file git does not ignore), as Matrix Time
+# spells its stamp. Uncommitted changes are warned about, not refused.
+commit="$(git -c safe.directory="$PWD" rev-parse HEAD 2> /dev/null | cut -c1-7)"
+test -n "$commit" || { echo "Not in a git checkout: the beta's commit cannot be recorded" >&2; exit 1; }
+if [ -n "$(git -c safe.directory="$PWD" status --porcelain 2> /dev/null)" ]; then
+    commit="$commit-dirty"
+    echo "WARNING: the tree has uncommitted changes, which go into the beta; it is recorded as $commit." >&2
+    git -c safe.directory="$PWD" status --short >&2
+fi
 
 # The bundle is checked by reading its manifest back out, and an .iq is a 7-zip archive, which
 # libarchive's tar reads: macOS's tar is bsdtar; on Linux, install bsdtar (Debian and Ubuntu:
@@ -89,8 +112,8 @@ git -c safe.directory="$PWD" ls-files -z --cached --others --exclude-standard |
     done |
     tar --null -T - -cf - | tar -xf - -C "$copy"
 
-sed -E "s/(<iq:application[^>]* id=\")$own_id\"/\1$BETA_ID\"/" "$MANIFEST" > "$copy/$MANIFEST"
-test "$(application_id < "$copy/$MANIFEST")" = "$BETA_ID" ||
+manifest_id --replace "$BETA_ID" "$MANIFEST" > "$copy/$MANIFEST"
+test "$(manifest_id "$copy/$MANIFEST")" = "$BETA_ID" ||
     { echo "Could not put the beta id into the copy of $MANIFEST" >&2; exit 1; }
 diff "$MANIFEST" "$copy/$MANIFEST" | grep -c '^[<>]' | grep -qx 2 ||
     { echo "The copy of $MANIFEST differs by more than its id" >&2; exit 1; }
@@ -112,11 +135,28 @@ bundle="$copy/stage/$APP.iq"
     { cat "$work/untar.log" >&2; echo "The bundle does not read back whole" >&2; exit 1; }
 "$untar" -xOf "$bundle" manifest.xml > "$work/manifest.xml" 2> "$work/untar.log" ||
     { cat "$work/untar.log" >&2; echo "Could not read manifest.xml from the bundle" >&2; exit 1; }
-bundled="$(application_id < "$work/manifest.xml")"
-test -n "$bundled" || { echo "The bundle's manifest.xml names no application id" >&2; exit 1; }
-test "$(normal "$bundled")" = "$beta" ||
+bundled="$(manifest_id --normal "$work/manifest.xml")" ||
+    { echo "The bundle's manifest.xml names no application id" >&2; exit 1; }
+test "$bundled" = "$beta" ||
     { echo "The bundle carries id $bundled, not the beta's $BETA_ID" >&2; exit 1; }
 
-mkdir -p "$(dirname "$output")"
-cp "$bundle" "$output"
-echo "Beta export complete: $output, application id $BETA_ID"
+# Staged under export/ by its final name, which check-dev-leak.py holds against its id, and
+# moved to the upload path only once every check has passed: a copy or a check interrupted part
+# way leaves nothing there. The stage is removed on the way out, whatever happens.
+stage="$(dirname "$output")/.stage/beta.$$"
+mkdir -p "$stage"
+trap 'rm -rf "$work" "$stage"' EXIT
+staged="$stage/$(basename "$output")"
+cp "$bundle" "$staged"
+python3 tools/check-dev-leak.py --beta-id "$BETA_ID" "$staged" > "$work/leak.log" ||
+    { cat "$work/leak.log" >&2; echo "The beta bundle failed tools/check-dev-leak.py: not uploadable" >&2; exit 1; }
+tail -1 "$work/leak.log"
+printf '%s\n' \
+    "bundle:         $(basename "$output")" \
+    "application id: $BETA_ID (the store beta, Heartrate Time Dev (beta))" \
+    "version:        $APP_VERSION (from $MANIFEST; type exactly this at upload)" \
+    "commit:         $commit" > "$stage/record.txt"
+mv "$staged" "$output"
+mv "$stage/record.txt" "$record"
+echo "Beta export complete: $output, application id $BETA_ID, commit $commit."
+echo "Upload it to the beta app and type its version: $APP_VERSION. Recorded in $record."
