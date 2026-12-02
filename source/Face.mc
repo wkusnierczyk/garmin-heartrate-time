@@ -62,8 +62,6 @@ class Face extends WatchUi.WatchFace {
     private var _heartBase as Number = -1;
     // The date's text, made again when the absolute minute changes.
     private var _date as DateText.Cache = new DateText.Cache();
-    // Whether the last update drew the seconds, for the tests.
-    private var _drewSeconds as Boolean = false;
 
     function initialize() {
         WatchFace.initialize();
@@ -82,9 +80,10 @@ class Face extends WatchUi.WatchFace {
         return _frame;
     }
 
-    // Whether the last update drew the seconds (FaceTest).
-    function drewSeconds() as Boolean {
-        return _drewSeconds;
+    // Whether the date and the line's labels share one loaded font, as they do whenever the
+    // line has the store's labels: one Labels instance, never two (FaceTest).
+    function sharesLabels() as Boolean {
+        return _dateFont != null && _dateFont == _labelFont;
     }
 
     // The line's measures and the settings drawn, for the development build's line-size
@@ -117,7 +116,6 @@ class Face extends WatchUi.WatchFace {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        _drewSeconds = false;
 
         // getDisplayMode is on the AMOLED products only: guarded, whatever minApiLevel says.
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
@@ -151,10 +149,7 @@ class Face extends WatchUi.WatchFace {
         if (_settings.showDate) {
             drawDate(dc, frame, dateFont);
         }
-        var seconds = Scene.secondsDrawn(scene, _asleep, _settings.showSeconds)
-            ? TimeText.seconds(clock.sec) : null;
-        _drewSeconds = (seconds != null);
-        drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem, seconds, _heartRate.read());
+        drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem, _heartRate.read());
     }
 
     // The settings, the frame and the fonts, each made when it is first needed and again
@@ -175,13 +170,14 @@ class Face extends WatchUi.WatchFace {
             _timeFont = null;
             _figureFont = null;
             _labelFont = null;
+            _dateFont = null;
             var timeFont = WatchUi.loadResource(ids[0]) as Graphics.FontType;
             var figureFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
             var labelFont = WatchUi.loadResource(ids[2]) as Graphics.FontType;
-            if (_dateFont == null) {
-                _dateFont = (ids[2] == Rez.Fonts.Labels) ? labelFont
-                    : WatchUi.loadResource(Rez.Fonts.Labels) as Graphics.FontType;
-            }
+            // The date has the store's Labels: the labels' own instance when the line has
+            // them too, so that Labels is loaded once.
+            _dateFont = (ids[2] == Rez.Fonts.Labels) ? labelFont
+                : WatchUi.loadResource(Rez.Fonts.Labels) as Graphics.FontType;
             _timeFont = timeFont;
             _figureFont = figureFont;
             _labelFont = labelFont;
@@ -200,7 +196,6 @@ class Face extends WatchUi.WatchFace {
         w.timeCell = widestDigit(dc, timeFont);
         w.timeColon = dc.getTextWidthInPixels(":", timeFont);
         w.figureCell = widestDigit(dc, figureFont);
-        w.figureColon = dc.getTextWidthInPixels(":", figureFont);
         w.figureDash = dc.getTextWidthInPixels("-", figureFont);
         // The wider of the two: in Barlow Semi Condensed at 34 px AM is a pixel wider.
         var am = dc.getTextWidthInPixels("AM", labelFont);
@@ -230,17 +225,16 @@ class Face extends WatchUi.WatchFace {
             Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // The line, awake (§6): [AM|PM] time [:ss], the heart in the colour of the heart rate,
-    // the heart rate, BPM. meridiem is null on a 24-hour watch and seconds null when they
-    // are not drawn; the room for the seconds follows the setting alone, so that on a MIP
-    // screen the line does not move when the wrist drops and they stop.
+    // The line, awake (§6): [AM|PM] time, the heart in the colour of the heart rate, the
+    // heart rate, BPM. meridiem is null on a 24-hour watch. No seconds: the owner removed
+    // them (#43).
     private function drawLine(
         dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths,
         timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType,
-        time as String, meridiem as String?, seconds as String?, bpm as Number?
+        time as String, meridiem as String?, bpm as Number?
     ) as Void {
         var rate = HeartRate.text(bpm);
-        var plan = LineLayout.awake(frame.cx, time, meridiem != null, _settings.showSeconds, rate, widths);
+        var plan = LineLayout.awake(frame.cx, time, meridiem != null, rate, widths);
         var base = frame.lineBase;
         var top = Layout.top(base, Graphics.getFontAscent(timeFont));
         var figureTop = Layout.top(base, Graphics.getFontAscent(figureFont));
@@ -252,9 +246,6 @@ class Face extends WatchUi.WatchFace {
             dc.drawText(plan.meridiemX, labelTop, labelFont, meridiem, Graphics.TEXT_JUSTIFY_LEFT);
         }
         drawCells(dc, time, plan.timeX, top, timeFont, widths.timeCell, widths.timeColon, Colours.WHITE);
-        if (seconds != null) {
-            drawCells(dc, seconds, plan.secondsX, figureTop, figureFont, widths.figureCell, widths.figureColon, dim);
-        }
 
         // The heart stands on the baseline, as tall as the digits (#43).
         var heart = _heart;
@@ -298,7 +289,7 @@ class Face extends WatchUi.WatchFace {
     // at its usual size and baseline, AM or PM after it at half size, and over it the
     // checkerboard that swaps its black and clear pixels every minute. Half the time's
     // pixels are lit, far below the burn-in protector's 10 % of the screen, and none is lit
-    // two minutes running, where the protector allows three. No date, no seconds, no heart,
+    // two minutes running, where the protector allows three. No date, no heart,
     // no heart rate. The plot's grey line is #19: it is drawn here, before the mask, and
     // the mask then takes its box too.
     private function drawLowPower(

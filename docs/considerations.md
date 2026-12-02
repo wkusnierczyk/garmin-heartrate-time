@@ -23,6 +23,7 @@ day since midnight, the last 24 hours or the week.
 | The main plot is the **timeline** (heart rate as the period went by). The **distribution** (time spent per heart-rate band) is a second plot the user can choose. | 2026-12-02 |
 | Lite first. Premium is not worked on until Lite is released. | 2026-12-02 |
 | A browser mock first, no Monkey C. The face is implemented once the mock is settled (#7, #8). | 2026-12-02 |
+| **No seconds**, in either edition: the line stays one line (time, heart, heart rate, `BPM`) at a size that reads on the wrist. On the epix Pro (Gen 2) 47 mm the line at 44 px was too small, and with the seconds a larger line no longer fits inside the gauge (#43). | 2026-12-02 |
 
 ### The face, from the mocks
 
@@ -32,7 +33,7 @@ Decided by the owner over six rounds of the browser mock (2026-12-02).
 |:--|:--|
 | Layouts | Two. **Plot in the centre** (the default): the date, then one line with the time, a heart and the current heart rate, the plot below, and the line of lowest, average and highest under it. **Plot as a gauge**: the date, the line and lowest, average, highest in the centre, and the timeline round the inside of the bezel. |
 | The gauge | For the timeline only. It covers 270 degrees and is open at the bottom, so its start (lower left, oldest) and end (lower right, newest) are plain. Higher heart rates reach further towards the centre. The start and end times stand in the opening; a small ruler at the start carries the low and the high value. |
-| The line | The time is one size in every setting and both layouts. In 12-hour time, AM or PM stands directly before the hour; `BPM` follows the heart rate, which stands against the heart. Both labels are half the height of the time, dim, on its baseline. Seconds, when enabled, follow the time as `:ss`, dim, the same size. The heart stands on the baseline, as tall as the digits (owner, on the wrist, 2026-12-02, #43). The group is centred for each setting, and digits keep their place and size as they change. |
+| The line | The time is one size in every setting and both layouts. In 12-hour time, AM or PM stands directly before the hour; `BPM` follows the heart rate, which stands against the heart. Both labels are half the height of the time, dim, on its baseline. No seconds (decided above). The heart stands on the baseline, as tall as the digits (owner, on the wrist, 2026-12-02, #43). The group is centred for each setting, and digits keep their place and size as they change. |
 | Date | Above the line and close to it, half the size of the time. |
 | Timeline themes | Bars and curve, a user setting; bars is the default. |
 | Timeline axes | A few ticks on each axis and little text. Vertical: the low and the high value only. Horizontal: the actual time at each end (with the weekday for the last 24 hours, dates for the week), no ticks at the ends, small disks between: at the quarter points, or at each midnight for the week. |
@@ -58,7 +59,7 @@ Decided by the owner, 2026-12-02. Lite is built and released first.
 | Distribution range | Fixed. | Fixed or adaptive. |
 | Lowest, average, highest | Always shown, uncoloured. | Shown or hidden; coloured or not. |
 | Colours | Ember. | Ember, zones, Ice, Mono. |
-| Date, seconds | Off. | Settings. |
+| Date | Off. | A setting. |
 | Range arc | No. | A setting. |
 
 Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium.
@@ -205,6 +206,7 @@ The values are small, and a week of them is small too, provided they are kept as
 | Whether Lite records a week although it shows 24 hours, so that Premium's week is not empty on an upgrade (if the history can move at all). | owner | #2, #5 |
 | What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
 | The retention policy. | design | #5 |
+| If Saira Semi Condensed is chosen for the line (#43): its OFL reserves the font name "Saira", so whether the face's bitmap conversions of it are a Modified Version that may not carry the name, and how the README and the store page then name the typeface. | owner | #43 |
 
 ## To measure on the watch
 

@@ -33,11 +33,12 @@ import zlib
 
 FONT_RE = re.compile(r'<font\s+id="(\w+)"\s+filename="([^"]+)"')
 # The glyphs each font holds (DESIGN.md §6.7). Time is the time's digits and colon, weight 600;
-# Figures the seconds, the heart rate and the dashes of a missing one, weight 500; Labels AM, PM,
+# Figures the heart rate and the dashes of a missing one, weight 500 (no colon: the owner removed
+# the seconds, #43); Labels AM, PM,
 # BPM and the date, weight 500. The heart is a polygon (source/utils/Heart.mc), not a glyph.
 CHARSETS = {
     'Time': '0123456789:',
-    'Figures': '0123456789:-',
+    'Figures': '0123456789-',
     'Labels': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
@@ -423,7 +424,7 @@ ok(not bad, f"the digits of every Time and Figures bitmap ({len(store_caps)}) mu
 # made by garmin-font-scaler with dev/fonts as its project directory, for 416x416 alone.
 print("\nTRIAL (the development build's line-size trial, #43)")
 TRIAL_FACES = [('C', 'BarlowCondensed'), ('S', 'BarlowSemiCondensed'), ('Sa', 'SairaSemiCondensed')]
-TRIAL_CHARSETS = {'Time': '0123456789:', 'Figures': '0123456789:-', 'Labels': 'ABMP'}
+TRIAL_CHARSETS = {'Time': '0123456789:', 'Figures': '0123456789-', 'Labels': 'ABMP'}
 TRIAL_WEIGHT = {'Time': 'SemiBold', 'Figures': 'Medium', 'Labels': 'Medium'}
 devline = read('dev/source/DevLine.mc') if os.path.exists('dev/source/DevLine.mc') else ''
 m = re.search(r'const SIZES = \[([\d,\s]+)\]', devline)

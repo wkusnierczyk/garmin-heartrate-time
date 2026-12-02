@@ -66,7 +66,7 @@ class DevLineTest {
 
         // A line of the room's width fits, one pixel more does not; and it is centred on cx.
         var w = LineLayoutTest.widths();
-        var p = LineLayout.awake(208, "09:05", false, false, "72", w);
+        var p = LineLayout.awake(208, "09:05", false, "72", w);
         Test.assertEqual(p.width, 230);
         Test.assertMessage(DevLine.fits(p, 208, 230), "230 in 230");
         Test.assertMessage(!DevLine.fits(p, 208, 229), "230 in 229");
@@ -74,30 +74,27 @@ class DevLineTest {
         return true;
     }
 
-    // The widest line the settings can draw is a two-digit hour, the seconds if on, and three
-    // heart-rate digits; in 12 hours with AM/PM before it.
+    // The widest line is a two-digit hour and three heart-rate digits; in 12 hours with AM/PM
+    // before it. No seconds: the owner removed them (#43).
     (:test)
     static function theWidestLineIsTheSettingsWidest(logger as Test.Logger) as Boolean {
         var w = LineLayoutTest.widths();
         // The heart rate keeps three cells whatever its value, so 24 hours is the 230 of
-        // LineLayoutTest; the seconds add 51, and 12 hours "PM" and its gap, 30.
-        Test.assertEqual(DevLine.widest(208, true, false, w).width, 230);
-        Test.assertEqual(DevLine.widest(208, true, true, w).width, 230 + 51);
-        Test.assertEqual(DevLine.widest(208, false, false, w).width, 230 + 30);
-        Test.assertEqual(DevLine.widest(208, false, true, w).width, 230 + 30 + 51);
-        var p = DevLine.widest(208, true, false, w);
+        // LineLayoutTest, and 12 hours adds "PM" and its gap, 30.
+        Test.assertEqual(DevLine.widest(208, true, w).width, 230);
+        Test.assertEqual(DevLine.widest(208, false, w).width, 230 + 30);
+        var p = DevLine.widest(208, true, w);
         Test.assertEqualMessage(p.bpmX + w.bpm, p.left + p.width, "three digits fill the heart rate's cells");
         return true;
     }
 
-    // With the real fonts, at 416: every entry's time font is as high as its size (so the
-    // cap height read from it is Layout.cap of the size, and the heart that tall), and the
-    // widest lines are these wide, in 24 hours, 24 with the seconds, 12, and 12 with the
-    // seconds; tools/check-font-config.py measured the same from the bitmaps. The verdicts
-    // against the centre layout's round screen and the gauge's inside are the trial's
-    // finding: at 416 every line fits only at the design's Cond 44; at Cond 52 and in Semi
-    // and Saira at 44, only the 24-hour line without seconds (and 12 hours in Semi 44's
-    // centre layout).
+    // With the real fonts, at 416: every entry's fonts have the ascent ttf2bmp gives them,
+    // the cap height read from it is the digits' (and the heart's), and the widest lines are
+    // these wide, in 24 and in 12 hours, with the heart's box at its own width;
+    // tools/check-font-config.py measured the same from the bitmaps. The verdicts against
+    // the centre layout's round screen and the gauge's inside are the trial's finding: both
+    // lines fit both layouts at Cond 44 and Semi 44; Cond 52 and Saira 44 lose 12 hours in
+    // the gauge, Semi 52 keeps only 24 hours in the centre, and nothing larger fits.
     (:test)
     static function theWidthsAtEveryEntry(logger as Test.Logger) as Boolean {
         var settings = System.getDeviceSettings();
@@ -111,22 +108,22 @@ class DevLineTest {
             return false;
         }
         var dc = (buffer as Graphics.BufferedBitmap).getDc();
-        // Per entry: the cap height, the heart's box, the four widths (in Semi 68 AM is a
-        // pixel wider than PM, and the 12-hour lines take the wider), and for each layout
-        // (centre, gauge) the room and how many of the four fit, which are the narrowest.
+        // Per entry: the cap height, the heart's box, the two widths, 24 and 12 hours (in Semi
+        // 68 AM is a pixel wider than PM, and the 12-hour line takes the wider), and for each
+        // layout (centre, gauge) the room and how many of the two fit.
         var want = [
-            [31, 44, 255, 306, 283, 334, 334, 4, 306, 3],
-            [36, 52, 298, 359, 331, 392, 326, 1, 306, 1],
-            [42, 60, 342, 411, 380, 449, 318, 0, 302, 0],
-            [48, 69, 393, 471, 437, 515, 306, 0, 300, 0],
-            [31, 44, 279, 338, 311, 370, 334, 2, 306, 1],
-            [36, 52, 333, 403, 371, 441, 326, 0, 306, 0],
-            [42, 60, 381, 461, 424, 504, 318, 0, 302, 0],
-            [48, 69, 432, 522, 482, 572, 306, 0, 300, 0],
-            [30, 43, 302, 365, 340, 403, 336, 1, 308, 1],
-            [36, 52, 360, 434, 404, 478, 326, 0, 306, 0],
-            [41, 59, 414, 500, 464, 550, 318, 0, 304, 0],
-            [47, 67, 472, 570, 529, 627, 308, 0, 300, 0]
+            [31, 33, 244, 272, 334, 2, 306, 2],
+            [36, 39, 285, 318, 326, 2, 306, 1],
+            [42, 45, 327, 365, 318, 0, 302, 0],
+            [48, 51, 375, 419, 306, 0, 300, 0],
+            [31, 33, 268, 300, 334, 2, 306, 2],
+            [36, 39, 320, 358, 326, 1, 306, 0],
+            [42, 45, 366, 409, 318, 0, 302, 0],
+            [48, 51, 414, 464, 306, 0, 300, 0],
+            [30, 32, 291, 329, 336, 2, 308, 1],
+            [36, 39, 347, 391, 326, 0, 306, 0],
+            [41, 44, 399, 449, 318, 0, 304, 0],
+            [47, 50, 455, 512, 308, 0, 300, 0]
         ] as Array<Array<Number> >;
         for (var n = 0; n < DevLine.COUNT; n++) {
             var ids = DevLine.fonts(n);
@@ -147,22 +144,22 @@ class DevLineTest {
             Test.assertEqualMessage(w.cap, t[0], DevLine.label(n) + ": the cap height");
             Test.assertMessage((w.heartUnit * Heart.HEIGHT - w.cap).abs() < 0.001, DevLine.label(n) + ": the heart as tall");
             Test.assertEqualMessage(w.heartBox, t[1], DevLine.label(n) + ": the heart's box");
-            var hours = [true, true, false, false] as Array<Boolean>;
-            for (var k = 0; k < 4; k++) {
-                var p = DevLine.widest(208, hours[k], k % 2 == 1, w);
+            var hours = [true, false] as Array<Boolean>;
+            for (var k = 0; k < 2; k++) {
+                var p = DevLine.widest(208, hours[k], w);
                 Test.assertEqualMessage(p.width, t[2 + k], DevLine.label(n) + ": widest line " + k);
             }
             var frames = [centre, gauge] as Array<Layout.Frame>;
             for (var l = 0; l < 2; l++) {
                 var room = DevLine.room(frames[l], true, w.cap);
-                Test.assertEqualMessage(room, t[6 + 2 * l], DevLine.label(n) + ": the room in layout " + l);
+                Test.assertEqualMessage(room, t[4 + 2 * l], DevLine.label(n) + ": the room in layout " + l);
                 var fit = 0;
-                for (var k = 0; k < 4; k++) {
-                    if (DevLine.fits(DevLine.widest(208, hours[k], k % 2 == 1, w), 208, room)) {
+                for (var k = 0; k < 2; k++) {
+                    if (DevLine.fits(DevLine.widest(208, hours[k], w), 208, room)) {
                         fit++;
                     }
                 }
-                Test.assertEqualMessage(fit, t[7 + 2 * l], DevLine.label(n) + ": how many fit in layout " + l);
+                Test.assertEqualMessage(fit, t[5 + 2 * l], DevLine.label(n) + ": how many fit in layout " + l);
             }
             logger.debug(DevLine.report(n, centre, true, w));
             logger.debug(DevLine.report(n, gauge, true, w));

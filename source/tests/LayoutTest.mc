@@ -138,7 +138,14 @@ class LayoutTest {
                     && f.plotY == design.plotY && f.plotH == design.plotH && f.gaugeR == design.gaugeR
                     && f.emptyBase == design.emptyBase && f.labelBase == design.labelBase,
                     "nothing else moves at " + t[0]);
-                Test.assertMessage(f.dateBase > Layout.descent(f.smallSize), "the date stays on the screen");
+                // The date's top, its baseline less its ascent (a Barlow font's is its size),
+                // stays inside the round screen across the widest date's half-width: the
+                // widest date is 100 px wide at 22 px, so 50, scaled with the date's size.
+                var top = f.dateBase - f.smallSize;
+                var half = 50 * f.smallSize / 22;
+                var dy = f.cy - top;
+                Test.assertMessage(top > 0 && dy * dy + half * half < 208 * 208,
+                    "the date's top (" + top + ") stays on the round screen at " + t[0]);
             }
         }
         var screens = [260, 280, 360, 390, 454, 466] as Array<Number>;

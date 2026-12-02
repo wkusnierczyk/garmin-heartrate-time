@@ -580,26 +580,26 @@ class DevStatsTest {
         return true;
     }
 
-    // The menu: the switch, the page the second entry opens, and the face's settings so far.
+    // The menu: the switch, the page the second entry opens, the face's setting so far, and
+    // the line-size trial.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
         var edition = menu.getItem(0);
         var measurements = menu.getItem(1);
         var date = menu.getItem(2);
-        var seconds = menu.getItem(3);
-        Test.assertMessage(edition != null && measurements != null && date != null && seconds != null,
-            "the first four entries");
-        // Apart from the four, whose null checks the type checker already multiplies.
-        var line = menu.getItem(4);
-        Test.assertMessage(line != null && menu.getItem(5) == null, "and a fifth, the last");
+        Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
+        // Apart from the three, whose null checks the type checker multiplies.
+        var line = menu.getItem(3);
+        Test.assertMessage(line != null && menu.getItem(4) == null, "and a fourth, the last: no seconds (#43)");
         if (line != null) {
-            Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fifth is the line-size trial (#43)");
-            Test.assertMessage(DevLine.label(DevLine.current()).equals(line.getSubLabel()), "showing the entry chosen");
+            Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fourth is the line-size trial (#43)");
+            Test.assertMessage(DevMenu.lineLabel(DevLine.current()).equals(line.getSubLabel()),
+                "showing the entry chosen, and that it is for 416 px screens");
             Test.assertMessage(DevMenu.pageFor(line.getId()) == null && DevMenu.switchKey(line.getId()) == null,
                 "which select steps, opening nothing");
         }
-        if (edition != null && measurements != null && date != null && seconds != null) {
+        if (edition != null && measurements != null && date != null) {
             Test.assertMessage("Edition".equals(edition.getLabel()), "the first is the switch");
             Test.assertMessage(DevMenu.editionLabel(Edition.isPremium()).equals(edition.getSubLabel()), "showing the edition");
             Test.assertMessage("Measurements".equals(measurements.getLabel()), "the second is the page");
@@ -607,9 +607,9 @@ class DevStatsTest {
             Test.assertMessage(DevMenu.pageFor(measurements.getId()) != null, "the page opens");
             Test.assertMessage(DevMenu.pageFor(date.getId()) == null, "a setting opens nothing");
             Test.assertMessage(Settings.SHOW_DATE.equals(DevMenu.switchKey(date.getId())), "the third is the date");
-            Test.assertMessage(Settings.SHOW_SECONDS.equals(DevMenu.switchKey(seconds.getId())), "the fourth the seconds");
             Test.assertMessage(DevMenu.switchKey(edition.getId()) == null, "the edition is not one of the face's settings");
         }
+        Test.assertEqualMessage(DevMenu.lineLabel(6), "Semi 60, 416 px only", "the sub-label");
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");

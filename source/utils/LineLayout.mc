@@ -3,7 +3,7 @@ using Toybox.Math;
 import Toybox.Lang;
 
 
-// The line "[AM|PM] time [:ss]  heart  heart rate BPM" (DESIGN.md §6.2, §6.3; the simulator's
+// The line "[AM|PM] time  heart  heart rate BPM" (DESIGN.md §6.2, §6.3; the simulator's
 // drawLine, mono and monoW): strings and widths in, x positions out, with no screen.
 //
 // Every digit has a cell of one width, the widest of the ten digits in its font, and is
@@ -20,8 +20,10 @@ module LineLayout {
     const GAP_SMALL = 0.136;        // after AM/PM, and before BPM (6 px at 44)
     const GAP_HEART = 0.273;        // between the time and the heart (12 px)
     const GAP_RATE = 0.091;         // between the heart and the heart rate (4 px)
-    // The heart's box, in hs (Heart.unit: the heart is as tall as the digits, #43).
-    const HEART_BOX = 2.2;
+    // The heart's box, in hs: its own width (Heart.HALF_WIDTH twice, 1.635 hs) and a little,
+    // where the design had 2.2 hs. The heart is as tall as the digits (Heart.unit), and the
+    // gaps around it are the line's own (#43).
+    const HEART_BOX = 1.64;
 
     // The heart rate's cells.
     const RATE_CELLS = 3;
@@ -30,8 +32,7 @@ module LineLayout {
     class Widths {
         var timeCell as Number = 0;         // the widest digit of the time's font
         var timeColon as Number = 0;
-        var figureCell as Number = 0;       // the same for the seconds' and the heart rate's font
-        var figureColon as Number = 0;
+        var figureCell as Number = 0;       // the same for the heart rate's font
         var figureDash as Number = 0;
         var meridiem as Number = 0;         // the width of "AM" or "PM", the wider, in the labels' font
         var bpm as Number = 0;              // the width of "BPM" there
@@ -52,7 +53,6 @@ module LineLayout {
         var width as Number = 0;        // and its width; the group is centred on cx
         var meridiemX as Number = 0;    // AM or PM, left-aligned here
         var timeX as Number = 0;        // the time's first cell
-        var secondsX as Number = 0;     // the seconds' colon
         var heartX as Number = 0;       // the heart's centre
         var rateX as Number = 0;        // the heart rate's first cell
         var bpmX as Number = 0;         // BPM, left-aligned here
@@ -99,22 +99,20 @@ module LineLayout {
     }
 
     // The whole line, awake. time is "H:MM" or "HH:MM"; meridiem says whether AM or PM stands
-    // before it (a 12-hour watch); seconds whether ":ss" follows it; rate is the heart rate
-    // as drawn, digits or "--".
+    // before it (a 12-hour watch); rate is the heart rate as drawn, digits or "--". The owner
+    // removed the seconds (#43): the line is one line, and they made it too wide.
     function awake(
-        cx as Number, time as String, meridiem as Boolean, seconds as Boolean, rate as String, w as Widths
+        cx as Number, time as String, meridiem as Boolean, rate as String, w as Widths
     ) as Plan {
         var p = new Plan();
         var wa = meridiem ? w.meridiem + w.gapSmall : 0;
         var wm = textWidth(time, w.timeCell, w.timeColon);
-        var ws = seconds ? w.figureColon + 2 * w.figureCell : 0;
         var wh = RATE_CELLS * w.figureCell;
-        p.width = wa + wm + ws + w.gapHeart + w.heartBox + w.gapRate + wh + w.gapSmall + w.bpm;
+        p.width = wa + wm + w.gapHeart + w.heartBox + w.gapRate + wh + w.gapSmall + w.bpm;
         p.left = cx - p.width / 2;
         p.meridiemX = p.left;
         p.timeX = p.left + wa;
-        p.secondsX = p.timeX + wm;
-        var heartLeft = p.secondsX + ws + w.gapHeart;
+        var heartLeft = p.timeX + wm + w.gapHeart;
         p.heartX = heartLeft + w.heartBox / 2;
         p.rateX = heartLeft + w.heartBox + w.gapRate;
         p.bpmX = p.rateX + textWidth(rate, w.figureCell, w.figureDash) + w.gapSmall;
@@ -130,7 +128,6 @@ module LineLayout {
         p.left = cx - p.width / 2;
         p.timeX = p.left;
         p.meridiemX = p.left + wm + w.gapSmall;
-        p.secondsX = p.meridiemX;
         p.heartX = p.meridiemX;
         p.rateX = p.meridiemX;
         p.bpmX = p.meridiemX;

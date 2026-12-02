@@ -137,8 +137,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
       ['range', 'Range arc ends', ['40 to 190', '50 to 170', 'Adaptive']]
     ]],
     ['Time', [
-      ['date', 'Date', ['Show', 'Hide']],
-      ['seconds', 'Seconds', ['Hide', 'Show']]
+      ['date', 'Date', ['Show', 'Hide']]
     ]],
     ['Simulation (not settings)', [
       ['edition', 'Edition', ['Premium', 'Lite']],
@@ -149,19 +148,19 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ]]
   ];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var user = { edition: 0, plot: 0, period: 2, theme: 0, bands: 0, drange: 0, stats: 0, statcol: 0, layout: 0, colours: 0, gauge: 0, range: 0, hours: 0, date: 0, seconds: 0, mode: 0, scenario: 0, speed: reduce ? 0 : 1, now: NOW0 };
+  var user = { edition: 0, plot: 0, period: 2, theme: 0, bands: 0, drange: 0, stats: 0, statcol: 0, layout: 0, colours: 0, gauge: 0, range: 0, hours: 0, date: 0, mode: 0, scenario: 0, speed: reduce ? 0 : 1, now: NOW0 };
   var state = user, aodDirty = true;
-  // Lite: the last 24 hours only, Ember only, no date, no seconds, low / avg / high always shown and uncoloured,
+  // Lite: the last 24 hours only, Ember only, no date, low / avg / high always shown and uncoloured,
   // the timeline as the gauge and the distribution in the centre with its fixed range.
   function derive() {
     var o = {}, k; for (k in user) o[k] = user[k];
-    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.seconds = 0; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.range = 0; o.layout = o.plot === 0 ? 1 : 0; }
+    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.range = 0; o.layout = o.plot === 0 ? 1 : 0; }
     if (o.plot === 1) o.layout = 0;          // the gauge is for the timeline only
     return o;
   }
   // What Lite fixes. While the edition is Lite these switches are disabled and show the value Lite uses,
   // and their rows in the settings menu are dimmed and tagged.
-  var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, colours: 1, gauge: 1, range: 1, date: 1, seconds: 1 };
+  var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, colours: 1, gauge: 1, range: 1, date: 1 };
   function sync() {
     GROUPS.forEach(function (g) {
       g[1].forEach(function (row) {
@@ -292,18 +291,18 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     }
   }
 
-  // One line: [AM/PM] time [:ss] heart rate BPM. The small parts are half the height, dim, on the baseline.
-  // The heart stands on the baseline as tall as the digits' cap height, 0.70 of the size (#43).
+  // One line: [AM/PM] time heart rate BPM. The small parts are half the height, dim, on the baseline.
+  // The heart stands on the baseline as tall as the digits' cap height, 0.70 of the size, in a box of its own
+  // width, 1.64 hs. No seconds: the owner removed them (#43).
   function drawLine(cx, base, aod) {
     var px = 44, hp = 22, hs = Math.round(px * 0.70) / 1.5328125, now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
-    var sec = state.seconds === 1 && !aod ? ':' + ('0' + Math.floor((state.now % 1) * 60)).slice(-2) : '';
     var ap = state.hours === 1 ? (dateAt(now).getHours() >= 12 ? 'PM' : 'AM') : '';
     // The time's digits never move: the group's width follows the settings and the hour's digit count, and the heart
     // rate has a cell three digits wide. `BPM` follows the heart rate's actual width (the owner's choice), so it
     // alone moves when the heart rate goes between two and three digits.
-    var wm = monoW(main, px, 600), ws = sec ? monoW(':00', px, 500) : 0, wh = monoW('000', px, 500);
+    var wm = monoW(main, px, 600), wh = monoW('000', px, 500);
     font(hp, 500); var wa = ap ? ctx.measureText('PM').width + 6 : 0, wb = ctx.measureText('BPM').width;
-    var total = aod ? wm + wa : wa + wm + ws + 12 + hs * 2.2 + 4 + wh + 6 + wb, x = cx - total / 2;
+    var total = aod ? wm + wa : wa + wm + 12 + hs * 1.64 + 4 + wh + 6 + wb, x = cx - total / 2;
     if (aod) {
       mono(main, x, base, px, css(GREY), 600);   // filled: the checkerboard already halves the light
       if (ap) txt(ap, x + wm + 6, base, hp, css(GREY), 'left');
@@ -311,8 +310,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     }
     if (ap) { txt(ap, x, base, hp, DIM, 'left'); x += wa; }
     mono(main, x, base, px, '#ffffff', 600); x += wm;
-    if (sec) { mono(sec, x, base, px, DIM, 500); x += ws; }
-    x += 12; heart(x + hs * 1.1, base - hs * 0.8, hs, v === v ? css(col(v)) : '#555555'); x += hs * 2.2 + 4;
+    x += 12; heart(x + hs * 0.82, base - hs * 0.8, hs, v === v ? css(col(v)) : '#555555'); x += hs * 1.64 + 4;
     mono(hv, x, base, px, v === v ? '#ffffff' : '#777777', 500);
     txt('BPM', x + monoW(hv, px, 500) + 6, base, hp, DIM, 'left');
   }
@@ -549,7 +547,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
       }
       if (state.mode === 0) {
         if (state.plot === 1) cap += ' The distribution is always bars; the theme applies to the timeline.' + (state.bands === 0 && state.drange === 0 ? ' Fixed range: 40 bpm to the maximum heart rate from the watch\'s user profile, rounded up to the next 10 (' + MAXHR + ', so ' + TOP + ' here).' : '') + (state.bands === 1 ? ' Distribution range has no effect with zones.' : '');
-        if (state.edition === 1) cap += ' Lite: last 24 hours, Ember, no date or seconds, low / avg / high always shown, without colours; the timeline as the gauge, the distribution in the centre.';
+        if (state.edition === 1) cap += ' Lite: last 24 hours, Ember, no date, low / avg / high always shown, without colours; the timeline as the gauge, the distribution in the centre.';
         if (user.layout === 1 && state.plot === 1 && state.edition === 0) cap += ' The gauge is for the timeline only, so the distribution is drawn in the centre.';
         if (ring && user.gauge === 1 && state.edition === 0) cap += ' Range arc has no effect while the plot is the gauge.';
         if (ring) cap += ' Plot as a gauge: it starts at the lower left and ends at the lower right; taller values reach towards the centre.';

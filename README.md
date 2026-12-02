@@ -18,9 +18,9 @@ settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md
   through orange, to bright red at 175 and above (four steps on a 64-colour screen).
 - **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three
   minutes the newest value of the watch's own heart-rate history stands in first.
-- **The date** above the line, as `WED 2 DEC`, and **the seconds** after the time, dim, while the
-  watch is awake (not in always-on, nor on a memory-in-pixel screen with the wrist down): two Premium
-  settings, *Date* (on by default) and *Seconds* (off by default). Lite shows neither.
+- **The date** above the line, as `WED 2 DEC`: a Premium setting, *Date*, on by default. Lite does not
+  show it. There are no seconds: the owner removed them to keep the line one line at a size that
+  reads (#43).
 - **Always-on** (AMOLED): the time alone, in grey, through a checkerboard that swaps every minute, so
   that no pixel stays lit two minutes running. On a 12-hour watch `AM` or `PM` follows the time.
 - Two layouts place the line: near the top, above the plot, or in the middle, inside the plot drawn as
@@ -46,7 +46,7 @@ at commit `659809eda7ec80537c26fcc286990c183a71dab0`. A watch draws a bitmap fon
 was made at, so every screen resolution has its own set, in `resources-<shape>-<width>x<height>/fonts/`:
 
 - **`Time`**, SemiBold: the time's digits and colon.
-- **`Figures`**, Medium, at the time's size: the seconds, the heart rate, and the dashes of a missing one.
+- **`Figures`**, Medium, at the time's size: the heart rate, and the dashes of a missing one.
 - **`Labels`**, Medium, at half the time's size: `AM`, `PM`, `BPM` and the date.
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
@@ -86,7 +86,7 @@ and [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec
 `dev/fonts/resources-round-416x416/fonts/`, which only `dev.jungle` puts on its resource path; `make
 fonts` runs it and `make check-fonts` checks it.
 
-The heart in the line is as tall as the digits: their cap height, which `make check-fonts` measures in
+The heart in the line is as tall as the digits, in a box of its own width: their cap height, which `make check-fonts` measures in
 every bitmap of the time and the figures.
 
 ## Building
@@ -150,8 +150,9 @@ The development build is the face with three additions, none of which is in a st
 
 - an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
   the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
-  face's own settings menu exists, the menu also has the settings the face has so far, *Show date*
-  and *Show seconds*, which only Premium can change;
+  face's own settings menu exists, the menu also has the setting the face has so far, *Show date*,
+  which only Premium can change, and **Line size**, the trial of the line's typeface and size (#43,
+  for 416 px screens only; [`docs/measurements.md`](docs/measurements.md));
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs;

@@ -4,7 +4,7 @@
         "fontId": "TimeC52"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresC52"
     },
     {
@@ -16,7 +16,7 @@
         "fontId": "TimeC60"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresC60"
     },
     {
@@ -28,7 +28,7 @@
         "fontId": "TimeC68"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresC68"
     },
     {
@@ -40,7 +40,7 @@
         "fontId": "TimeS44"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresS44"
     },
     {
@@ -52,7 +52,7 @@
         "fontId": "TimeS52"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresS52"
     },
     {
@@ -64,7 +64,7 @@
         "fontId": "TimeS60"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresS60"
     },
     {
@@ -76,7 +76,7 @@
         "fontId": "TimeS68"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresS68"
     },
     {
@@ -88,7 +88,7 @@
         "fontId": "TimeSa44"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresSa44"
     },
     {
@@ -100,7 +100,7 @@
         "fontId": "TimeSa52"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresSa52"
     },
     {
@@ -112,7 +112,7 @@
         "fontId": "TimeSa60"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresSa60"
     },
     {
@@ -124,7 +124,7 @@
         "fontId": "TimeSa68"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "FiguresSa68"
     },
     {

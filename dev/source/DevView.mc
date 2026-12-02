@@ -20,7 +20,6 @@ class DevView extends Face {
     private var _fitWidths as LineLayout.Widths?;
     private var _fitFrame as Layout.Frame?;
     private var _fit24 as Boolean = false;
-    private var _fitSeconds as Boolean = false;
     private var _tooWide as Boolean = false;
 
     function initialize() {
@@ -52,25 +51,23 @@ class DevView extends Face {
         Dev.get().onUpdate(_asleep, mode);
     }
 
-    // Whether the widest line the settings can draw is wider than its room. Worked out again
-    // when the fonts, the frame or the settings change, and then logged for both layouts: the
-    // widths of the widest line in 24 and 12 hours, without and with the seconds.
+    // Whether the widest line the watch's 12- or 24-hour setting can draw is wider than its
+    // room. Worked out again when the fonts, the frame or that setting change, and then
+    // logged for both layouts: the widths of the widest line in 24 and in 12 hours.
     private function checkFit(frame as Layout.Frame) as Boolean {
         var widths = lineWidths();
         if (widths == null) {
             return false;
         }
         var is24 = System.getDeviceSettings().is24Hour;
-        var seconds = drawnSettings().showSeconds;
-        if (widths == _fitWidths && frame == _fitFrame && is24 == _fit24 && seconds == _fitSeconds) {
+        if (widths == _fitWidths && frame == _fitFrame && is24 == _fit24) {
             return _tooWide;
         }
         _fitWidths = widths;
         _fitFrame = frame;
         _fit24 = is24;
-        _fitSeconds = seconds;
         var round = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
-        var plan = DevLine.widest(frame.cx, is24, seconds, widths);
+        var plan = DevLine.widest(frame.cx, is24, widths);
         _tooWide = !DevLine.fits(plan, frame.cx, DevLine.room(frame, round, widths.cap));
         var n = DevLine.current();
         var stored = drawnSettings();
@@ -79,7 +76,7 @@ class DevView extends Face {
             System.println(DevLine.report(n, f, round, widths));
         }
         System.println("line " + DevLine.label(n) + " drawn: " + (frame.gauge ? "gauge" : "centre")
-            + (is24 ? " 24h" : " 12h") + (seconds ? "+s" : "") + ", widest " + plan.width
+            + (is24 ? " 24h" : " 12h") + ", widest " + plan.width
             + (_tooWide ? ", too wide" : ", fits"));
         return _tooWide;
     }

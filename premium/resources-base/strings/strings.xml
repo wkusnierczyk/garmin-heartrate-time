@@ -6,6 +6,5 @@
 
     <!-- The settings' names on the phone (DESIGN.md §15.1). -->
     <string id="ShowDateTitle">Date</string>
-    <string id="ShowSecondsTitle">Seconds</string>
 
 </resources>

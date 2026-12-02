@@ -70,17 +70,4 @@ class SceneTest {
         return true;
     }
 
-    // Seconds only where the scene is redrawn every second: the whole face with the wrist
-    // up. A MIP screen draws the whole face wrist down too, once a minute, without them.
-    (:test)
-    static function theSecondsAreDrawnOnlyWhileAwake(logger as Test.Logger) as Boolean {
-        Test.assertMessage(Scene.secondsDrawn(Scene.WOKEN, false, true), "awake, with the setting on");
-        Test.assertMessage(!Scene.secondsDrawn(Scene.WOKEN, false, false), "not with the setting off");
-        Test.assertMessage(!Scene.secondsDrawn(Scene.WOKEN, true, true), "not on MIP with the wrist down");
-        Test.assertMessage(!Scene.secondsDrawn(Scene.LOW_POWER, true, true), "not in always-on");
-        Test.assertMessage(!Scene.secondsDrawn(Scene.LOW_POWER, false, true), "not in always-on before the callback");
-        Test.assertMessage(!Scene.secondsDrawn(Scene.OFF, false, true), "not with the display off");
-        return true;
-    }
-
 }

@@ -91,11 +91,11 @@ module DevLine {
         return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.Labels];
     }
 
-    // The widest line the settings can draw: a two-digit hour, the seconds if they are on, and
-    // a three-digit heart rate. Its width follows the settings alone (DESIGN.md §6.2), so the
-    // verdict does not change with the time or the heart rate.
-    function widest(cx as Number, is24Hour as Boolean, seconds as Boolean, w as LineLayout.Widths) as LineLayout.Plan {
-        return LineLayout.awake(cx, is24Hour ? "00:00" : "10:00", !is24Hour, seconds, "100", w);
+    // The widest line in 12 or 24 hours: a two-digit hour and a three-digit heart rate. Its
+    // width follows the 12- or 24-hour setting alone (DESIGN.md §6.2), so the verdict does
+    // not change with the time or the heart rate.
+    function widest(cx as Number, is24Hour as Boolean, w as LineLayout.Widths) as LineLayout.Plan {
+        return LineLayout.awake(cx, is24Hour ? "00:00" : "10:00", !is24Hour, "100", w);
     }
 
     // The room the line has: the width of the free circle round the centre, of radius r, at
@@ -126,17 +126,14 @@ module DevLine {
     }
 
     // One line of the log: the entry, the layout and the room, then the widest line's width
-    // in 24 and 12 hours, without and with the seconds, each marked "!" when it does not fit.
+    // in 24 and 12 hours, each marked "!" when it does not fit.
     function report(n as Number, f as Layout.Frame, round as Boolean, w as LineLayout.Widths) as String {
         var room = room(f, round, w.cap);
         var out = "line " + label(n) + " " + (f.gauge ? "gauge" : "centre") + " room " + room + ":";
         var hours = [true, false] as Array<Boolean>;
         for (var h = 0; h < 2; h++) {
-            for (var s = 0; s < 2; s++) {
-                var p = widest(f.cx, hours[h], s == 1, w);
-                out += " " + (hours[h] ? "24h" : "12h") + (s == 1 ? "+s " : " ") + p.width
-                    + (fits(p, f.cx, room) ? "" : "!");
-            }
+            var p = widest(f.cx, hours[h], w);
+            out += " " + (hours[h] ? "24h " : "12h ") + p.width + (fits(p, f.cx, room) ? "" : "!");
         }
         return out;
     }

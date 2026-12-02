@@ -5,14 +5,13 @@ import Toybox.Lang;
 // from them (§2): the stored settings and the edition go through derive(), and everything
 // else reads its result. The simulator's derive() is the reference.
 //
-// 0.1.0 so far reads two of them from the property table, the date and the seconds, which
-// the line needs; the rest stand at their defaults until the settings menu (#18) brings
+// 0.1.0 so far reads one of them from the property table, the date, which the line needs
+// (the owner removed the seconds, #43); the rest stand at their defaults until the settings menu (#18) brings
 // their properties, and are here so that derive() is whole and Lite's rules are in one place.
 class Settings {
 
     // The property keys read so far.
     static const SHOW_DATE = "showDate";
-    static const SHOW_SECONDS = "showSeconds";
 
     // The values of the list settings the rules below name.
     enum {
@@ -35,24 +34,21 @@ class Settings {
     var rangeArc as Boolean = false;
     var rangeArcEnds as Number = 0;
     var showDate as Boolean = true;
-    var showSeconds as Boolean = false;
 
     function initialize() {
     }
 
     // The stored settings: the properties there are, and the default for each one that is
-    // missing or of another type. Lite declares neither of the two, so it reads the defaults
+    // missing or of another type. Lite does not declare it, so it reads the default
     // here and derive() then fixes them.
     static function read() as Settings {
         var s = new Settings();
         s.showDate = PropertyUtils.getBoolean(SHOW_DATE, s.showDate);
-        s.showSeconds = PropertyUtils.getBoolean(SHOW_SECONDS, s.showSeconds);
         return s;
     }
 
     // What is drawn: a copy of the stored settings with what the edition fixes. Lite has
-    // the last 24 hours, Ember, no date, no seconds, low / avg / high always shown and
-    // uncoloured, the fixed distribution range and no range arc, and its layout follows
+    // the last 24 hours, Ember, no date, low / avg / high always shown and uncoloured, the fixed distribution range and no range arc, and its layout follows
     // its plot: the timeline as the gauge, the distribution in the centre. In any edition
     // the gauge is for the timeline only.
     static function derive(stored as Settings, premium as Boolean) as Settings {
@@ -69,12 +65,10 @@ class Settings {
         o.rangeArc = stored.rangeArc;
         o.rangeArcEnds = stored.rangeArcEnds;
         o.showDate = stored.showDate;
-        o.showSeconds = stored.showSeconds;
         if (!premium) {
             o.period = PERIOD_LAST_24H;
             o.colours = Colours.EMBER;
             o.showDate = false;
-            o.showSeconds = false;
             o.showStats = true;
             o.statColours = false;
             o.distRange = DIST_RANGE_FIXED;
