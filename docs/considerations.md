@@ -54,13 +54,17 @@ range as alternatives; that proposal is not yet confirmed.
   and the system history becomes the source it copies from.
 - The documentation says the history goes back only to the last power cycle, so a restart probably
   empties it.
-- The SDK's own pages disagree on whether a watch face may read this history: one table allows it,
-  another leaves it blank, the build tooling allows it. It is taken as usable, to be confirmed on the
-  watch first.
+- The SDK's own pages disagree on whether a watch face may read this history through the newer call
+  (`SensorHistory`): one table allows it, another leaves it blank, the build tooling allows it. For
+  the **current value** it is the other way round: the module table does not tick its module for watch
+  faces, while forum threads show faces using it. Both are taken as usable, and both are the first
+  things to confirm on the watch.
 - The sample interval may be two minutes rather than one on a real watch (one forum author, four
   posts, no device named).
-- The acknowledged defects in the 48-hour history are all reports from the Venu 2 and Venu 2 Plus.
-  The design treats every watch as a 6-hour one.
+- The acknowledged defects in the 48-hour history are reports from the Venu 2 and Venu 2 Plus (one
+  carries a second-hand mention of the epix (Gen 2), a 6-hour watch). Nothing was found either way
+  about the other 48-hour watches, and reading 2,880 samples in one call is at the edge of the
+  execution limit. The design treats every watch as a 6-hour one.
 
 ### Storage use
 
@@ -81,6 +85,14 @@ The values are small, and a week of them is small too, provided they are kept as
 - A background run that handles one ring at a time peaks at about 3.8 KB, or 7.1 KB if a write needs
   a second copy: 6 to 11 % of the usual 64 KB background limit, before code.
 - The per-element memory costs behind these figures are assumed, not documented.
+- **The six band counts are an assumption that the bands decision above has overtaken.** Six counts
+  fit the zones. Bands of 10 bpm over a range like 40 to 190 are about 15 counts, and a setting that
+  switches between the two makes counts stored under the other scheme useless. The note's remedy is a
+  finer histogram per bucket, from which either scheme is summed: 40 bins cost about 13.4 KB for the
+  week alone. What each bucket stores is open (see below), and the figures in this section move with
+  it.
+- The zones option reads the wearer's zones from the user profile, which is one more permission the
+  store lists.
 
 ### How to record without storing twice
 
@@ -96,16 +108,16 @@ The values are small, and a week of them is small too, provided they are kept as
   run recomputes the buckets it touches from the system's samples instead of adding to running
   counts. This rests on two assumptions to check: that a storage write is all-or-nothing, and that
   the system returns the same samples when asked twice.
-- A background run is allowed for faces, at least 5 minutes apart and 30 seconds long, and only for
-  the currently selected face. While another face is selected, nothing is recorded.
+- A background run is allowed for faces, at least 5 minutes after the previous one, stopped after 30
+  seconds at the latest, and only for the currently selected face. While another face is selected, nothing is recorded.
 - The history probably cannot move from Lite to Premium, which are separate apps.
 
 ### Retention
 
 *To be designed in #5.*
 
-- Nothing is kept that no selectable period can show: a week at most.
-- The rings discard by construction: a new bucket overwrites the oldest.
+- Proposed: nothing is kept that no selectable period can show, so a week at most.
+- In the recommended layout the rings discard by construction: a new bucket overwrites the oldest.
 - Still to design: what happens on a restart, when the face is replaced and comes back, when the
   user erases the history, and how gaps are stored and drawn.
 
@@ -115,16 +127,23 @@ The values are small, and a week of them is small too, provided they are kept as
 
 - Nothing leaves the watch: no network, no companion app, no analytics. The conclusions below hold
   only while that stays true, in Premium as well.
-- Garmin's developer agreement forbids retaining data received from Garmin "without the user's express
-  consent", and its review guidelines ask to seek permission before collecting sensitive data. The
-  store's upload form asks "Does your app collect user data?" and requires a privacy-policy URL on yes.
+- Garmin's terms can be read two ways, and Garmin confirms neither. The developer agreement forbids
+  retaining data received from Garmin "without the user's express consent"; whether that covers what
+  the face itself holds on the watch is the open reading. The review guidelines ask, "where
+  appropriate", to seek permission before collecting sensitive data. A notice is not consent.
+- The store's upload form appears to ask "Does your app collect user data?", with a privacy-policy
+  URL required on yes. That wording was read from a public store page; the form itself is behind the
+  developer login and has not been seen.
 - Under the GDPR, a record that stays on the wearer's own watch and never reaches the developer most
   likely leaves the developer outside its duties. The EU rule on storing data on a user's device
   probably does apply, and is met only if the user is told the face records.
 - The note recommends: a statement opening the store description and in the README (what is
   recorded, that it stays on the watch, a week at most, how to erase it, not a medical device), a
-  privacy page, the install prompt through the sensor permission the face declares anyway, and a
-  *Clear history* setting. It stops short of opt-in recording.
+  privacy page, the install prompt, and a *Clear history* setting. It stops short of a *Record
+  history* switch and of opt-in recording, and gives its confidence that this suffices as medium.
+- The install prompt exists only if the face declares a sensor permission, which depends on the
+  history call chosen (open, below). Its text is about reading sensor data, not about keeping it, and
+  has not been seen on a phone.
 
 ### Displays and devices
 
@@ -137,35 +156,49 @@ The values are small, and a week of them is small too, provided they are kept as
   execution budget (through the Forerunner 255) and adds the 260 and 280 px layouts.
 - **Always-on on AMOLED** is the hard constraint on a plot. The documented limits are 10 % of the
   pixels lit and no pixel lit for longer than 3 minutes (stated for the original Venu; a luminance
-  rule since the Venu 2; the 3-minute limit measured by the sibling faces on the epix Pro). A filled
-  bar plot breaks the first by itself, and a plot is nearly static, so the lit pixels must change
-  every minute.
+  rule since the Venu 2; the 3-minute limit measured by Matrix Time on the epix Pro). By arithmetic
+  on an assumed plot of 300 by 120 px, a filled bar plot breaks the first by itself. A plot is nearly
+  static, so the lit pixels must change every minute.
 - MIP has no smooth gradients: the 64-colour palette holds the zone colours and a ten-step heat ramp,
-  so the Ember ramp would be drawn in steps there.
+  so the Ember ramp would be drawn in steps there, and its dark-red low end may be lost on a MIP
+  screen in daylight (assumed, to check by eye).
 
 ## Open
 
 | Question | Whose | Where |
 |:--|:--|:--|
 | The product list: 69 products with MIP, AMOLED only, or wider. | owner | #4 |
-| The consent step for recording: the recommended statement, privacy page, install prompt and *Clear history*, or opt-in. | owner | #3 |
+| The consent step for recording: the recommended statement, privacy page, install prompt and *Clear history*; or a *Record history* switch on by default; or opt-in. | owner | #3 |
+| How to answer the upload form's question on collecting user data, where the privacy page lives, and the contact route. | owner | #3 |
+| Which history call the face uses: the newer one with its permission (and so an install prompt), or the older one with none. | owner | #1 |
+| Whether the 48-hour watches are listed although unmeasured. | owner | #1 |
+| Whether the hour plot is finer than one point a minute, which the system history cannot give. | owner | #1 |
+| Whether 0.1.0 ships with MIP, or AMOLED first and MIP later. | owner | #4 |
+| On MIP: every theme in palette colours or a shorter list, and a light background. | owner | #4 |
 | Build a probe face and wear it for a day, before the design is fixed. | owner | #1 |
 | A background service, with its permission, or recording only while the face is shown. | owner | #2 |
 | Bucket lengths: 5 minutes for the day, 30 for the week. | owner | #2 |
 | Whether losing the history on a move from Lite to Premium is acceptable. | owner | #2 |
-| Whether zone limits can change, which makes stored band counts stale. | owner | #2 |
+| What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
 | The gauge: its default range, what it shows, and whether it is on by default. | owner | #7 |
 | Which colour sets ship besides Ember and the zone colours. | owner | #7 |
 | The retention policy. | design | #5 |
 
 ## To measure on the watch
 
-One probe build can serve all four notes (the table is in `design/system-heart-rate.md`):
+One probe build can serve most of what the notes ask for (the table is in
+`design/system-heart-rate.md`):
 
-- whether a face can read the system history, its real depth and sample interval;
+- whether a face can read the system history and the current value, the history's real depth and
+  sample interval;
 - whether the face is updated with the display off, and how fresh the current value is then;
 - whether the heart-rate calls work in a face's background run;
 - what a restart, another face on screen and a recorded activity do to the history;
-- the memory and time a read and a write cost;
-- always-on: the lit share and the longest any pixel stays lit, in the simulator's burn-in view and on
-  the wrist.
+- the memory and time a read and a write cost.
+
+Not the probe's:
+
+- always-on (the lit share, and the longest any pixel stays lit) needs the face's real scene, in the
+  simulator's burn-in view and on the wrist;
+- the install prompt's text needs a beta upload, not a sideload;
+- what a store update does to the stored history needs a second beta version.
