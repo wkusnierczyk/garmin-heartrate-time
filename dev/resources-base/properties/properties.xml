@@ -6,4 +6,8 @@
          resources/properties/properties.xml. -->
     <property id="devPremium" type="boolean">false</property>
 
+    <!-- The line-size trial (#43): the line's typeface and size, 0 to 11, as DevLine has
+         them. 0 is the design's, Barlow Condensed at 44. -->
+    <property id="devLineSize" type="number">0</property>
+
 </properties>

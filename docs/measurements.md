@@ -19,10 +19,21 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    *Heartrate Time Dev*, and choose the entry that customises it (**Customize** on the epix Pro; the
    name differs between watches and software versions).
 2. The menu has two entries for the measurements (and, below them, the face's settings so far,
-   *Show date* and *Show seconds*, which only the Premium edition can change):
+   *Show date*, which only the Premium edition can change, and the line-size trial, *Line size*,
+   below):
    - **Edition**: *Lite* or *Premium*. Select flips it. The face shows `DEV Lite` or `DEV Premium`
      in its lower part while awake, so back out and look.
    - **Measurements**: opens the page.
+   - **Line size** (#43): the line's typeface and size, shown as for example `Semi 60, 416 px only`
+     (the trial's fonts are made for the epix Pro (Gen 2) 47 mm's 416 px screen alone). Select steps
+     through twelve: Barlow Condensed (`Cond`, the design's), Barlow Semi Condensed (`Semi`) and
+     Saira Semi Condensed (`Saira`), each with the time at 44 (the design's), 52, 60 and 68 px, and
+     `AM`/`PM` and `BPM` at half that. The time, the heart rate, the labels and the always-on time
+     follow; the date keeps its size. When the widest line the watch's 12- or 24-hour setting can
+     draw (a two-digit hour, a three-digit heart rate) does not fit inside the gauge (Lite) or the
+     round screen (Premium), it is drawn anyway and the face's label says so: `DEV Premium · wide`.
+     The device log has every width, in 24 and 12 hours (`line Semi 60 gauge room 302: 24h 366!
+     12h 409!`, `!` for too wide).
 3. On the page, **up and down** (or a swipe up or down) step through thirteen screens, **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 

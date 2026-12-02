@@ -6,8 +6,5 @@
     <setting propertyKey="@Properties.showDate" title="@Strings.ShowDateTitle">
         <settingConfig type="boolean"/>
     </setting>
-    <setting propertyKey="@Properties.showSeconds" title="@Strings.ShowSecondsTitle">
-        <settingConfig type="boolean"/>
-    </setting>
 
 </settings>

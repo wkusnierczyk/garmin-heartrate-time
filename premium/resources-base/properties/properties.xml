@@ -3,9 +3,8 @@
 
     <!-- Premium's settings (DESIGN.md §15.1), which join the table in
          resources/properties/properties.xml. Lite does not declare them: it reads each one's
-         default and Settings.derive then fixes it. So far the two the line needs; the rest
-         come with the settings menu (#18). -->
+         default and Settings.derive then fixes it. So far the one the line needs, the date (the
+         owner removed the seconds, #43); the rest come with the settings menu (#18). -->
     <property id="showDate" type="boolean">true</property>
-    <property id="showSeconds" type="boolean">false</property>
 
 </properties>

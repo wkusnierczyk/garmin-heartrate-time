@@ -22,7 +22,6 @@ class SettingsTest {
         s.rangeArc = true;
         s.rangeArcEnds = 2;
         s.showDate = true;
-        s.showSeconds = true;
         return s;
     }
 
@@ -34,7 +33,6 @@ class SettingsTest {
         Test.assertEqual(s.layout, Layout.CENTRE);
         Test.assertEqual(s.colours, Colours.EMBER);
         Test.assertMessage(s.showDate, "the date is on by default");
-        Test.assertMessage(!s.showSeconds, "the seconds are off by default");
         Test.assertMessage(!s.showStats, "low / avg / high is hidden by default");
         return true;
     }
@@ -49,7 +47,7 @@ class SettingsTest {
         Test.assertEqual(o.colours, Colours.ICE);
         Test.assertEqual(o.rangeArcEnds, 2);
         Test.assertEqual(o.layout, Layout.CENTRE);
-        Test.assertMessage(o.showDate && o.showSeconds && o.statColours && o.rangeArc && !o.showStats,
+        Test.assertMessage(o.showDate && o.statColours && o.rangeArc && !o.showStats,
             "every switch as stored");
         return true;
     }
@@ -59,7 +57,6 @@ class SettingsTest {
         var stored = everythingOn();
         var o = Settings.derive(stored, false);
         Test.assertMessage(!o.showDate, "Lite has no date");
-        Test.assertMessage(!o.showSeconds, "Lite has no seconds");
         Test.assertMessage(o.showStats, "Lite always shows low / avg / high");
         Test.assertMessage(!o.statColours, "uncoloured");
         Test.assertMessage(!o.rangeArc, "Lite has no range arc");
@@ -70,7 +67,7 @@ class SettingsTest {
         Test.assertEqualMessage(o.theme, 1, "the timeline theme is Lite's to choose");
         Test.assertEqualMessage(o.bands, 1, "and the distribution's bands");
         Test.assertEqualMessage(o.layout, Layout.GAUGE, "Lite's timeline is the gauge");
-        Test.assertMessage(stored.showDate && stored.showSeconds && stored.period == 3 && stored.layout == Layout.CENTRE,
+        Test.assertMessage(stored.showDate && stored.period == 3 && stored.layout == Layout.CENTRE,
             "the stored settings are left as they were: a move to Premium finds them");
         return true;
     }
@@ -92,22 +89,22 @@ class SettingsTest {
     (:test)
     static function whatIsReadDerivesToOffInLite(logger as Test.Logger) as Boolean {
         var o = Settings.derive(Settings.read(), false);
-        Test.assertMessage(!o.showDate && !o.showSeconds, "as Lite, no date and no seconds, whatever is stored");
+        Test.assertMessage(!o.showDate, "as Lite, no date, whatever is stored");
         return true;
     }
 
 }
 
 
-// Lite declares neither of the two Premium settings (DESIGN.md §15.3): each reads as its
-// default, and the read does not fail, since the table itself is there.
+// Lite does not declare Premium's date setting (DESIGN.md §15.3): it reads as its default,
+// and the read does not fail, since the table itself is there. The seconds are gone (#43).
 (:test :lite)
 function liteDeclaresNeitherTheDateNorTheSeconds(logger as Test.Logger) as Boolean {
     Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault(Settings.SHOW_DATE, "missing"), "missing",
         "showDate is not in Lite's property table");
-    Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault(Settings.SHOW_SECONDS, "missing"), "missing",
-        "showSeconds is not in Lite's property table");
+    Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault("showSeconds", "missing"), "missing",
+        "showSeconds is in no property table");
     var s = Settings.read();
-    Test.assertMessage(s.showDate && !s.showSeconds, "so Lite reads the defaults");
+    Test.assertMessage(s.showDate, "so Lite reads the default");
     return true;
 }

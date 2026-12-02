@@ -1,6 +1,4 @@
-using Toybox.Application.Properties;
 using Toybox.Graphics;
-using Toybox.System;
 using Toybox.Test;
 
 import Toybox.Lang;
@@ -12,9 +10,6 @@ import Toybox.Lang;
 // the frame is the screen's. What it looks like is the owner's to judge.
 (:test)
 class FaceTest {
-
-    // Edition.DEV_PREMIUM, which exists in the development build alone: this file is in all three.
-    static const DEV_PREMIUM = "devPremium";
 
     (:test)
     static function theFaceDrawsAwakeAndAsleep(logger as Test.Logger) as Boolean {
@@ -39,7 +34,7 @@ class FaceTest {
                 "Lite's timeline is the gauge, Premium's default the plot in the centre");
         }
 
-        // Asleep: always-on on an AMOLED product, the whole face without seconds on MIP.
+        // Asleep: always-on on an AMOLED product, the whole face on MIP.
         face.onEnterSleep();
         face.onUpdate(dc);
         face.onExitSleep();
@@ -47,49 +42,26 @@ class FaceTest {
         return true;
     }
 
-    // With the seconds on, an awake update draws them, and an update asleep does not. The
-    // development build is switched to Premium for it; the Lite build has no seconds to
-    // switch on. What was stored is put back.
+    // The date and the line's labels are one loaded Labels font, after a change of the
+    // settings too, when the fonts are loaded again (#43's review: two instances were kept).
     (:test)
-    static function theFaceDrawsTheSecondsWhileAwake(logger as Test.Logger) as Boolean {
-        var dev = PropertyUtils.getPropertyElseDefault(DEV_PREMIUM, "missing") instanceof Lang.Boolean;
-        if (!dev && !Edition.isPremium()) {
-            logger.debug("Lite: no seconds to draw");
-            return true;
-        }
-        var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
-        if (Scene.choose(mode, false) != Scene.WOKEN) {
-            logger.debug("the simulator is not in high power: the seconds are not drawn awake");
-            return true;
-        }
+    static function theLabelsFontIsLoadedOnce(logger as Test.Logger) as Boolean {
         var buffer = Graphics.createBufferedBitmap({ :width => 120, :height => 100 }).get();
         if (buffer == null) {
             Test.assertMessage(false, "no buffered bitmap to draw into");
             return false;
         }
         var dc = (buffer as Graphics.BufferedBitmap).getDc();
-        var edition = PropertyUtils.getPropertyElseDefault(DEV_PREMIUM, false);
-        var seconds = PropertyUtils.getBoolean(Settings.SHOW_SECONDS, false);
-        if (dev) {
-            Properties.setValue(DEV_PREMIUM, true);
-        }
-        Properties.setValue(Settings.SHOW_SECONDS, true);
-        Face.settingsChanged();
-
         var face = new Face();
-        face.onUpdate(dc);
-        var awake = face.drewSeconds();
-        face.onEnterSleep();
-        face.onUpdate(dc);
-        var asleep = face.drewSeconds();
-
-        Properties.setValue(Settings.SHOW_SECONDS, seconds);
-        if (dev) {
-            Properties.setValue(DEV_PREMIUM, edition as Lang.Boolean);
-        }
         Face.settingsChanged();
-        Test.assertMessage(awake, "awake, with the seconds on, they are drawn");
-        Test.assertMessage(!asleep, "asleep they are not");
+        face.onUpdate(dc);
+        var first = face.sharesLabels();
+        Face.settingsChanged();
+        face.onUpdate(dc);
+        Face.settingsChanged();
+        face.onUpdate(dc);
+        Test.assertMessage(first, "one Labels for the date and the line");
+        Test.assertMessage(face.sharesLabels(), "and still one after the settings changed twice");
         return true;
     }
 
