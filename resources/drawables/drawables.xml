@@ -1,0 +1,9 @@
+<drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <!-- A placeholder, so that the project builds. The real icons, one size per product,
+         come with #20. -->
+    <bitmap id="LauncherIcon" filename="launcher_icon.png" dithering="none"/>
+    <!-- The placeholder always-on scene's checkerboard, as in Climber Time: black on even
+         (x + y), transparent on odd, 258 x 130, drawn over the time. It goes with #19. -->
+    <bitmap id="Checker" filename="checker.png" dithering="none"/>
+</drawables>

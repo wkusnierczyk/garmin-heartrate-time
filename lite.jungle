@@ -1,0 +1,13 @@
+# Lite, the free edition. Layered over monkey.jungle, and always last:
+#
+#   monkeyc -f "monkey.jungle;lite.jungle" ...
+
+project.manifest = manifest.xml
+
+# APPEND the exclusions, never replace the list: a jungle layered after this one that
+# replaced it would drop them without a word, which is why an edition jungle always
+# comes last. A declaration annotated (:premium) or (:dev) exists in that build alone.
+#
+# premium/source is not on Lite's sourcePath at all, so this line only has to cover
+# (:premium) and (:dev) declarations in shared files, such as Edition.isPremium.
+base.excludeAnnotations = $(base.excludeAnnotations);premium;dev
