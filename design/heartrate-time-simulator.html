@@ -303,7 +303,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     font(hp, 500); var wa = ap ? ctx.measureText('PM').width + 6 : 0, wb = ctx.measureText('BPM').width;
     var total = aod ? wm + wa : wa + wm + ws + 12 + hs * 2.2 + 4 + wh + 6 + wb, x = cx - total / 2;
     if (aod) {
-      mono(main, x, base, px, css(GREY), 600, true);
+      mono(main, x, base, px, css(GREY), 600);   // filled: the checkerboard already halves the light
       if (ap) txt(ap, x + wm + 6, base, hp, css(GREY), 'left');
       return;
     }
@@ -564,7 +564,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ctx.restore();
     if (aod) {
       measure();
-      cap = 'Always-on: the time as an outline and the plot as a grey line, through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
+      cap = 'Always-on: the time filled in grey and the plot as a grey line, through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
     } else { lastMin = null; aodDirty = true; }
     document.getElementById('caption').textContent = cap;
   }
