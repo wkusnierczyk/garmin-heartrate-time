@@ -584,7 +584,7 @@ sweep of §4, from a low to a high heart rate.
 
 | Part | Rule |
 |---|---|
-| Ends | Setting *Range arc ends*: 40 to 190 (default), 50 to 170, or adaptive: the lowest and highest heart rate stored for the last 7 days, rounded outwards to multiples of 10 and at least 40 apart; 40 to 190 while there is none. They come from the table `"r"` (§16.2), not from the plot data, which covers the selected period only: the recorder widens a slot's pair when it sets a byte in that page, the trim works a page's pair out again from the bytes it leaves, and a deleted page's pair is cleared. Premium only, so Lite never writes `"r"`. |
+| Ends | Setting *Range arc ends*: 40 to 190 (default), 50 to 170, or adaptive: the lowest and highest heart rate stored for the last 7 days, rounded outwards to multiples of 10 and at least 40 apart; 40 to 190 while there is none. They come from the table `"r"` (§16.2, §16.7), not from the plot data, which covers the selected period only. Premium only, so Lite never writes `"r"`. |
 | Angle of a value | 135° + clamp((v − low) / (high − low), 0, 1) · 270°. |
 | Segments | One per 2 bpm, coloured by its middle value (§10). Inside the period's lowest-to-highest span: 9 px wide (0.022), full colour. Outside: 5 px (0.012), the colour × 0.22. |
 | Average | A black notch 3 px wide across the arc at the period's average, from radius 0.457 to 0.495 (190 to 206). |
@@ -851,7 +851,7 @@ the first recorder of `design/recording.md`; §16.10 says how.
 | **R9** | **One sample is one minute.** | The definitions say 60 s **[def]**. | If the watch records every two minutes **[report]**, [measure]: every other byte stays 0. The timeline's 15-minute and hourly means are unaffected; the hour plot's buckets become 2 minutes; the distribution's durations and its top label are multiplied by the measured interval. The store does not change. |
 | **R10** | **Every watch is treated as a 6-hour one**: a read is capped at 360 samples. | The 48-hour history is unmeasured, has acknowledged defects on the Venu 2 **[report]**, and 2,880 samples in one call is at the edge of the watchdog (`design/system-heart-rate.md`). | If the watch's depth is under 6 hours: the background interval (R11) shrinks to a third of it. If a read of 360 trips the watchdog on `fr255`: §16.4, step 3. |
 | **R11** | **A background service copies the history every 2 hours** while the face is selected but not running. Provisional (§21). | Without it, any stretch off the face longer than the system's depth is a gap. Two hours is a third of the assumed depth: two runs in a row may be missed. | If the history cannot be read in a face's background process (§20): no service, and the gaps are accepted. If it can, but an activity leaves a hole in the history **[report]**: the service samples the current value once per run during an activity, as one minute. |
-| **R13** | ***Record history* off stops the copying and nothing else**: retention goes on, so what is stored ages out within the edition's period; *Clear history* erases it at once. Turning it on again erases nothing either: it sets the **copy** floor, not the keep floor (§16.2). The switch's last seen state is stored, and the face and the service both act on it (§17.3). | The switch is the wearer's way to withdraw without uninstalling (`design/user-data.md`, option D). The copy floor keeps the time it was off from being copied afterwards from the system's history. | If the service cannot read the settings (§20): it reads a copy of the switch that the face keeps in storage, and a change made on the phone takes effect when the face next runs. |
+| **R13** | ***Record history* off stops the copying and nothing else**: retention goes on, so what is stored ages out within the edition's period; *Clear history* erases it at once. Turning it on again erases nothing either: it sets the **copy** floor, not the keep floor (§16.2). The switch's last seen state is stored, and the face and the service both act on it (§17.3). | The switch is the wearer's way to withdraw without uninstalling (`design/user-data.md`, option D). The copy floor keeps the time it was off from being copied afterwards from the system's history. | If the service cannot read the settings, or reads them late (§20, §17.4): storage already overrules the property for what was set on the watch; a change made on the phone then takes effect when the face next runs. |
 | **R12** | **If the system's history is not usable in a watch face at all**, the face records by sampling: at the first `onUpdate()` of each minute it writes the current heart rate into that minute's byte. | The fallback of `design/recording.md`. The store is already by the minute, so nothing else changes; the recording then covers only the minutes the face was drawn. | This *is* the overturn of the whole approach, decided by check A of §20. |
 
 ### 16.2 The store
@@ -863,14 +863,15 @@ UTC minutes since the epoch, so a change of time zone or of daylight saving move
 |---|---|---|
 | `"v"` | The layout version, a `Number`. 1 in 0.1.0. | a few bytes |
 | `"p0"` … `"p4"` (Lite), `"p0"` … `"p28"` (Premium) | A **page**: a `ByteArray` of 372 bytes. | 372 B each |
-| `"k"` | The **keep floor**: no minute before it is kept, and so none is copied either. A `Number`, set by *Clear history* (§17.2); absent until then. | a few bytes |
-| `"c"` | The **copy floor**: no minute before it is copied from the system's history, though what is stored stays. A `Number`, set when *Record history* is found on again (§17.3). | a few bytes |
+| `"k"` | The **keep floor**: no minute before it is kept, and so none is copied either. A `Number`, set by *Clear history* (§17.2) to the minute after the one it happens in; absent until then. | a few bytes |
+| `"c"` | The **copy floor**: no minute before it is copied from the system's history, though what is stored stays. A `Number`, set when *Record history* is found on again (§17.3), to the minute after. | a few bytes |
 | `"t"` | The **erasure count**: a `Number` raised by one, and written, **before** anything is erased from the pages (§16.5). Whatever was worked out from the pages carries the count it was worked out under, and is only good while the two agree (§16.7). | a few bytes |
 | `"o"` | **Off since**: the minute at which a run first found *Record history* off. Absent while recording is on. | a few bytes |
-| `"q"` | 1 when the service has carried out a *Clear history* asked for on the phone and the property is still set (§17.2). | a few bytes |
+| `"q"` | 1 when a *Clear history* asked for through the property has been carried out and the property may still read as set (§17.4). | a few bytes |
+| `"w"` | *Record history* as last set **on the watch**, 1 for off and 2 for on, until the property is known to be saved with that value (§17.4). | a few bytes |
 | `"f"`, `"b"` | The **leases** of the face and of the service (§16.4): the minute and second of its last run, 0 when released. | a few bytes |
 | `"m"` | The **plot data** of the selected period as the face last had it (§16.7): a `ByteArray` of 16 + n + 512 bytes. | 624 B in Lite, up to 696 B |
-| `"r"` | Premium only: the lowest and highest stored heart rate of each page slot, 2 bytes a slot, for the range arc's adaptive ends (§12). | 58 B |
+| `"r"` | Premium only: for each page slot, **the page number it speaks for** (its low 16 bits) and that page's lowest and highest stored heart rate: 4 bytes a slot, for the range arc's adaptive ends (§12, §16.7). | 116 B |
 
 That a `ByteArray` can be stored at all rests on the `Storage.ValueType` typedef alone: the prose
 list in *Persisting Data* does not name it **[doc: the typedef only]**, **[measure]** (§20). If it
@@ -926,7 +927,7 @@ value, as in `design/recording.md`; **[measure]**):
 | | Lite | Premium |
 |---|--:|--:|
 | Pages | 5 × 372 = **1,860 B** | 29 × 372 = **10,788 B** |
-| The plot data, the range table and the small values | about 0.7 KB | about 0.8 KB |
+| The plot data, the range table and the small values | about 0.7 KB | about 0.9 KB |
 | Of the 10 MB the definitions give an app **[def]**, enforcement **[assumed]** | 0.02 % | 0.11 % |
 | Largest single value, of the 32 KB limit **[doc]** | 624 B, 1.9 % | 696 B, 2.1 % |
 
@@ -982,61 +983,78 @@ of `design/recording.md`, adapted):
 
 Because each side writes before it reads, both cannot find the other's lease clear, **provided a
 `setValue()` by one process is seen by the next `getValue()` of the other** **[assumed]**,
-**[measure]** (§20). A lease left by a process that was stopped expires by its age.
+**[measure]** (§20). A lease left by a process that was stopped expires by its age, and **a lease
+dated after the present moment counts as expired** (the clock was set back): otherwise it would
+hold the other side off for as long as the clock was moved.
 
 **1. Version.** If `"v"` is not this build's layout version: raise `"t"`, delete `"m"` and `"r"`,
 delete every page, and **last** set `"v"`. Stopped anywhere before that last write, the next run
 finds the old version and does it all again. **The floors, `"o"` and `"q"` are kept**: an update
 must not undo an erasure. (0.1.0 has nothing to convert.)
 
-**2. The switches** (§17.2, §17.3), in the face and in the service alike:
+**2. The switches** (§17.2 to §17.4), in the face and in the service alike. `fresh` is true in
+every run of the service, and in the face's first run after it starts: the runs in which a property
+is read as it was last saved.
 
 ```
-if clearHistory is set and "q" is absent:  clear (§17.2)
-if recordHistory is off:
+if fresh and clearHistory is not set and "q" is present:  delete "q"       a stale acknowledgement
+if fresh and "w" is present and recordHistory agrees with it:  delete "w"  the property is saved
+record = "w" is present ? ("w" == 2) : recordHistory
+
+if clearHistory is set and "q" is absent:
+    clear (§17.2); then "q" = 1; then, in the face, clearHistory = false
+if record is off:
     if "o" is absent: "o" = now
     go to step 8                              nothing is read or copied; retention goes on
-if recordHistory is on and "o" is present:
-    "c" = now; then delete "o"                nothing from the time it was off is ever copied
+if record is on and "o" is present:
+    "c" = now + 1; then delete "o"            nothing from the time it was off is ever copied
 ```
 
 The order within each line is the order of the writes, and each is safe to be stopped in: `"o"`
 is written before a run that copies nothing, and `"c"` before `"o"` is removed, so a run stopped
 between the two finds `"o"` again and only sets the copy floor later. Neither switch erases
-anything by itself.
+anything by itself. Why `"q"` and `"w"` exist, and every interruption between two of these writes,
+is §17.4.
 
-**3. Cursor.** Load pages P and P − 1 (checked, §16.2). The cursor is the largest of
-(first minute of the page + its `upto`) over those of the two that are present; now − 360 if
-neither is. Then: not earlier than now − 360, not earlier than `copyFrom`, not later than now. If a
-page's `upto` lies after `now` (the clock was set back), `"t"` is raised, then the page's bytes
-after `now` are set to 0 and its `upto` to the offset of `now`, and the page is written.
+**3. Cursor.** The cursor is the first minute not yet taken in; `upto` is its offset. Load pages P
+and P − 1 (checked, §16.2). The cursor is the largest of (first minute of the page + its `upto`)
+over those of the two that are present; now − 360 if neither is. Then: not earlier than now − 360
+and not earlier than `copyFrom`. **It is at most now + 1**, which is where it stands when the
+current minute's sample has been taken in. If a page puts it later than now + 1 (the clock was set
+back), `"t"` is raised, then that page's bytes after `now` are set to 0 and its `upto` to the
+offset of `now`, the page is written, and the cursor is `now`.
 
 **4. Read.** `SensorHistory.getHeartRateHistory({ :period => count, :order =>
-SensorHistory.ORDER_NEWEST_FIRST })` with count = now − cursor + 2, at most 360: a `Number` of
+SensorHistory.ORDER_NEWEST_FIRST })` with count = now − cursor + 2 (so at least 1), at most 360: a `Number` of
 entries, never a `Duration`, never without a cap (R10). Walk the samples newest first; for each,
 the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `getMax()`
 (`design/system-heart-rate.md`).
 
 - A sample with no `when` is skipped.
-- A sample later than `now` is skipped.
+- A sample later than `now` is skipped **altogether**: it is not placed, it does not count towards
+  N, and it does not count as reaching anything. (After a clock correction the history can hold
+  entries stamped with the old, later time.)
 - **The walk has reached the cursor** when it meets a sample whose minute is before the cursor, or
   when the iterator ends before `count` entries. It stops there.
 - **If it has not reached the cursor and count was under 360** (the history holds more than one
   entry a minute, so the newest `count` entries did not go back far enough), the read is done again
   at once with count = 360. After a read of 360 the walk counts as having reached as far as the
   design goes (R10).
-- N is the minute after the newest sample seen, valid or not: a sample whose value is `null` (or
-  255, the older call's marker) stores nothing, but its minute counts as taken in.
+- **N is the minute after the newest sample at or before `now`**, valid or not: a sample whose
+  value is `null` (or 255, the older call's marker) stores nothing, but its minute counts as taken
+  in. So N is at most now + 1, and the cursor never passes it. If the walk saw no sample at or
+  before `now`, there is no N and nothing advances.
 
 **5. Place.** For each valid sample whose minute is at or after the cursor and at or after
 `copyFrom`, in the page it belongs to (P or P − 1; an absent page starts as 360 zeros with `from`
 = 0 and `upto` = 0): **if the minute's byte is 0, set it** (R7). **A minute before the cursor is
 never written**: what lies before the cursor is final, which §16.7 relies on.
 
-**6. Advance**, only if the walk reached the cursor and N is later than the cursor:
+**6. Advance**, only if the walk reached the cursor and N is later than the cursor. N − 1 is the
+newest sample's minute, so the test is on N − 1, not on N:
 
 ```
-if N > first minute of P:                  the newest sample lies in page P
+if N − 1 ≥ first minute of P:              the newest sample lies in page P
     upto(P) = N − first minute of P
     if page P − 1 is present or was written to: upto(P − 1) = 360
 else:                                      the newest sample lies in page P − 1
@@ -1044,10 +1062,12 @@ else:                                      the newest sample lies in page P − 
 ```
 
 So the cursor moves on whichever page the newest sample lies in, and a run just after a page
-boundary does not read the same samples again.
+boundary does not read the same samples again. At the boundary itself: a newest sample in the last
+minute of page P − 1 gives N = the first minute of P, the second branch, and `upto`(P − 1) = 360;
+one in the first minute of P gives `upto`(P) = 1.
 
 **7. Write** page P − 1 if it changed, then page P if it changed: one `setValue()` each, the older
-first; in Premium then `"r"` (§12).
+first; in Premium then `"r"` (§16.7).
 
 **8. Retain** (§16.5). In the face, the plot data is brought up to date between steps 7 and 8
 (§16.7), because retention erases bytes the plot data still has to take off.
@@ -1140,9 +1160,9 @@ What each event does:
 | **An update from the store** | Kept **[assumed]**, **[measure]**. If the update changes the layout version, step 1 of the recorder deletes the pages, keeps the floors, and the recording starts again from the system's 6 hours. | Unchanged, or 6 hours. |
 | **Uninstalling** | Deleted **[assumed]**, **[measure]**. | — |
 | **Lite replaced by Premium** | Not carried over **[assumed]**: Premium starts with the system's 6 hours. | — |
-| ***Clear history*** | §17.2: the keep floor set to now, then every page deleted. | Empty: "recording starts now". |
+| ***Clear history*** | §17.2: the keep floor set to the next minute, then every page deleted. | Empty: "recording starts now". |
 | ***Record history* turned off** | §17.3: nothing more is copied; the trim and the sweep go on. | What is stored stays, and shrinks from the old end as it leaves the window. |
-| **The clock is set back** | The sweep deletes pages after P; in page P the bytes after `now` are erased and the cursor is brought back to `now` (§16.4, step 3). | The repeated time is recorded afresh. |
+| **The clock is set back** | The sweep deletes pages after P; in page P the bytes after `now` are erased and the cursor is brought back to `now` (§16.4, step 3). A lease from the future counts as expired. A floor that now lies in the future stays: nothing is recorded until the clock reaches it again, which errs on the side of the erasure. | The repeated time is recorded afresh. |
 | **The time zone or daylight saving changes** | Nothing: the store is in UTC. | The windows are worked out again; for the day period it is a jump of local midnight, so its plot data is rebuilt (§16.7), and §7.4 applies. |
 
 A consequence the data statement must carry (§17): the face can only delete while it is the selected
@@ -1188,6 +1208,11 @@ That is what the count detects.
 **In a run of the face**, after the recorder's write and **before the trim and the sweep**, at the
 face's start too, with the pages the run has in hand:
 
+0. **Check.** Read `"t"`. If it is not the plot data's count, someone else has erased since: stop
+   here and rebuild. This is done in every run, not only at start: the service can run while the
+   face is alive but not being updated (its lease is then older than 10 minutes), and the face must
+   not depend on being told.
+
 1. **Slide.** If the window's start has moved on: for each minute between the old start and the
    new one, take its byte off the counts, then move the means along. The bytes are read before the
    trim erases them.
@@ -1201,8 +1226,8 @@ face's start too, with the pages the run has in hand:
 
    A step's minutes always lie in one page (§16.2). If the window has moved by more than 360
    minutes, the plot data is rebuilt instead.
-2. **Add.** Each minute from the plot data's `upto` to the new cursor whose byte is set is added to
-   the counts, and the buckets it touches are worked out again from the page.
+2. **Add.** Each minute from the plot data's `upto` up to, not including, the new cursor whose byte
+   is set is added to the counts, and the buckets it touches are worked out again from the page.
 3. `upto` becomes the cursor.
 4. Then the trim, and the sweep where one is due: they raise `"t"` if they erase, and the plot
    data, which has just taken those very minutes off, takes the new count as its own.
@@ -1233,15 +1258,35 @@ cached data in one update; an absence in which the service erased something cost
 neither does a count survive the byte it stands for. A face stopped without `onHide()` or
 `onStop()` leaves an `"m"` good for an older count: rebuilt.
 
-**On `onStorageChanged()`** (the service wrote while the face was running, which the leases make
-rare): if `"t"` is no longer the plot data's count, rebuild; otherwise add from the plot data's
-`upto`, as in step 2.
+**On `onStorageChanged()`**: the service has written. That happens while the face is alive when
+the face has not been updated for more than 10 minutes (the display off, say), so its lease had
+lapsed; the service may then have copied minutes, moved retention on, or both. The face does
+exactly what a run does, steps 0 to 3, without recording:
 
-**The other value worked out from the pages** is `"r"` (§12), each page's lowest and highest
-value. Its inputs are erased by the same trim and sweep: a page's pair is worked out again from the
-bytes the trim leaves, and cleared when its page is deleted, the pair first. Stopped between the
-two it is at worst too wide or too narrow by one step's minutes until that page is next written or
-trimmed: the range arc's ends are rounded to 10 and nothing else reads it.
+| What the service did | Step that answers it |
+|---|---|
+| Erased anything: a trim that moved on, a sweep, a damaged page | It raised `"t"` first, so step 0 finds the counts differ: **rebuild**. The plot data is never slid over bytes that are gone, and never keeps a count of them. |
+| Copied minutes only | Step 2 adds them. |
+| Nothing was erased, but the window has moved since the face last ran (time passed) | Step 1 slides: the bytes that left the window are still stored, precisely because nothing was erased, so they can be read and taken off. Adding alone would leave them in. |
+| The window has moved by more than 360 minutes | Rebuild (step 1). |
+
+If the callback does not come at all, the face's next run does the same, starting with step 0.
+
+**The other value worked out from the pages** is `"r"` (§12): per slot, a page number and that
+page's lowest and highest value. A slot is reused by another page 174 hours later, so an entry is
+only ever read or widened **for the page it names**:
+
+- *Writing.* When a run has written page X to its slot: if the slot's entry does not name X, it is
+  first reset to "X, no values"; then it is widened by the bytes the run set. So a new page never
+  inherits the extremes of the page that had its slot before.
+- *Trimming.* When the trim erases bytes of page Pk, its entry is worked out again from the bytes
+  left.
+- *Reading.* The adaptive ends are the lowest and the highest over the entries that name a page of
+  the window, Pk to P. An entry naming any other page (a deleted one, or the slot's last tenant) is
+  ignored, so nothing has to be cleared when a page is deleted.
+- *Stopped between the page and `"r"`*: the entry lacks what that one run added, or still counts
+  what that one trim erased, for that page. The range arc's ends are rounded outwards to 10 and
+  nothing else reads it; the entry is put right when the trim next reaches the page.
 
 **Rebuild**: scan the pages of the window, oldest first, `SCAN_PAGES` pages per `onUpdate()`, in
 any display mode. It happens when there is no usable `"m"`: the first start after installing or
@@ -1268,7 +1313,8 @@ The current heart rate on the line is not part of this: §6.6.
 ### 16.8 Drawing, and when the plot is redrawn
 
 The plot changes when its data does: after a run that added or slid minutes, after a rebuild, and
-when a setting changes. That is what the simulator means by "the plot redraws when a bucket
+when something else it is drawn from changes: a setting, the wearer's zones or maximum (§9.2), the
+watch's 12 or 24 hours, the time zone (its labels are local times). That is what the simulator means by "the plot redraws when a bucket
 closes". The line changes every minute, or every second with the seconds on.
 
 - **Awake**: the plot (everything of §8, §9, §11 and §12 but the range arc's "now" disk) is drawn
@@ -1316,9 +1362,11 @@ that note's recommended option C.
 
 ### 17.1 The statement, and what makes it true
 
-Nothing leaves the watch, in any edition: no network, no companion app, no analytics. The store
-description opens with a plain statement, the README carries the full one, and a privacy page
-(`docs/privacy.md`) is given as the listing's privacy-policy URL. The wording is
+Nothing leaves the watch, in any edition: no network, no companion app, no analytics. **For the
+release** (issue #21, the README and the listing), the store description is to open with a plain
+statement, the README is to carry the full one, and a privacy page (`docs/privacy.md`) is to be
+given as the listing's privacy-policy URL. None of the three exists yet: this section is their
+specification, not a description of the repository. The wording is
 `design/user-data.md`'s, with these corrections from this design:
 
 | The statement says | What keeps it true |
@@ -1338,16 +1386,21 @@ same PR.
 
 In both editions, on the watch and on the phone.
 
-- **What it does**, holding the turn (§16.4, step 0), **in this order**:
+- **What it does, in this order.** Steps 1 and 2 are done at once, turn or no turn; steps 3 and 4
+  need the turn (§16.4, step 0) and wait for it:
   1. raise `"t"`, so that nothing worked out from the pages is trusted any more;
-  2. set the **keep floor** `"k"` to the current minute. **This one write is the clearing**: from
-     here on `keepFrom` is that minute, no reader sees anything before it, and no run copies
-     anything before it (`copyFrom` is never before `keepFrom`, §16.2);
+  2. set the **keep floor** `"k"` to **now + 1, the first minute after the one the clearing
+     happens in**. **This one write is the clearing**: from here on `keepFrom` is that minute, no
+     reader sees anything before it, and no run copies anything before it (`copyFrom` is never
+     before `keepFrom`, §16.2). The floor is a whole minute because the store is: were it `now`, a
+     sample taken earlier in the current minute, before the clearing, would carry the floor's own
+     minute and be copied back at the next run. So the minute of the clearing is erased with what
+     came before it and is never recorded, and the recording starts with the next;
   3. delete `"m"` and `"r"`, and empty the plot data in memory;
   4. sweep and trim (§16.5), which now delete every page before the floor and erase the earlier
      minutes of the current one (`Storage.deleteValue()` on each slot, not `Storage.clearValues()`,
      which would also remove the version, the floors and the switch's state);
-  5. on the phone's path, set the property back or leave `"q"` (below).
+  5. on the phone's path, store `"q"`, and in the face set the property back (§17.4).
 
   The plot shows `recording starts now`.
 - **Stopped at any point, it holds or it did not happen.**
@@ -1362,19 +1415,17 @@ In both editions, on the watch and on the phone.
   back from the system within minutes. With it, no minute before the clearing is kept or copied
   again, and a layout change does not remove it (§16.4, step 1). The system's own history is
   Garmin's and is not the face's to erase; the statement says so.
-- **Nothing from before survives it.** The clearing is done by whoever holds the turn, so no other
-  run is in flight to write an older page afterwards; and a page written in spite of that would be
-  trimmed to the floor by the next run. If the face finds the service's lease young, it clears at
-  its next update, within the 30 seconds a service may last.
+- **Nothing from before survives it.** The floor is written the moment the wearer confirms, without
+  waiting for the turn: it is a single value that only ever makes readers see less, so it cannot
+  harm a service run in flight, and it does not depend on the face living long enough to get the
+  turn. If the service's lease is young, the deletion waits for the face's next update, within the
+  30 seconds a service may last; a page that service run writes with earlier minutes is trimmed to
+  the floor by the next run, and no reader sees those minutes meanwhile.
 - **On the watch**: the menu's last row. *Select* opens a confirmation (`Clear history?`); *yes*
   clears. No value is shown under it.
 - **On the phone**: a setting is a value, not a button **[assumed]**, so it is a switch, `Clear
-  history`. Whichever of the two processes first finds `clearHistory` set carries it out (§16.4,
-  step 2):
-  - the face clears and then sets the property back to false;
-  - the service clears and then stores `"q"` = 1, leaving the property to the face; the face, finding
-    the property set and `"q"` present, only sets the property back and deletes `"q"`, so that what
-    was recorded since is not cleared a second time.
+  history`. Whichever of the two processes first finds `clearHistory` set carries it out and
+  acknowledges it (§16.4, step 2; §17.4).
 
 ### 17.3 *Record history*
 
@@ -1387,13 +1438,13 @@ uninstalling. Provisional with the rest of the consent step (§21).
   rate, which is read and not stored. What is already stored is not erased by the switch: it stays
   in the plot and ages out; *Clear history* is the erasure. Once nothing is left the plot reads
   `recording is off`.
-- **On again**: nothing is erased. The **copy floor** `"c"` is set, and only then `"o"` removed, so the system's history of the
-  time it was off is not copied, and the plot goes on from there with a gap.
+- **On again**: nothing is erased. The **copy floor** `"c"` is set to the minute after, and only
+  then `"o"` removed, so the system's history of the time it was off is not copied, and the plot
+  goes on from there with a gap.
 - **The state is stored**, because the switch can change while nothing of the face runs: `"o"` is
   the minute at which a run first found it off. Both processes apply §16.4's step 2 at the start of
-  every run, and the face also in `onSettingsChanged()` and when the row is toggled on the watch.
-  That the service can read the property is **[assumed]**, **[measure]** (R13 says what changes if
-  not).
+  every run, and the face also in `onSettingsChanged()` and when the row is toggled on the watch
+  (§17.4).
 
 The sequence that matters, from the phone, with the face not running (in an activity, say). The
 service runs every 2 hours:
@@ -1404,11 +1455,11 @@ service runs every 2 hours:
 | 10:40 | The wearer turns *Record history* off on the phone. | Nothing runs: nothing changes. |
 | 12:00 | A service run finds it off and `"o"` absent. | `"o"` = 12:00. **Nothing is read**: 10:00 to 12:00 is not copied. |
 | 13:10 | The wearer turns it on again. | Nothing runs. |
-| 14:00 | A service run finds it on and `"o"` present. | `"c"` = 14:00, `"o"` deleted. The read starts at the copy floor: nothing before 14:00 is placed. |
-| 16:00 | A service run. | 14:00 to 16:00 is copied. |
+| 14:00 | A service run finds it on and `"o"` present. | `"c"` = 14:01, `"o"` deleted. The read starts at the copy floor: nothing before 14:01 is placed. |
+| 16:00 | A service run. | 14:01 to 16:00 is copied. |
 
 Nothing from the time it was off, 10:40 to 13:10, is ever copied, and nothing recorded before 10:00
-is touched. The price is the recording of 10:00 to 10:40 and of 13:10 to 14:00, when the switch was
+is touched. The price is the recording of 10:00 to 10:40 and of 13:10 to 14:01, when the switch was
 on and no run had yet seen it.
 
 **What remains**: a switch turned off *and on again between two runs* leaves no trace, since a
@@ -1418,6 +1469,51 @@ most the 2 hours between its runs. The statement's sentence on the switch says "
 from the next time the face runs" for that reason.
 
 Recording only after the wearer turns it on (option E) is not in this design (§21).
+
+### 17.4 Two processes, and properties that are saved late
+
+Two facts shape how the switches are handled:
+
+- **A property set by the app is saved when `AppBase.onStop()` is called**, not at the call
+  **[doc: *Persisting Data*]**. `Application.Storage` is written at each `setValue()` **[doc]**.
+  So what the face does to a property (turning *Record history* off on the watch, setting
+  `clearHistory` back) may not be what the service reads for as long as the face is alive, and is
+  lost if the face is stopped without `onStop()`. When and how a value set on the phone reaches
+  each process is not documented: **[measure]** (§20).
+- The service can run while the face is alive: when the face has not been updated for 10 minutes.
+
+So **whatever the face does to a switch it also writes to storage at once**, and storage overrules
+the property while the two may differ:
+
+| | Written | Removed |
+|---|---|---|
+| `"w"` | By the face, when *Record history* is set on the watch: 1 for off, 2 for on, before the property. | By a fresh process (§16.4, step 2) that reads the property with that same value: it has been saved. By the face in `onSettingsChanged()`: a value from the phone is the later one and wins. |
+| `"q"` | By whichever process carries out a clearing asked for through the property, after the clearing. | By a fresh process that reads `clearHistory` as not set: the reset has been saved. By the face in `onStop()`, where the reset is being saved. By the face in `onSettingsChanged()` when `clearHistory` arrives set although the face had it unset: that is a new request. |
+
+At a fresh start of the face with `"w"` present and the property disagreeing, the face sets the
+property to what `"w"` says and keeps `"w"`: the watch's setting was never saved.
+
+**Stopped between two writes.** Every pair, and what the next run finds:
+
+| Stopped between | Left behind | Next run | Cost |
+|---|---|---|---|
+| The floor `"k"` and `"q"` | Cleared; the property set, no `"q"`. | Clears again, with a later floor. | The minutes recorded in between. |
+| `"q"` and the face's reset of the property (or the reset was never saved) | `"q"` present, the property set. | No clearing; the face sets the property back again. | Nothing. |
+| The face's reset being saved and the removal of `"q"` (**the acknowledgement left behind**) | `"q"` present, the property not set. | The first fresh run, of the service or of the face, finds the property unset and deletes `"q"`. A clearing asked for on the phone after that is carried out. | Nothing. |
+| `"w"` and the property, on the watch | `"w"` says what the wearer chose; the property the old value. | `"w"` overrules; the face sets the property again at its next start. | Nothing. |
+| `"c"` and the removal of `"o"` | Both present, recording on. | Sets `"c"` again, later. | The minutes between the two runs. |
+
+**What remains**, all of one kind, a change made on the phone that no run has yet seen:
+
+- *Clear history* asked for again on the phone before any fresh run has removed a `"q"` left
+  behind. It needs the face to have been stopped between two adjacent writes, and the second
+  request to arrive before the face next starts or the service next runs, 2 hours at most. The
+  request is then taken for the one already carried out, and the minutes since that clearing stay.
+- *Record history* turned on from the phone while `"w"` still says off (the face was stopped
+  without `onStop()` after an off on the watch, and has not run since): the face, at its next
+  start, takes the watch's off for the truth. It errs on the side of not recording, and the menu
+  shows `Off`.
+- The off-and-on between two runs of §17.3.
 
 ## 18. Permissions
 
@@ -1492,7 +1588,7 @@ table says what each result decides here.
 | 9 | Time per `setValue()` and `getValue()` of 372 B and of a lease. | M3 | R2's write interval. |
 | 10 | **Does one process see the other's write at once?** The face writes `"f"` every second and reads `"b"`; the service writes `"b"`, reads `"f"`, and each records what it read and when; and whether the face gets `onStorageChanged()` for each of the service's writes. | M11 | The leases of §16.4. |
 | 11 | **Can a `setValue()` be torn?** Write a 372 B page in a loop, every byte the same counter, and force the watch off while it writes, 20 times; after each restart the page must be whole and of one value, or absent. A count of zero does not prove it cannot happen: the page's check stays. | M12 | Nothing is removed if it passes; a checksum is added if it fails in a way the two copies miss. |
-| 12 | Whether the service can read `Application.Properties`, and write them. | this document | R13; `"q"` (§17.2). |
+| 12 | Whether the service can read `Application.Properties`; **when a property set by the face becomes visible to the service** (at the call, or only after `onStop()`); when one set on the phone reaches the face and the service, with the face running and not. | this document | R13; `"q"` and `"w"` (§17.4). |
 | 13 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
 | 14 | Whether `getSettingsView()` may return a `CustomMenu`, whether a confirmation can be pushed from it, and how the menu looks and scrolls on a touch product. | this document | §15.3, §17.2. |
 | 15 | Whether `onHide()` or `onStop()` is called when the face is left, so that `"m"` is written and the lease released. | this document | How often a start has to rebuild (§16.7). |
@@ -1584,7 +1680,10 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 18 | The recorder runs every 5 minutes in the face, so the open bucket can lag the simulator's by up to 5 minutes. |
 | 19 | The plot data is kept in storage between runs of the face (`"m"`) and brought up to date by sliding and adding; a rebuild scans two pages per update, on an assumed 60 instructions a minute, and draws nothing of the plot meanwhile (§16.7). |
 | 20 | A sample above 254 bpm is stored as 254; after the clock is set back, pages and bytes from the future are erased. |
-| 21 | The range arc's adaptive ends come from a table of each page's lowest and highest value (`"r"`), Premium only (§12). |
+| 21 | The range arc's adaptive ends come from a table of each page's lowest and highest value (`"r"`), each entry naming its page, Premium only (§16.7). |
+| 21a | A floor is the first minute after the action, so the minute a clearing happens in is not recorded (§17.2). |
+| 21b | What the face does to a switch is mirrored in storage at once (`"w"`, `"q"`), because properties are saved only at `onStop()`; storage overrules the property meanwhile, and the phone's later value overrules storage (§17.4). |
+| 21c | A lease dated in the future counts as expired; a floor in the future stays (§16.4, §16.5). |
 | 22 | The development build has its own application id and manifest, keeps Premium's week whatever its switch says, and keeps its measurements under their own keys (§19). |
 | 23 | Retention is exercised by unit tests, not in the simulator, which has no store (§16.5); issue #5 asked for the mock. |
 
