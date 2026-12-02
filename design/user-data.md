@@ -38,8 +38,11 @@ reading).
 4. **Recommended** (option C below): say it plainly, first, in the store description and the README;
    a short privacy page, given as the listing's privacy-policy URL; declare the sensor permission the
    face uses so that an install prompt exists; a *Clear history* setting; retention capped at the
-   longest selectable period. Whether to go further, to a *Record history* switch or to recording only
-   after the wearer turns it on, is the main open decision.
+   longest selectable period. **C is conditional**: it counts the install prompt as the wearer's act
+   of agreement, and whether installing really requires accepting that prompt is still to be measured
+   (procedure 1). If it does not, the fallback is a *Record history* switch (option D), or recording
+   only after the wearer turns it on (option E). The prompt never covers *keeping* the data, with or
+   without the measurement: on the strict reading only E does. How far to go is the main open decision.
 
 ## Garmin
 
@@ -68,12 +71,15 @@ Two sources disagree on what a watch face may declare:
 The tooling file is the newer and more specific of the two, so `SensorHistory` in a watch face is
 taken as allowed (assumed; widely used by published faces).
 
-**The likely design declares permissions.** The storage spike (#2, `design/recording.md`) recommends
-recording by archiving the system's heart-rate history, read with `SensorHistory`, from the face and
-possibly from a background sweep; it leaves the background service and the use of the user's zones as
-open decisions. So the expected manifest declares `SensorHistory`, perhaps `Background`, perhaps
-`UserProfile`. A design that declares nothing (reading only `currentHeartRate` and writing to
-`Storage`) remains possible only as the fallback if #1 rules the history out. What matters here: **the
+**The likely design declares permissions, but that is not settled here.** The storage spike (#2)
+recommends recording by archiving the system's heart-rate history, read with `SensorHistory`, from the
+face and possibly from a background sweep; it leaves the background service and the use of the user's
+zones as open decisions. Its note, `design/recording.md`, is **not in this branch**: it arrives with
+the pull request of #2 (#26, a draft into `dev-0.1.0` on the day of writing), and it is a
+recommendation awaiting the owner, not a decision. This note depends on it and on #1: if they land as
+proposed, the manifest declares `SensorHistory`, perhaps `Background`, perhaps `UserProfile`; if #1
+rules the history out, the design reads only `currentHeartRate`, writes to `Storage` and declares
+nothing. Both cases are carried through the options below. What matters here: **the
 set of declared permissions decides what the user is told, and asked, on install.**
 
 ### What the user is shown on install
@@ -600,10 +606,13 @@ rising strength and cost:
 **The recommendation stays short of opt-in**, for these reasons, argued against the strict reading
 rather than around it:
 
-1. *The platform's consent to access is the install prompt, and the likely design has it.* Garmin's
-   documentation says permission "must be requested from the user at the time of installation", and the
-   store shows the wearer what is accessed. That is express and prior, which is what clause d's first
-   sentence asks.
+1. *The platform's consent to access is the install prompt, if the design declares a permission and
+   if the prompt works as documented.* Garmin's documentation says permission "must be requested from
+   the user at the time of installation", and the store's strings show what the wearer is told. If
+   installing requires accepting that, it is express and prior, which is what clause d's first sentence
+   asks. That "if" is not established: the prompt was not seen, and procedure 1 measures it. Until
+   then this reason is a documented expectation, not a fact, and the recommendation is conditional on
+   it.
 2. *What is consented to is fixed by what the wearer was told.* Recording is not a side effect of this
    face; it is the face. A wearer who reads "records your heart rate on your watch [...] for at most 7
    days" at the top of the listing, then accepts a prompt naming the heart-rate history, has agreed to
@@ -621,9 +630,20 @@ rather than around it:
    developer to resubmit with feedback", guideline 5.b), not a penalty. If the *Record history* switch
    exists, moving to opt-in is then a change of default plus the notice.
 
-What would change this recommendation: the owner wanting no reliance on reading the terms at all (then
-opt-in); #1 ending in a design that declares no permission (then at least the switch, since nothing
-else gives an act of agreement); or advice from a lawyer on 5b.
+What would change this recommendation:
+
+- procedure 1 showing that the face installs without the wearer accepting anything, or that the
+  permissions are only listed and not asked for: then C gives no act of agreement, and the
+  recommendation becomes D at least (the switch), with E as the answer to the strict reading;
+- #1 ending in a design that declares no permission: the same, since nothing else gives an act of
+  agreement;
+- the owner wanting no reliance on reading the terms at all: then E. Even with the measurement passed,
+  C leaves consent to *keeping* resting on the description (reasons 2 and 3), and only E gives an
+  express act for it;
+- advice from a lawyer on 5b.
+
+Because the first two are open, the *Record history* switch should be designed and mocked now as the
+fallback, even if it does not ship: it is what turns C into D or E without a redesign.
 
 ### Options for the owner
 
@@ -633,22 +653,26 @@ Each option includes the ones above it, except F.
 | --- | --- | --- | --- |
 | A | Statement opening the store description, and in the README; *Clear history*; a week's cap | Meets "or other notice" and "complete description"; least effort | Notice only; no URL to give on the upload form, so the answer there must be "no" |
 | B | A, plus `docs/privacy.md`, given as the privacy-policy URL on the upload form | Covers both readings of "collect"; ready for Premium | One more page to keep true |
-| **C (recommended)** | B, plus the install prompt as a deliberate part of the design: the manifest declares the sensor permission the face uses, and the statement explains each declared permission | An express, prior act of acceptance for access, at no cost with the design #2 recommends | Consent to *keeping* still rests on the description; if #1 ends without a sensor permission, C is not available as it stands |
+| **C (recommended, conditionally)** | B, plus the install prompt as a deliberate part of the design: the manifest declares the sensor permission the face uses, and the statement explains each declared permission | If procedure 1 confirms that installing requires accepting the prompt: an express, prior act of acceptance for *access*, at no cost with the design #2 recommends | Does not satisfy the strict reading by itself: consent to *keeping* still rests on the description. Falls back to D or E if the measurement fails, or if #1 ends without a sensor permission |
 | D | C, plus a *Record history* switch, on by default | Revocation without uninstalling; opt-in becomes a one-line change later | A second mode to design, mock and test |
 | E | D with the switch off by default, and a first-run notice on the face | Express consent to keeping; answers the strict reading of clause d, guideline 3.c and Article 5(3) | Empty first screen, lost first impression, wearers who never find the switch; the largest addition |
 | F | Nothing, as the sibling faces and most comparable faces | No effort | Leaves the description incomplete under section 4.a; no answer to clause d; the wearer is not told |
 
 ## What must be checked by the owner
 
-On the epix Pro 47 mm (`epix2pro47mm`) or in the owner's accounts. None of it blocks the design; each
-confirms a sentence of the proposed wording.
+On the epix Pro 47 mm (`epix2pro47mm`) or in the owner's accounts. Procedure 1 decides whether option C
+stands; the others each confirm a sentence of the proposed wording.
 
 1. **The install-time permission prompt.** Build a throwaway face that declares `SensorHistory`,
    `UserProfile` and `Background`, upload it as a beta app, and install it from the Connect IQ Store
    app on the phone. Record, by screenshot, the exact text of the prompt, whether installing requires
    accepting it, and the listing's permissions section; compare with the texts quoted above. Repeat
-   with no permissions declared and confirm that nothing is shown. This settles what act of acceptance
-   option C really gives. It can ride on the first beta upload of the face.
+   with no permissions declared and confirm that nothing is shown. **Option C depends on the
+   outcome**: it stands only if the wearer must accept the prompt to install. If the permissions are
+   merely listed, or the face installs without any acceptance, take D or E. Whatever the outcome, the
+   documented texts show that the prompt says nothing about keeping data, so this check cannot make C
+   cover retention. It can ride on the first beta upload of the face, and should come before the
+   design is fixed.
 2. **The upload form.** On the next upload (or by opening the edit page of Matrix Time in the developer
    dashboard), confirm the *Privacy Policy* section as quoted above: the question, whether a URL is
    mandatory on yes, whether any help text defines "collect", and how a listing shows the URL. This
@@ -668,8 +692,10 @@ confirms a sentence of the proposed wording.
 
 ## Open decisions for the owner
 
-1. **How far to go on consent**: notice and the install prompt (C, recommended), a *Record history*
-   switch on by default (D), or recording only after the wearer turns it on (E). This is the decision
+1. **How far to go on consent**: notice and the install prompt (C, recommended on condition that
+   procedure 1 confirms the prompt is an act of acceptance), a *Record history* switch on by default
+   (D, the fallback), or recording only after the wearer turns it on (E, the only option that meets the
+   strict reading for keeping the data). This is the decision
    the strict reading of clause d and guideline 3.c turns on; the argument for C, and what would change
    it, is in [Consent](#5-consent-the-options-and-why-the-recommendation-stops-where-it-does).
 2. **If #1 ends in a design that declares no sensor permission**: add a `SensorHistory` read so that
