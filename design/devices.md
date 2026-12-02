@@ -43,11 +43,27 @@ also feeds the history, so the face must in any case handle an empty one (#1).
 `Toybox/SensorHistory.html`]. That list has 116 products. The 76 downloaded watch-face products that
 have both the call and a heart-rate history entry [def] are all in it, and no downloaded product is in
 it without them: two sources, one answer, which is the bar `playbook/reference/devices.md` sets. The
-other 40 are not downloaded (§7).
+other 40 are not downloaded (§7). The list is of product names, not ids: each id was matched through
+the title of its page in the SDK's device reference (`docs/Device_Reference/<id>.html`), whose
+wording is the list's, and not through the definition's `displayName`, which differs for some
+products (`marq3`, `instinct3solar45mm`). The count is exact; the pairing rests on that page title.
+
+**There is a second, older call, and this survey is scoped to the first.**
+`ActivityMonitor.getHeartRateHistory` is "Since: API Level 1.2.1" and not deprecated, and its
+documented device list is longer: 141 products against 116, including the 8-colour Forerunner 45,
+Forerunner 55 and Garmin Swim 2 [doc: `Toybox/ActivityMonitor.html`]. In the definitions it exists
+on 79 of the 81 watch-face products, every one but `d2bravo` and `fr230` [def, from
+`api.debug.xml`]. Which call the face reads, and how deep the older one goes, is #1's question and
+was not looked at here. For the product list it changes nothing in options A to C: the 25 products
+it adds are not downloaded, except `fr45`, `fr235` and `d2bravo_titanium`, which are Connect IQ 1.x
+with 48 to 64 kB for the face and no background app type [def], so they are out on version and
+memory whichever call is used. It does widen option D (§7).
 
 **The downloaded set is not the catalog.** `sdkmanager-config.ini` knows 180 product ids; 94 are
-downloaded, the ones the sibling faces list plus a few old ones. The 86 others are mostly Connect IQ 4
-and older hardware and Edge computers; 68 of them take watch faces (§7).
+downloaded [def]. That the 94 are the ones the sibling faces list plus a few old ones, and that the 86
+others are mostly Connect IQ 4 and older hardware and Edge computers, is [assumed] from their names:
+the versions of undownloaded products cannot be read locally. 68 of the 86 have a watch-face memory
+limit in the SDK's device reference [doc] (§7).
 
 ## 2. The survey in one table
 
@@ -59,15 +75,21 @@ no `watchFace` app type) [def]:
 | AMOLED, 16 bpp | 54 | 65,536 | yes | all 54 | 128 kB | 64 kB |
 | MIP, 8 bpp (`ARGB2222`) | 19 | 64 | no | all 19 | 128 kB | 64 kB |
 | MIP, 1 bpp (Instinct 3 Solar, Instinct E) | 3 | 2 | no | all 3 | 64 kB | 32 kB |
-| MIP, 4 bpp, Connect IQ 1.x (`d2bravo`, `d2bravo_titanium`, `fr230`, `fr235`, `fr45`) | 5 | 14 or 8 | no | none has the call | 48 to 64 kB | none |
+| MIP, 4 bpp, Connect IQ 1.x (`d2bravo`, `d2bravo_titanium`, `fr230`, `fr235`, `fr45`) | 5 | 14 or 8 | no | none has the `SensorHistory` call; three have the `ActivityMonitor` one (§1) | 48 to 64 kB | none |
 
-So **76 downloaded products can show a heart-rate history**, in three display classes.
+So **76 downloaded products can show a heart-rate history through `SensorHistory`**, in three display
+classes. The counts below and the options of §5 are of these 76.
 
-- **There is no 8-colour case.** The only 8-colour definition downloaded is `fr45` (Connect IQ 1.4.5,
-  no `SensorHistory` module) [def], and the two other 8-colour watches in the SDK's device reference
-  (`fr55`, `garminswim2`) are not in the documented device list of `getHeartRateHistory` [doc]. The
-  MIP question is 64 colours, and 2 colours if the Instincts are wanted.
-- **`minApiLevel` is set by the product list, not by the API.** The call needs 2.1.0 [doc]; the lowest
+- **There is no 8-colour case among the candidates.** The only 8-colour definition downloaded is
+  `fr45` (Connect IQ 1.4.5, no `SensorHistory` module, 48 kB for the face, no background app type)
+  [def]. The two other 8-colour watches in the SDK's device reference, `fr55` and `garminswim2`, are
+  not in the documented device list of the `SensorHistory` call [doc]. All three are in the
+  `ActivityMonitor` call's list (§1), so an 8-colour face is possible in principle, only through
+  that call and only in option D; `garminswim2` has 48 kB and no background type, `fr55` 96 kB and
+  32 kB [doc: device reference]. For options A to C the MIP question is 64 colours, and 2 colours if
+  the Instincts are wanted.
+- **`minApiLevel` is set by the product list, not by the API.** The `SensorHistory` call needs 2.1.0
+  and the `ActivityMonitor` one 1.2.1 [doc]; the lowest
   Connect IQ version among the 76 is 5.0.0 (`d2airx10`, `venu2`, `venu2plus`, `venu2s`, `venusq2`,
   `venusq2m`) [def]. The lowest among the MIP products is 5.2.0.
 - **History depth in the simulator's model** [def]: 360 samples at 60 s (6 hours) on 66 products,
@@ -75,7 +97,9 @@ So **76 downloaded products can show a heart-rate history**, in three display cl
   `venu3s`, `venusq2`, `venusq2m`, `vivoactive5`). The owner's `epix2pro47mm` is in the 6-hour group.
   Neither covers a week, and the 6-hour group does not cover a day: this is input to #1 and #2, and
   the watch's real depth is [measure].
-- **Watchdog** [def]: 240,000 instructions per call everywhere, except 120,000 on `fr255` and `fr255s`.
+- **Watchdog** [def]: `watchdogCount` is 240,000 everywhere, except 120,000 on `fr255` and `fr255s`.
+  The key has no documentation; that it counts the instructions one call may run is the reading of
+  `playbook/reference/devices.md` [assumed].
 - **Burn-in protection** [def]: `screenProtectionSupport` is true on all 54 AMOLED products and on no
   MIP product. All 54 have `System.getDisplayMode`, and no MIP product has it [def, from
   `api.debug.xml`], so `!(System has :getDisplayMode)` tells MIP from AMOLED at run time, as Climber
@@ -87,28 +111,44 @@ So **76 downloaded products can show a heart-rate history**, in three display cl
 
 ### 3.1 The rule
 
-- With the wrist down and Always On enabled, the face "will only update every minute, and each update
-  is limited to using 10% of the available pixels of the display" [doc:
-  `docs/User_Experience_Guidelines/Watch_Faces.html`, *Always On (AMOLED)*].
-- "If more than 10% of the screen pixels are on or any pixel is on for longer than 3 minutes, the
-  system will shut off the screen." A pixel is on when it is any colour other than black. "Since the
+What is documented, in two pages that do not say quite the same:
+
+- The guidelines, for AMOLED in general: with the wrist down and Always On enabled, the face "will
+  only update every minute, and each update is limited to using 10% of the available pixels of the
+  display. In addition, a burn-in prevention mechanism will further guide the use of the display on
+  some devices" [doc: `docs/User_Experience_Guidelines/Watch_Faces.html`, *Always On (AMOLED)*]. The
+  guidelines also expect a face for AMOLED to support always-on, since users can turn the wake
+  gesture off [doc: the same guidelines page].
+- The FAQ, on the protector: "if more than 10% of the screen pixels are on or any pixel is on for
+  longer than 3 minutes, the system will shut off the screen", a pixel being on when it is any colour
+  other than black. Further down it ties those figures to one product: "On the original Venu no more
+  than 10% of the screen can be on, and no pixel can be on longer than 3 mins", and then "Since the
   Venu 2, the rule for always-on is to use less than 10% of the screen's luminance" [doc:
-  `docs/Connect_IQ_FAQ/How_Do_I_Make_a_Watch_Face_for_AMOLED_Products.html`]. Every AMOLED product
-  here is a Venu 2 or later, so the luminance form is the one in force [assumed from that sentence];
-  designing to the stricter lit-pixel count satisfies both.
-- No per-second update on AMOLED: `onPartialUpdate` is "no longer allowed" [doc: same FAQ page]. In
+  `docs/Connect_IQ_FAQ/How_Do_I_Make_a_Watch_Face_for_AMOLED_Products.html`].
+- No per-second update on AMOLED: `onPartialUpdate` is "no longer allowed" [doc: the FAQ page]. In
   always-on the current heart rate and the time are at best one minute old.
-- The same page expects a face for AMOLED to support always-on, since users can turn the wake gesture
-  off [doc: `Watch_Faces.html`].
-- The siblings' experience: both limits were confirmed for Matrix Time on the epix Pro (Gen 2), and
-  the protector blanks the screen rather than dimming it (Climber Time `design/DESIGN.md` §13.1).
+
+What is not documented, and how far it is known:
+
+- **The original Venu is not a candidate** (not downloaded, below Connect IQ 5), so for every AMOLED
+  product here the documented rule is the luminance one [assumed from the FAQ's "since the Venu 2";
+  the page names no products].
+- **Whether the 3-minute limit still applies** to products after the original Venu is not said. The
+  siblings found that it does on one product: both limits were confirmed for Matrix Time on the epix
+  Pro (Gen 2), where the protector blanks the screen rather than dimming it (Climber Time
+  `design/DESIGN.md` §13.1). So the 3-minute limit is **measured on the epix Pro (Gen 2) and
+  [assumed] for the other 53 AMOLED products**; `screenProtectionSupport` is true on all 54 [def],
+  which says a protector exists, not what its limits are.
+- This note designs to the strictest reading: 10 % of the pixels lit, counted as any non-black
+  pixel, and no pixel lit 3 minutes. That satisfies the luminance rule as well.
   Their figures are theirs; the limits are the platform's.
 
 ### 3.2 What that leaves a plot
 
 The budget on the reference screen: a 416 px round screen has about 135,900 visible pixels, so 10 % is
 about 13,600; counted against the 416 x 416 square it would be 17,300. Which denominator the protector
-uses is not documented: design to the smaller, and [measure].
+uses is not documented: design to the smaller, and [measure]. The table applies the lit-pixel
+reading of §3.1, the strictest; under the luminance rule dim colours would count for less.
 
 Estimates for a plot area of 300 x 120 px on that screen [assumed dimensions; arithmetic only]:
 
@@ -121,7 +161,8 @@ Estimates for a plot area of 300 x 120 px on that screen [assumed dimensions; ar
 | Curve, 2 px | about 600 to 1,200 | 0.4 to 0.9 % | Within |
 | Bars as outlines or as 1 px sticks every third column | about 3,000 to 6,000 | 2.2 to 4.4 % | Within |
 
-The second limit is the harder one for a plot. **A plot is nearly static**: at 300 px wide, an hour
+The 3-minute limit (measured on the epix Pro (Gen 2), assumed elsewhere, §3.1) is the harder one for
+a plot. **A plot is nearly static**: at 300 px wide, an hour
 moves one column every 12 seconds, a day one column every 4.8 minutes, a week one every 34 minutes. A
 resting heart rate draws the same row for hours. Whatever is drawn in always-on will hold some pixel
 longer than 3 minutes unless the face moves it.
@@ -247,8 +288,11 @@ changing `minApiLevel` or the icon set, so A now does not close B later.
 
 ## 7. The older watches (option D)
 
-The documented device list of `getHeartRateHistory` has 40 products with no downloaded definition
-[doc]. Their specifications below are from the SDK's device reference pages [doc:
+The documented device list of `SensorHistory.getHeartRateHistory` has 40 products with no downloaded
+definition [doc]. The list of `ActivityMonitor.getHeartRateHistory` has 25 more products (141
+against 116), 22 of them not downloaded, among them Forerunner 55, Garmin Swim 2, fenix 5,
+Forerunner 935 and vivoactive 3 [doc]; they are not tabulated here, and D would reach them only if #1
+finds the older call good enough. Their specifications below are from the SDK's device reference pages [doc:
 `docs/Device_Reference/<id>.html`], which give neither the display type nor the Connect IQ version;
 both, and the heart-rate history depth, need the definitions downloaded. Climber Time's survey has
 Venu, D2 Air, fenix 6, Enduro, Descent Mk2 and vivoactive 4 below Connect IQ 5 (its `CLAUDE.md`).
@@ -267,7 +311,8 @@ D would lower `minApiLevel` below 5.0.0, bring the face budget to 96 kB (64 kB w
 the background budget to 32 kB, add the 240x240 rectangle and the 163x156 semi-octagon, and put most
 of its products on 240 px. The memory figures matter more here than for the siblings, because this
 face holds a recording in memory (#2). `monkeyc -e` refuses a manifest product whose definition is not
-downloaded (`playbook/reference/devices.md`), so D starts with downloading 40 definitions.
+downloaded (`playbook/reference/devices.md`), so D starts with downloading 40 definitions, or up to
+62 with the products only the `ActivityMonitor` call reaches.
 
 ## 8. To measure
 
@@ -287,8 +332,10 @@ can be done before there is a build; the first two can be approximated in the br
 3. **Heart-rate history depth** on the watch against the simulator's 360 samples at 60 s: this is
    #1's measurement; the product list only needs to know that the 6-hour and 48-hour groups of §2
    exist.
-4. **Memory**: peak in the simulator's *File > View Memory* on a 128 kB product with the largest period
-   loaded, against the 128 kB face limit and the 64 kB background limit (#2).
+4. **Memory**: peak in the simulator's *File > View Memory* on a 128 kB product with every ring of
+   #2's layout loaded and one archiving run, against the 128 kB face limit and the 64 kB background
+   limit. The estimate it checks is in §9; the same measurement is M8 of `design/recording.md` (#2),
+   and M1 there (bytes per element) is what the estimate rests on.
 5. **Watchdog** (only if `fr255` or `fr255s` is listed): the heaviest first draw, the week plot with
    the history just read, in the simulator on `fr255`; it stops the app with a watchdog error if it
    trips.
@@ -308,14 +355,30 @@ the fallback for 0.1.0 if the mock does not hold up at 260 px.**
   there is no capability reason to leave 64-colour MIP out.
 - **MIP is where this face is least constrained.** The always-on limits of §3 take most of a plot
   away on AMOLED; a MIP watch shows the whole face all day.
-- **It costs no budget.** Same `minApiLevel` (5.0.0), same 128 kB and 64 kB memory, same eight
-  launcher-icon sizes as A. The cost is two more round resolutions (260, 280) in the layout, a
-  palette rendering of every theme, and the look check of §8.6.
+- **It costs no API level, memory or icon size.** Same `minApiLevel` (5.0.0), same 128 kB and 64 kB
+  memory, same eight launcher-icon sizes as A.
+- **It does cost processing budget, and work.** `fr255` (260 px) is in B260 with a `watchdogCount` of
+  120,000, half of every product in A (§5), so the heaviest first draw has to fit in half the budget
+  or `fr255` is dropped: the check of §8.5 is a cost of this option. The rest of the cost is two
+  more round resolutions (260, 280) in the layout, a palette rendering of every theme, and the look
+  check of §8.6.
+- **The recording fits every option but is tightest where memory halves.** #2's estimate
+  (`design/recording.md`, with #2's PR) is about 6.3 kB for all three rings loaded as `ByteArray`s:
+  4.8 % of the 128 kB face heap of A, B and B260, and 9.7 % of the 64 kB of C's Instincts; held as
+  Numbers the same data is about 31.5 kB, a quarter of 128 kB and nearly half of 64 kB. Its
+  background service runs in 64 kB on A, B and B260 and in 32 kB on the Instincts. Those shares
+  exclude the face's code, fonts and buffers, and the per-element sizes are assumed there, so the
+  comparison is an estimate against a limit [def], not a measurement: §8.4. On that estimate memory
+  does not separate A, B and B260, and argues against C and D.
 - **It is the list Climber Time already ships**, id for id: the resource families, icon folders and
   the CI device list can be taken from it.
-- **218 and 240 px are left out for now** (4 products) because time, current heart rate and a plot
-  with readable axes are a lot for 218 px, and `fr255s` adds the half-size watchdog. The mock can
-  reopen this: it is a layout question, not a capability one.
+- **218 and 240 px are left out for now** (4 products: `fr255s`, `fr255sm` at 218 px, `fenix7s`,
+  `fenix7spro` at 240 px) for one reason, layout: time, current heart rate and a plot with readable
+  axes are a lot for 218 px, and 240 px is the same question a little eased, with only two products
+  to gain. Nothing else separates B from B260: the watchdog is the same 120,000 on `fr255`, which
+  B260 keeps, as on `fr255s`. The cut at 260 px is also where Climber Time's list stops, which is a
+  convenience, not a reason. The mock can reopen this: it is a layout question, not a capability
+  one [assumed until the mock is seen at 218 and 240 px].
 - **The 2-colour Instincts are left out** (3 products): half the memory in both the face and the
   background service for a face whose point is a recording, no colour themes, no heatmap, and a
   sub-window to design around.
@@ -325,6 +388,10 @@ the fallback for 0.1.0 if the mock does not hold up at 260 px.**
 The default `DEVICE` is `epix2pro47mm` and the reference resolution 416 x 416, as the owner wears it.
 With B260 the mock should also be checked at 260 px (the smallest), 454 px (the largest common one)
 and 320 x 360 (the narrow rectangle).
+
+**Issue #4 stays open after this note is merged.** Its outcome is the policy recorded in
+`design/DESIGN.md`; this note is the survey and a recommendation. The issue is done when the owner
+has decided and the decision is written there.
 
 Open, for the owner:
 
