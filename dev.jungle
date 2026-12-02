@@ -1,0 +1,22 @@
+# The development build: one build to sideload, with a master switch between Lite and
+# Premium (#29). Layered over monkey.jungle, and always last:
+#
+#   monkeyc -f "monkey.jungle;dev.jungle" ...
+#
+# It is an app of its own (manifest-dev.xml, its own id and name), so it sits on a watch
+# beside a store install of either edition, and it never goes to the store.
+
+project.manifest = manifest-dev.xml
+
+# Everything Premium has, so that the switch has something to turn on.
+base.sourcePath = $(base.sourcePath);premium/source
+
+# Appended, and this jungle last, for the reason lite.jungle gives. Neither edition's
+# compile-time declarations are here: Edition.isPremium is the (:dev) one, which reads
+# the devPremium property.
+base.excludeAnnotations = $(base.excludeAnnotations);lite;premium
+
+# Premium's resources, then the development build's own: its application name, and the
+# devPremium property with its settings entry. The later directory wins, so the name is
+# this build's.
+base.resourcePath = $(base.resourcePath);premium/resources-base;dev/resources-base

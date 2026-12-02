@@ -1,0 +1,23 @@
+# Premium, the paid edition. Layered over monkey.jungle, and always last:
+#
+#   monkeyc -f "monkey.jungle;premium.jungle" ...
+#
+# Premium is Lite plus what lives under premium/. Nothing here may change what the Lite
+# build compiles.
+
+project.manifest = manifest-premium.xml
+
+# Premium-only code. A file on Lite's sourcePath costs Lite bytes even when every
+# declaration in it is excluded, so whole Premium-only files go here rather than into
+# source/ under an annotation.
+base.sourcePath = $(base.sourcePath);premium/source
+
+# Appended, and this jungle last, for the reason lite.jungle gives.
+base.excludeAnnotations = $(base.excludeAnnotations);lite;dev
+
+# Premium's own resources: its application name, and anything else that differs from
+# Lite in every product. Later directories override earlier ones.
+#
+# Not premium/resources: that name is kept for garmin-font-scaler's configuration of the
+# Premium fonts, which must stay off every resource path.
+base.resourcePath = $(base.resourcePath);premium/resources-base
