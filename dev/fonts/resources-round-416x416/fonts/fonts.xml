@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <fonts>
+        <font id="TimeC52" filename="BarlowCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="FiguresC52" filename="BarlowCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LabelsC52" filename="BarlowCondensed-Medium-26.fnt" antialias="true" />
+        <font id="TimeC60" filename="BarlowCondensed-SemiBold-60.fnt" antialias="true" />
+        <font id="FiguresC60" filename="BarlowCondensed-Medium-60.fnt" antialias="true" />
+        <font id="LabelsC60" filename="BarlowCondensed-Medium-30.fnt" antialias="true" />
+        <font id="TimeC68" filename="BarlowCondensed-SemiBold-68.fnt" antialias="true" />
+        <font id="FiguresC68" filename="BarlowCondensed-Medium-68.fnt" antialias="true" />
+        <font id="LabelsC68" filename="BarlowCondensed-Medium-34.fnt" antialias="true" />
+        <font id="TimeS44" filename="BarlowSemiCondensed-SemiBold-44.fnt" antialias="true" />
+        <font id="FiguresS44" filename="BarlowSemiCondensed-Medium-44.fnt" antialias="true" />
+        <font id="LabelsS44" filename="BarlowSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="TimeS52" filename="BarlowSemiCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="FiguresS52" filename="BarlowSemiCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LabelsS52" filename="BarlowSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="TimeS60" filename="BarlowSemiCondensed-SemiBold-60.fnt" antialias="true" />
+        <font id="FiguresS60" filename="BarlowSemiCondensed-Medium-60.fnt" antialias="true" />
+        <font id="LabelsS60" filename="BarlowSemiCondensed-Medium-30.fnt" antialias="true" />
+        <font id="TimeS68" filename="BarlowSemiCondensed-SemiBold-68.fnt" antialias="true" />
+        <font id="FiguresS68" filename="BarlowSemiCondensed-Medium-68.fnt" antialias="true" />
+        <font id="LabelsS68" filename="BarlowSemiCondensed-Medium-34.fnt" antialias="true" />
+        <font id="TimeSa44" filename="SairaSemiCondensed-SemiBold-44.fnt" antialias="true" />
+        <font id="FiguresSa44" filename="SairaSemiCondensed-Medium-44.fnt" antialias="true" />
+        <font id="LabelsSa44" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="TimeSa52" filename="SairaSemiCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="FiguresSa52" filename="SairaSemiCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LabelsSa52" filename="SairaSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="TimeSa60" filename="SairaSemiCondensed-SemiBold-60.fnt" antialias="true" />
+        <font id="FiguresSa60" filename="SairaSemiCondensed-Medium-60.fnt" antialias="true" />
+        <font id="LabelsSa60" filename="SairaSemiCondensed-Medium-30.fnt" antialias="true" />
+        <font id="TimeSa68" filename="SairaSemiCondensed-SemiBold-68.fnt" antialias="true" />
+        <font id="FiguresSa68" filename="SairaSemiCondensed-Medium-68.fnt" antialias="true" />
+        <font id="LabelsSa68" filename="SairaSemiCondensed-Medium-34.fnt" antialias="true" />
+    </fonts>
+</resources>

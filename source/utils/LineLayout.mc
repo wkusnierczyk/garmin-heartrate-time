@@ -14,13 +14,14 @@ import Toybox.Lang;
 // alone moves, by one cell, when the heart rate passes between 99 and 100.
 module LineLayout {
 
-    // §6.2's gaps and the heart's size, as fractions of s.
-    const GAP_SMALL = 0.014;        // after AM/PM, and before BPM (6 px at 416)
-    const GAP_HEART = 0.029;        // between the time and the heart (12 px)
-    const GAP_RATE = 0.010;         // between the heart and the heart rate (4 px)
-    const HEART_UNIT = 0.17;        // hs, of the time's size
-    const HEART_BOX = 2.2;          // the heart's box, in hs
-    const HEART_RISE = 0.33;        // the heart's centre above the baseline, of the time's size
+    // §6.2's gaps, as fractions of the time's size, so that they grow with it (#43): at the
+    // design's 44 px at 416 they are its 6, 12 and 4 px, and on the other screens within a
+    // pixel of what its 0.014, 0.029 and 0.010 of s give.
+    const GAP_SMALL = 0.136;        // after AM/PM, and before BPM (6 px at 44)
+    const GAP_HEART = 0.273;        // between the time and the heart (12 px)
+    const GAP_RATE = 0.091;         // between the heart and the heart rate (4 px)
+    // The heart's box, in hs (Heart.unit: the heart is as tall as the digits, #43).
+    const HEART_BOX = 2.2;
 
     // The heart rate's cells.
     const RATE_CELLS = 3;
@@ -32,12 +33,14 @@ module LineLayout {
         var figureCell as Number = 0;       // the same for the seconds' and the heart rate's font
         var figureColon as Number = 0;
         var figureDash as Number = 0;
-        var meridiem as Number = 0;         // the width of "PM" in the labels' font
+        var meridiem as Number = 0;         // the width of "AM" or "PM", the wider, in the labels' font
         var bpm as Number = 0;              // the width of "BPM" there
         var gapSmall as Number = 0;
         var gapHeart as Number = 0;
         var gapRate as Number = 0;
         var heartBox as Number = 0;
+        var heartUnit as Float = 0.0;       // hs, from the digits' cap height
+        var cap as Number = 0;              // the digits' cap height, the heart's height
 
         function initialize() {
         }
@@ -58,14 +61,16 @@ module LineLayout {
         }
     }
 
-    // The gaps and the heart's box for a screen of side s whose time is timeSize high; the
-    // font measures are the caller's to fill in.
-    function widths(s as Number, timeSize as Number) as Widths {
+    // The gaps and the heart for a time of timeSize pixels whose digits are cap high (the
+    // font's: Layout.cap of its ascent); the font measures are the caller's to fill in.
+    function widths(timeSize as Number, cap as Number) as Widths {
         var w = new Widths();
-        w.gapSmall = Geometry.len(GAP_SMALL, s);
-        w.gapHeart = Geometry.len(GAP_HEART, s);
-        w.gapRate = Geometry.len(GAP_RATE, s);
-        w.heartBox = Math.round(HEART_BOX * HEART_UNIT * timeSize).toNumber();
+        w.gapSmall = Geometry.len(GAP_SMALL, timeSize);
+        w.gapHeart = Geometry.len(GAP_HEART, timeSize);
+        w.gapRate = Geometry.len(GAP_RATE, timeSize);
+        w.cap = cap;
+        w.heartUnit = Heart.unit(cap);
+        w.heartBox = Math.round(HEART_BOX * w.heartUnit).toNumber();
         return w;
     }
 

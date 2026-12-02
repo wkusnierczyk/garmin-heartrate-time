@@ -1,0 +1,134 @@
+[
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeC52"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresC52"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsC52"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeC60"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresC60"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsC60"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeC68"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresC68"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsC68"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeS44"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresS44"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsS44"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeS52"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresS52"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsS52"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeS60"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresS60"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsS60"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeS68"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresS68"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsS68"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeSa44"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresSa44"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsSa44"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeSa52"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresSa52"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsSa52"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeSa60"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresSa60"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsSa60"
+    },
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "TimeSa68"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "FiguresSa68"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "LabelsSa68"
+    }
+]

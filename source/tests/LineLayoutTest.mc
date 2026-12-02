@@ -5,13 +5,14 @@ import Toybox.Lang;
 
 // The line's arithmetic with made-up font measures, so that every figure below can be
 // worked out by hand: a time cell of 21, its colon 12; a figure cell of 20, its colon 11, a
-// dash 13; "PM" 24 wide and "BPM" 36; and the gaps of a 416 px screen, 6, 12 and 4, with a
-// heart box of 16.
+// dash 13; "PM" 24 wide and "BPM" 36; and the gaps of the design's 44 px time, 6, 12 and 4,
+// with a heart box of 16, the design's before the heart grew to the digits' height (#43).
 (:test)
 class LineLayoutTest {
 
     static function widths() as LineLayout.Widths {
-        var w = LineLayout.widths(416, 44);
+        var w = LineLayout.widths(44, 31);
+        w.heartBox = 16;
         w.timeCell = 21;
         w.timeColon = 12;
         w.figureCell = 20;
@@ -27,18 +28,32 @@ class LineLayoutTest {
             && a.secondsX == b.secondsX && a.heartX == b.heartX && a.rateX == b.rateX && a.bpmX == b.bpmX;
     }
 
+    // The gaps grow with the time, and the heart with the digits' height (#43): its unit hs
+    // is the cap height over Heart.HEIGHT, and its box 2.2 hs. At the design's 44 px the gaps
+    // are §6.2's 6, 12 and 4 px; the line-size trial's 52, 60 and 68 px at 416 follow, and
+    // the 260 px screen's 28.
     (:test)
-    static function theGapsAndTheHeartFollowTheScreen(logger as Test.Logger) as Boolean {
-        var w = LineLayout.widths(416, 44);
-        Test.assertEqual(w.gapSmall, 6);
-        Test.assertEqual(w.gapHeart, 12);
-        Test.assertEqual(w.gapRate, 4);
-        Test.assertEqualMessage(w.heartBox, 16, "2.2 x 0.17 x 44 = 16.5 px, in whole pixels");
-        var small = LineLayout.widths(260, 28);
-        Test.assertEqual(small.gapSmall, 4);
-        Test.assertEqual(small.gapHeart, 8);
-        Test.assertEqual(small.gapRate, 3);
-        Test.assertEqual(small.heartBox, 10);
+    static function theGapsAndTheHeartFollowTheTime(logger as Test.Logger) as Boolean {
+        // size, cap height, then the small gap, the heart's, the rate's and the heart's box.
+        var table = [
+            [44, 31, 6, 12, 4, 44],     // 31 / 1.5328 = 20.22 hs, 2.2 hs = 44.5
+            [52, 36, 7, 14, 5, 52],     // 23.49 hs, 51.7
+            [60, 42, 8, 16, 5, 60],     // 27.40 hs, 60.3
+            [68, 48, 9, 19, 6, 69],     // 31.32 hs, 68.9
+            [28, 20, 4, 8, 3, 29]       // 13.05 hs, 28.7
+        ] as Array<Array<Number> >;
+        for (var i = 0; i < table.size(); i++) {
+            var t = table[i];
+            Test.assertEqualMessage(Layout.cap(t[0]), t[1], "the cap height of a " + t[0] + " px font");
+            var w = LineLayout.widths(t[0], t[1]);
+            Test.assertEqualMessage(w.gapSmall, t[2], "the small gap at " + t[0]);
+            Test.assertEqualMessage(w.gapHeart, t[3], "the heart's gap at " + t[0]);
+            Test.assertEqualMessage(w.gapRate, t[4], "the rate's gap at " + t[0]);
+            Test.assertEqualMessage(w.heartBox, t[5], "the heart's box at " + t[0]);
+            Test.assertEqual(w.cap, t[1]);
+            Test.assertMessage(w.heartUnit > 0.0 && (w.heartUnit * Heart.HEIGHT - t[1]).abs() < 0.001,
+                "the heart's unit makes it the cap height tall at " + t[0]);
+        }
         return true;
     }
 

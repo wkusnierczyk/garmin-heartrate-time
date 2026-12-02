@@ -9,8 +9,25 @@ import Toybox.Lang;
 module Heart {
 
     // Pieces per curve. Two curves of 8 give 16 points, far under fillPolygon's 64, and at
-    // the heart's size (7.5 px at 416) a piece is under 2 px long.
+    // the heart's size (hs 20 px at 416, the digits' height) a piece is under 5 px long.
     const STEPS = 8;
+
+    // The outline's extent in units of hs: the tip is TIP under the centre, and the top of
+    // the lobes TOP above it, at the curve's t = 3/4, which is one of the polygon's points
+    // (worked out by hand: 0.0125 - 0.028125 - 0.52734375 - 0.18984375). HEIGHT is the two.
+    const TIP = 0.8;
+    const TOP = 0.7328125;
+    const HEIGHT = 1.5328125;
+
+    // The heart stands on the baseline as tall as the digits (#43): its unit for a height
+    // in pixels, and the centre's height above the baseline for that unit.
+    function unit(height as Number) as Float {
+        return height / HEIGHT;
+    }
+
+    function rise(hs as Float) as Float {
+        return TIP * hs;
+    }
 
     // The outline of a heart centred on (x, y) with the half-width unit hs: from the tip at
     // (x, y + 0.8 hs), a curve through the control points (x - 1.5 hs, y - 0.2 hs) and

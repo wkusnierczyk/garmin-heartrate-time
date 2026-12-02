@@ -293,8 +293,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   }
 
   // One line: [AM/PM] time [:ss] heart rate BPM. The small parts are half the height, dim, on the baseline.
+  // The heart stands on the baseline as tall as the digits' cap height, 0.70 of the size (#43).
   function drawLine(cx, base, aod) {
-    var px = 44, hp = 22, hs = px * 0.17, now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
+    var px = 44, hp = 22, hs = Math.round(px * 0.70) / 1.5328125, now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
     var sec = state.seconds === 1 && !aod ? ':' + ('0' + Math.floor((state.now % 1) * 60)).slice(-2) : '';
     var ap = state.hours === 1 ? (dateAt(now).getHours() >= 12 ? 'PM' : 'AM') : '';
     // The time's digits never move: the group's width follows the settings and the hour's digit count, and the heart
@@ -311,7 +312,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (ap) { txt(ap, x, base, hp, DIM, 'left'); x += wa; }
     mono(main, x, base, px, '#ffffff', 600); x += wm;
     if (sec) { mono(sec, x, base, px, DIM, 500); x += ws; }
-    x += 12; heart(x + hs * 1.1, base - px * 0.33, hs, v === v ? css(col(v)) : '#555555'); x += hs * 2.2 + 4;
+    x += 12; heart(x + hs * 1.1, base - hs * 0.8, hs, v === v ? css(col(v)) : '#555555'); x += hs * 2.2 + 4;
     mono(hv, x, base, px, v === v ? '#ffffff' : '#777777', 500);
     txt('BPM', x + monoW(hv, px, 500) + 6, base, hp, DIM, 'left');
   }

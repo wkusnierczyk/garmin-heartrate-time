@@ -8,4 +8,22 @@
         <settingConfig type="boolean"/>
     </setting>
 
+    <!-- The line-size trial (#43); on the watch, the Line size entry of DevMenu. -->
+    <setting propertyKey="@Properties.devLineSize" title="@Strings.DevLineTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DevLine0</listEntry>
+            <listEntry value="1">@Strings.DevLine1</listEntry>
+            <listEntry value="2">@Strings.DevLine2</listEntry>
+            <listEntry value="3">@Strings.DevLine3</listEntry>
+            <listEntry value="4">@Strings.DevLine4</listEntry>
+            <listEntry value="5">@Strings.DevLine5</listEntry>
+            <listEntry value="6">@Strings.DevLine6</listEntry>
+            <listEntry value="7">@Strings.DevLine7</listEntry>
+            <listEntry value="8">@Strings.DevLine8</listEntry>
+            <listEntry value="9">@Strings.DevLine9</listEntry>
+            <listEntry value="10">@Strings.DevLine10</listEntry>
+            <listEntry value="11">@Strings.DevLine11</listEntry>
+        </settingConfig>
+    </setting>
+
 </settings>

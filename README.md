@@ -74,6 +74,21 @@ copied here by `make fonts`; never edit it by hand.
 | Labels  | BarlowCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 <!-- fonts.md: end -->
 
+The development build alone (never Lite or Premium) has the line in other sizes and typefaces too,
+for the owner to choose on the wrist (#43): the time at 52, 60 and 68 px besides 44, in Barlow
+Condensed, [Barlow Semi Condensed](https://fonts.google.com/specimen/Barlow+Semi+Condensed) and
+[Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), each under the SIL Open
+Font License 1.1 (the licences beside them in `dev/fonts/resources/fonts/`). Their SemiBold and Medium
+cuts are static files, unchanged, from google/fonts at the same commit,
+[`ofl/barlowsemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowsemicondensed)
+and [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed).
+`garmin-font-scaler` makes them, at 416x416 only, from `dev/fonts/resources/fonts/` into
+`dev/fonts/resources-round-416x416/fonts/`, which only `dev.jungle` puts on its resource path; `make
+fonts` runs it and `make check-fonts` checks it.
+
+The heart in the line is as tall as the digits: their cap height, which `make check-fonts` measures in
+every bitmap of the time and the figures.
+
 ## Building
 
 Requirements: macOS or Linux, the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with

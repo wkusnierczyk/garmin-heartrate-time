@@ -230,7 +230,7 @@ One line, in this order: `[AM|PM] time [:ss]  ♥ heart rate BPM`.
 | Time, `H:MM` or `HH:MM` | 0.106 (44) | 600 | white `#FFFFFF` |
 | Seconds, `:ss` | 0.106 (44), the time's size | 500 | dim `#8F9A94` |
 | `AM`, `PM` | 0.053 (22), half the time's | 500 | dim |
-| Heart | half-width unit hs = 0.17 × the time's size (7.5) | | the colour of the current heart rate (§10), `#555555` when there is none |
+| Heart | as tall as the digits' cap height, 0.70 of the time's size (31 px): half-width unit hs = cap height / 1.5328 (20.2) (#43) | | the colour of the current heart rate (§10), `#555555` when there is none |
 | Heart rate | 0.106 (44) | 500 | white; `--` in `#777777` when there is none |
 | `BPM` | 0.053 (22) | 500 | dim |
 
@@ -242,13 +242,13 @@ With px the time's size, the parts and the gaps between them, left to right:
 
 | Part | Width |
 |---|---|
-| `AM` or `PM`, 12-hour only | the width of `PM` at the small size, plus 6 px (0.014) |
+| `AM` or `PM`, 12-hour only | the width of the wider of `AM` and `PM` at the small size, plus 6 px (0.136 of the time's size) |
 | Time | its digit cells plus the colon |
 | Seconds, when shown | the width of `:00`: the colon plus two cells |
-| Gap | 12 px (0.029) |
-| Heart | 2.2 hs (16.5; 16 on the watch, in whole pixels), centred in it; then 4 px (0.010) |
+| Gap | 12 px (0.273 of the time's size) |
+| Heart | 2.2 hs (44.5; 44 on the watch, in whole pixels), centred in it; then 4 px (0.091 of the time's size) |
 | Heart rate | **three digit cells, always** |
-| Gap, `BPM` | 6 px (0.014), then the width of `BPM` |
+| Gap, `BPM` | 6 px (0.136 of the time's size), then the width of `BPM` |
 
 The group is centred on cx. **Its width depends on the settings and on how many digits the hour
 has, never on which digits are shown** (owner, mock 4): the heart rate reserves three cells whatever
@@ -257,7 +257,13 @@ its value.
 - The heart rate is left-aligned in its three cells, so it stands against the heart, and `BPM`
   follows the digits actually drawn: it moves by one cell when the heart rate passes between 99 and
   100, and nothing else moves **[mock]**.
-- The heart's centre is above the baseline by 0.33 of the time's size (14.5 px at 416).
+- The heart stands on the baseline: its tip is on it and the top of its lobes at the digits' cap
+  height, so its centre is 0.8 hs above the baseline (16.2 px at 416). The owner asked on the wrist for
+  the heart to be the size of the text (#43); it was 0.17 × the time's size before, 11.5 px high.
+- The gaps are fractions of the time's size, so that they grow with it: at 44 px they are the 6, 12
+  and 4 px above, and on the other screens within a pixel of the fractions of s they were before
+  (#43). A larger time and another typeface are on trial in the development build (#43); the size and
+  the typeface here stay until the owner chooses.
 - **The seconds' room follows the setting, not whether they are drawn** (§22): with *Seconds* on,
   the group keeps the width of `:00` after the time on a MIP screen with the wrist down too, where the
   seconds are not drawn (§14.3). This follows the owner's request that the line's size and the digits'
@@ -301,7 +307,8 @@ zero, the month's three letters, upper case, in English. Size 0.053 (22), half t
 - Read at every `onUpdate()` in high power, never stored from here: the recording comes from the
   system's history (§16).
 - The heart is drawn from two cubic curves; with the centre (x, y) and hs as above, the simulator's
-  path is the reference: from (x, y + 0.8 hs), a curve through control points (x − 1.5 hs,
+  path is the reference (its height is 1.5328 hs, from 0.8 hs under the centre to 0.7328 hs above it,
+  at t = 3/4 of each curve): from (x, y + 0.8 hs), a curve through control points (x − 1.5 hs,
   y − 0.2 hs) and (x − 0.6 hs, y − 1.25 hs) to (x, y − 0.45 hs), and its mirror image back. On the
   watch it is a polygon, each curve walked in eight straight pieces (`source/utils/Heart.mc`); it
   never beats or animates.
@@ -327,6 +334,9 @@ sibling faces (`playbook/reference/fonts.md`).
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
+- The development build's line-size trial (#43) carries the line's fonts at 52, 60 and 68 px too,
+  and in Barlow Semi Condensed and Saira Semi Condensed (OFL, google/fonts), at 416 only, from
+  `dev/fonts/`; Lite and Premium carry none of them.
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu uses the system's fonts (§15.2).

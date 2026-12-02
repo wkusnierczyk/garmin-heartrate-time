@@ -117,6 +117,41 @@ class LayoutTest {
         return true;
     }
 
+    // The line at another size (#43): the time and its half-height labels follow it, the
+    // date rises by what the digits grow, and nothing else moves. At the design's size it is
+    // the design's frame.
+    (:test)
+    static function theFrameFollowsTheTimesSize(logger as Test.Logger) as Boolean {
+        // At 416: the time's size, the labels', and how far the date rises.
+        var table = [[44, 22, 0], [52, 26, 5], [60, 30, 11], [68, 34, 17]] as Array<Array<Number> >;
+        for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
+            var design = Layout.frame(416, 416, layout, true);
+            for (var i = 0; i < table.size(); i++) {
+                var t = table[i];
+                var f = Layout.frameFor(416, 416, layout, true, t[0].toFloat() / 416);
+                Test.assertEqualMessage(f.timeSize, t[0], "the time's size");
+                Test.assertEqualMessage(f.smallSize, t[1], "AM/PM and BPM at half of it");
+                Test.assertEqualMessage(design.dateBase - f.dateBase, t[2], "the date rises with the digits");
+                Test.assertEqualMessage(f.dateBase + Layout.cap(t[0]), design.dateBase + Layout.cap(44),
+                    "and keeps its distance from their top");
+                Test.assertMessage(f.lineBase == design.lineBase && f.statsBase == design.statsBase
+                    && f.plotY == design.plotY && f.plotH == design.plotH && f.gaugeR == design.gaugeR
+                    && f.emptyBase == design.emptyBase && f.labelBase == design.labelBase,
+                    "nothing else moves at " + t[0]);
+                Test.assertMessage(f.dateBase > Layout.descent(f.smallSize), "the date stays on the screen");
+            }
+        }
+        var screens = [260, 280, 360, 390, 454, 466] as Array<Number>;
+        for (var i = 0; i < screens.size(); i++) {
+            var s = screens[i];
+            var a = Layout.frame(s, s, Layout.GAUGE, true);
+            var b = Layout.frameFor(s, s, Layout.GAUGE, true, Layout.TIME_SIZE);
+            Test.assertMessage(a.timeSize == b.timeSize && a.smallSize == b.smallSize && a.dateBase == b.dateBase,
+                "frame is frameFor at the design's size, at " + s);
+        }
+        return true;
+    }
+
     (:test)
     static function aBaselineIsTheTopPlusTheAscent(logger as Test.Logger) as Boolean {
         Test.assertEqual(Layout.top(116, 44), 72);

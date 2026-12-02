@@ -16,6 +16,10 @@ module DevMenu {
     const MEASUREMENTS = "Measurements";
     const SHOW_DATE = "Show date";
     const SHOW_SECONDS = "Show seconds";
+    const LINE_SIZE = "Line size";
+    // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
+    // log says "too wide".
+    const TOO_WIDE = " · wide";
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
@@ -33,6 +37,7 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_SECONDS, switchLabel(stored.showSeconds, premium), SHOW_SECONDS, null));
+        menu.addItem(new WatchUi.MenuItem(LINE_SIZE, DevLine.label(DevLine.current()), LINE_SIZE, null));
         return menu;
     }
 
@@ -91,9 +96,10 @@ module DevMenu {
         return premium ? "Premium" : "Lite";
     }
 
-    // What the face shows of the switch while awake.
-    function faceLabel(premium as Boolean) as String {
-        return "DEV " + editionLabel(premium);
+    // What the face shows of the switch while awake, and of the line-size trial when the
+    // widest line the settings can draw is wider than its room (#43).
+    function faceLabel(premium as Boolean, tooWide as Boolean) as String {
+        return "DEV " + editionLabel(premium) + (tooWide ? TOO_WIDE : "");
     }
 
     // Flips the master switch and returns what the build now is.
@@ -140,6 +146,8 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
         if (DevMenu.EDITION.equals(id)) {
             item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
+        } else if (DevMenu.LINE_SIZE.equals(id)) {
+            item.setSubLabel(DevLine.label(DevLine.next()));
         } else if (key != null) {
             DevMenu.toggleSwitch(key);
         }

@@ -588,8 +588,17 @@ class DevStatsTest {
         var measurements = menu.getItem(1);
         var date = menu.getItem(2);
         var seconds = menu.getItem(3);
-        Test.assertMessage(edition != null && measurements != null && date != null && seconds != null
-            && menu.getItem(4) == null, "four entries");
+        Test.assertMessage(edition != null && measurements != null && date != null && seconds != null,
+            "the first four entries");
+        // Apart from the four, whose null checks the type checker already multiplies.
+        var line = menu.getItem(4);
+        Test.assertMessage(line != null && menu.getItem(5) == null, "and a fifth, the last");
+        if (line != null) {
+            Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fifth is the line-size trial (#43)");
+            Test.assertMessage(DevLine.label(DevLine.current()).equals(line.getSubLabel()), "showing the entry chosen");
+            Test.assertMessage(DevMenu.pageFor(line.getId()) == null && DevMenu.switchKey(line.getId()) == null,
+                "which select steps, opening nothing");
+        }
         if (edition != null && measurements != null && date != null && seconds != null) {
             Test.assertMessage("Edition".equals(edition.getLabel()), "the first is the switch");
             Test.assertMessage(DevMenu.editionLabel(Edition.isPremium()).equals(edition.getSubLabel()), "showing the edition");
@@ -605,8 +614,10 @@ class DevStatsTest {
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");
         Test.assertEqualMessage(DevMenu.toggleEdition(), before, "and back");
-        Test.assertEqualMessage(DevMenu.faceLabel(false), "DEV Lite", "what the face shows as Lite");
-        Test.assertEqualMessage(DevMenu.faceLabel(true), "DEV Premium", "and as Premium");
+        Test.assertEqualMessage(DevMenu.faceLabel(false, false), "DEV Lite", "what the face shows as Lite");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, false), "DEV Premium", "and as Premium");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, true), "DEV Premium · wide",
+            "and a line wider than its room (#43)");
         Properties.setValue(Edition.DEV_PREMIUM, before);
         return true;
     }
@@ -685,7 +696,7 @@ class DevStatsTest {
         var w = settings.screenWidth;
         var h = settings.screenHeight;
         var height = dc.getFontHeight(Graphics.FONT_XTINY);
-        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true), Graphics.FONT_XTINY);
+        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true, true), Graphics.FONT_XTINY);
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(w, h, layout, true);
             Test.assertMessage(height <= Geometry.len(DevMenu.LABEL_MAX, f.s),
