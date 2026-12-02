@@ -10,6 +10,8 @@ The interactive browser mock is [`design/heartrate-time-simulator.html`](design/
 one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
 data with a switch for every setting. Its fonts come from Google Fonts, with a system fallback offline.
 
+What was considered, what is decided and what is still open: [`docs/considerations.md`](docs/considerations.md).
+
 Images and fonts are stored with [Git LFS](https://git-lfs.com): install it (`brew install git-lfs`,
 then `git lfs install`) before cloning.
 
