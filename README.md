@@ -18,7 +18,10 @@ Requirements: macOS or Linux, the [Connect IQ SDK](https://developer.garmin.com/
 the device definitions of the products in `manifest.xml`, a developer key, `make` and Python 3; for
 `make sideload`, `libmtp` (`brew install libmtp`). The SDK is the one selected in the SDK manager: its
 path is read from the manager's `current-sdk.cfg`, and no version is written down in this repository.
-On Linux, or for another SDK, pass `SDK_BIN=/path/to/sdk/bin`. The key is expected at
+That default is the macOS one. On Linux, pass `CIQ_HOME=/path/to/ConnectIQ`, the SDK manager's
+directory there (the one holding `current-sdk.cfg` and `Devices/`): the SDK follows from it, and
+`make sideload` looks the watch up in its `Devices/`. `SDK_BIN=/path/to/sdk/bin` alone picks another
+SDK, and is enough for everything but `make sideload`. The key is expected at
 `../garmin-keys/developer_key`, beside the checkout; pass `DEV_KEY=/path/to/developer_key` otherwise.
 
 ```sh

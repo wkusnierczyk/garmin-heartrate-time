@@ -152,18 +152,41 @@ test:
 	  printf '%s\n' "$$output"; \
 	  printf '%s\n' "$$output" | grep -qE '^PASSED \(' || { echo "Unit tests did not report PASSED."; exit 1; }
 
-## Build for the connected watch and copy it over USB, retrying with backoff (MTP; brew install libmtp) [EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
+# The device is read off the watch rather than assumed, because a .prg built for another
+# product installs without complaint and only fails once the watch runs it. An explicit
+# DEVICE -- on the command line or in the environment, which "origin" separates from this
+# file's default -- is honoured, as in Matrix Time:
+#   - the watch is identified: DEVICE must be that product, or the run is refused;
+#   - the watch answers but cannot be identified (tools/sideload.sh detect exits 1: no
+#     GarminDevice.xml, no device definition for its part number): the build is for
+#     DEVICE, at once and unconfirmed, which is the way out those errors advertise;
+#   - no watch answers (exit 2): retried, then fatal whatever DEVICE says.
+# Without DEVICE both failures are retried with the backoff.
+## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
 sideload:
 	$(require_sdk)
 	$(require_key)
 	@tools/sideload.sh wait "$(WAIT)" "$(EVERY)" || exit 1
-	@n=1; gap=$(BACKOFF); \
-	until watch=$$(CIQ_HOME="$(CIQ_HOME)" tools/sideload.sh detect); do \
+	@n=1; gap=$(BACKOFF); asked=; test "$(origin DEVICE)" = file || asked="$(DEVICE)"; \
+	while :; do \
+	  watch=$$(CIQ_HOME="$(CIQ_HOME)" tools/sideload.sh detect) && rc=0 || rc=$$?; \
+	  test $$rc -ne 0 || break; \
+	  if [ $$rc -ne 2 ] && [ -n "$$asked" ]; then watch=; break; fi; \
 	  test $$n -lt $(TRIES) || { echo "The watch did not answer after $(TRIES) attempts."; exit 1; }; \
 	  echo "Detect attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done; \
-	echo "Watch detected: $$watch"; \
+	if [ -z "$$watch" ]; then \
+	  watch=$$asked; \
+	  echo "Building for DEVICE=$$watch as asked; the watch could not confirm it."; \
+	elif [ -n "$$asked" ] && [ "$$watch" != "$$asked" ]; then \
+	  echo "DEVICE=$$asked was asked for, but the watch is a $$watch."; \
+	  echo "A .prg built for another product fails on the watch, not at install time,"; \
+	  echo "so this is refused. Drop DEVICE to build for the watch."; \
+	  exit 1; \
+	else \
+	  echo "Watch detected: $$watch"; \
+	fi; \
 	grep -q '<iq:product id="'"$$watch"'"/>' $(MANIFEST) || { echo "$(MANIFEST) does not list $$watch."; exit 1; }; \
 	$(SUBMAKE) --no-print-directory build DEVICE=$$watch || exit 1; \
 	n=1; gap=$(BACKOFF); \

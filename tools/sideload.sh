@@ -31,9 +31,10 @@ APPS=/GARMIN/Apps
 # own value in.
 CIQ_HOME=${CIQ_HOME:-$HOME/Library/Application Support/Garmin/ConnectIQ}
 
-# Exit 1 for "this went wrong", exit 2 for "no watch answered". The caller needs
-# to tell those apart: an explicit DEVICE is a usable answer to a watch that
-# cannot be identified, and no answer at all to a watch that is not there.
+# Exit 1 for "this went wrong", exit 2 for "no watch answered", which includes a
+# listing that failed or did not finish. The caller needs to tell those apart: an
+# explicit DEVICE is a usable answer to a watch that cannot be identified, and no
+# answer at all to a watch that is not there.
 die() {
   for line in "$@"; do printf '%s\n' "$line"; done >&2
   exit 1
@@ -68,21 +69,35 @@ quiet() {
 # left the caller to carry on and report a second, wrong reason for the failure.
 #
 # mtp-files exits 0 with or without a device, so the listing itself is the signal:
-# a watch that answers always has files on it.
+# a watch that answers always has files on it. Its status still counts the other way:
+# a listing that failed, or was killed on the timeout, may have printed some records
+# before it stopped, and a partial listing must not pass for the watch's files (the
+# install deletes and verifies by what it lists).
 LISTING=
 
 # Run a command, killed after $1 seconds. A libmtp call can hang for minutes against a
 # watch that is on the bus but not yet offering MTP (seen as Garmin 091e:0003 on an epix
 # Pro (Gen 2), 2026-11-11): one hung probe used up a whole 300 s wait. macOS has no
-# timeout(1); perl's alarm survives the exec. A killed call may have printed part of its
-# output: the probe below checks the status, and a cut-short listing has no "File ID:".
+# timeout(1); perl's alarm survives the exec. A killed call exits 142 (SIGALRM) and may
+# have printed part of its output, so the callers check the status as well as the output.
+# Every libmtp call in this script goes through here.
 bounded() {
   secs=$1; shift
   perl -e 'alarm shift; exec @ARGV or exit 127' "$secs" "$@"
 }
 
 load_listing() {
-  LISTING=$(bounded 60 mtp-files 2>&1 | quiet)
+  # The status is taken before the filter: at the end of a pipe it would be the filter's.
+  status=0
+  raw=$(bounded 60 mtp-files 2>&1) || status=$?
+  LISTING=$(printf '%s\n' "$raw" | quiet)
+  if [ "$status" -ge 128 ]; then
+    die_no_watch "The watch did not finish listing its files within 60 s (mtp-files was stopped)." \
+                 "Reconnect the watch by USB and try again."
+  elif [ "$status" -ne 0 ]; then
+    die_no_watch "Listing the files on the watch failed (mtp-files exited $status)." \
+                 "Reconnect the watch by USB and try again."
+  fi
   case $LISTING in
     *"File ID:"*) ;;
     *) die_no_watch "No watch found: libmtp lists no files on a device." \
@@ -95,7 +110,7 @@ load_listing() {
 # rather than assumed. Needed because mtp-files reports a Parent ID but no folder
 # names, and scoping a delete to a folder is the whole point of having it.
 folder_id() {
-  mtp-folders 2>&1 | quiet | awk -F'\t' -v want="$1" '
+  bounded 60 mtp-folders 2>&1 | quiet | awk -F'\t' -v want="$1" '
     NF < 2 { next }
     {
       name = $2
@@ -254,9 +269,16 @@ cmd_detect() {
     "Name the device yourself and the detection is skipped:" \
     "  make sideload DEVICE=<device>"
 
-  tmp=$(mktemp -t sideload) || die "Could not create a temporary file."
+  # A full template with the X's last: "mktemp -t sideload" works on macOS only, where -t
+  # takes a prefix. GNU mktemp wants at least three consecutive X's in the last component.
+  tmp=$(mktemp "${TMPDIR:-/tmp}/sideload.XXXXXX") || die "Could not create a temporary file."
   trap 'rm -f "$tmp"' EXIT
-  mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || true
+  # Bounded like the probes: a watch that goes away after the listing would otherwise hang
+  # here for good, and the caller's retries would never be reached. A read that was stopped
+  # may have left part of the file, so it is refused rather than parsed.
+  status=0
+  bounded 60 mtp-getfile "$id" "$tmp" >/dev/null 2>&1 || status=$?
+  [ "$status" -lt 128 ] || die "Reading GarminDevice.xml off the watch did not finish within 60 s."
   [ -s "$tmp" ] || die "Could not read GarminDevice.xml off the watch."
 
   # There is exactly one <Model> element, so the anchor is unambiguous. The plain
@@ -268,6 +290,12 @@ cmd_detect() {
   # Part numbers are unique across the SDK's device definitions -- 151 of them
   # across the 89 devices installed when this was written, no collisions -- so a
   # plain match over compiler.json names the device without parsing the JSON.
+  [ -d "$CIQ_HOME/Devices" ] || die \
+    "No device definitions at $CIQ_HOME/Devices, so part number $part cannot be looked up." \
+    "Point CIQ_HOME at the SDK manager's directory, the one that holds Devices/:" \
+    "  make sideload CIQ_HOME=/path/to/ConnectIQ" \
+    "Or name the device yourself, which skips the detection:" \
+    "  make sideload DEVICE=<device>"
   matches=$(grep -l -F "$part" "$CIQ_HOME"/Devices/*/compiler.json 2>/dev/null || true)
   count=$(printf '%s' "$matches" | grep -c . || true)
   case $count in
@@ -320,7 +348,7 @@ cmd_install() {
   old=$(ids_in_folder "$apps" "$base")
   if [ -n "$old" ]; then
     printf '%s\n' "$old" | while read -r id; do
-      mtp-delfile -n "$id" >/dev/null 2>&1 || true
+      bounded 60 mtp-delfile -n "$id" >/dev/null 2>&1 || true
     done
     load_listing
     still=$(ids_in_folder "$apps" "$base")
@@ -335,7 +363,9 @@ cmd_install() {
   # a file that is not on the watch yet. Naming the folder works instead, and the
   # name on the watch is then the local basename. That refusal exits 0 like every
   # other outcome, so the new object id is what says the transfer happened.
-  out=$(mtp-sendfile "$prg" "$APPS" 2>&1 | quiet)
+  # Bounded too, generously: a .prg is a few hundred kilobytes and goes over in seconds. A
+  # transfer that was stopped prints no new id, and is reported as failed just below.
+  out=$(bounded 300 mtp-sendfile "$prg" "$APPS" 2>&1 | quiet)
   newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
   if [ -z "$newid" ]; then
     printf '%s\n' "$out" >&2
@@ -350,7 +380,7 @@ cmd_install() {
     /^File ID:/                                     { found = $3 }
     found == want && $1 == "File" && $2 == "size"   { print $3; exit }')
   if [ "$landed" != "$size" ]; then
-    mtp-delfile -n "$newid" >/dev/null 2>&1 || true
+    bounded 60 mtp-delfile -n "$newid" >/dev/null 2>&1 || true
     die "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch." \
         "The partial copy has been removed. Reconnect the watch and try again."
   fi
