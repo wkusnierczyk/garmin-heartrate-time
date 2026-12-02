@@ -7,10 +7,11 @@
 # of the development build, and runs each edition's unit tests in the simulator under a
 # virtual display.
 #
-# There is no export step yet: the Makefile has no export target, which comes with the
-# release workflow (#12). Until then nothing here builds every product the manifests
-# name; the build job still fails on a product with no device definition
-# (tools/ci-devices.py).
+# There is no export step yet: the Makefile has no export target. Both the target and
+# the export step here are tracked in #12, with the release workflow. Until then nothing
+# here builds every product the manifests name, so an API missing on a product with a
+# lower Connect IQ version than its family's representative goes unseen; the build job
+# still fails on a product with no device definition (tools/ci-devices.py).
 #
 # Why a container rather than a plain runner. The SDK is a public download, but
 # the device definitions monkeyc compiles against are not in it: the SDK manager
@@ -25,7 +26,7 @@
 # definitions.
 #
 # It is a PRIVATE package. The container jobs log in to ghcr.io with the run's
-# GITHUB_TOKEN, which needs packages: read (below), and the package's settings
+# GITHUB_TOKEN, which needs packages: read (on those jobs alone), and the package's settings
 # must grant this repository read access ("Manage Actions access"), or the pull
 # is refused. A pull request from a FORK may not be able to pull it at all: a fork
 # run gets a read-only token and no secrets, and a repository grant covers this
@@ -54,10 +55,11 @@ on:
     branches: [main, 'dev-*']
   pull_request:
 
-# Read the repository, and pull the private tester image; nothing else.
+# Read the repository; nothing else. The two container jobs add packages: read, to pull
+# the private tester image. The checks job, the only one a fork's pull request runs,
+# does not have it.
 permissions:
   contents: read
-  packages: read
 
 jobs:
   checks:
@@ -93,6 +95,10 @@ jobs:
     runs-on: ubuntu-latest
     # Skipped for a fork's pull request, which cannot pull the private image (top).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    # A job's permissions replace the workflow's, so contents: read is repeated.
+    permissions:
+      contents: read
+      packages: read
     container:
       # Private: see the note at the top for the credentials and the package grant.
       image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
@@ -151,6 +157,12 @@ jobs:
       # Past that, every build runs even after one fails, so a run reports all the
       # damage rather than the first of it. A make in an if condition is exempt
       # from -e, which is what lets the status be accumulated.
+      #
+      # The inner loop reads the device list on its standard input, and so would
+      # anything make started that read it too: it would swallow the rest of the
+      # list, the loop would end early and the step would pass having built less.
+      # monkeyc does not, but make gets </dev/null all the same, and the builds
+      # are counted: fewer than families times editions fails the step.
       - name: Build every edition for one product per device family
         shell: bash
         env:
@@ -163,14 +175,18 @@ jobs:
 
           mkdir -p bin
           status=0
+          built=0
+          editions=0
           for edition in lite premium dev; do
+            editions=$((editions + 1))
             while read -r family device; do
               echo "::group::$edition -- $family -- $device"
+              built=$((built + 1))
               if make build EDITION="$edition" \
                             DEVICE="$device" \
                             SDK_BIN=/connectiq/bin \
                             DEV_KEY=/tmp/ci_key \
-                            OUTPUT="bin/$edition-$device.prg"; then
+                            OUTPUT="bin/$edition-$device.prg" </dev/null; then
                 ls -l "bin/$edition-$device.prg"
               else
                 echo "::error::build failed for $edition on $device ($family)"
@@ -179,6 +195,11 @@ jobs:
               echo "::endgroup::"
             done <<< "$devices"
           done
+          expected=$(( $(echo "$devices" | wc -l) * editions ))
+          if [ "$built" -ne "$expected" ]; then
+            echo "::error::$built builds ran, not the $expected of $editions editions for each family"
+            status=1
+          fi
           exit $status
 
       # The development build has a switch between the editions, a menu and
@@ -226,6 +247,10 @@ jobs:
     # failure: it produces no output and never returns, and GitHub's default would
     # let that burn six hours. The suite needs a small fraction of this.
     timeout-minutes: 15
+    # As in the build job: the workflow's contents: read, plus the image pull.
+    permissions:
+      contents: read
+      packages: read
     container:
       # The same digest, and the same credentials, as the build job; bump both
       # together.

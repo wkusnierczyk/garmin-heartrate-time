@@ -58,11 +58,13 @@ becomes `lite` before the first release.
 ### CI
 
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
-[`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` on a bare runner, then, in
-a container with the SDK and the device definitions, `make build` of the three editions for one
-product per screen family (`tools/ci-devices.py`), `make check-store`, and `make test` for each
-edition. The container image is private, so in a pull request from a fork only `make check` runs. CI
-signs with a throwaway key, never the developer key.
+[`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` and `make help` on a bare
+runner, then, in a container with the SDK and the device definitions, `make build` of the three
+editions for one product per screen family (`tools/ci-devices.py`), `make check-store`, and
+`make test` for each edition. `make check-store`, the check that a store edition holds nothing of the
+development build, comes with the development build (#29). The container image is private, so a pull
+request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
+developer key.
 
 The supported products (69, in `manifest.xml`) and the permissions the manifests ask for are
 provisional until the design settles. The launcher icon is a placeholder.
