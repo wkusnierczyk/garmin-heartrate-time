@@ -6,7 +6,8 @@ import Toybox.Lang;
 
 // The development build's on-watch menu, what getSettingsView() returns: the edition
 // switch, the measurements page and, until the face's settings menu exists (#18), the
-// settings the face has so far, so that each can be flipped on the watch. A plain Menu2 for
+// setting the face has so far (the date), so that it can be flipped on the watch, and the
+// line-size trial (#43). A plain Menu2 for
 // now; the real settings menu, with its dimmed rows, takes the first two entries in as its
 // last and replaces the others.
 module DevMenu {
@@ -15,7 +16,11 @@ module DevMenu {
     const EDITION = "Edition";
     const MEASUREMENTS = "Measurements";
     const SHOW_DATE = "Show date";
-    const SHOW_SECONDS = "Show seconds";
+    const LINE_SIZE = "Line size";
+    const LINE_ONLY = ", 416 px only";
+    // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
+    // log says "too wide".
+    const TOO_WIDE = " · wide";
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
@@ -32,7 +37,7 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(EDITION, editionLabel(premium), EDITION, null));
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
-        menu.addItem(new WatchUi.MenuItem(SHOW_SECONDS, switchLabel(stored.showSeconds, premium), SHOW_SECONDS, null));
+        menu.addItem(new WatchUi.MenuItem(LINE_SIZE, lineLabel(DevLine.current()), LINE_SIZE, null));
         return menu;
     }
 
@@ -49,9 +54,6 @@ module DevMenu {
     function switchKey(id as Object?) as String? {
         if (SHOW_DATE.equals(id)) {
             return Settings.SHOW_DATE;
-        }
-        if (SHOW_SECONDS.equals(id)) {
-            return Settings.SHOW_SECONDS;
         }
         return null;
     }
@@ -87,13 +89,21 @@ module DevMenu {
         return band[0];
     }
 
+    // The line-size entry's sub-label: the entry, and that the trial's fonts are made for
+    // 416 px screens (the epix Pro (Gen 2) 47 mm) alone, so that on another screen the sizes
+    // are not what they say (#43).
+    function lineLabel(n as Number) as String {
+        return DevLine.label(n) + LINE_ONLY;
+    }
+
     function editionLabel(premium as Boolean) as String {
         return premium ? "Premium" : "Lite";
     }
 
-    // What the face shows of the switch while awake.
-    function faceLabel(premium as Boolean) as String {
-        return "DEV " + editionLabel(premium);
+    // What the face shows of the switch while awake, and of the line-size trial when the
+    // widest line the settings can draw is wider than its room (#43).
+    function faceLabel(premium as Boolean, tooWide as Boolean) as String {
+        return "DEV " + editionLabel(premium) + (tooWide ? TOO_WIDE : "");
     }
 
     // Flips the master switch and returns what the build now is.
@@ -140,6 +150,8 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
         if (DevMenu.EDITION.equals(id)) {
             item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
+        } else if (DevMenu.LINE_SIZE.equals(id)) {
+            item.setSubLabel(DevMenu.lineLabel(DevLine.next()));
         } else if (key != null) {
             DevMenu.toggleSwitch(key);
         }
@@ -154,10 +166,6 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
         var date = _menu.getItem(_menu.findItemById(DevMenu.SHOW_DATE));
         if (date != null) {
             date.setSubLabel(DevMenu.switchLabel(stored.showDate, premium));
-        }
-        var seconds = _menu.getItem(_menu.findItemById(DevMenu.SHOW_SECONDS));
-        if (seconds != null) {
-            seconds.setSubLabel(DevMenu.switchLabel(stored.showSeconds, premium));
         }
     }
 

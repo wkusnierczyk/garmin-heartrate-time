@@ -1,0 +1,53 @@
+<resources>
+
+    <!-- The line-size trial of the development build (#43), never in Lite or Premium: the
+         time (SemiBold), the figures (Medium) and the half-height labels AM, PM and BPM
+         (Medium) of the line, in Barlow Condensed (C), Barlow Semi Condensed (S) and Saira
+         Semi Condensed (Sa), with the time at 44, 52, 60 and 68 px at 416x416 (DevLine.SIZES). Barlow Condensed at
+         44 is the store's own Time, Figures and Labels, so it is not repeated here.
+
+         This is garmin-font-scaler's configuration, as resources/fonts/fonts.xml is the
+         store's, with dev/fonts as its project directory (make fonts runs it). This
+         directory is on no resource path; the scaler's output, dev/fonts/resources-round-416x416,
+         is on dev.jungle's alone. One target, 416x416: the development build is for the
+         epix Pro (Gen 2) 47 mm. tools/check-font-config.py checks all of it. -->
+    <fonts>
+        <font id="TimeC52" filename="BarlowCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="FiguresC52" filename="BarlowCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LabelsC52" filename="BarlowCondensed-Medium-26.fnt" antialias="true" />
+        <font id="TimeC60" filename="BarlowCondensed-SemiBold-60.fnt" antialias="true" />
+        <font id="FiguresC60" filename="BarlowCondensed-Medium-60.fnt" antialias="true" />
+        <font id="LabelsC60" filename="BarlowCondensed-Medium-30.fnt" antialias="true" />
+        <font id="TimeC68" filename="BarlowCondensed-SemiBold-68.fnt" antialias="true" />
+        <font id="FiguresC68" filename="BarlowCondensed-Medium-68.fnt" antialias="true" />
+        <font id="LabelsC68" filename="BarlowCondensed-Medium-34.fnt" antialias="true" />
+        <font id="TimeS44" filename="BarlowSemiCondensed-SemiBold-44.fnt" antialias="true" />
+        <font id="FiguresS44" filename="BarlowSemiCondensed-Medium-44.fnt" antialias="true" />
+        <font id="LabelsS44" filename="BarlowSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="TimeS52" filename="BarlowSemiCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="FiguresS52" filename="BarlowSemiCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LabelsS52" filename="BarlowSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="TimeS60" filename="BarlowSemiCondensed-SemiBold-60.fnt" antialias="true" />
+        <font id="FiguresS60" filename="BarlowSemiCondensed-Medium-60.fnt" antialias="true" />
+        <font id="LabelsS60" filename="BarlowSemiCondensed-Medium-30.fnt" antialias="true" />
+        <font id="TimeS68" filename="BarlowSemiCondensed-SemiBold-68.fnt" antialias="true" />
+        <font id="FiguresS68" filename="BarlowSemiCondensed-Medium-68.fnt" antialias="true" />
+        <font id="LabelsS68" filename="BarlowSemiCondensed-Medium-34.fnt" antialias="true" />
+        <font id="TimeSa44" filename="SairaSemiCondensed-SemiBold-44.fnt" antialias="true" />
+        <font id="FiguresSa44" filename="SairaSemiCondensed-Medium-44.fnt" antialias="true" />
+        <font id="LabelsSa44" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="TimeSa52" filename="SairaSemiCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="FiguresSa52" filename="SairaSemiCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LabelsSa52" filename="SairaSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="TimeSa60" filename="SairaSemiCondensed-SemiBold-60.fnt" antialias="true" />
+        <font id="FiguresSa60" filename="SairaSemiCondensed-Medium-60.fnt" antialias="true" />
+        <font id="LabelsSa60" filename="SairaSemiCondensed-Medium-30.fnt" antialias="true" />
+        <font id="TimeSa68" filename="SairaSemiCondensed-SemiBold-68.fnt" antialias="true" />
+        <font id="FiguresSa68" filename="SairaSemiCondensed-Medium-68.fnt" antialias="true" />
+        <font id="LabelsSa68" filename="SairaSemiCondensed-Medium-34.fnt" antialias="true" />
+    </fonts>
+
+    <jsonData id="FontCharsets" filename="charsets.json"/>
+    <jsonData id="ScreenResolutions" filename="resolutions.json" />
+
+</resources>

@@ -18,9 +18,9 @@ settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md
   through orange, to bright red at 175 and above (four steps on a 64-colour screen).
 - **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three
   minutes the newest value of the watch's own heart-rate history stands in first.
-- **The date** above the line, as `WED 2 DEC`, and **the seconds** after the time, dim, while the
-  watch is awake (not in always-on, nor on a memory-in-pixel screen with the wrist down): two Premium
-  settings, *Date* (on by default) and *Seconds* (off by default). Lite shows neither.
+- **The date** above the line, as `WED 2 DEC`: a Premium setting, *Date*, on by default. Lite does not
+  show it. There are no seconds: the owner removed them to keep the line one line at a size that
+  reads (#43).
 - **Always-on** (AMOLED): the time alone, in grey, through a checkerboard that swaps every minute, so
   that no pixel stays lit two minutes running. On a 12-hour watch `AM` or `PM` follows the time.
 - Two layouts place the line: near the top, above the plot, or in the middle, inside the plot drawn as
@@ -46,7 +46,7 @@ at commit `659809eda7ec80537c26fcc286990c183a71dab0`. A watch draws a bitmap fon
 was made at, so every screen resolution has its own set, in `resources-<shape>-<width>x<height>/fonts/`:
 
 - **`Time`**, SemiBold: the time's digits and colon.
-- **`Figures`**, Medium, at the time's size: the seconds, the heart rate, and the dashes of a missing one.
+- **`Figures`**, Medium, at the time's size: the heart rate, and the dashes of a missing one.
 - **`Labels`**, Medium, at half the time's size: `AM`, `PM`, `BPM` and the date.
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
@@ -74,6 +74,21 @@ copied here by `make fonts`; never edit it by hand.
 | Labels  | BarlowCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 <!-- fonts.md: end -->
 
+The development build alone (never Lite or Premium) has the line in other sizes and typefaces too,
+for the owner to choose on the wrist (#43): the time at 52, 60 and 68 px besides 44, in Barlow
+Condensed, [Barlow Semi Condensed](https://fonts.google.com/specimen/Barlow+Semi+Condensed) and
+[Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), each under the SIL Open
+Font License 1.1 (the licences beside them in `dev/fonts/resources/fonts/`). Their SemiBold and Medium
+cuts are static files, unchanged, from google/fonts at the same commit,
+[`ofl/barlowsemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowsemicondensed)
+and [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed).
+`garmin-font-scaler` makes them, at 416x416 only, from `dev/fonts/resources/fonts/` into
+`dev/fonts/resources-round-416x416/fonts/`, which only `dev.jungle` puts on its resource path; `make
+fonts` runs it and `make check-fonts` checks it.
+
+The heart in the line is as tall as the digits, in a box of its own width: their cap height, which `make check-fonts` measures in
+every bitmap of the time and the figures.
+
 ## Building
 
 Requirements: macOS or Linux, the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with
@@ -87,7 +102,7 @@ SDK, and is enough for everything but `make sideload`. The key is expected at
 `../garmin-keys/developer_key`, beside the checkout; pass `DEV_KEY=/path/to/developer_key` otherwise.
 
 ```sh
-make build      # the .prg for the epix Pro (Gen 2) 47 mm, or DEVICE=<product>
+make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
 make sideload   # build for the watch connected by USB and copy it over
@@ -139,8 +154,9 @@ The development build is the face with three additions, none of which is in a st
 
 - an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
   the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
-  face's own settings menu exists, the menu also has the settings the face has so far, *Show date*
-  and *Show seconds*, which only Premium can change;
+  face's own settings menu exists, the menu also has the setting the face has so far, *Show date*,
+  which only Premium can change, and **Line size**, the trial of the line's typeface and size (#43,
+  for 416 px screens only; [`docs/measurements.md`](docs/measurements.md));
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs;
@@ -232,15 +248,21 @@ keeps its own measurements: the figures of one are not the other's.
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
 [`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` and `make help` on a bare
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
-editions for one product per screen family (`tools/ci-devices.py`), `make check-store`,
-`make export` for Lite and for Premium, which builds every product in their manifests, with the
+editions for one product per screen family (`tools/ci-devices.py`; one family until production),
+`make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
 bundles searched for anything of the development build, and `make test` for each edition. `make beta`
 is not in CI: it signs with the developer key, which CI never has. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 
-The supported products (69, in `manifest.xml`) and the permissions the manifests ask for are
-provisional until the design settles. The launcher icon is a placeholder.
+**Until production builds start, the face is built for one product, the epix Pro (Gen 2) 47 mm
+(`epix2pro47mm`)**, the owner's watch, where it is tried first by sideloading and through a store beta:
+the three manifests list it alone, and `make build DEVICE=<another product>` is refused by the compiler
+("not enabled in the application manifest file"). The production list, 69 products (AMOLED, and
+64-colour MIP from 260 px), is kept in
+[`design/production-products.txt`](design/production-products.txt), and the fonts are still generated
+for its nine screen families. That list and the permissions the manifests ask for are provisional
+until the design settles. The launcher icon is a placeholder.
 
 Tracked in this repository, and in the family's umbrella as
 [`wkusnierczyk/garmin-watch-faces#47`](https://github.com/wkusnierczyk/garmin-watch-faces/issues/47).

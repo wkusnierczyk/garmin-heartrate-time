@@ -7,4 +7,19 @@
     <!-- The master switch between Lite and Premium (#29). -->
     <string id="DevPremiumTitle">Premium edition</string>
 
+    <!-- The line-size trial (#43), as DevLine.label names its entries. -->
+    <string id="DevLineTitle">Line size</string>
+    <string id="DevLine0">Cond 44</string>
+    <string id="DevLine1">Cond 52</string>
+    <string id="DevLine2">Cond 60</string>
+    <string id="DevLine3">Cond 68</string>
+    <string id="DevLine4">Semi 44</string>
+    <string id="DevLine5">Semi 52</string>
+    <string id="DevLine6">Semi 60</string>
+    <string id="DevLine7">Semi 68</string>
+    <string id="DevLine8">Saira 44</string>
+    <string id="DevLine9">Saira 52</string>
+    <string id="DevLine10">Saira 60</string>
+    <string id="DevLine11">Saira 68</string>
+
 </resources>

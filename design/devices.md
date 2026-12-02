@@ -267,7 +267,8 @@ Product ids:
   `fenix8solar51mm`, `fenix9prosolar51mm`; 260 px `fenix7`, `fenix7pro`, `fenix7pronowifi`,
   `fenix8solar47mm`, `fenix9prosolar47mm`, `fr255`, `fr255m`, `fr955`; 240 px `fenix7s`, `fenix7spro`; 218 px `fr255s`, `fr255sm`.
 - **B260** is B without `fenix7s`, `fenix7spro`, `fr255s`, `fr255sm`: the 69 products of Climber Time's
-  manifest, id for id.
+  manifest, id for id. They are in `design/production-products.txt`, one per line: until production
+  builds start the manifests list `epix2pro47mm` alone (#38), and that file is the list they take back.
 - **C adds (3)**: `instinct3solar45mm`, `instincte40mm`, `instincte45mm`.
 
 Resolutions by product count, for weighing the layout work [def]: 390 px 19, 454 px 16, 416 px 13,

@@ -4,7 +4,7 @@
         "fontId": "Time"
     },
     {
-        "fontCharset": "0123456789:-",
+        "fontCharset": "0123456789-",
         "fontId": "Figures"
     },
     {

@@ -102,8 +102,11 @@ a separate store app.
 | Distribution range | Fixed. | Fixed or adaptive. |
 | Lowest, average, highest | Always shown, uncoloured. | Shown or hidden; coloured or not. |
 | Colours | Ember. | Ember, zones, Ice, Mono. |
-| Date, seconds | Off. | Settings. |
+| Date | Off. | A setting. |
 | Range arc | No. | A setting. |
+
+Neither edition has seconds: the owner removed them, to keep the line one line at a size that reads
+on the wrist (2026-12-02, #43; §6).
 
 Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium
 (§15.3).
@@ -115,7 +118,7 @@ everything else reads its result (the simulator's `derive()` is the reference):
 derive(settings, premium):
   o = copy of settings
   if not premium:
-    o.period = LAST_24H; o.colours = EMBER; o.showDate = false; o.showSeconds = false
+    o.period = LAST_24H; o.colours = EMBER; o.showDate = false
     o.showStats = true;  o.statColours = false; o.distRange = FIXED
     o.rangeArc = false;  o.rangeArcEnds = 0
     o.layout = (o.plot == TIMELINE) ? GAUGE : CENTRE
@@ -132,7 +135,16 @@ shared, `lite.jungle`, `premium.jungle`, two manifests with their own applicatio
 
 **Provisional (§21):** the list `design/devices.md` recommends as option B260, **69 products**:
 every AMOLED product downloaded (54) and the 64-colour MIP products with a screen of 260 px or more
-(15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5.
+(15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5 and, one per
+line, in `design/production-products.txt`.
+
+**For development the list is narrowed to the owner's watch** (owner, 2026-12-02, #38): until production
+builds start, the three manifests list `epix2pro47mm` alone, so that the face is seen on that watch
+first, sideloaded and through a store beta. CI builds one product per edition, the export one product,
+and the unit tests run on the epix as before. The 69 products of option B260 are the list to restore
+for production, with CI's families, the full export and these docs; the fonts keep their nine screen
+families meanwhile (`tools/check-font-config.py` holds them to the production list). Everything below
+in this section describes the production list.
 
 | Class | Resolutions | Products | Notes |
 |---|---|--:|---|
@@ -175,7 +187,7 @@ which `design/devices.md` asks for before the list is fixed: §20.
 | Element | What | Section |
 |---|---|---|
 | Date | Weekday, day and month, above the line. Premium, a setting. | §6.5 |
-| The line | Time, optional seconds, heart, current heart rate, `BPM`. | §6 |
+| The line | Time, heart, current heart rate, `BPM`. | §6 |
 | The plot | Timeline or distribution, over the selected period. | §7 to §9 |
 | Lowest, average, highest | Three symbols with a value each, under the line or the plot. | §11 |
 | Range arc | An optional arc in the centre layout. Premium. | §12 |
@@ -221,16 +233,20 @@ right, newest) are plain. Higher heart rates reach further towards the centre. D
 
 ## 6. The line: time and heart rate
 
-One line, in this order: `[AM|PM] time [:ss]  ♥ heart rate BPM`.
+One line, in this order: `[AM|PM] time  ♥ heart rate BPM`.
+
+**No seconds** (owner, 2026-12-02, #43): the owner removed them, in every edition, to keep the line
+one line at a size that reads on the wrist. On the epix Pro (Gen 2) 47 mm the line at 44 px was too
+small, and the seconds made a larger line too wide for the inside of the gauge (#43's trial). With
+them went the *Seconds* setting, their drawing and the room kept for them on MIP.
 
 ### 6.1 Sizes and colours
 
 | Part | Size, fraction of s (at 416) | Weight | Colour |
 |---|---|---|---|
 | Time, `H:MM` or `HH:MM` | 0.106 (44) | 600 | white `#FFFFFF` |
-| Seconds, `:ss` | 0.106 (44), the time's size | 500 | dim `#8F9A94` |
 | `AM`, `PM` | 0.053 (22), half the time's | 500 | dim |
-| Heart | half-width unit hs = 0.17 × the time's size (7.5) | | the colour of the current heart rate (§10), `#555555` when there is none |
+| Heart | as tall as the digits' cap height, 0.70 of the time's size (31 px): half-width unit hs = cap height / 1.5328 (20.2) (#43) | | the colour of the current heart rate (§10), `#555555` when there is none |
 | Heart rate | 0.106 (44) | 500 | white; `--` in `#777777` when there is none |
 | `BPM` | 0.053 (22) | 500 | dim |
 
@@ -242,13 +258,12 @@ With px the time's size, the parts and the gaps between them, left to right:
 
 | Part | Width |
 |---|---|
-| `AM` or `PM`, 12-hour only | the width of `PM` at the small size, plus 6 px (0.014) |
+| `AM` or `PM`, 12-hour only | the width of the wider of `AM` and `PM` at the small size, plus 6 px (0.136 of the time's size) |
 | Time | its digit cells plus the colon |
-| Seconds, when shown | the width of `:00`: the colon plus two cells |
-| Gap | 12 px (0.029) |
-| Heart | 2.2 hs (16.5; 16 on the watch, in whole pixels), centred in it; then 4 px (0.010) |
+| Gap | 12 px (0.273 of the time's size) |
+| Heart | 1.64 hs, the heart's own width (33 px at 416, in whole pixels), centred in it; then 4 px (0.091 of the time's size). The design had 2.2 hs; narrowed with the heart's growth (#43) |
 | Heart rate | **three digit cells, always** |
-| Gap, `BPM` | 6 px (0.014), then the width of `BPM` |
+| Gap, `BPM` | 6 px (0.136 of the time's size), then the width of `BPM` |
 
 The group is centred on cx. **Its width depends on the settings and on how many digits the hour
 has, never on which digits are shown** (owner, mock 4): the heart rate reserves three cells whatever
@@ -257,14 +272,14 @@ its value.
 - The heart rate is left-aligned in its three cells, so it stands against the heart, and `BPM`
   follows the digits actually drawn: it moves by one cell when the heart rate passes between 99 and
   100, and nothing else moves **[mock]**.
-- The heart's centre is above the baseline by 0.33 of the time's size (14.5 px at 416).
-- **The seconds' room follows the setting, not whether they are drawn** (§22): with *Seconds* on,
-  the group keeps the width of `:00` after the time on a MIP screen with the wrist down too, where the
-  seconds are not drawn (§14.3). This follows the owner's request that the line's size and the digits'
-  places stay fixed for a given setting (mock 4): a line that moved on every turn of the wrist would
-  break it. While the seconds are hidden, the visible group is therefore off-centre to the left by
-  half the seconds' width (about 25 px at 416, 16 at 260). In always-on the time stands alone and is
-  centred (§14.2).
+- The heart stands on the baseline: its tip is on it and the top of its lobes at the digits' cap
+  height, so its centre is 0.8 hs above the baseline (16.2 px at 416). The owner asked on the wrist for
+  the heart to be the size of the text (#43); it was 0.17 × the time's size before, 11.5 px high.
+- The gaps are fractions of the time's size, so that they grow with it: at 44 px they are the 6, 12
+  and 4 px above, and on the other screens within a pixel of the fractions of s they were before
+  (#43). A larger time and another typeface are on trial in the development build (#43); the size and
+  the typeface here stay until the owner chooses.
+- In always-on the time stands alone and is centred (§14.2).
 
 ### 6.3 Fixed cells
 
@@ -281,7 +296,6 @@ change, with any typeface.
   (`9:05`), `AM` or `PM` directly before the hour.
 - The hour and minute come from the clock; nothing is derived from counting updates
   (`playbook/reference/defects.md`).
-- Seconds (Premium, a setting, default off) are drawn in high power only (§14).
 
 ### 6.5 Date
 
@@ -301,9 +315,10 @@ zero, the month's three letters, upper case, in English. Size 0.053 (22), half t
 - Read at every `onUpdate()` in high power, never stored from here: the recording comes from the
   system's history (§16).
 - The heart is drawn from two cubic curves; with the centre (x, y) and hs as above, the simulator's
-  path is the reference: from (x, y + 0.8 hs), a curve through control points (x − 1.5 hs,
+  path is the reference (its height is 1.5328 hs, from 0.8 hs under the centre to 0.7328 hs above it,
+  at t = 3/4 of each curve): from (x, y + 0.8 hs), a curve through control points (x − 1.5 hs,
   y − 0.2 hs) and (x − 0.6 hs, y − 1.25 hs) to (x, y − 0.45 hs), and its mirror image back. On the
-  watch it is a polygon, each curve walked in eight straight pieces (`source/utils/Heart.mc`); it
+  watch it is a polygon, each curve walked in sixteen straight pieces (`source/utils/Heart.mc`); it
   never beats or animates.
 
 ### 6.7 Fonts
@@ -315,7 +330,7 @@ sibling faces (`playbook/reference/fonts.md`).
 | Font | Size at 416 | Glyphs |
 |---|--:|---|
 | Time, weight 600 | 44 | `0123456789:` |
-| Figures, weight 500 | 44 | `0123456789:-` |
+| Figures, weight 500 | 44 | `0123456789-` (no colon since the seconds went, #43) |
 | Labels, weight 500 | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the heart is a polygon, §6.6) |
 | Values, weight 500 | 20 | `0123456789` |
 | Axis, weight 500 | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
@@ -327,6 +342,9 @@ sibling faces (`playbook/reference/fonts.md`).
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
+- The development build's line-size trial (#43) carries the line's fonts at 52, 60 and 68 px too,
+  and in Barlow Semi Condensed and Saira Semi Condensed (OFL, google/fonts), at 416 only, from
+  `dev/fonts/`; Lite and Premium carry none of them.
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu uses the system's fonts (§15.2).
@@ -523,7 +541,7 @@ Grey up to the top of zone 1 is intended (owner, mock 4).
 |---|---|
 | Background | `#000000` |
 | Time, heart rate | `#FFFFFF` |
-| Dim text (labels, date, seconds, axis) | `#8F9A94` |
+| Dim text (labels, date, axis) | `#8F9A94` |
 | Ticks, disks, the ruler | `#5F6763` |
 | Baseline, base arc | `#3A3F3C` |
 | Low/avg/high values | `#DFE5E1` |
@@ -640,7 +658,7 @@ included** (§16.4): only the drawing is skipped.
 
 | | AMOLED, high power | AMOLED, always-on | AMOLED, display off | MIP, wrist up | MIP, wrist down |
 |---|---|---|---|---|---|
-| Scene | everything | §14.2 | nothing | everything | everything but the seconds |
+| Scene | everything | §14.2 | nothing | everything | everything |
 | Redrawn | every second | once a minute, from the clock | never | every second | once a minute |
 | Burn-in limits | none | yes | none | none | none |
 
@@ -668,7 +686,7 @@ checkerboard that swaps every minute; the lit share calculated):
 | Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. |
 | Stroke | `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of it is masked. |
 | Baseline, base arc | 1 px, `#2A2A2A`. |
-| Hidden | The date, the seconds, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark, label and ruler, the "now" mark, the range arc, the empty-history text (§22). |
+| Hidden | The date, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark, label and ruler, the "now" mark, the range arc, the empty-history text (§22). |
 | **Mask** | After the scene is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
 | Movement | None: the scene does not shift. |
 
@@ -730,8 +748,8 @@ scene reads well on the wrist is the owner's to judge**: what to look at is in �
 ### 14.3 MIP, wrist down
 
 MIP screens never switch off and cannot burn in **[def]**: with the wrist down the face draws the
-same scene as awake, in palette colours, once a minute. No mask, no grey scene. The seconds
-are not drawn, since nothing redraws them.
+same scene as awake, in palette colours, once a minute. No mask, no grey scene. There were seconds, hidden here since
+nothing redraws them; the owner removed them (#43, §6).
 
 ## 15. Settings
 
@@ -754,10 +772,12 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `rangeArc` | Range arc | boolean | on, off | off | Premium. Lite: off |
 | `rangeArcEnds` | Range arc ends | number | 0 40 to 190, 1 50 to 170, 2 Adaptive | 0 | Premium. Lite: 0 |
 | `showDate` | Date | boolean | on, off | on | Premium. Lite: off |
-| `showSeconds` | Seconds | boolean | on, off | off | Premium. Lite: off |
 | `recordHistory` | Record history | boolean | on, off: §17.3 | on | Lite, Premium |
 | `clearHistory` | Clear history | boolean | an action: §17.2 | off | Lite, Premium |
 | `devPremium` | Edition | boolean | off Lite, on Premium | off | development build only (§19) |
+| `devLineSize` | Line size | number | 0 to 11: the line-size trial's twelve fonts and sizes | 0 | development build only (#43) |
+
+There is no `showSeconds`: the owner removed the seconds (2026-12-02, #43; §6).
 
 Dependencies:
 
@@ -800,7 +820,7 @@ the simulator):
 - *Select* on it does nothing.
 
 Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `colours`, `rangeArc`,
-`rangeArcEnds`, `showDate`, `showSeconds`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
+`rangeArcEnds`, `showDate`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
 `clearHistory`.
 
 `Menu2`'s documented options have no disabled or dimmed item **[doc, by absence:
@@ -1380,7 +1400,7 @@ The current heart rate on the line is not part of this: §6.6.
 The plot changes when its data does: after a run that added or slid minutes, after a rebuild, and
 when something else it is drawn from changes: a setting, the wearer's zones or maximum (§9.2), the
 watch's 12 or 24 hours, the time zone (its labels are local times). That is what the simulator means by "the plot redraws when a bucket
-closes". The line changes every minute, or every second with the seconds on.
+closes". The line changes every minute, and with the heart rate.
 
 - **Awake**: the plot (everything of §8, §9, §11 and §12 but the range arc's "now" disk) is drawn
   into a `BufferedBitmap` of the screen's size when it changes, and copied to the screen at each
@@ -1618,10 +1638,10 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
 - **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with four rows:
-  *Edition* and *Measurements*, and the settings the face has so far, *Show date* and *Show
-  seconds*, which select flips as Premium and which read `Off: Premium only` and do nothing as
-  Lite. When the face's settings menu exists (§15.2), the first two rows follow *Clear history* in
-  it and the others go.
+  *Edition* and *Measurements*; the setting the face has so far, *Show date*, which select flips
+  as Premium and which reads `Off: Premium only` and does nothing as Lite; and *Line size*, the
+  line-size trial of #43 (twelve fonts and sizes, for 416 px screens only). When the face's
+  settings menu exists (§15.2), the first two rows follow *Clear history* in it and the others go.
 - **The store will be Premium's in this build, whatever the switch says**: 29 pages and a week,
   once the recorder exists (the build has none yet; its service only measures). Switching to Lite
   then changes what is drawn and offered, not what is kept, so that flipping the switch does not
@@ -1713,7 +1733,7 @@ made it.
 
 | | Designed to | Where | If the owner decides otherwise |
 |---|---|---|---|
-| **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px. | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
+| **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px; narrowed to `epix2pro47mm` until production builds start (#38). | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
 | **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
 
@@ -1798,11 +1818,11 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 26 | The zone of a value uses Garmin's thresholds with the upper limit inclusive; the simulator uses 50 to 90 % of 185 with the lower limit inclusive. Without zones from the profile: a maximum of 190. The zones are read again once an hour (§9.2). |
 | 27 | A zone band's colour is that of the middle of its limits (§9.3); the simulator has those middles as constants for 185, and 70 for `<Z1` where the rule gives 66.5. |
 | 28 | The MIP colours of §10.3, Ember's four steps above all; no light background. |
-| 29 | On MIP the curve has no fill, and the seconds are not drawn with the wrist down (§10.3, §14.3). |
+| 29 | On MIP the curve has no fill (§10.3, §14.3). |
 | 30 | The empty-history text is not drawn in always-on, and uses one font size in both layouts (§6.7, §14.2); the simulator draws it in always-on in the centre layout, at 15 px. With recording off it reads `recording is off`. |
 | 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
-| 32 | Seconds are drawn in high power only (§6.4). With *Seconds* on, their room is kept where they are not drawn (a MIP screen with the wrist down), so that the line does not move when the wrist turns, as the owner asked for the line's size and digits; the visible group is then off-centre by half their width (§6.2). |
-| 32a | The heart's box is 16 px at 416, in whole pixels, not 16.5 (§6.2); the heart is a polygon of eight pieces a curve (§6.6). |
+| 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
+| 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 33 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
 | 32b | Until the plot's always-on line exists (#19), the always-on mask covers the time's box alone, in both layouts (§14.2). |
 | 33 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
 | 34 | The date is in English, upper case (§6.5). |

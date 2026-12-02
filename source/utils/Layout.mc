@@ -43,6 +43,13 @@ module Layout {
     // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
     // (the bitmaps' line height less their base: 9 of 44 at 416).
     const DESCENT = 0.21;
+    // The digits' cap height, the height of a flat digit's ink above the baseline, as a
+    // share of the font's size: Barlow's 700 units of 1000, in Barlow Condensed and Barlow
+    // Semi Condensed alike (their OS/2 cap height). A round digit overshoots it by a pixel
+    // at some sizes. tools/check-font-config.py measures it in every bitmap of the time and
+    // the figures. The line-size trial's Saira Semi Condensed has its own (DevLine.CAPS); the
+    // date's rise in frameFor takes Barlow's for it too, within a pixel.
+    const CAP = 0.70;
 
     // One screen's positions and sizes, in pixels. What a layout does not have is 0.
     class Frame {
@@ -89,6 +96,13 @@ module Layout {
         return baseline - ascent;
     }
 
+    // The digits' cap height for a font of this size, in whole pixels. A bitmap font's
+    // ascent is its size (tools/check-font-config.py), so this is also the cap height of a
+    // loaded font from Graphics.getFontAscent.
+    function cap(size as Number) as Number {
+        return Math.round(CAP * size).toNumber();
+    }
+
     // How far a text of this size reaches below its baseline.
     function descent(size as Number) as Number {
         return Math.ceil(DESCENT * size).toNumber();
@@ -97,6 +111,16 @@ module Layout {
     // The frame of a screen. layout is the *derived* setting (Settings.derive), and showStats
     // the derived one too: the plot's height follows it alone, never the data.
     function frame(width as Number, height as Number, layout as Number, showStats as Boolean) as Frame {
+        return frameFor(width, height, layout, showStats, TIME_SIZE);
+    }
+
+    // The same with the time at another size, a fraction of s: the development build's
+    // line-size trial (#43). AM/PM and BPM are half the time's size, and the date keeps
+    // its distance from the top of the digits, so it moves up by what the digits grow.
+    // Everything else stays where the design has it.
+    function frameFor(
+        width as Number, height as Number, layout as Number, showStats as Boolean, timeSize as Float
+    ) as Frame {
         var f = new Frame();
         var s = Geometry.side(width, height);
         f.width = width;
@@ -105,12 +129,13 @@ module Layout {
         f.cx = width / 2;
         f.cy = height / 2;
         f.gauge = (layout == GAUGE);
-        f.timeSize = Geometry.len(TIME_SIZE, s);
-        f.smallSize = Geometry.len(SMALL_SIZE, s);
+        f.timeSize = Geometry.len(timeSize, s);
+        f.smallSize = Geometry.len(timeSize * SMALL_SIZE / TIME_SIZE, s);
         f.valueSize = Geometry.len(VALUE_SIZE, s);
         f.axisSize = Geometry.len(AXIS_SIZE, s);
+        var rise = cap(f.timeSize) - cap(Geometry.len(TIME_SIZE, s));
         if (f.gauge) {
-            f.dateBase = Geometry.at(GAUGE_DATE, s, height);
+            f.dateBase = Geometry.at(GAUGE_DATE, s, height) - rise;
             f.lineBase = Geometry.at(GAUGE_LINE, s, height);
             f.statsBase = Geometry.at(GAUGE_STATS, s, height);
             f.gaugeR = Geometry.len(GAUGE_R, s);
@@ -121,7 +146,7 @@ module Layout {
             f.labelStartX = f.cx - dx;
             f.labelEndX = f.cx + dx;
         } else {
-            f.dateBase = Geometry.at(CENTRE_DATE, s, height);
+            f.dateBase = Geometry.at(CENTRE_DATE, s, height) - rise;
             f.lineBase = Geometry.at(CENTRE_LINE, s, height);
             f.statsBase = Geometry.at(CENTRE_STATS, s, height);
             f.plotX = Geometry.at(CENTRE_PLOT_X, s, width);

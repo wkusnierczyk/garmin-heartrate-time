@@ -378,16 +378,19 @@ install-garmin-font-scaler:
 	  *) echo "$(BIN_DIR) is not on PATH: add it, or make check-garmin-font-scaler will not find the scaler." ;; esac
 
 # The bitmap fonts: garmin-font-scaler writes every resources-<family>/fonts/ from
-# resources/fonts/ (fonts.xml, charsets.json, resolutions.json), and fonts.md. It does not
+# resources/fonts/ (fonts.xml, charsets.json, resolutions.json), and fonts.md; and, run again
+# with dev/fonts as its project directory, the development build's line-size trial fonts
+# (#43), dev/fonts/resources-round-416x416/fonts/, from dev/fonts/resources/fonts/. It does not
 # refresh resources/fonts/'s own bitmaps, which the compiler reads for a product with no
 # directory of its own, so they are copied from the reference resolution's; the reference is
 # read from resolutions.json. The README's size table is copied from fonts.md, and the
 # typefaces' and the bitmaps' SHA-256 recorded in fonts.sha256; then all of it is checked.
-## Regenerate the bitmap fonts, fonts.md, fonts.sha256 and the README's size table (needs ttf2bmp and garmin-font-scaler)
+## Regenerate the bitmap fonts (the store's and the development build's trial), fonts.md, fonts.sha256 and the README's size table (needs ttf2bmp and garmin-font-scaler)
 fonts:
 	$(require_ttf2bmp)
 	$(require_font_scaler)
 	@garmin-font-scaler
+	@garmin-font-scaler --project-dir dev/fonts
 	@ref=$$(python3 -c 'import json; r = json.load(open("resources/fonts/resolutions.json"))["reference"]; print("resources-%s-%dx%d" % (r["shape"], *r["resolution"]))') && \
 	  for f in $$(sed -nE 's/.*filename="([^"]+)\.fnt".*/\1/p' resources/fonts/fonts.xml); do \
 	    cp "$$ref/fonts/$$f.fnt" "$$ref/fonts/$$f.png" resources/fonts/ || exit 1; done

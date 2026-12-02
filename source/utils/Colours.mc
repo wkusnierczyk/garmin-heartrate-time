@@ -20,7 +20,7 @@ module Colours {
 
     const BLACK = 0x000000;
     const WHITE = 0xFFFFFF;         // the time, the heart rate
-    const DIM = 0x8F9A94;           // labels, the date, the seconds
+    const DIM = 0x8F9A94;           // labels and the date
     const DIM_MIP = 0xAAAAAA;
     const NO_RATE = 0x777777;       // the dashes of a missing heart rate
     const NO_RATE_MIP = 0xAAAAAA;

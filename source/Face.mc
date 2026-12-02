@@ -1,5 +1,4 @@
 using Toybox.Graphics;
-using Toybox.Math;
 using Toybox.System;
 using Toybox.Time;
 using Toybox.WatchUi;
@@ -47,21 +46,22 @@ class Face extends WatchUi.WatchFace {
     private var _settings as Settings;
     private var _frame as Layout.Frame?;
 
-    // The fonts, and what was measured in them, both from the first update on.
+    // The fonts, and what was measured in them, both from the first update on and again
+    // after a change of the settings. The date has the labels' font at the design's size
+    // whatever the line's (#43).
     private var _timeFont as Graphics.FontType?;
     private var _figureFont as Graphics.FontType?;
     private var _labelFont as Graphics.FontType?;
+    private var _dateFont as Graphics.FontType?;
     private var _widths as LineLayout.Widths?;
 
     private var _heartRate as HeartRateSource;
     // The heart's outline, kept while its centre does not move.
     private var _heart as Array<Graphics.Point2D>?;
     private var _heartX as Number = -1;
-    private var _heartY as Number = -1;
+    private var _heartBase as Number = -1;
     // The date's text, made again when the absolute minute changes.
     private var _date as DateText.Cache = new DateText.Cache();
-    // Whether the last update drew the seconds, for the tests.
-    private var _drewSeconds as Boolean = false;
 
     function initialize() {
         WatchFace.initialize();
@@ -80,15 +80,42 @@ class Face extends WatchUi.WatchFace {
         return _frame;
     }
 
-    // Whether the last update drew the seconds (FaceTest).
-    function drewSeconds() as Boolean {
-        return _drewSeconds;
+    // Whether the date and the line's labels share one loaded font, as they do whenever the
+    // line has the store's labels: one Labels instance, never two (FaceTest).
+    function sharesLabels() as Boolean {
+        return _dateFont != null && _dateFont == _labelFont;
+    }
+
+    // The line's measures and the settings drawn, for the development build's line-size
+    // trial (#43); null before the first update.
+    function lineWidths() as LineLayout.Widths? {
+        return _widths;
+    }
+
+    function drawnSettings() as Settings {
+        return _settings;
+    }
+
+    // The line's fonts, the time's, the figures' and the labels', and the time's size as a
+    // fraction of s: the design's here. The development build's DevView answers with the
+    // line-size trial's (#43).
+    function lineFonts() as [ResourceId, ResourceId, ResourceId] {
+        return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.Labels];
+    }
+
+    function lineSize() as Float {
+        return Layout.TIME_SIZE;
+    }
+
+    // The digits' cap height of the line's time font, from its ascent: Barlow's ascent is its
+    // size, and Layout.CAP of it.
+    function lineCap(ascent as Number) as Number {
+        return Layout.cap(ascent);
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
-        _drewSeconds = false;
 
         // getDisplayMode is on the AMOLED products only: guarded, whatever minApiLevel says.
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
@@ -102,7 +129,8 @@ class Face extends WatchUi.WatchFace {
         var timeFont = _timeFont;
         var figureFont = _figureFont;
         var labelFont = _labelFont;
-        if (widths == null || timeFont == null || figureFont == null || labelFont == null) {
+        var dateFont = _dateFont;
+        if (widths == null || timeFont == null || figureFont == null || labelFont == null || dateFont == null) {
             return;
         }
 
@@ -119,12 +147,9 @@ class Face extends WatchUi.WatchFace {
         }
 
         if (_settings.showDate) {
-            drawDate(dc, frame, labelFont);
+            drawDate(dc, frame, dateFont);
         }
-        var seconds = Scene.secondsDrawn(scene, _asleep, _settings.showSeconds)
-            ? TimeText.seconds(clock.sec) : null;
-        _drewSeconds = (seconds != null);
-        drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem, seconds, _heartRate.read());
+        drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem, _heartRate.read());
     }
 
     // The settings, the frame and the fonts, each made when it is first needed and again
@@ -134,32 +159,54 @@ class Face extends WatchUi.WatchFace {
         if (_stale || frame == null || frame.width != dc.getWidth() || frame.height != dc.getHeight()) {
             _stale = false;
             _settings = Settings.derive(Settings.read(), Edition.isPremium());
-            frame = Layout.frame(dc.getWidth(), dc.getHeight(), _settings.layout, _settings.showStats);
+            frame = Layout.frameFor(dc.getWidth(), dc.getHeight(), _settings.layout, _settings.showStats, lineSize());
             _frame = frame;
             _heart = null;
+            _widths = null;
         }
         if (_widths == null) {
-            var timeFont = WatchUi.loadResource(Rez.Fonts.Time) as Graphics.FontType;
-            var figureFont = WatchUi.loadResource(Rez.Fonts.Figures) as Graphics.FontType;
-            var labelFont = WatchUi.loadResource(Rez.Fonts.Labels) as Graphics.FontType;
-            var w = LineLayout.widths(frame.s, frame.timeSize);
-            w.timeCell = widestDigit(dc, timeFont);
-            w.timeColon = dc.getTextWidthInPixels(":", timeFont);
-            w.figureCell = widestDigit(dc, figureFont);
-            w.figureColon = dc.getTextWidthInPixels(":", figureFont);
-            w.figureDash = dc.getTextWidthInPixels("-", figureFont);
-            w.meridiem = dc.getTextWidthInPixels("PM", labelFont);
-            w.bpm = dc.getTextWidthInPixels("BPM", labelFont);
+            var ids = lineFonts();
+            // Dropped first, so that the old fonts and the new are never loaded together.
+            _timeFont = null;
+            _figureFont = null;
+            _labelFont = null;
+            _dateFont = null;
+            var timeFont = WatchUi.loadResource(ids[0]) as Graphics.FontType;
+            var figureFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
+            var labelFont = WatchUi.loadResource(ids[2]) as Graphics.FontType;
+            // The date has the store's Labels: the labels' own instance when the line has
+            // them too, so that Labels is loaded once.
+            _dateFont = (ids[2] == Rez.Fonts.Labels) ? labelFont
+                : WatchUi.loadResource(Rez.Fonts.Labels) as Graphics.FontType;
             _timeFont = timeFont;
             _figureFont = figureFont;
             _labelFont = labelFont;
-            _widths = w;
+            _widths = measure(dc, frame.timeSize, lineCap(Graphics.getFontAscent(timeFont)), timeFont, figureFont, labelFont);
         }
         return frame;
     }
 
+    // What the line's layout needs of its fonts, for a time of timeSize pixels whose digits
+    // are cap high (lineCap: read from the time font's ascent), which the heart follows.
+    static function measure(
+        dc as Graphics.Dc, timeSize as Number, cap as Number,
+        timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType
+    ) as LineLayout.Widths {
+        var w = LineLayout.widths(timeSize, cap);
+        w.timeCell = widestDigit(dc, timeFont);
+        w.timeColon = dc.getTextWidthInPixels(":", timeFont);
+        w.figureCell = widestDigit(dc, figureFont);
+        w.figureDash = dc.getTextWidthInPixels("-", figureFont);
+        // The wider of the two: in Barlow Semi Condensed at 34 px AM is a pixel wider.
+        var am = dc.getTextWidthInPixels("AM", labelFont);
+        var pm = dc.getTextWidthInPixels("PM", labelFont);
+        w.meridiem = (am > pm) ? am : pm;
+        w.bpm = dc.getTextWidthInPixels("BPM", labelFont);
+        return w;
+    }
+
     // A digit's cell: the widest of the ten digits in the font (§6.3).
-    private function widestDigit(dc as Graphics.Dc, font as Graphics.FontType) as Number {
+    static function widestDigit(dc as Graphics.Dc, font as Graphics.FontType) as Number {
         var widest = 0;
         for (var d = 0; d < 10; d++) {
             var w = dc.getTextWidthInPixels(d.format("%d"), font);
@@ -178,17 +225,16 @@ class Face extends WatchUi.WatchFace {
             Graphics.TEXT_JUSTIFY_CENTER);
     }
 
-    // The line, awake (§6): [AM|PM] time [:ss], the heart in the colour of the heart rate,
-    // the heart rate, BPM. meridiem is null on a 24-hour watch and seconds null when they
-    // are not drawn; the room for the seconds follows the setting alone, so that on a MIP
-    // screen the line does not move when the wrist drops and they stop.
+    // The line, awake (§6): [AM|PM] time, the heart in the colour of the heart rate, the
+    // heart rate, BPM. meridiem is null on a 24-hour watch. No seconds: the owner removed
+    // them (#43).
     private function drawLine(
         dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths,
         timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType,
-        time as String, meridiem as String?, seconds as String?, bpm as Number?
+        time as String, meridiem as String?, bpm as Number?
     ) as Void {
         var rate = HeartRate.text(bpm);
-        var plan = LineLayout.awake(frame.cx, time, meridiem != null, _settings.showSeconds, rate, widths);
+        var plan = LineLayout.awake(frame.cx, time, meridiem != null, rate, widths);
         var base = frame.lineBase;
         var top = Layout.top(base, Graphics.getFontAscent(timeFont));
         var figureTop = Layout.top(base, Graphics.getFontAscent(figureFont));
@@ -200,17 +246,15 @@ class Face extends WatchUi.WatchFace {
             dc.drawText(plan.meridiemX, labelTop, labelFont, meridiem, Graphics.TEXT_JUSTIFY_LEFT);
         }
         drawCells(dc, time, plan.timeX, top, timeFont, widths.timeCell, widths.timeColon, Colours.WHITE);
-        if (seconds != null) {
-            drawCells(dc, seconds, plan.secondsX, figureTop, figureFont, widths.figureCell, widths.figureColon, dim);
-        }
 
-        var heartY = base - Math.round(LineLayout.HEART_RISE * frame.timeSize).toNumber();
+        // The heart stands on the baseline, as tall as the digits (#43).
         var heart = _heart;
-        if (heart == null || plan.heartX != _heartX || heartY != _heartY) {
-            heart = Heart.outline(plan.heartX.toFloat(), heartY.toFloat(), LineLayout.HEART_UNIT * frame.timeSize);
+        if (heart == null || plan.heartX != _heartX || base != _heartBase) {
+            var hs = widths.heartUnit;
+            heart = Heart.outline(plan.heartX.toFloat(), base - Heart.rise(hs), hs);
             _heart = heart;
             _heartX = plan.heartX;
-            _heartY = heartY;
+            _heartBase = base;
         }
         dc.setColor(Colours.heartRate(bpm, _settings.colours, _mip), Graphics.COLOR_TRANSPARENT);
         if (dc has :setAntiAlias) {
@@ -245,7 +289,7 @@ class Face extends WatchUi.WatchFace {
     // at its usual size and baseline, AM or PM after it at half size, and over it the
     // checkerboard that swaps its black and clear pixels every minute. Half the time's
     // pixels are lit, far below the burn-in protector's 10 % of the screen, and none is lit
-    // two minutes running, where the protector allows three. No date, no seconds, no heart,
+    // two minutes running, where the protector allows three. No date, no heart,
     // no heart rate. The plot's grey line is #19: it is drawn here, before the mask, and
     // the mask then takes its box too.
     private function drawLowPower(

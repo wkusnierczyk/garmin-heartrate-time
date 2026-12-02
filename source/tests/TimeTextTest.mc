@@ -25,14 +25,6 @@ class TimeTextTest {
     }
 
     (:test)
-    static function theSecondsFollowTheTimeWithTwoDigits(logger as Test.Logger) as Boolean {
-        Test.assertEqual(TimeText.seconds(0), ":00");
-        Test.assertEqual(TimeText.seconds(7), ":07");
-        Test.assertEqual(TimeText.seconds(59), ":59");
-        return true;
-    }
-
-    (:test)
     static function noonAndAfterIsPm(logger as Test.Logger) as Boolean {
         Test.assertEqual(TimeText.meridiem(0), "AM");
         Test.assertEqual(TimeText.meridiem(11), "AM");
