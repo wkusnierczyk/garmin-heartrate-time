@@ -581,6 +581,7 @@ class DevStats {
             probes[WATCHDOG_TRYING] = trying;
             probes[WATCHDOG_PASSED] = passed;
             probes[WATCHDOG_TIME] = now;
+            _dirty |= DIRTY_PROBES;
             Storage.setValue(DevKeys.PROBES, probes as Storage.ValueType);
 
             var samples = 0;
@@ -602,7 +603,8 @@ class DevStats {
 
     // ---- Once a minute ----
 
-    private function everyMinute(now as Number, low as Boolean) as Void {
+    // Public for the tests, which cannot wait a minute.
+    function everyMinute(now as Number, low as Boolean) as Void {
         var rate = DevCalls.current();
         tally(CALL_CURRENT, DevCalls.codeOf(rate), now);
         if (low) {
@@ -634,13 +636,13 @@ class DevStats {
 
     private function tally(call as Number, code as Number, now as Number) as Void {
         var at = call * CALL_SIZE;
-        if (calls[at + CALL_CODE] != code) {
-            _dirty |= DIRTY_CALLS;
-            if (code == DevCalls.EXCEPTION) {
-                var text = DevCalls.lastError;
-                if (text != null) {
-                    error = text;
-                }
+        // Every call changes a count and its time, the same outcome as the last included:
+        // flagged every time, or a save between two changes of outcome would skip them.
+        _dirty |= DIRTY_CALLS;
+        if (calls[at + CALL_CODE] != code && code == DevCalls.EXCEPTION) {
+            var text = DevCalls.lastError;
+            if (text != null) {
+                error = text;
             }
         }
         calls[at + CALL_CODE] = code;
@@ -875,6 +877,9 @@ class DevStats {
                 return;
             }
             probes[FULL_CALLS] += 1;
+            // The calls so far and the memory figures are worth a save that comes mid-walk:
+            // after a trip they say how far the walk got.
+            _dirty |= DIRTY_PROBES | DIRTY_HISTORY;
             var ended = false;
             for (var i = 0; i < FULL_CHUNK; i++) {
                 var sample = iterator.next();
@@ -915,7 +920,7 @@ class DevStats {
         history[at + Hist.MEM_AFTER] = used();
         history[at + Hist.MS] = _fullMs;
         probes[FULL_STATE] = state;
-        _dirty |= DIRTY_PROBES;
+        _dirty |= DIRTY_PROBES | DIRTY_HISTORY;
         if (walk != null) {
             finish(Hist.FULL, CALL_SENSOR, walk, code, now, "F");
         }

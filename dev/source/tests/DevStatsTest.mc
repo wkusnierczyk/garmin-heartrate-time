@@ -331,6 +331,52 @@ class DevStatsTest {
         return true;
     }
 
+    // A call that ends the same way twice still changed its count and its time: both are
+    // stored by the next save, although the save between them found nothing else changed.
+    // So are the calls of a full walk under way.
+    (:test)
+    static function aRepeatedOutcomeIsStoredToo(logger as Test.Logger) as Boolean {
+        var s = new DevStats();
+        s.reset();
+        for (var i = 0; i < 6 && s.pending(); i++) {
+            s.pump();
+        }
+        var at = DevStats.CALL_CURRENT * DevStats.CALL_SIZE;
+        var now = s.counters[DevStats.RESET_TIME];
+        s.everyMinute(now + 60, false);
+        var code = s.calls[at + DevStats.CALL_CODE];
+        s.onEnterSleep();
+        s.everyMinute(now + 120, false);
+        s.everyMinute(now + 180, false);
+        Test.assertEqualMessage(s.calls[at + DevStats.CALL_CODE], code, "the call ended as before");
+        s.onEnterSleep();
+
+        var back = new DevStats();
+        back.load();
+        var total = back.calls[at + DevStats.CALL_VALUE] + back.calls[at + DevStats.CALL_NO_VALUE]
+            + back.calls[at + DevStats.CALL_FAILED];
+        Test.assertEqualMessage(total, 3, "all three reads are in storage, the two after the first save included");
+        Test.assertEqualMessage(back.calls[at + DevStats.CALL_TIME], now + 180, "with the time of the last");
+
+        // A summary the half hour may have queued runs first.
+        for (var i = 0; i < 6 && s.pending(); i++) {
+            s.pump();
+        }
+        s.requestFullWalk();
+        s.pump();
+        s.pump();
+        Test.assertEqualMessage(s.probes[DevStats.FULL_CALLS], 1, "one part of the full walk read");
+        s.onEnterSleep();
+        back = new DevStats();
+        back.load();
+        Test.assertEqualMessage(back.probes[DevStats.FULL_CALLS], 1, "and stored by a save that came mid-walk");
+        for (var i = 0; i < 40 && s.pending(); i++) {
+            s.pump();
+        }
+        clearKeys();
+        return true;
+    }
+
     // What onEnterSleep stores, the next start finds; what is not the collectors' is read
     // as nothing. The keys are the development build's own, and are cleared afterwards.
     (:test)
