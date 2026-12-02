@@ -605,7 +605,7 @@ The plot never invents a value. A minute with no sample is simply missing (§16.
 | **A thin bucket**: some of its minutes missing | Drawn at the mean of the minutes it has, like any other. |
 | The day period, later today | Buckets after the current one are empty; the "now" mark shows where today has got to. |
 | No current heart rate | `--` and a grey heart (§6.6). The plot is unaffected. |
-| **The plot data is being rebuilt** (§16.7: seconds, and only on a first start, a change of period or after a long absence) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, ruler, low/avg/high or range arc. |
+| **The plot data is being rebuilt** (§16.7: a few seconds, and only on a first start, a change of period or after an absence of hours) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, ruler, low/avg/high or range arc. |
 | Distribution with few minutes | Bars are relative to the fullest band, and the top label says how long that is, so a short history reads as short. |
 
 Low, average and highest, the scale and the distribution are computed over the valid minutes only.
@@ -744,7 +744,7 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `showSeconds` | Seconds | boolean | on, off | off | Premium. Lite: off |
 | `recordHistory` | Record history | boolean | on, off: §17.3 | on | Lite, Premium |
 | `clearHistory` | Clear history | boolean | an action: §17.2 | off | Lite, Premium |
-| `edition` | Edition | number | 0 Lite, 1 Premium | 0 | development build only (§19) |
+| `devPremium` | Edition | boolean | off Lite, on Premium | off | development build only (§19) |
 
 Dependencies:
 
@@ -840,7 +840,7 @@ the first recorder of `design/recording.md`; §16.10 says how.
 
 | | Decision | Reason | A measurement that could overturn it, and what would change |
 |---|---|---|---|
-| **R1** | **The recording is one byte per minute: the heart rate, 0 for no sample.** No buckets, no band counts, no histogram are stored. | Bands are a setting and the zones are the wearer's, so anything counted into bands at recording time goes stale. From the minutes, every band scheme, both ranges, any bucket length and the low, average and high follow exactly. It is also the smallest form that can do so (§16.3), and a minute written twice is the same minute, so the recorder needs no counting rule. | If building the plot's data from the minutes costs too many instructions on `fr255` (§20, work per call): build over more updates (§16.7 already allows it), before any change of format. |
+| **R1** | **The recording is one byte per minute: the heart rate, 0 for no sample.** No buckets, no band counts, no histogram are stored. | Bands are a setting and the zones are the wearer's, so anything counted into bands at recording time goes stale. From the minutes, every band scheme, both ranges, any bucket length and the low, average and high follow exactly. It is also the smallest form that can do so (§16.3), and a minute written twice is the same minute, so the recorder needs no counting rule. | If building the plot's data from the minutes costs too many instructions on `fr255` (§20, work per call): build over more updates (§16.7 already does), before any change of format. |
 | **R2** | **Minutes are kept in pages of 6 hours**, each its own storage value. | `Storage.setValue()` rewrites a whole value **[doc]**. Six hours is the system's depth, so a run touches two pages at most and usually writes one value of 372 B, where a ring per period is 3.3 to 4.7 KB a write. A damaged page costs 6 hours, not the whole recording. | If a write of 372 B proves slow enough to show (§20, time per write): flush less often than every 5 minutes; the system's history covers the difference. |
 | **R3** | **Buckets are a matter of drawing: 15 minutes for the day and the last 24 hours, an hour for the week, a minute for the hour**, as in the approved mock, not the 5 and 30 minutes of `design/recording.md`. | At 0.712 s the plot is 296 px at 416 and 185 px at 260: 96 buckets are 3 px and 1.9 px bars; 288 would be 1 px bars with no gaps at 416 and less than a pixel at 260. On the gauge, 96 buckets are 9.8 px of arc each. Since R1 stores minutes, this is a constant of §7, not a property of the store. | None needed: the owner can ask for other lengths at any time and no stored byte changes. |
 | **R4** | **Lite keeps 24 hours. Premium keeps a week.** Each edition keeps exactly the longest period it can show. | The retention rule (R6), the data statement (§17) and the developer agreement's "not longer than needed" (`design/user-data.md`). Lite and Premium are separate store apps, and storage belongs to the app **[assumed]**: a week kept by Lite would most likely never reach Premium, so it would be kept for nothing. | If Lite's storage turned out to be readable by Premium (it cannot be tried before Premium exists): still no, unless the owner decides that an upgrade should start with a full week and the statement says so (§21). |
@@ -849,7 +849,7 @@ the first recorder of `design/recording.md`; §16.10 says how.
 | **R7** | **A minute is written once**: a run sets a byte only if it is 0. | A stopped or repeated run then changes nothing, two runs that saw different minutes add up, and it does not matter whether the system returns the same value for a minute twice **[assumed]**. | — |
 | **R8** | **The hour plot (Premium) is drawn from the same store**, not read from the system at draw time. | One data path for all four periods. `design/recording.md` reads the hour from the system instead and stores nothing for it; here the hour is the last 60 bytes of a store that exists anyway. | — |
 | **R9** | **One sample is one minute.** | The definitions say 60 s **[def]**. | If the watch records every two minutes **[report]**, [measure]: every other byte stays 0. The timeline's 15-minute and hourly means are unaffected; the hour plot's buckets become 2 minutes; the distribution's durations and its top label are multiplied by the measured interval. The store does not change. |
-| **R10** | **Every watch is treated as a 6-hour one**: a read is capped at 360 samples. | The 48-hour history is unmeasured, has acknowledged defects on the Venu 2 **[report]**, and 2,880 samples in one call is at the edge of the watchdog (`design/system-heart-rate.md`). | If the watch's depth is under 6 hours: the background interval (R11) shrinks to a third of it. If a read of 360 trips the watchdog on `fr255`: §16.4, step 3. |
+| **R10** | **Every watch is treated as a 6-hour one**: a read is capped at 360 samples. | The 48-hour history is unmeasured, has acknowledged defects on the Venu 2 **[report]**, and 2,880 samples in one call is at the edge of the watchdog (`design/system-heart-rate.md`). | If the watch's depth is under 6 hours: the background interval (R11) shrinks to a third of it. A read of 360 is 55 % of `fr255`'s watchdog in the simulator (§16.4, *What it costs*); if the watch shows more: the walk is continued over two updates. |
 | **R11** | **A background service copies the history every 2 hours** while the face is selected but not running. Provisional (§21). | Without it, any stretch off the face longer than the system's depth is a gap. Two hours is a third of the assumed depth: two runs in a row may be missed. | If the history cannot be read in a face's background process (§20): no service, and the gaps are accepted. If it can, but an activity leaves a hole in the history **[report]**: the service samples the current value once per run during an activity, as one minute. |
 | **R13** | ***Record history* off stops the copying and nothing else**: retention goes on, so what is stored ages out within the edition's period; *Clear history* erases it at once. Turning it on again erases nothing either: it sets the **copy** floor, not the keep floor (§16.2). The switch's last seen state is stored, and the face and the service both act on it (§17.3). | The switch is the wearer's way to withdraw without uninstalling (`design/user-data.md`, option D). The copy floor keeps the time it was off from being copied afterwards from the system's history. | If the service cannot read the settings, or reads them late (§20, §17.4): storage already overrules the property for what was set on the watch; a change made on the phone then takes effect when the face next runs. |
 | **R12** | **If the system's history is not usable in a watch face at all**, the face records by sampling: at the first `onUpdate()` of each minute it writes the current heart rate into that minute's byte. | The fallback of `design/recording.md`. The store is already by the minute, so nothing else changes; the recording then covers only the minutes the face was drawn. | This *is* the overturn of the whole approach, decided by check A of §20. |
@@ -868,6 +868,7 @@ UTC minutes since the epoch, so a change of time zone or of daylight saving move
 | `"t"` | The **erasure count**: a `Number` raised by one, and written, **before** anything is erased from the pages (§16.5). Whatever was worked out from the pages carries the count it was worked out under, and is only good while the two agree (§16.7). | a few bytes |
 | `"o"` | **Off since**: the minute at which a run first found *Record history* off. Absent while recording is on. | a few bytes |
 | `"q"` | 1 when a *Clear history* asked for through the property has been carried out and the property may still read as set (§17.4). | a few bytes |
+| `"d"` | 1 once a read has found more than one entry a minute in the system's history: every read then asks for 360 (§16.4, step 4). | a few bytes |
 | `"w"` | *Record history* as last set **on the watch**, 1 for off and 2 for on, until the property is known to be saved with that value (§17.4). | a few bytes |
 | `"f"`, `"b"` | The **leases** of the face and of the service (§16.4): the minute and second of its last run, 0 when released. | a few bytes |
 | `"m"` | The **plot data** of the selected period as the face last had it (§16.7): a `ByteArray` of 16 + n + 512 bytes. | 624 B in Lite, up to 696 B |
@@ -1025,7 +1026,7 @@ back), `"t"` is raised, then that page's bytes after `now` are set to 0 and its 
 offset of `now`, the page is written, and the cursor is `now`.
 
 **4. Read.** `SensorHistory.getHeartRateHistory({ :period => count, :order =>
-SensorHistory.ORDER_NEWEST_FIRST })` with count = now − cursor + 2 (so at least 1), at most 360: a `Number` of
+SensorHistory.ORDER_NEWEST_FIRST })` with count = now − cursor + 2 (so at least 1), at most 360, and 360 whenever `"d"` is set: a `Number` of
 entries, never a `Duration`, never without a cap (R10). Walk the samples newest first; for each,
 the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `getMax()`
 (`design/system-heart-rate.md`).
@@ -1037,8 +1038,10 @@ the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `g
 - **The walk has reached the cursor** when it meets a sample whose minute is before the cursor, or
   when the iterator ends before `count` entries. It stops there.
 - **If it has not reached the cursor and count was under 360** (the history holds more than one
-  entry a minute, so the newest `count` entries did not go back far enough), the read is done again
-  at once with count = 360. After a read of 360 the walk counts as having reached as far as the
+  entry a minute, so the newest `count` entries did not go back far enough): the samples read are
+  placed, the cursor does not advance, and `"d"` is stored, so that the next run and every later
+  one asks for 360. The read is not repeated in the same call: two walks in one call could pass
+  `fr255`'s watchdog (below). After a read of 360 the walk counts as having reached as far as the
   design goes (R10).
 - **N is the minute after the newest sample at or before `now`**, valid or not: a sample whose
   value is `null` (or 255, the older call's marker) stores nothing, but its minute counts as taken
@@ -1070,7 +1073,8 @@ one in the first minute of P gives `upto`(P) = 1.
 first; in Premium then `"r"` (§16.7).
 
 **8. Retain** (§16.5). In the face, the plot data is brought up to date between steps 7 and 8
-(§16.7), because retention erases bytes the plot data still has to take off.
+(§16.7), because retention erases bytes the plot data still has to take off; and while the plot
+data is being rebuilt, this step waits for the rebuild to finish (§16.7).
 
 **When it runs.**
 
@@ -1107,11 +1111,23 @@ the page's check detects a write that stopped part-way, at the price above. A le
 by *Clear history* and by the switch.
 
 **What it costs.** A normal run reads about 7 samples and writes one 372-byte value and a lease. A
-run after six hours away reads 360 and writes two. Whether 360 samples fit in one call on `fr255`
-(`watchdogCount` 120,000) is **[measure]**; the one data point is an app that tripped at more than
-83 counts a sample while also drawing **[report]**. The read cannot be split by asking for less,
-because a `Number` period means the *newest* N; if the measurement fails, the face keeps the
-iterator and continues the walk at the next update, and the service reads what it can.
+run after six hours away reads 360 and writes two. A walk of the history costs **170 to 190
+instructions a sample, about 65,000 for 360 samples: 27 % of the 240,000 a call may run on the epix
+Pro and every product but one, and 55 % of `fr255`'s 120,000** (measured in the Connect IQ simulator for the development build (PR #33), not on a watch; the
+development build's loop does more per sample than the recorder's will, so the recorder's own
+figure is still to measure, §20). So:
+
+- a read of 360 fits one call on every product, `fr255` included, but not twice, which is why a
+  read is never repeated in the same call (step 4);
+- **an update's budget is 60,000 instructions**, half of `fr255`'s watchdog, for everything the face
+  does in one `onUpdate()`. A run that reads more than 180 samples takes it whole: in that update
+  the face does the recorder's steps 0 to 7 and nothing else, and the plot data (§16.7), retention
+  (step 8) and the plot's drawing follow at the next update;
+- the read cannot be split by asking for less, because a `Number` period means the *newest* N. If
+  the watch shows a higher cost than the simulator, the face keeps the iterator and continues the
+  walk at the next update, 180 samples at a time, as the development build's full walk does (an
+  iterator kept across updates stays valid in the simulator; on the watch **[measure]**), and the
+  service reads what it can.
 
 ### 16.5 Retention
 
@@ -1224,7 +1240,7 @@ face's start too, with the pages the run has in hand:
    | Last 24 hours | every 15 minutes, by 15 | Lite: page Pk or Pk − 1, which the trim loads next; it is loaded here first and handed on. Premium: the page 24 hours back, one read more per 15 minutes |
    | Week | every hour, by an hour | page Pk or Pk − 1, as for Lite |
 
-   A step's minutes always lie in one page (§16.2). If the window has moved by more than 360
+   A step's minutes always lie in one page (§16.2). If the window has moved by more than 150
    minutes, the plot data is rebuilt instead.
 2. **Add.** Each minute from the plot data's `upto` up to, not including, the new cursor whose byte
    is set is added to the counts, and the buckets it touches are worked out again from the page.
@@ -1239,10 +1255,10 @@ hold; otherwise the plot data is rebuilt:
   period;
 - **its erasure count equals `"t"`**: nothing has been erased since it was last brought up to date,
   so every byte it will have to take off is still stored;
-- its `upto` is not after the cursor, and at most 360 minutes behind it.
+- its `upto` is not after the cursor, and at most 150 minutes behind it.
 
-Then slide and add as above, which goes over 720 bytes at most, a single update's budget, and only
-then trim and sweep. `"m"` is written in `onHide()` and `onStop()` and when a rebuild completes,
+Then slide and add as above, which goes over 300 bytes at most, a single update's budget (below),
+and only then trim and sweep. `"m"` is written in `onHide()` and `onStop()` and when a rebuild completes,
 with the count the plot data holds at that moment.
 
 Two absences, in Lite, at the turn of a page (times in UTC; the counts are examples):
@@ -1268,7 +1284,7 @@ exactly what a run does, steps 0 to 3, without recording:
 | Erased anything: a trim that moved on, a sweep, a damaged page | It raised `"t"` first, so step 0 finds the counts differ: **rebuild**. The plot data is never slid over bytes that are gone, and never keeps a count of them. |
 | Copied minutes only | Step 2 adds them. |
 | Nothing was erased, but the window has moved since the face last ran (time passed) | Step 1 slides: the bytes that left the window are still stored, precisely because nothing was erased, so they can be read and taken off. Adding alone would leave them in. |
-| The window has moved by more than 360 minutes | Rebuild (step 1). |
+| The window has moved by more than 150 minutes | Rebuild (step 1). |
 
 If the callback does not come at all, the face's next run does the same, starting with step 0.
 
@@ -1288,20 +1304,56 @@ only ever read or widened **for the page it names**:
   what that one trim erased, for that page. The range arc's ends are rounded outwards to 10 and
   nothing else reads it; the entry is put right when the trim next reaches the page.
 
-**Rebuild**: scan the pages of the window, oldest first, `SCAN_PAGES` pages per `onUpdate()`, in
-any display mode. It happens when there is no usable `"m"`: the first start after installing or
-after a layout change, a period chosen in the menu (Premium), an absence in which the service
-erased something or that lasted more than 6 hours, a damaged page, a jump of the clock or of local
-midnight. *Clear history* does not need one: the plot data is simply
-empty.
+**Rebuild**: scan the minutes of the window, oldest first, `SCAN_MINUTES` per `onUpdate()`, in any
+display mode. It happens when there is no usable `"m"`: the first start after installing or after
+a layout change, a period chosen in the menu (Premium), an absence in which the service erased
+something or that lasted more than two and a half hours, a damaged page, a jump of the clock or of
+local midnight. *Clear history* does not need one: the plot data is simply empty.
 
-- **The budget.** One call may spend half the lowest watchdog, 60,000 of `fr255`'s 120,000
-  **[def]**. A scanned minute is taken to cost at most 60 counts **[assumed]**, **[measure]**: a
-  page is then 21,600, so **`SCAN_PAGES` = 2**. A Lite rebuild is three updates: three seconds
-  awake. A Premium week is fifteen. If a minute measures under 30 counts, `SCAN_PAGES` becomes 5
-  and Lite's rebuild is one update.
-- A low-power update has the same watchdog and so the same `SCAN_PAGES`: a rebuild that falls in
-  low power takes three minutes in Lite. It can only start there after an absence or a clock jump;
+A rebuild takes several updates, and the store must not change under it. Three rules see to that:
+
+1. **It fixes what it builds when it starts**: the window's start W0, the cursor C0 and the erasure
+   count T0, all as they are at its first step. It counts only the minutes from W0 up to, not
+   including, C0, whatever a page holds beyond: what the recorder adds meanwhile lies at or after
+   C0 (a minute before the cursor is never written) and is added at the end.
+2. **While it runs, the face holds its own retention back.** Its runs still record (§16.4, steps 0
+   to 7), but step 8, the trim and the sweep, waits until the rebuild is complete. So the face
+   itself erases nothing the rebuild has counted or has yet to count.
+3. **Before each step it reads `"t"`.** If it is no longer T0, someone else has erased (the
+   service, which can only run if the face's lease has lapsed): the rebuild **starts again** from
+   the beginning, with a new W0, C0 and T0.
+
+**When it completes**, the plot data is exact for W0 to C0 under T0, and is brought to the present
+by the ordinary steps of a run, in order: **slide** from W0 to the window's present start (the
+bytes that left are still stored, because of rule 2), **add** from C0 to the present cursor, then
+the retention that was held back, which raises `"t"`; the plot data takes that count, and `"m"` is
+written.
+
+The case of a rebuild across a retention step, in Lite, in low power (an update a minute; times in
+UTC):
+
+| | What happens |
+|---|---|
+| 06:14 | The rebuild starts: W0 = 06:15 the day before, C0 = 06:14, T0 = 41. It scans the oldest 300 minutes, 06:15 to 11:15 of the day before, which include 06:15 to 06:30. |
+| 06:15 | The window's start is now 06:30 the day before. The face's run records and **does not trim**: 06:15 to 06:30 stay stored. `"t"` is still 41, so the rebuild goes on: 11:15 to 16:15. |
+| 06:16 to 06:18 | Three more steps; the last ends at C0. |
+| 06:18 | Complete. **Slide**: the bytes of 06:15 to 06:30 of the day before are read and taken off the counts. **Add**: 06:14 to the cursor. **Then** the trim raises `"t"` to 42 and erases those fifteen minutes. The plot data is good for 42, and counts nothing that is gone. |
+| If instead the service had run at 06:15 | It could only do so with the face's lease lapsed. Its trim raises `"t"` to 42 and erases 06:15 to 06:30. The rebuild's next step finds 42 against T0 = 41 and starts again at W0 = 06:30: the erased minutes are in neither the store nor the counts. |
+
+Retention is late by the length of a rebuild at most: five minutes in Lite in low power, five
+seconds awake (thirty-four of each for Premium's week). That is inside the bound §16.5 already states for the time between runs.
+
+- **The budget.** An update has 60,000 instructions (§16.4, *What it costs*). What a scanned minute
+  costs is **[measure]** (§20): the loop reads a byte and updates a sum and two counts, without the
+  iterator and the sample objects of a history walk, so it should cost well under the walk's 170
+  to 190 a sample. Until it is measured the walk's figure is taken as the bound:
+  **`SCAN_MINUTES` = 300** (54,000 at 180). A Lite rebuild is then five updates, a Premium week
+  thirty-four. At 60 a minute, `SCAN_MINUTES` becomes 1,000 and Lite's rebuild two updates.
+- The slide and the add of an ordinary run or start go by the same budget: at most 300 minutes in
+  an update between them, which is why a cached `"m"` more than 150 minutes behind is rebuilt
+  instead.
+- A low-power update has the same watchdog and so the same `SCAN_MINUTES`: a rebuild that falls in
+  low power takes five minutes in Lite. It can only start there after an absence or a clock jump;
   a period is chosen with the watch awake.
 - **While a rebuild runs**, the face draws as for an empty history without its text (§13): the
   line, the date, the baseline or the base arc, and nothing that depends on the data. In always-on,
@@ -1534,40 +1586,72 @@ property to what `"w"` says and keeps `"w"`: the watch's setting was never saved
 ## 19. The development build
 
 One build of the face for the owner to sideload, in place of a separate probe face (owner,
-2026-12-02; issue #29). It never goes to the store.
+2026-12-02; issue #29). It never goes to the store. This section describes it **as built** (PR
+#33); the procedure for the day of wear is `docs/measurements.md`.
 
 - **Its own jungle, manifest and application id.** Built as `monkey.jungle;dev.jungle`, with
-  `manifest-dev.xml`: a third application id, generated once and never reused for a store build, so
-  that it installs beside Lite or Premium and has its own storage; the name `Heartrate Time Dev`;
-  the same products and the same three permissions as the store manifests (`make check` compares
-  it with them on those two points only). Its code is annotated `(:dev)`, which `lite.jungle` and
-  `premium.jungle` exclude.
-- **The edition switch.** `Edition.isPremium()` reads the property `edition` in this build, and is
-  a constant in the Lite and Premium builds. The on-watch menu has an *Edition* row, after *Clear
-  history*.
-- **The store is Premium's in this build, whatever the switch says**: 29 pages and a week. Switching
-  to Lite then changes what is drawn and offered, not what is kept, so that flipping the switch does
-  not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
-- **The measurements page.** The menu's last row, *Measurements*, opens a view of pages; *select*
-  turns the page. It shows what §20 lists, as counters and one-line summaries.
-- **Where the measurements are kept.** In `Application.Storage` under keys that begin with `"x"`,
-  which nothing of the recorder reads, sweeps or clears, and which a layout change leaves alone:
+  `manifest-dev.xml`: a third application id, never used for a store build, so that it installs
+  beside Lite or Premium and has its own storage; the name `Heartrate Time Dev`. Its code is in
+  `dev/source`, on `dev.jungle`'s source path alone; where a shared file differs, the member is
+  annotated `(:dev)` with a `(:store)` counterpart, and `dev.jungle` excludes `store`, `lite` and
+  `premium`.
+- **The face's class is `Face`, in `source/Face.mc`**, in every build; the development build's view
+  is `DevView extends Face`, so a callback the face gains is inherited. The class is not called
+  `View`: a class that extends an application class of that name overflows the stack in its
+  initialiser (SDK 9.3.0, found while building this).
+- **The edition switch.** `Edition.isPremium()` reads the boolean property `devPremium` in this
+  build (off is Lite, the default), and is a constant in the Lite and Premium builds. The face
+  shows `DEV Lite` or `DEV Premium` under the time while awake; the always-on scene is untouched.
+- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with two rows:
+  *Edition* and *Measurements*. When the face's settings menu exists (§15.2), the two rows follow
+  *Clear history* in it.
+- **The store will be Premium's in this build, whatever the switch says**: 29 pages and a week,
+  once the recorder exists (the build has none yet; its service only measures). Switching to Lite
+  then changes what is drawn and offered, not what is kept, so that flipping the switch does not
+  erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
+- **The measurements page**: thirteen screens of plain text. **Up and down, or a swipe, turn the
+  screens; *select* opens the steps that run only on demand.**
 
-  | Key | Value |
-  |---|---|
-  | `"xa"` | Check 1's answers: an `Array` of `Boolean`s, one per call and per process, for "the call works" and for "a value was available". |
-  | `"xu"`, `"xl"` | Distinct minutes with an `onUpdate()` per clock hour, in all and in low power: two `ByteArray`s of 24. |
-  | `"xh"` | The last eight history summaries, as `String`s. |
-  | `"xb"` | The service's last eight runs: time, free memory, samples read, what it found in the face's lease. |
-  | `"xc"` | Counters as an `Array` of `Number`s: runs, pages written, damaged pages found, rebuilds, the instruction and memory figures of §20. |
-  | `"xw"` | The watchdog bracket of check 6: the count being attempted and the last that passed. |
+  | # | Screen | Shows |
+  |--:|---|---|
+  | 1 | Calls | The current value, `SensorHistory` and `ActivityMonitor` in the face: how each call last ended, and how often it gave a value, worked but gave none, or failed. |
+  | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, memory and time; and the two calls compared over their overlap. |
+  | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
+  | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
+  | 6 | Low-power HR | Each low-power read of the current value against the history's sample nearest to it, the two before and the one after; the wake pairs. |
+  | 7, 8 | Starts, mem; Saves | Starts and stops; memory; stores made and failed and their time; `onStorageChanged()` and `onBackgroundData()` calls. |
+  | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
+  | 11 | Probes | The storage probes and the watchdog bracket. |
+  | 12 | Depth, walk | The history's depth read without a walk, and the full walk. |
+  | 13 | Summaries | The last eight summaries, one line each. |
 
-- Counters live in memory and are written on `onEnterSleep()` and `onHide()`, never from
-  `onUpdate()`; one-line summaries also go to the device log (`System.println`).
-- A short procedure in `docs/` tells the owner what to do over a day of wear and what to read off
-  the page.
-- **Neither the switch nor the page is in a store build**: `make check` fails a Lite or Premium
-  export that contains them.
+- **How the history is read there**, which the recorder takes over where it applies:
+  - a scheduled summary walks **at most 360 samples** in one call, each call in an `onUpdate()` of
+    its own;
+  - **the depth is read without a walk**: an iterator with no period, asked only for
+    `getOldestSampleTime()` and `getNewestSampleTime()` (359 minutes and an iterator of 1,840
+    bytes in the simulator on `epix2pro47mm`; 2,879 minutes and 11,920 bytes on `venu3`);
+  - **the full walk is resumable**: it asks for the whole history, keeps the iterator, and takes
+    **180 samples per update** (2,880 samples in 18 calls on the simulator's 48-hour products,
+    without a trip). It is stored as started before the first sample is read, so a walk that ended
+    the face reads `walk DID NOT END` afterwards;
+  - **on demand** (select): a summary now; a `ByteArray` of 372 bytes, one of 5,000 bytes and a
+    lease, each written and read four times, timed and deleted; the full walk; the watchdog step,
+    which walks 360 samples 1, 2, 4, … times in one call; a reset.
+- **The service** (`DevService`, every 2 hours) only measures: the three calls in the background
+  process, its memory, whether it can read `Application.Storage` and a property, how late it ran,
+  and the stage it reached, stored after every step.
+- **Where the measurements are kept.** In `Application.Storage` under seventeen keys that begin
+  with `"x"` (`dev/source/DevKeys.mc`), which nothing of the recorder reads, sweeps or clears, and
+  which a layout change leaves alone. None is a `ByteArray`: whether one can be stored is among
+  the questions, and the counters must not depend on the answer.
+- Counters live in memory and are written on `onEnterSleep()`, `onHide()` and `onStop()`, and
+  once after each round of summaries (every half hour at least), never from `onUpdate()`.
+- **Nothing of it is in a store build**: `make check` (`tools/check-dev-leak.py`) checks the
+  jungles and searches every Lite and Premium binary for the development build's strings.
+
+Not built, and so still open in §20: a `Duration` as the period, the bytes per element, the
+smallest memory a write needs, a torn write, the face writing a lease every second.
 
 ## 20. To measure on the watch
 
@@ -1582,7 +1666,7 @@ table says what each result decides here.
 | 3 | Whether a `Duration` period works on the watch. | check C | Nothing while the read is capped by a `Number`. |
 | 4 | Distinct minutes with an `onUpdate()` per hour, in all, and between `onEnterSleep()` and `onExitSleep()`, with always-on on and off and through a night. | check D; M6 | Whether the face records with the display off, or only the service does. |
 | 5 | Is the low-power current value live? Compare each low-power read with the history's sample of its own minute and with that of the **preceding** minute: a reading one minute stale matches the preceding minute's sample. | check E | §6.6's fallback order. |
-| 6 | Instructions per call, in the simulator on `fr255` and on the watch: a read of 360 samples with the recorder's loop; **a scan of one page into the plot data** (the count per scanned minute); **a draw of each plot** into the buffer and directly, the gauge's 168 segments above all; a full `onUpdate()` awake. | check F; M9; `devices.md` §8.5 | §16.4's single read; `SCAN_PAGES` (§16.7); buffer or direct draw (§16.8); whether `fr255` stays listed. |
+| 6 | Instructions per call. **Done in the simulator for a history walk**: 170 to 190 a sample, 65,000 for 360, tripping between 630 and 720 samples on `fr255` and between 1,260 and 1,350 on `epix2pro47mm` (PR #33). Still to do, in the simulator on `fr255` and on the watch: the same walk on the watch (the page's watchdog step); the recorder's own loop; **a scan into the plot data** (the count per scanned minute); **a draw of each plot** into the buffer and directly, the gauge's 168 segments above all; a full `onUpdate()` awake. | check F; M9; `devices.md` §8.5 | §16.4's single read and the update's budget; `SCAN_MINUTES` (§16.7); buffer or direct draw (§16.8); whether `fr255` stays listed. |
 | 7 | Memory: bytes per element of a `ByteArray` and of an `Array` of `Number`s; the transient cost of `setValue()` and `getValue()` of a 372 B value; used and free at rest and at the peak of a run, in the face and in the service; **what a `BufferedBitmap` of the screen's size and the checker bitmap take from the face's memory**. | M1, M4, M8 | §16.3's figures; §16.8. |
 | 8 | **Whether a `ByteArray` can be stored and read back at all**, and the stored size of a 372 B page and of a `Number`. | M2 | §16.2's fallback to an `Array` of `Number`s; §16.3. |
 | 9 | Time per `setValue()` and `getValue()` of 372 B and of a lease. | M3 | R2's write interval. |
@@ -1678,13 +1762,14 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 16 | R13 and §17.3: *Record history* off stops the copying and keeps what is stored until it ages out; two floors, so that turning it on again erases nothing; the switch's last seen state is stored and both processes act on it; an off and on again between two runs is not seen. `design/user-data.md` has the face show what the system holds while it is off; here it shows only what it stored. |
 | 17 | *Clear history* is one write, the keep floor, made before anything is deleted, so that it holds wherever it is stopped; the system's last 6 hours are not copied back, and the floors survive a layout change. Every erasure raises a stored count first (`"t"`), and what was worked out from the pages (`"m"`) is used only while it carries that count (§16.5, §16.7). At installation, by contrast, the last 6 hours *are* copied. The service carries out a clearing asked for on the phone and leaves a marker for the face (§17.2). |
 | 18 | The recorder runs every 5 minutes in the face, so the open bucket can lag the simulator's by up to 5 minutes. |
-| 19 | The plot data is kept in storage between runs of the face (`"m"`) and brought up to date by sliding and adding; a rebuild scans two pages per update, on an assumed 60 instructions a minute, and draws nothing of the plot meanwhile (§16.7). |
+| 19 | The plot data is kept in storage between runs of the face (`"m"`) and brought up to date by sliding and adding; a rebuild scans 300 minutes per update, budgeted on the history walk's cost in the simulator until the scan itself is measured, fixes its window, cursor and erasure count when it starts, holds the face's retention back while it runs, starts again if the service erases, and draws nothing of the plot meanwhile (§16.7). |
 | 20 | A sample above 254 bpm is stored as 254; after the clock is set back, pages and bytes from the future are erased. |
 | 21 | The range arc's adaptive ends come from a table of each page's lowest and highest value (`"r"`), each entry naming its page, Premium only (§16.7). |
 | 21a | A floor is the first minute after the action, so the minute a clearing happens in is not recorded (§17.2). |
 | 21b | What the face does to a switch is mirrored in storage at once (`"w"`, `"q"`), because properties are saved only at `onStop()`; storage overrules the property meanwhile, and the phone's later value overrules storage (§17.4). |
 | 21c | A lease dated in the future counts as expired; a floor in the future stays (§16.4, §16.5). |
-| 22 | The development build has its own application id and manifest, keeps Premium's week whatever its switch says, and keeps its measurements under their own keys (§19). |
+| 22 | The development build has its own application id and manifest, will keep Premium's week whatever its switch says once it has a recorder, and keeps its measurements under their own keys (§19). |
+| 22a | An update's budget is 60,000 instructions, half of `fr255`'s watchdog; a read of more than 180 samples takes the update to itself, and a read is never repeated in the same call (`"d"`) (§16.4). |
 | 23 | Retention is exercised by unit tests, not in the simulator, which has no store (§16.5); issue #5 asked for the mock. |
 
 **The face**
