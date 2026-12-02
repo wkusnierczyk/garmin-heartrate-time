@@ -44,15 +44,14 @@ class App extends Application.AppBase {
     // Never called in a background run, which has no view: the scope check is told so.
     (:store :typecheck(disableBackgroundCheck))
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        return [ new View() ];
+        return [ new Face() ];
     }
 
     (:dev :typecheck(disableBackgroundCheck))
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
         _foreground = true;
-        var stats = Dev.get();
-        stats.start();
-        return [ new DevView(stats) ];
+        Dev.get().start();
+        return [ new DevView() ];
     }
 
     // The watch's own menu for the face. Every setting is changeable on the watch; until

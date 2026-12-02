@@ -88,9 +88,6 @@ class DevService extends System.ServiceDelegate {
         runs[at + DevKeys.RUN_MONITOR_N] = counted[1];
         put(runs, at, 4, started);
 
-        runs[at + DevKeys.RUN_PROPERTIES] = properties();
-        put(runs, at, 5, started);
-
         try {
             var stats = System.getSystemStats();
             runs[at + DevKeys.RUN_USED] = stats.usedMemory;
@@ -99,11 +96,21 @@ class DevService extends System.ServiceDelegate {
         } catch (e) {
             DevCalls.lastError = "mem: " + e.getErrorMessage();
         }
-        put(runs, at, 9, started);
+        put(runs, at, 5, started);
 
         // The face reads this small key every minute, and the runs only when it changes.
         try {
             Storage.setValue(DevKeys.SERVICE_BEAT, [seq, now] as Array<Storage.ValueType>);
+        } catch (e) {
+            DevCalls.lastError = "beat: " + e.getErrorMessage();
+        }
+
+        // Last, with every other figure already stored: writing a property from the
+        // background is documented as not possible, and if that failure cannot be caught
+        // the run ends here, at stage 5.
+        runs[at + DevKeys.RUN_PROPERTIES] = properties();
+        put(runs, at, 9, started);
+        try {
             var error = DevCalls.lastError;
             if (error != null) {
                 Storage.setValue(DevKeys.SERVICE_ERROR, error);
@@ -220,15 +227,20 @@ class DevService extends System.ServiceDelegate {
     // it read, so the switch does not move.
     private function properties() as Number {
         var result = 0;
+        var value = null;
         try {
-            var value = Properties.getValue("devPremium");
+            value = Properties.getValue("devPremium");
             result = 1;
-            if (value instanceof Lang.Boolean) {
+        } catch (e) {
+            DevCalls.lastError = "prop get: " + e.getErrorMessage();
+        }
+        if (value instanceof Lang.Boolean) {
+            try {
                 Properties.setValue("devPremium", value);
                 result = 3;
+            } catch (e) {
+                DevCalls.lastError = "prop set: " + e.getErrorMessage();
             }
-        } catch (e) {
-            DevCalls.lastError = "prop: " + e.getErrorMessage();
         }
         return result;
     }

@@ -27,6 +27,7 @@ module DevKeys {
     const SERVICE_BEAT = "xg";  // [run number, time] of the service's last run, for the face
     const SERVICE_ERROR = "xk"; // the service's last error text
     const SCRATCH = "xy";       // what a storage probe writes, and deletes
+    const READS = "xo";         // check E's low-power reads still waiting for the history
 
     // The service's temporal event: every 2 hours (design/DESIGN.md, R11).
     const SERVICE_PERIOD = 7200;
@@ -37,7 +38,7 @@ module DevKeys {
         RUN_SEQ,        // 1, 2, 3...
         RUN_TIME,       // epoch seconds
         RUN_STAGE,      // 1 started, 2 current value read, 3 SensorHistory, 4 ActivityMonitor,
-                        // 5 properties, 9 finished
+                        // 5 memory read and the beat written, 9 finished (the property step too)
         RUN_LATE,       // seconds after the previous run's time plus the period; NONE on the first
         RUN_EVENT_AGE,  // seconds since Background.getLastTemporalEventTime(); NONE without one
         RUN_CURRENT,    // DevCalls code

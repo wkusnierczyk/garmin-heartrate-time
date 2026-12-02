@@ -7,7 +7,8 @@ import Toybox.Lang;
 
 // The measurements page (issue #29; design/DESIGN.md, section 19): screens of plain text,
 // one at a time. Up and down, or a swipe, step through them; select opens the steps that
-// run only on demand; back returns to the menu.
+// run only on demand; back returns to the menu. A step that takes several updates (a
+// summary, the full walk) is run from this view's own, which it asks for until it is done.
 class DevPageView extends WatchUi.View {
 
     private var _stats as DevStats;
@@ -100,7 +101,7 @@ module DevActions {
         menu.addItem(new WatchUi.MenuItem(PROBE_PAGE, "Write, read, time", PROBE_PAGE, null));
         menu.addItem(new WatchUi.MenuItem(PROBE_BIG, "Write, read, time", PROBE_BIG, null));
         menu.addItem(new WatchUi.MenuItem(PROBE_LEASE, "Four numbers", PROBE_LEASE, null));
-        menu.addItem(new WatchUi.MenuItem(FULL_WALK, "No 360 cap; may crash", FULL_WALK, null));
+        menu.addItem(new WatchUi.MenuItem(FULL_WALK, "All of it, in parts", FULL_WALK, null));
         menu.addItem(new WatchUi.MenuItem(WATCHDOG, "Doubles; will crash", WATCHDOG, null));
         menu.addItem(new WatchUi.MenuItem(RESET, "Clears all figures", RESET, null));
         return menu;
@@ -126,7 +127,7 @@ module DevActions {
         }
         if (FULL_WALK.equals(id)) {
             stats.requestFullWalk();
-            return DevPages.PROBES;
+            return DevPages.DEPTH;
         }
         if (WATCHDOG.equals(id)) {
             stats.watchdogStep();

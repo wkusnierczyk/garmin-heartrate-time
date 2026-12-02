@@ -42,7 +42,12 @@ class DevStatsTest {
         s.counters[DevStats.MODE_OFF] = 28800;
         s.counters[DevStats.MODE_OTHER] = 0;
         s.counters[DevStats.MODE_NONE] = 0;
-        s.counters[DevStats.AGREE] = Hist.SHIFTED;
+        s.counters[DevStats.AGREE] = Hist.DIFFERENT + Hist.COUNT + Hist.INVALID_COUNT + Hist.VALUES;
+        s.counters[DevStats.DEPTH_CODE] = DevCalls.OK_NO_VALUE;
+        s.counters[DevStats.DEPTH_OLDEST] = now - 2880 * 60;
+        s.counters[DevStats.DEPTH_NEWEST] = now - 3599;
+        s.counters[DevStats.DEPTH_MEMORY] = 12345;
+        s.counters[DevStats.DEPTH_TIME] = now;
         s.counters[DevStats.REGISTER_CODE] = 5;
         for (var call = 0; call < DevStats.CALLS; call++) {
             var at = call * DevStats.CALL_SIZE;
@@ -90,15 +95,17 @@ class DevStatsTest {
         for (var i = 0; i < LowReads.TOTALS; i++) {
             s.match[i] = 1440;
         }
-        s.match[LowReads.BEFORE_SUM] = 1440 * 12;
-        s.match[LowReads.OWN_SUM] = 1440 * 12;
-        s.match[LowReads.AFTER_SUM] = 1440 * 12;
-        for (var i = LowReads.TOTALS; i < s.match.size() - 1; i++) {
+        for (var g = 0; g < 4; g++) {
+            s.match[g * 3 + 1] = 1440 * 12;
+        }
+        for (var i = s.matchPairs(); i < s.matchWake(); i++) {
             s.match[i] = 199;
         }
-        for (var p = 0; p < 4; p++) {
-            s.match[LowReads.TOTALS + p * 5] = now / 60;
-        }
+        s.match[s.matchWake() + DevStats.WAKE_N] = 144;
+        s.match[s.matchWake() + DevStats.WAKE_SUM] = 144 * 12;
+        s.match[s.matchWake() + DevStats.WAKE_LOW] = 199;
+        s.match[s.matchWake() + DevStats.WAKE_HIGH] = 199;
+        s.match[s.matchWake() + DevStats.WAKE_SECONDS] = 10;
         s.match[s.match.size() - 1] = now;
         s.starts = [now, now, now, now] as Array<Number>;
         for (var i = 0; i < s.probes.size(); i++) {
@@ -112,6 +119,10 @@ class DevStatsTest {
         s.probes[DevStats.WATCHDOG_TRYING] = 64;
         s.probes[DevStats.WATCHDOG_PASSED] = 32;
         s.probes[DevStats.WATCHDOG_SAMPLES] = 360;
+        s.probes[DevStats.WATCHDOG_TIME] = now;
+        s.probes[DevStats.FULL_STATE] = DevStats.FULL_DONE;
+        s.probes[DevStats.FULL_CALLS] = 17;
+        s.probes[DevStats.FULL_STARTED_AT] = now;
         for (var run = 0; run < DevKeys.RUNS_KEPT; run++) {
             var r = [run + 100, now, 9, -7199, 7200, DevCalls.OK_NO_VALUE, DevCalls.OK_NO_VALUE, 360,
                 DevCalls.OK_NO_VALUE, 360, 65536, 65536, 65536, 1, 86400, 3, 1234] as Array<Number>;
@@ -133,7 +144,10 @@ class DevStatsTest {
         var round = settings.screenShape == System.SCREEN_SHAPE_ROUND;
         var dc = (Graphics.createBufferedBitmap({ :width => 8, :height => 8 }).get() as Graphics.BufferedBitmap).getDc();
         var fontHeight = dc.getFontHeight(DevPages.FONT);
-        var sets = [new DevStats(), full()] as Array<DevStats>;
+        // The third is a full walk that never ended, which has a screen of its own wording.
+        var cut = full();
+        cut.probes[DevStats.FULL_STATE] = DevStats.FULL_STARTED;
+        var sets = [new DevStats(), full(), cut] as Array<DevStats>;
         for (var which = 0; which < sets.size(); which++) {
             for (var page = 0; page < DevPages.COUNT; page++) {
                 var text = DevPages.lines(page, sets[which]);
@@ -195,11 +209,15 @@ class DevStatsTest {
             Test.assertEqualMessage(s.counters[DevStats.LAG], 1, "low power before onEnterSleep, once");
             Test.assertEqualMessage(s.counters[DevStats.UPDATES_ASLEEP], 2, "two updates between the sleep callbacks");
         }
-        // The first update ran the SensorHistory summary, the second ActivityMonitor's.
+        // The first update ran the SensorHistory summary, the second ActivityMonitor's, and
+        // the next reads the depth.
         for (var i = 0; i < 4 && s.pending(); i++) {
             s.pump();
         }
         Test.assertMessage(!s.pending(), "the summaries were taken, one call each");
+        Test.assertMessage(s.counters[DevStats.DEPTH_CODE] != DevCalls.NOT_RUN, "the depth was read");
+        Test.assertMessage(!s.loaded(), "this set never loaded");
+        Test.assertEqualMessage(s.counters[DevStats.SAVES], 0, "so it stored nothing, at the sleep or after the summaries");
         Test.assertMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "SensorHistory was tried");
         Test.assertMessage(s.history[Hist.MONITOR * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "ActivityMonitor was tried");
         Test.assertMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.N] <= s.MAX_WALK, "no more than 360 samples walked");
@@ -207,47 +225,109 @@ class DevStatsTest {
         Test.assertMessage(s.calls[DevStats.CALL_CURRENT * DevStats.CALL_SIZE + DevStats.CALL_CODE] != DevCalls.NOT_RUN,
             "the current value was tried");
         Test.assertEqualMessage(s.lines.size(), 2, "one line per summary");
+        Test.assertMessage(s.counters[DevStats.AGREE] != Hist.UNKNOWN || !DevCalls.worked(s.history[Hist.MONITOR * Hist.SIZE + Hist.CODE]),
+            "the two calls were compared");
+        // The full walk: one call to open it, then 180 samples a call, then it is done.
         s.requestFullWalk();
         s.pump();
-        Test.assertMessage(s.history[Hist.FULL * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "the full walk ran when asked");
+        Test.assertEqualMessage(s.probes[DevStats.FULL_STATE], DevStats.FULL_STARTED, "the walk is stored as started");
+        var bracket = Storage.getValue(DevKeys.PROBES);
+        Test.assertMessage(bracket instanceof Lang.Array && (bracket as Array<Number>)[DevStats.FULL_STATE] == DevStats.FULL_STARTED,
+            "in storage, before a sample is read");
+        var calls = 1;
+        for (var i = 0; i < 40 && s.pending(); i++) {
+            s.requestFullWalk();    // asking again while it runs changes nothing
+            s.pump();
+            calls++;
+            Test.assertMessage(s.history[Hist.FULL * Hist.SIZE + Hist.N] == 0 || !s.walking(), "no summary before the end");
+        }
+        var walked = s.history[Hist.FULL * Hist.SIZE + Hist.N];
+        Test.assertMessage(!s.pending() && !s.walking(), "the walk ended");
+        Test.assertEqualMessage(s.probes[DevStats.FULL_STATE], DevStats.FULL_DONE, "and says so");
+        Test.assertMessage(s.history[Hist.FULL * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "with its summary");
+        Test.assertEqualMessage(s.probes[DevStats.FULL_CALLS], walked / s.FULL_CHUNK + 1,
+            "in calls of 180 samples at most: " + walked + " samples");
+        // 360 on a product with a six-hour history; all 2,880 on a 48-hour one (venu3, venusq2).
+        Test.assertMessage(walked >= s.history[Hist.SENSOR * Hist.SIZE + Hist.N] && walked <= s.MAX_FULL_WALK,
+            "all of the history, which is at least the capped walk's: " + walked);
+        Storage.deleteValue(DevKeys.PROBES);
+        logger.debug("full walk: " + walked + " samples in " + calls + " calls");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         logger.debug("S: " + s.lines[0]);
         logger.debug("A: " + s.lines[1]);
         return true;
     }
 
-    // Check E end to end, against the simulator's history: low-power reads of minutes the
-    // history covers are paired with it at the next SensorHistory summary, and a read of a
-    // minute the history has not reached waits.
+    // Check E through the collectors, with a history fed by hand: low-power reads wait,
+    // are paired at the next SensorHistory summary, and the one the history has not
+    // reached goes on waiting.
     (:test)
     static function lowPowerReadsArePairedAtTheNextSummary(logger as Test.Logger) as Boolean {
         var s = new DevStats();
-        s.requestSummary();
-        s.pump();
-        var at = Hist.SENSOR * Hist.SIZE;
-        var newest = s.history[at + Hist.NEWEST] / 60;
-        if (!DevCalls.worked(s.history[at + Hist.CODE]) || s.history[at + Hist.N] < 20 || newest == 0) {
-            logger.debug("no history in this simulator: nothing to pair with");
-            return true;
+        var first = 200000;
+        for (var i = 0; i < 6; i++) {
+            s.lowRead((first + i) * 60 + 2, 80 + i);
         }
-        for (var i = 12; i >= 2; i--) {
-            s.lowRead(newest - i, 80);
-        }
-        s.lowRead(newest + 5, 80);
-        s.lowRead(newest + 6, -DevCalls.OK_NO_VALUE);
-        Test.assertEqualMessage(s.counters[DevStats.LOW_VALUE], 12, "twelve reads gave a value");
+        s.lowRead((first + 6) * 60, -DevCalls.OK_NO_VALUE);
+        Test.assertEqualMessage(s.counters[DevStats.LOW_VALUE], 6, "six reads gave a value");
         Test.assertEqualMessage(s.counters[DevStats.LOW_NULL], 1, "one gave none");
-        s.requestSummary();
-        s.pump();
-        var pairs = s.match[LowReads.BEFORE_N] + s.match[LowReads.OWN_N] + s.match[LowReads.AFTER_N];
-        Test.assertMessage(pairs > 0, "the reads were paired with the history");
-        Test.assertMessage(s.match[LowReads.OWN_N] <= 11, "the read ahead of the history was not");
-        Test.assertMessage(s.match[s.match.size() - 1] > 0, "with the time of the pairing");
-        Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
-        logger.debug("own minute: " + s.match[LowReads.OWN_N] + " pairs, sum " + s.match[LowReads.OWN_SUM]);
-        for (var k = 0; k < 4 && s.pending(); k++) {
-            s.pump();
+        Test.assertEqualMessage(s.waiting(), 6, "the six wait");
+
+        // The history: a sample at second 55 of every minute, up to minute first + 4.
+        var walk = s.sensorWalk();
+        for (var m = first - 10; m <= first + 4; m++) {
+            walk.add(m * 60 + 55, 80 + (m - first) + 1);
         }
+        var now = (first + 5) * 60;
+        Test.assertEqualMessage(s.pairReads(walk, now), 4, "the reads whose next sample is there are paired");
+        Test.assertEqualMessage(s.waiting(), 2, "the last two wait");
+        Test.assertEqualMessage(s.match[LowReads.ZERO], 4, "four pairs with the nearest sample");
+        Test.assertEqualMessage(s.match[LowReads.ZERO + 1], 0, "each read equals the sample 7 s before it");
+        Test.assertEqualMessage(s.match[LowReads.OFFSET_SUM], 4 * 7, "7 s each");
+        Test.assertEqualMessage(s.match[LowReads.MINUS_1 + 1], 4, "and is one beat from the sample before");
+        Test.assertEqualMessage(s.match[s.matchPairs() + LowReads.PAIR_VALUE], 83, "the last pair is the newest read scored");
+        Test.assertEqualMessage(s.match[s.match.size() - 1], now, "with the time of the pairing");
+        Test.assertEqualMessage(s.pairReads(s.sensorWalk(), now), 0, "an empty history pairs nothing");
+        Test.assertEqualMessage(s.waiting(), 2, "and the reads go on waiting");
+        return true;
+    }
+
+    // The watch may start the app for the settings view alone: no getInitialView(), so no
+    // start(). The page's collectors then come from Dev.get(), which loads them, and
+    // leaving the page stores them again. A set that never loaded stores nothing.
+    (:test)
+    static function aSetMadeForTheSettingsViewKeepsTheStoredCounters(logger as Test.Logger) as Boolean {
+        var day = new DevStats();
+        day.reset();
+        day.onUpdate(false, null);
+        day.onUpdate(false, null);
+        day.onUpdate(false, null);
+        day.onEnterSleep();
+        var updates = day.counters[DevStats.UPDATES];
+        Test.assertEqualMessage(updates, 3, "three updates counted and stored");
+
+        var running = Dev.stats;
+        Dev.stats = null;
+        var page = Dev.get();
+        Test.assertMessage(page.loaded(), "Dev.get() loads the set it makes");
+        Test.assertEqualMessage(page.counters[DevStats.UPDATES], updates, "so the page shows the stored counters");
+        Test.assertEqualMessage(page.counters[DevStats.STARTS], 0, "though this run of the app never started a face");
+        page.save(page.counters[DevStats.SAVE_TIME] + 1);
+        var after = new DevStats();
+        after.load();
+        Test.assertEqualMessage(after.counters[DevStats.UPDATES], updates, "and leaving the page stores them, not zeros");
+
+        var blank = new DevStats();
+        blank.onUpdate(false, null);
+        blank.onHide();
+        blank.onEnterSleep();
+        blank.onStop();
+        after = new DevStats();
+        after.load();
+        Test.assertEqualMessage(after.counters[DevStats.UPDATES], updates, "a set that never loaded stores nothing");
+        Test.assertEqualMessage(after.counters[DevStats.SLEEPS], 1, "over what is there");
+        Dev.stats = running;
+        clearKeys();
         return true;
     }
 
@@ -259,6 +339,7 @@ class DevStatsTest {
         s.reset();
         s.onUpdate(false, null);
         s.onUpdate(false, null);
+        s.lowRead(s.counters[DevStats.RESET_TIME], 72);
         s.onEnterSleep();
         Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 0, "every write worked: " + s.error);
 
@@ -268,9 +349,11 @@ class DevStatsTest {
         Test.assertEqualMessage(again.counters[DevStats.SLEEPS], 1, "and the sleep");
         Test.assertEqualMessage(again.counters[DevStats.STARTS], 1, "this start is the first");
         Test.assertEqualMessage(again.starts.size(), 1, "with its time");
-        Test.assertEqualMessage(again.minutes.all[again.minutes.lastHour % 24], 1, "the minute is not counted twice");
-        again.onUpdate(false, null);
-        Test.assertEqualMessage(again.minutes.all[again.minutes.lastHour % 24] <= 2, true, "the minute goes on");
+        Test.assertEqualMessage(again.waiting(), 1, "the low-power read still waits for the history");
+        // Compared with what was stored, not with a number: the clock may have passed a minute.
+        var slot = s.minutes.lastHour % 24;
+        Test.assertEqualMessage(again.minutes.lastMinute, s.minutes.lastMinute, "the minute counted last comes back");
+        Test.assertEqualMessage(again.minutes.all[slot], s.minutes.all[slot], "with its hour's count, so it is not counted twice");
         again.onStop();
         var third = new DevStats();
         third.start();
@@ -288,6 +371,19 @@ class DevStatsTest {
         Test.assertEqualMessage(odd.minutes.all.size(), 24, "and one of other things");
         odd.onUpdate(false, null);
         Test.assertEqualMessage(odd.counters[DevStats.FAULTS], 0, "and the collectors run on: " + odd.error);
+
+        // Reset: everything goes but what is true of this run, and a summary is queued.
+        third.onUpdate(false, null);
+        var registered = third.counters[DevStats.REGISTER_CODE];
+        var started = third.starts[third.starts.size() - 1];
+        third.reset();
+        Test.assertEqualMessage(third.counters[DevStats.STARTS], 1, "after a reset the face has started once: this run");
+        Test.assertEqualMessage(third.starts.size(), 1, "with its time");
+        Test.assertEqualMessage(third.starts[0], started, "the same one");
+        Test.assertEqualMessage(third.counters[DevStats.STOPS], 0, "and never stopped");
+        Test.assertEqualMessage(third.counters[DevStats.REGISTER_CODE], registered, "the registration is still what it was");
+        Test.assertMessage(registered != 0, "and was made");
+        Test.assertMessage(third.pending(), "a summary is queued");
 
         odd.onUpdate(false, null);
         odd.reset();
@@ -349,6 +445,8 @@ class DevStatsTest {
         Test.assertEqualMessage(s.service.size(), 2 * DevKeys.RUN_SIZE, "and read both runs");
         var r = DevKeys.RUN_SIZE;
         Test.assertEqualMessage(s.service[r + DevKeys.RUN_STAGE], 9, "the run finished");
+        var beat = Storage.getValue(DevKeys.SERVICE_BEAT);
+        Test.assertMessage(beat instanceof Lang.Array && (beat as Array<Number>)[0] == 2, "its beat is its number");
         Test.assertEqualMessage(s.service[r + DevKeys.RUN_STORE], 1, "it could read storage");
         Test.assertEqualMessage(s.service[r + DevKeys.RUN_PROPERTIES], 3, "and read and write a property");
         Test.assertEqualMessage(s.service[DevKeys.RUN_LATE], DevCalls.NONE, "the first run has nothing to be late against");
@@ -407,9 +505,10 @@ class DevStatsTest {
             count++;
             var screen = DevActions.run(item.getId(), s);
             Test.assertMessage(screen >= 0 && screen < DevPages.COUNT, "a screen of the page");
-            for (var k = 0; k < 4 && s.pending(); k++) {
+            for (var k = 0; k < 40 && s.pending(); k++) {
                 s.pump();
             }
+            Test.assertMessage(!s.pending(), "the step ended");
         }
         Test.assertEqualMessage(count, 7, "seven steps");
         Test.assertMessage(s.counters[DevStats.RESET_TIME] > 0, "the last of them is the reset");

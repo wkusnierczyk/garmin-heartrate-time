@@ -39,8 +39,10 @@ class DevLogicTest {
     (:test)
     static function theWalkKeepsRunningFiguresOnly(logger as Test.Logger) as Boolean {
         var window = [0, 0, 0, 0, 0, 0] as Array<Number>;
+        var times = [0, 0, 0, 0, 0, 0] as Array<Number>;
         var t0 = 60000;
-        var walk = new HistoryWalk(IntervalStats.create(), window, t0 / 60 + 1);
+        var walk = new HistoryWalk(IntervalStats.create());
+        walk.watch(window, times, t0 / 60 + 1);
         for (var i = 0; i < 10; i++) {
             walk.add(t0 + i * 60, (i == 4) ? null : 60 + i);
         }
@@ -63,9 +65,15 @@ class DevLogicTest {
         Test.assertEqualMessage(walk.low, 60, "lowest valid value");
         Test.assertEqualMessage(walk.high, 99, "highest valid value, the untimed one included");
         Test.assertMessage(walk.lastHadValue, "the newest sample had a value");
+        Test.assertEqualMessage(walk.headCount, Hist.HEAD, "the first four timed samples are kept");
+        Test.assertEqualMessage(walk.headTimes[3], t0 + 180, "with their times");
+        Test.assertEqualMessage(walk.headValues[3], 63, "and values");
+        Test.assertEqualMessage(walk.inN, 0, "nothing is in bounds that were not set");
         // The window starts at the second sample's minute: 61, 62, 63, none (invalid), 65, 66.
         Test.assertEqualMessage(window[0], 61, "the window's first minute");
-        Test.assertEqualMessage(window[3], 0, "an invalid sample leaves its minute empty");
+        Test.assertEqualMessage(times[0], t0 + 60, "with the sample's time");
+        Test.assertEqualMessage(window[3], 0, "an invalid sample has no value");
+        Test.assertEqualMessage(times[3], t0 + 240, "but its time");
         Test.assertEqualMessage(window[5], 66, "the window's last minute");
 
         var h = DevStats.zeros(Hist.SLOTS * Hist.SIZE);
@@ -73,7 +81,7 @@ class DevLogicTest {
         Test.assertEqualMessage(h[Hist.MONITOR * Hist.SIZE + Hist.N], 13, "the slot gets the figures");
         Test.assertEqualMessage(h[Hist.SENSOR * Hist.SIZE + Hist.N], 0, "and only that slot");
 
-        var back = new HistoryWalk(IntervalStats.create(), null, 0);
+        var back = new HistoryWalk(IntervalStats.create());
         back.add(1000, 60);
         back.add(900, null);
         Test.assertEqualMessage(back.backwards, 1, "a sample older than the one before is counted, not measured");
@@ -81,36 +89,70 @@ class DevLogicTest {
         return true;
     }
 
-    (:test)
-    static function theTwoCallsAgreeOnlyOnTheSameSamples(logger as Test.Logger) as Boolean {
-        var h = DevStats.zeros(Hist.SLOTS * Hist.SIZE);
-        var s = Hist.SENSOR * Hist.SIZE;
-        var a = Hist.MONITOR * Hist.SIZE;
-        Test.assertEqualMessage(Hist.agree(h, Hist.SENSOR, Hist.MONITOR), Hist.UNKNOWN, "neither call was made");
-        var both = [s, a] as Array<Number>;
-        for (var i = 0; i < 2; i++) {
-            var at = both[i];
-            h[at + Hist.CODE] = DevCalls.OK_VALUE;
-            h[at + Hist.N] = 360;
-            h[at + Hist.INVALID] = 3;
-            h[at + Hist.SUM] = 25000;
-            h[at + Hist.OLDEST] = 1000;
-            h[at + Hist.NEWEST] = 22540;
+    // A walk of `count` samples a minute apart from `first` (epoch seconds), sample i worth
+    // 60 + (its minute modulo 50), every tenth minute invalid; `wrong` is added to one value.
+    static function walkOf(first as Number, count as Number, lower as Number, upper as Number, wrong as Number) as HistoryWalk {
+        var walk = new HistoryWalk(IntervalStats.create());
+        walk.bound(lower, upper);
+        for (var i = 0; i < count; i++) {
+            var when = first + i * 60;
+            var minute = when / 60;
+            var value = 60 + minute % 50 + ((i == count / 2) ? wrong : 0);
+            walk.add(when, (minute % 10 == 0) ? null : value);
         }
-        Test.assertEqualMessage(Hist.agree(h, Hist.SENSOR, Hist.MONITOR), Hist.AGREE, "the same figures");
-        h[a + Hist.SUM] = 25001;
-        Test.assertEqualMessage(Hist.agree(h, Hist.SENSOR, Hist.MONITOR), Hist.DIFFER, "another sum");
-        h[a + Hist.NEWEST] = 22600;
-        Test.assertEqualMessage(Hist.agree(h, Hist.SENSOR, Hist.MONITOR), Hist.SHIFTED,
-            "a sample arrived between the walks: not comparable");
-        h[a + Hist.SUM] = 25000;
-        h[a + Hist.NEWEST] = 0;
-        h[a + Hist.OLDEST] = 0;
-        h[a + Hist.NO_WHEN] = 360;
-        Test.assertEqualMessage(Hist.agree(h, Hist.SENSOR, Hist.MONITOR), Hist.AGREE,
-            "samples without a time are compared by count and values");
-        h[a + Hist.CODE] = DevCalls.EXCEPTION;
-        Test.assertEqualMessage(Hist.agree(h, Hist.SENSOR, Hist.MONITOR), Hist.UNKNOWN, "a call that threw");
+        return walk;
+    }
+
+    // The second walk is taken later: it may hold newer samples and have lost the oldest.
+    // The two are compared over what both cover.
+    (:test)
+    static function theTwoCallsAreComparedOverTheirOverlap(logger as Test.Logger) as Boolean {
+        var t0 = 6000000;
+        var first = walkOf(t0, 360, 0, 0, 0);
+        var upper = first.newest;
+
+        var same = Hist.compare(first, walkOf(t0, 360, t0, upper, 0));
+        Test.assertEqualMessage(same[0], Hist.SAME, "the same samples");
+        Test.assertEqualMessage(same[1], 360, "all of them compared");
+
+        // One minute later: the second walk starts and ends one sample on.
+        var shifted = Hist.compare(first, walkOf(t0 + 60, 360, t0, upper, 0));
+        Test.assertEqualMessage(shifted[0], Hist.SAME, "a walk one sample later agrees over the overlap");
+        Test.assertEqualMessage(shifted[1], 359, "which is one sample shorter");
+        // Three later, the dropped head including an invalid sample (minute t0 / 60 is a tenth).
+        var three = Hist.compare(first, walkOf(t0 + 180, 360, t0, upper, 0));
+        Test.assertEqualMessage(three[0], Hist.SAME, "three samples later still agrees");
+        Test.assertEqualMessage(three[1], 357, "over three fewer");
+
+        var wrong = Hist.compare(first, walkOf(t0 + 60, 360, t0, upper, 7));
+        Test.assertEqualMessage(wrong[0], Hist.DIFFERENT + Hist.VALUES, "another value in the overlap differs, in the values");
+        var fewer = Hist.compare(first, walkOf(t0 + 120, 300, t0, upper, 0));
+        Test.assertMessage(fewer[0] >= Hist.DIFFERENT && ((fewer[0] - Hist.DIFFERENT) & Hist.COUNT) != 0,
+            "fewer samples in the overlap differs, in the count");
+
+        var far = Hist.compare(first, walkOf(t0 + 600, 360, t0, upper, 0));
+        Test.assertEqualMessage(far[0], Hist.NO_OVERLAP, "more of the first is out of reach than its head keeps");
+        var apart = Hist.compare(first, walkOf(t0 + 400 * 60, 360, t0, upper, 0));
+        Test.assertEqualMessage(apart[0], Hist.NO_OVERLAP, "nothing in common");
+        Test.assertEqualMessage(Hist.compare(first, new HistoryWalk(IntervalStats.create()))[0], Hist.NO_OVERLAP,
+            "an empty walk");
+
+        // Samples without a time cannot be placed: the whole walks are compared.
+        var untimed = new HistoryWalk(IntervalStats.create());
+        var other = new HistoryWalk(IntervalStats.create());
+        for (var i = 0; i < 5; i++) {
+            untimed.add(null, 70 + i);
+            other.add(t0 + i * 60, 70 + i);
+        }
+        Test.assertEqualMessage(Hist.compare(other, untimed)[0], Hist.SAME, "untimed samples compare by count and values");
+        untimed.add(null, null);
+        Test.assertEqualMessage(Hist.compare(other, untimed)[0], Hist.DIFFERENT + Hist.COUNT + Hist.INVALID_COUNT,
+            "and say how they differ");
+
+        Test.assertEqualMessage(DevText.agreement(Hist.SAME), "same", "as the page says it");
+        Test.assertEqualMessage(DevText.agreement(Hist.DIFFERENT + Hist.COUNT + Hist.VALUES), "diff nv", "with what differs");
+        Test.assertEqualMessage(DevText.agreement(Hist.NO_OVERLAP), "none", "or no overlap");
+        Test.assertEqualMessage(DevText.agreement(Hist.UNKNOWN), "?", "or not known");
         return true;
     }
 
@@ -164,59 +206,110 @@ class DevLogicTest {
         return true;
     }
 
-    // The heart rate climbs four beats a minute. A live read equals its own minute's
-    // sample; a read one minute stale equals the sample of the minute before.
-    (:test)
-    static function aStaleReadFitsTheMinuteBefore(logger as Test.Logger) as Boolean {
-        var live = new LowReads();
-        var stale = new LowReads();
-        var first = 1000;
+    // The model of check E. The heart rate climbs 15 beats a minute; the history samples
+    // it at second 40 of every minute; a read is made at second 0. The nearest sample to a
+    // read is then the one 20 s before it. A live read fits that sample best; a read one
+    // minute old fits the sample before it; two minutes old, the one before that.
+    static function climb(time as Number, t0 as Number) as Number {
+        return 60 + (time - t0) / 4;
+    }
+
+    static function scoreReads(age as Number, totals as Array<Number>, pairs as Array<Number>) as LowReads {
+        var reads = new LowReads();
+        var firstMinute = 100000;
+        var t0 = (firstMinute - 10) * 60;
         for (var i = 0; i < 10; i++) {
-            live.add(first + i, 60 + 4 * i);
-            live.add(first + i, 0);     // a second read of the minute is ignored
-            stale.add(first + i, 60 + 4 * (i - 1));
+            var time = (firstMinute + i) * 60;
+            reads.add(time, climb(time - age, t0));
+            reads.add(time + 5, 0);     // a second read of the minute is ignored
         }
-        var base = live.windowBase();
-        Test.assertEqualMessage(base, first - 1, "the window opens a minute before the oldest read");
-        var window = DevStats.zeros(live.WINDOW);
-        for (var k = 0; k < 12; k++) {
-            window[k] = 60 + 4 * (base + k - first);
+        var base = reads.windowBase();
+        var window = DevStats.zeros(reads.WINDOW);
+        var times = DevStats.zeros(reads.WINDOW);
+        for (var k = 0; k < 20; k++) {
+            times[k] = (base + k) * 60 + 40;
+            window[k] = climb(times[k], t0);
         }
-        // The history has reached minute first + 8: the read of first + 8 and the one after
-        // it wait for the next summary.
+        // The history's newest sample is that of minute firstMinute + 8: the reads of that
+        // minute and the next wait.
+        reads.score(window, times, base, (firstMinute + 8) * 60 + 40, totals, pairs);
+        return reads;
+    }
+
+    (:test)
+    static function aReadFitsTheSampleOfItsAge(logger as Test.Logger) as Boolean {
+        var probe = new LowReads();
         var totals = DevStats.zeros(LowReads.TOTALS);
-        var pairs = DevStats.zeros(live.PAIRS * live.PAIR_SIZE);
-        Test.assertEqualMessage(live.score(window, base, first + 8, totals, pairs), 8, "eight reads scored");
-        Test.assertEqualMessage(live.minutes.size(), 2, "two reads wait");
-        Test.assertEqualMessage(totals[LowReads.OWN_N], 8, "eight pairs with the read's own minute");
-        Test.assertEqualMessage(totals[LowReads.OWN_SUM], 0, "a live read equals its own minute");
-        Test.assertEqualMessage(totals[LowReads.OWN_EXACT], 8, "exactly");
-        Test.assertEqualMessage(totals[LowReads.BEFORE_SUM], 32, "and is four beats from the minute before");
-        Test.assertEqualMessage(totals[LowReads.AFTER_SUM], 32, "and from the minute after");
-        var last = (live.PAIRS - 1) * live.PAIR_SIZE;
-        Test.assertEqualMessage(pairs[last], first + 7, "the newest pair is the last read scored");
-        Test.assertEqualMessage(pairs[last + 1], 88, "its value");
-        Test.assertEqualMessage(pairs[last + 2], 84, "the minute before");
-        Test.assertEqualMessage(pairs[last + 3], 88, "its own minute");
-        Test.assertEqualMessage(pairs[last + 4], 92, "the minute after");
+        var pairs = DevStats.zeros(probe.PAIRS * LowReads.PAIR_SIZE);
+        var live = scoreReads(0, totals, pairs);
+        Test.assertEqualMessage(totals[LowReads.ZERO], 8, "eight reads scored");
+        Test.assertEqualMessage(live.times.size(), 2, "two wait for the history");
+        Test.assertEqualMessage(totals[LowReads.OFFSET_SUM], 8 * 20, "each 20 s from its nearest sample");
+        Test.assertEqualMessage(totals[LowReads.ZERO + 1], 8 * 5, "a live read is 5 beats from the nearest sample");
+        Test.assertEqualMessage(totals[LowReads.PLUS_1 + 1], 8 * 10, "10 from the one after");
+        Test.assertEqualMessage(totals[LowReads.MINUS_1 + 1], 8 * 20, "20 from the one before");
+        Test.assertEqualMessage(totals[LowReads.MINUS_2 + 1], 8 * 35, "35 from the one before that");
+        Test.assertEqualMessage(pairs[LowReads.PAIR_TIME], (100000 + 7) * 60, "the newest pair is the last read scored");
+        Test.assertEqualMessage(pairs[LowReads.PAIR_OFFSET], 20, "20 s after its sample");
+        Test.assertEqualMessage(pairs[LowReads.PAIR_ZERO], pairs[LowReads.PAIR_VALUE] - 5, "which was 5 beats lower");
+        Test.assertEqualMessage(pairs[LowReads.PAIR_SIZE + LowReads.PAIR_TIME], (100000 + 6) * 60, "the pair before it follows");
 
         totals = DevStats.zeros(LowReads.TOTALS);
-        stale.score(window, base, first + 8, totals, pairs);
-        Test.assertEqualMessage(totals[LowReads.BEFORE_SUM], 0, "a stale read equals the minute before");
-        Test.assertEqualMessage(totals[LowReads.OWN_SUM], 32, "and is four beats from its own minute");
-        Test.assertEqualMessage(totals[LowReads.AFTER_SUM], 64, "and eight from the minute after");
+        scoreReads(60, totals, pairs);
+        Test.assertEqualMessage(totals[LowReads.MINUS_1 + 1], 8 * 5, "a read a minute old fits the sample before the nearest");
+        Test.assertEqualMessage(totals[LowReads.ZERO + 1], 8 * 10, "and is 10 beats from the nearest");
+        Test.assertEqualMessage(totals[LowReads.MINUS_2 + 1], 8 * 20, "20 from two before");
+        Test.assertEqualMessage(totals[LowReads.PLUS_1 + 1], 8 * 25, "25 from the one after");
 
-        // A minute the history has no value for pairs with nothing.
-        var holes = new LowReads();
-        holes.add(first, 70);
-        window = DevStats.zeros(holes.WINDOW);
-        window[1] = 71;
         totals = DevStats.zeros(LowReads.TOTALS);
-        holes.score(window, first - 1, first + 5, totals, pairs);
-        Test.assertEqualMessage(totals[LowReads.OWN_N], 1, "its own minute is there");
-        Test.assertEqualMessage(totals[LowReads.OWN_SUM], 1, "one beat off");
-        Test.assertEqualMessage(totals[LowReads.BEFORE_N], 0, "the minute before is not");
-        Test.assertEqualMessage(totals[LowReads.AFTER_N], 0, "nor the minute after");
+        scoreReads(120, totals, pairs);
+        Test.assertEqualMessage(totals[LowReads.MINUS_2 + 1], 8 * 5, "a read two minutes old fits two before the nearest");
+        Test.assertEqualMessage(totals[LowReads.MINUS_1 + 1], 8 * 10, "and is 10 beats from the one before");
+
+        // A history that samples at second 10: the nearest sample to a read at second 0 is
+        // then the one 10 s AFTER it, and a live read still fits sample 0 best.
+        var after = new LowReads();
+        var time = 100000 * 60;
+        after.add(time, 80);
+        var base = after.windowBase();
+        var window = DevStats.zeros(after.WINDOW);
+        var times = DevStats.zeros(after.WINDOW);
+        for (var k = 0; k < 8; k++) {
+            times[k] = (base + k) * 60 + 10;
+            window[k] = 80 + (k - 3) * 10;
+        }
+        totals = DevStats.zeros(LowReads.TOTALS);
+        Test.assertEqualMessage(after.score(window, times, base, time + 190, totals, pairs), 1, "scored");
+        Test.assertEqualMessage(pairs[LowReads.PAIR_OFFSET], -10, "the read came 10 s before its nearest sample");
+        Test.assertEqualMessage(totals[LowReads.ZERO + 1], 0, "and equals it");
+        Test.assertEqualMessage(totals[LowReads.MINUS_1 + 1], 10, "the sample before is the previous minute's");
+
+        // No sample within a minute: the read waits, then is dropped and counted.
+        var alone = new LowReads();
+        alone.add(time, 70);
+        window = DevStats.zeros(alone.WINDOW);
+        times = DevStats.zeros(alone.WINDOW);
+        totals = DevStats.zeros(LowReads.TOTALS);
+        Test.assertEqualMessage(alone.score(window, times, alone.windowBase(), time + 100, totals, pairs), 0, "not scored");
+        Test.assertEqualMessage(alone.times.size(), 1, "it waits while the history may still come");
+        alone.score(window, times, alone.windowBase(), time + 200, totals, pairs);
+        Test.assertEqualMessage(alone.times.size(), 0, "and is dropped once the history is past it");
+        Test.assertEqualMessage(totals[LowReads.UNPAIRED], 1, "and counted");
+
+        // A minute the history has a time for and no value pairs with nothing.
+        var hole = new LowReads();
+        hole.add(time, 70);
+        base = hole.windowBase();
+        for (var k = 0; k < 8; k++) {
+            times[k] = (base + k) * 60 + 50;
+            window[k] = (k == 2) ? 71 : 0;
+        }
+        totals = DevStats.zeros(LowReads.TOTALS);
+        hole.score(window, times, base, time + 300, totals, pairs);
+        Test.assertEqualMessage(totals[LowReads.ZERO], 1, "the nearest sample, 10 s before, has a value");
+        Test.assertEqualMessage(totals[LowReads.ZERO + 1], 1, "one beat off");
+        Test.assertEqualMessage(totals[LowReads.MINUS_1], 0, "the one before has none");
+        Test.assertEqualMessage(totals[LowReads.PLUS_1], 0, "nor the one after");
         return true;
     }
 
@@ -224,19 +317,21 @@ class DevLogicTest {
     static function theReadsWaitingAreBounded(logger as Test.Logger) as Boolean {
         var reads = new LowReads();
         for (var i = 0; i < 100; i++) {
-            reads.add(2000 + i, 70);
+            reads.add((2000 + i) * 60, 70);
         }
-        Test.assertEqualMessage(reads.minutes.size(), reads.CAPACITY, "the oldest reads are dropped");
-        Test.assertEqualMessage(reads.minutes[0], 2000 + 100 - reads.CAPACITY, "oldest first");
+        Test.assertEqualMessage(reads.times.size(), reads.CAPACITY, "the oldest reads are dropped");
+        Test.assertEqualMessage(reads.times[0], (2000 + 100 - reads.CAPACITY) * 60, "oldest first");
         // A span wider than the window: what is beyond it waits, and nothing is read out of bounds.
         var wide = new LowReads();
-        wide.add(3000, 70);
-        wide.add(3200, 70);
+        wide.add(3000 * 60, 70);
+        wide.add(3200 * 60, 70);
         var totals = DevStats.zeros(LowReads.TOTALS);
-        var pairs = DevStats.zeros(wide.PAIRS * wide.PAIR_SIZE);
-        var scored = wide.score(DevStats.zeros(wide.WINDOW), wide.windowBase(), 4000, totals, pairs);
+        var pairs = DevStats.zeros(wide.PAIRS * LowReads.PAIR_SIZE);
+        var times = DevStats.zeros(wide.WINDOW);
+        times[3] = 3000 * 60 + 30;
+        var scored = wide.score(DevStats.zeros(wide.WINDOW), times, wide.windowBase(), 4000 * 60, totals, pairs);
         Test.assertEqualMessage(scored, 1, "the read inside the window is scored");
-        Test.assertEqualMessage(wide.minutes.size(), 1, "the one beyond it waits");
+        Test.assertEqualMessage(wide.times.size(), 1, "the one beyond it waits");
         Test.assertEqualMessage(new LowReads().windowBase(), 0, "no read, no window");
         return true;
     }

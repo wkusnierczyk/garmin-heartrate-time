@@ -49,6 +49,25 @@ module DevText {
         return "-";
     }
 
+    // Hist.compare's code: same, none (no overlap), ? (not known), or diff with what
+    // differs: n the number of samples, i the invalid ones, v the values.
+    function agreement(value as Number) as String {
+        if (value == Hist.SAME) {
+            return "same";
+        }
+        if (value == Hist.NO_OVERLAP) {
+            return "none";
+        }
+        if (value < Hist.DIFFERENT) {
+            return "?";
+        }
+        var differs = value - Hist.DIFFERENT;
+        return "diff "
+            + (((differs & Hist.COUNT) != 0) ? "n" : "")
+            + (((differs & Hist.INVALID_COUNT) != 0) ? "i" : "")
+            + (((differs & Hist.VALUES) != 0) ? "v" : "");
+    }
+
     function signed(value as Number) as String {
         return ((value >= 0) ? "+" : "") + value;
     }
@@ -114,7 +133,8 @@ module DevText {
 module DevPages {
 
     enum {
-        CALLS, SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, SUMMARIES,
+        CALLS, SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, DEPTH,
+        SUMMARIES,
         COUNT
     }
 
@@ -143,7 +163,7 @@ module DevPages {
                 break;
             case MONITOR:
                 out.add(title + "History AM");
-                historyLines(out, s.history, Hist.MONITOR, " S=A " + agreement(c[DevStats.AGREE]));
+                historyLines(out, s.history, Hist.MONITOR, " S=A " + DevText.agreement(c[DevStats.AGREE]));
                 break;
             case MINUTES:
                 out.add(title + "Minutes/hour");
@@ -172,14 +192,19 @@ module DevPages {
                 var m = s.match;
                 out.add("v" + c[DevStats.LOW_VALUE] + " n" + c[DevStats.LOW_NULL]
                     + " @" + DevText.clock(m[m.size() - 1]));
-                out.add("bef " + matchLine(m, LowReads.BEFORE_N));
-                out.add("own " + matchLine(m, LowReads.OWN_N));
-                out.add("aft " + matchLine(m, LowReads.AFTER_N));
-                for (var p = 0; p < 4; p++) {
-                    var at = LowReads.TOTALS + p * 5;
+                out.add("-2 " + matchLine(m, LowReads.MINUS_2));
+                out.add("-1 " + matchLine(m, LowReads.MINUS_1));
+                out.add(" 0 " + matchLine(m, LowReads.ZERO));
+                out.add("+1 " + matchLine(m, LowReads.PLUS_1));
+                var w = s.matchWake();
+                out.add("wk " + m[w + DevStats.WAKE_N] + " d" + DevText.mean(m[w + DevStats.WAKE_SUM], m[w + DevStats.WAKE_N])
+                    + " " + m[w + DevStats.WAKE_LOW] + "/" + m[w + DevStats.WAKE_HIGH]);
+                for (var p = 0; p < 2; p++) {
+                    var at = s.matchPairs() + p * LowReads.PAIR_SIZE;
                     if (m[at] > 0) {
-                        out.add(DevText.clock(m[at] * 60).substring(2, 5) + " " + m[at + 1]
-                            + " " + m[at + 2] + "/" + m[at + 3] + "/" + m[at + 4]);
+                        out.add(m[at + LowReads.PAIR_VALUE] + " " + m[at + LowReads.PAIR_MINUS_2]
+                            + "/" + m[at + LowReads.PAIR_MINUS_1] + "/" + m[at + LowReads.PAIR_ZERO]
+                            + "/" + m[at + LowReads.PAIR_PLUS_1]);
                     }
                 }
                 break;
@@ -205,7 +230,7 @@ module DevPages {
                 out.add("reset " + DevText.stamp(c[DevStats.RESET_TIME]));
                 break;
             case SERVICE:
-                out.add(title + "Service");
+                out.add(title + "Service, last");
                 var runs = s.service;
                 var r = runs.size() - DevKeys.RUN_SIZE;
                 if (r < 0) {
@@ -250,10 +275,30 @@ module DevPages {
                 out.add("lease " + probeLine(pr, DevStats.LEASE_CODE));
                 out.add("wd try " + pr[DevStats.WATCHDOG_TRYING] + " ok " + pr[DevStats.WATCHDOG_PASSED]
                     + " n" + pr[DevStats.WATCHDOG_SAMPLES]);
+                out.add("wd @" + DevText.stamp(pr[DevStats.WATCHDOG_TIME]));
+                break;
+            case DEPTH:
+                out.add(title + "Depth, walk");
+                out.add("dep " + DevText.code(c[DevStats.DEPTH_CODE]) + " @" + DevText.clock(c[DevStats.DEPTH_TIME]));
+                out.add("old " + DevText.minutesAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_OLDEST])
+                    + " new " + DevText.secondsAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_NEWEST]));
+                out.add("m " + DevText.signed(c[DevStats.DEPTH_MEMORY]));
                 var f = Hist.FULL * Hist.SIZE;
                 var h = s.history;
-                out.add("full n" + h[f + Hist.N] + " old " + DevText.minutesAgo(h[f + Hist.TIME], h[f + Hist.OLDEST]));
-                out.add("full " + h[f + Hist.MS] + "ms @" + DevText.clock(h[f + Hist.TIME]));
+                var walked = s.probes[DevStats.FULL_STATE];
+                if (walked == DevStats.FULL_STARTED) {
+                    // Under way, or found so after a restart: the walk ended the face.
+                    out.add(s.walking() ? "walk running" : "walk DID NOT END");
+                    out.add("calls " + s.probes[DevStats.FULL_CALLS]);
+                    out.add("@" + DevText.stamp(s.probes[DevStats.FULL_STARTED_AT]));
+                    break;
+                }
+                out.add("walk " + ((walked == DevStats.FULL_DONE) ? "done"
+                    : ((walked == DevStats.FULL_THREW) ? "threw" : "not run")) + " n" + h[f + Hist.N]);
+                out.add("old " + DevText.minutesAgo(h[f + Hist.TIME], h[f + Hist.OLDEST]) + " med " + h[f + Hist.MEDIAN]);
+                out.add("max " + h[f + Hist.MAX_GAP] + " inv " + h[f + Hist.INVALID]);
+                out.add(s.probes[DevStats.FULL_CALLS] + " calls " + h[f + Hist.MS] + "ms");
+                out.add("@" + DevText.stamp(h[f + Hist.TIME]));
                 break;
             case SUMMARIES:
                 out.add(title + "Summaries");
@@ -293,15 +338,6 @@ module DevPages {
             + " " + DevText.signed(h[at + Hist.MEM_PEAK] - before)
             + " " + DevText.signed(h[at + Hist.MEM_AFTER] - before));
         out.add(h[at + Hist.MS] + "ms @" + DevText.clock(now));
-    }
-
-    function agreement(value as Number) as String {
-        switch (value) {
-            case Hist.AGREE: return "yes";
-            case Hist.DIFFER: return "NO";
-            case Hist.SHIFTED: return "moved";
-        }
-        return "?";
     }
 
     function matchLine(m as Array<Number>, at as Number) as String {

@@ -12,12 +12,14 @@ it may reach the Lite or the Premium binary. Two checks:
 
   2. The binaries: every store .prg given (or found: HeartrateTime.prg,
      HeartrateTimePremium.prg, and the .prg inside each export/*.iq) is searched for the
-     development build's strings. They are read from the sources, so a string added there
-     is looked for here: every string constant of dev/source/DevKeys.mc (the storage keys
-     and the like), DevMenu.mc and DevPageView.mc (the menu labels), and the names and
-     strings of dev/resources-base. A .prg holds a string as 0x01, its length in two bytes,
-     the text and a zero byte, and that whole record is what is searched for, so that a
-     two-letter storage key cannot match by chance, nor a label match inside a longer name.
+     development build's strings. They are read from every file under dev/, so a string
+     added there is looked for here: in each .mc file under dev/source but the tests, every
+     string constant (the storage keys, the menu labels) and every other string of six
+     characters or more (the labels and sublabels, the log lines), and in each .xml file
+     under dev/, every string and property id. A .prg holds a string as 0x01, its length in
+     two bytes, the text and a zero byte, and that whole record is what is searched for, so
+     that a two-letter storage key cannot match by chance, nor a label match inside a
+     longer name.
 
      HeartrateTimeDev.prg, when it is there, is the control: it must hold every one of the
      strings, or this check could not have found them in a store build either.
@@ -36,8 +38,9 @@ import zipfile
 
 STORE = {'lite.jungle': 'HeartrateTime.prg', 'premium.jungle': 'HeartrateTimePremium.prg'}
 DEV_PRG = 'HeartrateTimeDev.prg'
-SOURCES = ('dev/source/DevKeys.mc', 'dev/source/DevMenu.mc', 'dev/source/DevPageView.mc')
-RESOURCES = ('dev/resources-base/strings/strings.xml', 'dev/resources-base/properties/properties.xml')
+# A string that is not a named constant is looked for from this length on: shorter ones
+# (" @", "cur") are fragments a store build may well hold for reasons of its own.
+MIN_LENGTH = 6
 
 # Strings of the development build that a store build may hold too, each for a reason.
 ALLOWED = {
@@ -80,12 +83,17 @@ def check_jungles():
 
 def markers():
     found = set()
-    for path in SOURCES:
-        found.update(re.findall(r'^\s*const\s+\w+\s*=\s*"([^"]+)"\s*;', open(path).read(), re.M))
-    for path in RESOURCES:
+    sources = [p for p in sorted(glob.glob('dev/source/**/*.mc', recursive=True)) if '/tests/' not in p]
+    for path in sources:
+        code = '\n'.join(re.sub(r'//.*', '', line) for line in open(path).read().splitlines())
+        found.update(re.findall(r'^\s*const\s+\w+\s*=\s*"([^"\\]+)"\s*;', code, re.M))
+        found.update(s for s in re.findall(r'"([^"\\]*)"', code) if len(s) >= MIN_LENGTH)
+    resources = sorted(glob.glob('dev/**/*.xml', recursive=True))
+    for path in resources:
         text = re.sub(r'<!--.*?-->', '', open(path).read(), flags=re.S)
         found.update(re.findall(r'<string\s+id="[^"]*"\s*>([^<]+)</string>', text))
         found.update(re.findall(r'<property\s+id="([^"]+)"', text))
+    check(len(sources) >= 10 and len(resources) >= 2, 'dev/ must hold the development build\'s sources and resources')
     return sorted(found - set(ALLOWED))
 
 
@@ -116,7 +124,7 @@ def store_binaries(arguments):
 def check_binaries(arguments, require):
     strings = markers()
     print(f'The binaries, for {len(strings)} strings of the development build:')
-    check(len(strings) >= 20, 'the sources must yield the development build\'s strings (storage keys, menu labels)')
+    check(len(strings) >= 100, 'the sources must yield the development build\'s strings (storage keys, menu labels)')
 
     if glob.glob(DEV_PRG):
         held = present(open(DEV_PRG, 'rb').read(), strings)
