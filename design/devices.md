@@ -54,10 +54,11 @@ documented device list is longer: 141 products against 116, including the 8-colo
 Forerunner 55 and Garmin Swim 2 [doc: `Toybox/ActivityMonitor.html`]. In the definitions it exists
 on 79 of the 81 watch-face products, every one but `d2bravo` and `fr230` [def, from
 `api.debug.xml`]. Which call the face reads, and how deep the older one goes, is #1's question and
-was not looked at here. For the product list it changes nothing in options A to C: the 25 products
-it adds are not downloaded, except `fr45`, `fr235` and `d2bravo_titanium`, which are Connect IQ 1.x
-with 48 to 64 kB for the face and no background app type [def], so they are out on version and
-memory whichever call is used. It does widen option D (§7).
+was not looked at here. For the product list it changes nothing in options A to C: of the 25
+products it adds, 22 are not downloaded and so are in none of those options, and the 3 that are
+downloaded (`fr45`, `fr235`, `d2bravo_titanium`) are Connect IQ 1.x with 48 to 64 kB for the face and
+no background app type [def], so they are out on version and memory whichever call is used. The 22
+do widen option D (§7).
 
 **The downloaded set is not the catalog.** `sdkmanager-config.ini` knows 180 product ids; 94 are
 downloaded [def]. That the 94 are the ones the sibling faces list plus a few old ones, and that the 86
