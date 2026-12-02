@@ -4,7 +4,8 @@
 #   monkeyc -f "monkey.jungle;dev.jungle" ...
 #
 # It is an app of its own (manifest-dev.xml, its own id and name), so it sits on a watch
-# beside a store install of either edition, and it never goes to the store.
+# beside a store install of either edition. It has no store listing; its store beta (make
+# beta, #39) is this build under another id again, the beta's, put into a copy of the tree.
 
 project.manifest = manifest-dev.xml
 

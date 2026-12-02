@@ -6,8 +6,34 @@ takes. The **development build** (`make build`, `make sideload`; `EDITION=dev`, 
 them while it is worn as the watch face, and shows them on a **measurements page**. This is the
 procedure for one day of wear on the epix Pro (Gen 2) 47 mm, and what to read off and send back.
 
-The development build is an app of its own, *Heartrate Time Dev*, never in the store. Neither the
+The development build is an app of its own, *Heartrate Time Dev*, with no store listing. Neither the
 page nor the switch below is in the Lite or the Premium build (`make check-store`).
+
+## Sideloaded, or from the store beta
+
+The same build reaches the watch two ways:
+
+- **Sideloaded**, `make sideload`: no settings in the Connect IQ phone app, only on the watch.
+- **From the store beta**, *Heartrate Time Dev (beta)*: `make beta` builds the bundle,
+  `export/HeartrateTimeDev-<version>-beta.iq`, under the beta's own application id. Installed from
+  the store, its settings show in the phone app too: the Connect IQ app, the watch, *My Watch Faces*
+  (the menu names vary between versions of the app), *Heartrate Time Dev*, *Settings*.
+
+The owner's steps, once, in the Connect IQ developer dashboard: upload the bundle as a new app,
+ticked as a **beta app**, named *Heartrate Time Dev (beta)*, with a cover, and with the version typed
+exactly as `manifest-dev.xml`'s `version` (it is in the bundle's name, and `make beta` prints it
+last). The field is free text and refuses a version already used, so raise `manifest-dev.xml`'s
+version before each later upload, which updates the same beta app. Then, on the phone, in the Connect
+IQ app signed in with the developer account, install *Heartrate Time Dev (beta)* on the watch, and
+select it as the watch face. The README's *The store beta of the development build* has the details.
+**Delete the beta app when it has served.**
+
+**The two are two apps on the watch**: the beta has its own id, so installing it does not replace a
+sideloaded development build, and both show as *Heartrate Time Dev* in the list of faces. Remove the
+sideloaded one (or leave it unselected) so that the face worn is the one meant. **Their measurements
+are separate**: each app has its own storage, so the figures of the one run before do not carry over,
+and a day of measurements is run on one of them throughout. The steps below are the same for both;
+for the beta, *Install* in step 1 is the store install rather than `make sideload`.
 
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
@@ -92,6 +118,8 @@ simulator does; `ok 1` or `ok 4` there would say it does not.
 
 One-line summaries also go to the device log. On a sideloaded app the watch writes them only if the
 file exists: with the watch connected, create an empty `HeartrateTimeDev.TXT` in `GARMIN/Apps/LOGS`.
+An app installed from the store is in `GARMIN/Apps` under a name the store gives it, not
+`HeartrateTimeDev.PRG`, and its log file takes that name; not tried with the beta yet.
 It holds about 5 KB before it rotates into `.BAK`. Connecting the cable stops the face, so photograph
 the page first.
 
@@ -100,7 +128,7 @@ the page first.
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
 the screens named; when in doubt, photograph all thirteen.
 
-1. **Install and check.** `make sideload`, and select *Heartrate Time Dev* as the watch face. Note the
+1. **Install and check.** `make sideload` (or install the store beta, above), and select *Heartrate Time Dev* as the watch face. Note the
    watch's software version and Connect IQ version (*Settings › System › About*). Open the menu, flip
    **Edition** to *Premium*, back out: the face says `DEV Premium`. Flip it back. Open the page, run
    **Reset everything**, note the time, and stay on the page for five seconds: the reset takes a
@@ -143,7 +171,8 @@ and 6: `ok none`, `inv`, `n`); and repeat step 7 with always-on display **off**.
 
 - Anything about the always-on scene, the fonts or the layout: those are the face's own, and are
   checked with it (`design/DESIGN.md`, section 20, questions 16 to 19).
-- The installation prompt and the store's forms: they need a beta upload, not a sideload.
+- The installation prompt and the store's forms: they need the store beta, not a sideload; they are
+  the owner's to look at on the first beta install (`design/user-data.md`, procedure 1).
 - Whether a write can be torn by a power cut (M12), the smallest free memory a write needs (M4), the
   stored size of a value on the file system (M2) and what an uninstall or a store update leaves: each
   needs its own procedure.

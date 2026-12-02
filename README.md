@@ -38,6 +38,7 @@ make sideload   # build for the watch connected by USB and copy it over
 make check      # the consistency checks, which need no SDK
 make check-store  # build the three editions and check that the store ones hold nothing of the development build
 make export EDITION=lite  # the store bundle of an edition, lite or premium
+make beta       # the development build's bundle for its store beta, under the beta's own id
 make help       # every target and variable
 ```
 
@@ -50,7 +51,7 @@ picks one:
 |:--|:--|:--|:--|
 | `lite` | Heartrate Time | `HeartrateTime.prg` | the free edition |
 | `premium` | Heartrate Time Premium | `HeartrateTimePremium.prg` | the paid edition |
-| `dev` | Heartrate Time Dev | `HeartrateTimeDev.prg` | the development build, with a switch between Lite and Premium; never in the store |
+| `dev` | Heartrate Time Dev | `HeartrateTimeDev.prg` | the development build, with a switch between Lite and Premium; no store listing, only a store beta (`make beta`) |
 
 **`dev` is the default while the face is in development**: `make build` and `make sideload` build
 the development build, and `make build EDITION=lite` or `EDITION=premium` a store edition. Each
@@ -62,8 +63,9 @@ becomes `lite` before the first release.
 `make export EDITION=lite` (or `EDITION=premium`) builds what the store takes: one signed `.iq` with a
 build for every product in the edition's manifest, named by the manifest's version, as
 `export/HeartrateTime-<version>.iq` or `export/HeartrateTimePremium-<version>.iq`. The development
-build is never exported: `make export EDITION=dev`, and so a bare `make export` while `dev` is the
-default, is refused. An export is also the only build of every product, so it is where a product
+build is not exported as an edition: `make export EDITION=dev`, and so a bare `make export` while
+`dev` is the default, is refused; its one way to the store is its beta, below. An export of an
+edition whose manifest, or any manifest here, carries the beta's id is refused too. An export is also the only build of every product, so it is where a product
 without a device definition in the SDK manager shows.
 
 The name carries only the manifest's version, so an export on a branch lands on the path of the
@@ -86,6 +88,61 @@ The development build is the face with three additions, none of which is in a st
 [`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear: how to open the
 page, what to do, and what to read off after each step.
 
+### The store beta of the development build
+
+A sideloaded face has no settings in the Connect IQ phone app; one installed from the store has. So
+the development build also goes to the store as a **beta**, *Heartrate Time Dev (beta)*: one install
+whose **Edition** switch shows both editions' settings, in the phone app as on the watch, with the
+measurements page. The store editions get betas of their own when their production builds start.
+
+A Connect IQ store beta is a separate app with its own application id, and a bundle uploaded under
+another app's id publishes to that app at once. So the beta's id is in no manifest: it is `BETA_ID`
+in the `Makefile`, the same for every upload, so that each upload updates the one beta app (as
+Matrix Time keeps its Premium beta's). `make beta` builds the bundle:
+
+```sh
+make beta       # export/HeartrateTimeDev-<version>-beta.iq
+```
+
+[`tools/export-beta.sh`](tools/export-beta.sh) copies the tree (what git would commit), puts the beta
+id into the copy's `manifest-dev.xml`, exports the development build there with `make export`'s flags,
+for every product in `manifest-dev.xml`, and checks the id inside the finished bundle; the tracked
+manifests keep their ids throughout, even if the run is interrupted. A copy rather than a jungle
+setting, because `monkeyc` will not let a second jungle set `project.manifest` again, nor take `-m`
+together with `-f`. The bundle is then searched as `make check-dev-leak` searches: under the beta id it
+must hold every string of the development build, being that build. Refused: a `BETA_ID` that any
+manifest carries (ids compared as the bundle writes them, lower case without hyphens), and
+`EDITION=lite` or `premium`. `make check-manifests` fails a manifest that carries the beta id, and
+`make check-dev-leak` takes a bundle under the beta id for the development build and every other
+bundle, whatever its name, for a store edition's. `make beta` needs the developer key, so CI never
+builds it: upload only a bundle built locally.
+
+The **version** to type at upload is `manifest-dev.xml`'s `version`, which is also in the bundle's
+name and in the last line `make beta` prints. The store's version field is free text, nothing checks
+it, and it refuses a version already used: for every later beta upload, raise `manifest-dev.xml`'s
+version first (`make check-manifests` lets it differ from the editions').
+
+The owner's steps, once, in the [developer dashboard](https://apps.garmin.com/developer/dashboard):
+
+1. `make beta`, from the branch to try.
+2. Upload a new app: the `.iq` from `export/`, ticking it as a **beta app**. Name it *Heartrate Time
+   Dev (beta)*, give it a cover and type the version as above. A beta app is listed for the
+   developer's own account only.
+3. On the phone, in the Connect IQ app signed in with the developer account: find *Heartrate Time
+   Dev (beta)* in the store and install it on the epix Pro (Gen 2) 47 mm. Whether the store asks to accept
+   the permission prompt at this point is the check of `design/user-data.md`'s procedure 1.
+4. On the watch, select *Heartrate Time Dev* as the watch face.
+5. Its settings: in the Connect IQ app, the watch, *My Watch Faces* (the menu names vary between
+   versions of the app), *Heartrate Time Dev*, *Settings*.
+
+Each later upload is the same app's update: `make beta`, raise the version as above, and upload the
+new bundle to the beta app, with its version. **Delete the beta app when it has served**, at the
+latest when the store editions get their own betas.
+
+The beta and the sideloaded development build are **two apps on the watch**: the beta has its own id.
+Remove the sideloaded one (or leave it unselected), so that the face worn is the one meant. Each
+keeps its own measurements: the figures of one are not the other's.
+
 ### CI
 
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
@@ -93,7 +150,8 @@ Every push to `main` or a release branch (`dev-*`) and every pull request runs
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
 editions for one product per screen family (`tools/ci-devices.py`), `make check-store`,
 `make export` for Lite and for Premium, which builds every product in their manifests, with the
-bundles searched for anything of the development build, and `make test` for each edition. The container image is private, so a pull
+bundles searched for anything of the development build, and `make test` for each edition. `make beta`
+is not in CI: it signs with the developer key, which CI never has. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 
