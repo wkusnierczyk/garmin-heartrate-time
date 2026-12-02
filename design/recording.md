@@ -13,10 +13,10 @@ Outcome of the spike #2. Input to the retention policy (#5); it does not set tha
   definitions were installed, 81 of them watches; a device not installed locally was not surveyed.
 - **assumed**: not stated by Garmin anywhere I found. Mostly long-standing developer-forum knowledge.
   An assumption the design rests on has a measurement in
-  [What must be measured](#what-must-be-measured), named where the assumption is made. Three are left
+  [What must be measured](#what-must-be-measured), named where the assumption is made. Two are left
   unmeasured on purpose, and say so: that the watch enforces the storage capacity its definition
-  gives (the need is 0.06% of it), what happens to storage on an uninstall, and that Lite's storage
-  does not reach Premium (it cannot be tried before Premium exists).
+  gives (the need is 0.06% of it), and that Lite's storage does not reach Premium (it cannot be
+  tried before Premium exists).
 
 The sibling note `design/system-heart-rate.md` (#1, PR #25) covers the system's heart-rate history in
 depth, from the same SDK and definitions plus Garmin's developer forum. Where this note leans on it,
