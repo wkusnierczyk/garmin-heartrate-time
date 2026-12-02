@@ -13,7 +13,8 @@ checks them, never the reverse. It also holds every size to the design's (DESIGN
 fractions in source/utils/Layout.mc), every text the face draws to the glyphs of the font it is
 drawn in, the typefaces and every bitmap to the SHA-256 hashes make fonts records in
 fonts.sha256, and, where the SDK's device definitions are present, every product in
-manifest.xml to a family with fonts. Pure Python, no SDK, no font tools.
+manifest.xml to a family with fonts and the production list (design/production-products.txt)
+to exactly the targets. Pure Python, no SDK, no font tools.
 """
 import hashlib
 import json
@@ -185,25 +186,42 @@ for fid, (stem, size) in sorted(refsize.items()):
 # reference's sizes, wrong for any other screen, and nothing else would say so.
 dev_dir = os.environ.get('CIQ_DEVICES') or next(
     (p for p in map(os.path.expanduser, DEVICE_DIRS) if os.path.isdir(p)), None)
+#
+# Until production the manifests list the owner's watch only (#38), while the fonts keep the
+# targets of the production list, design/production-products.txt. So the manifest's families
+# must have fonts, and the production list's families must be exactly the targets: no family
+# without fonts, no fonts for no family. Once the manifests list the production list again the
+# two checks are the one they were.
+PRODUCTION = 'design/production-products.txt'
 products = re.findall(r'<iq:product id="([^"]+)"', read('manifest.xml'))
+production = ([l.strip() for l in read(PRODUCTION).splitlines() if l.strip() and not l.startswith('#')]
+              if os.path.exists(PRODUCTION) else products)
 if dev_dir is None:
     print(f"  SKIP  every product has a font family: no device definitions (looked in "
           f"{', '.join(DEVICE_DIRS)}; set CIQ_DEVICES)")
 else:
-    families, missing = {}, []
-    for p in products:
-        f = os.path.join(dev_dir, p, 'compiler.json')
-        if os.path.exists(f):
-            families.setdefault(json.loads(read(f))['deviceFamily'], []).append(p)
-        else:
-            missing.append(p)
-    ok(not missing, f"every product in manifest.xml must have a device definition in {dev_dir}"
-       + (f" (missing {missing})" if missing else ""))
+    def families_of(ids, source):
+        families, missing = {}, []
+        for p in ids:
+            f = os.path.join(dev_dir, p, 'compiler.json')
+            if os.path.exists(f):
+                families.setdefault(json.loads(read(f))['deviceFamily'], []).append(p)
+            else:
+                missing.append(p)
+        ok(not missing, f"every product in {source} must have a device definition in {dev_dir}"
+           + (f" (missing {missing})" if missing else ""))
+        return set(families)
     want_fam = {f"{s}-{w}x{h}" for w, h, s in targets}
-    ok(set(families) == want_fam,
-       f"the {len(products)} products' families must be exactly resolutions.json's targets"
-       + ("" if set(families) == want_fam else
-          f" (without fonts: {sorted(set(families) - want_fam)}, no product: {sorted(want_fam - set(families))})"))
+    fam = families_of(products, 'manifest.xml')
+    ok(fam <= want_fam,
+       f"the family of every product in manifest.xml ({len(products)}) must have fonts in resolutions.json's targets"
+       + ("" if fam <= want_fam else f" (without fonts: {sorted(fam - want_fam)})"))
+    if production is not products:
+        fam = families_of(production, PRODUCTION)
+    ok(fam == want_fam,
+       f"the {len(production)} production products' families must be exactly resolutions.json's targets"
+       + ("" if fam == want_fam else
+          f" (without fonts: {sorted(fam - want_fam)}, no product: {sorted(want_fam - fam)})"))
 
 # The typefaces and every bitmap, by the hashes make fonts records: a changed TTF, or a bitmap
 # copied over another of the same name, passes every other check.

@@ -132,7 +132,16 @@ shared, `lite.jungle`, `premium.jungle`, two manifests with their own applicatio
 
 **Provisional (§21):** the list `design/devices.md` recommends as option B260, **69 products**:
 every AMOLED product downloaded (54) and the 64-colour MIP products with a screen of 260 px or more
-(15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5.
+(15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5 and, one per
+line, in `design/production-products.txt`.
+
+**For development the list is narrowed to the owner's watch** (owner, 2026-12-02, #38): until production
+builds start, the three manifests list `epix2pro47mm` alone, so that the face is seen on that watch
+first, sideloaded and through a store beta. CI builds one product per edition, the export one product,
+and the unit tests run on the epix as before. The 69 products of option B260 are the list to restore
+for production, with CI's families, the full export and these docs; the fonts keep their nine screen
+families meanwhile (`tools/check-font-config.py` holds them to the production list). Everything below
+in this section describes the production list.
 
 | Class | Resolutions | Products | Notes |
 |---|---|--:|---|
@@ -1713,7 +1722,7 @@ made it.
 
 | | Designed to | Where | If the owner decides otherwise |
 |---|---|---|---|
-| **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px. | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
+| **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px; narrowed to `epix2pro47mm` until production builds start (#38). | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
 | **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
 
