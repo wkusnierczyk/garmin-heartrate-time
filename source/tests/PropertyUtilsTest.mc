@@ -46,4 +46,16 @@ class PropertyUtilsTest {
         return true;
     }
 
+
+    // A missing key and a value of another type both read as the default: the marker is a
+    // number, not a boolean.
+    (:test)
+    static function anOnOffSettingIsABooleanOrItsDefault(logger as Test.Logger) as Boolean {
+        Test.assertEqual(PropertyUtils.getBoolean("noSuchProperty", true), true);
+        Test.assertEqual(PropertyUtils.getBoolean("noSuchProperty", false), false);
+        Test.assertEqualMessage(PropertyUtils.getBoolean(MARKER, true), true, "a number is not a boolean: the default");
+        Test.assertEqualMessage(PropertyUtils.getBoolean(MARKER, false), false, "whichever the default is");
+        return true;
+    }
+
 }

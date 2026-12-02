@@ -1,0 +1,16 @@
+<resources>
+
+    <!-- Sizes at the reference resolution, 416x416 (resolutions.json); garmin-font-scaler
+         derives the others. See the README's Fonts section and tools/check-font-config.py.
+         One id per weight and size: the scaler names a bitmap by face and size alone, so two
+         ids of one weight and size would overwrite each other without a word. -->
+    <fonts>
+        <font id="Time" filename="BarlowCondensed-SemiBold-44.fnt" antialias="true" />
+        <font id="Figures" filename="BarlowCondensed-Medium-44.fnt" antialias="true" />
+        <font id="Labels" filename="BarlowCondensed-Medium-22.fnt" antialias="true" />
+    </fonts>
+
+    <jsonData id="FontCharsets" filename="charsets.json"/>
+    <jsonData id="ScreenResolutions" filename="resolutions.json" />
+
+</resources>

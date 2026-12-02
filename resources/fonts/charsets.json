@@ -1,0 +1,14 @@
+[
+    {
+        "fontCharset": "0123456789:",
+        "fontId": "Time"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "Figures"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ",
+        "fontId": "Labels"
+    }
+]

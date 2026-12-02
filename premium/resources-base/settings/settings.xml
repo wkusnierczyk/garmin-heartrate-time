@@ -1,0 +1,13 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- Premium's settings on the phone, in DESIGN.md §15.1's order. On the watch they are
+         in the settings menu (#18); until it exists, in the development build's menu. -->
+    <setting propertyKey="@Properties.showDate" title="@Strings.ShowDateTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.showSeconds" title="@Strings.ShowSecondsTitle">
+        <settingConfig type="boolean"/>
+    </setting>
+
+</settings>

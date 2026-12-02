@@ -580,19 +580,26 @@ class DevStatsTest {
         return true;
     }
 
-    // The menu: its two entries, the switch, and the page the second entry opens.
+    // The menu: the switch, the page the second entry opens, and the face's settings so far.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
         var edition = menu.getItem(0);
         var measurements = menu.getItem(1);
-        Test.assertMessage(edition != null && measurements != null && menu.getItem(2) == null, "two entries");
-        if (edition != null && measurements != null) {
+        var date = menu.getItem(2);
+        var seconds = menu.getItem(3);
+        Test.assertMessage(edition != null && measurements != null && date != null && seconds != null
+            && menu.getItem(4) == null, "four entries");
+        if (edition != null && measurements != null && date != null && seconds != null) {
             Test.assertMessage("Edition".equals(edition.getLabel()), "the first is the switch");
             Test.assertMessage(DevMenu.editionLabel(Edition.isPremium()).equals(edition.getSubLabel()), "showing the edition");
             Test.assertMessage("Measurements".equals(measurements.getLabel()), "the second is the page");
             Test.assertMessage(DevMenu.pageFor(edition.getId()) == null, "the switch opens nothing");
             Test.assertMessage(DevMenu.pageFor(measurements.getId()) != null, "the page opens");
+            Test.assertMessage(DevMenu.pageFor(date.getId()) == null, "a setting opens nothing");
+            Test.assertMessage(Settings.SHOW_DATE.equals(DevMenu.switchKey(date.getId())), "the third is the date");
+            Test.assertMessage(Settings.SHOW_SECONDS.equals(DevMenu.switchKey(seconds.getId())), "the fourth the seconds");
+            Test.assertMessage(DevMenu.switchKey(edition.getId()) == null, "the edition is not one of the face's settings");
         }
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
@@ -601,6 +608,98 @@ class DevStatsTest {
         Test.assertEqualMessage(DevMenu.faceLabel(false), "DEV Lite", "what the face shows as Lite");
         Test.assertEqualMessage(DevMenu.faceLabel(true), "DEV Premium", "and as Premium");
         Properties.setValue(Edition.DEV_PREMIUM, before);
+        return true;
+    }
+
+    // A Premium setting in the menu: as Premium select flips it, as Lite it is locked, reads
+    // off and select writes nothing. What was stored is put back.
+    (:test)
+    static function aPremiumSettingIsLockedAsLite(logger as Test.Logger) as Boolean {
+        var edition = Edition.isPremium();
+        var date = PropertyUtils.getBoolean(Settings.SHOW_DATE, true);
+
+        Properties.setValue(Edition.DEV_PREMIUM, true);
+        Test.assertEqualMessage(DevMenu.toggleSwitch(Settings.SHOW_DATE).showDate, !date, "as Premium, select flips the date");
+        Test.assertEqualMessage(DevMenu.toggleSwitch(Settings.SHOW_DATE).showDate, date, "and back");
+        Test.assertEqual(DevMenu.switchLabel(true, true), "Switched on");
+        Test.assertEqual(DevMenu.switchLabel(false, true), "Switched off");
+
+        Properties.setValue(Edition.DEV_PREMIUM, false);
+        Test.assertEqualMessage(DevMenu.toggleSwitch(Settings.SHOW_DATE).showDate, date, "as Lite, select writes nothing");
+        Test.assertEqualMessage(DevMenu.switchLabel(true, false), "Off: Premium only", "and the row reads off, whatever is stored");
+        Test.assertEqual(DevMenu.switchLabel(false, false), "Off: Premium only");
+
+        Properties.setValue(Edition.DEV_PREMIUM, edition);
+        Properties.setValue(Settings.SHOW_DATE, date);
+        return true;
+    }
+
+    // The face's label stands clear of what the face draws, on every screen family, box
+    // against box as Layout.frame places them: the line, the date, low / avg / high, and in
+    // the gauge layout the empty-history text and the start and end labels. A face text's
+    // box runs from its baseline less its size to its baseline plus its descent; the
+    // label's is LABEL_MAX of the screen high, the tallest it is made for.
+    (:test)
+    static function theFacesLabelIsClearOfTheFace(logger as Test.Logger) as Boolean {
+        var screens = [[260, 260], [280, 280], [360, 360], [390, 390], [416, 416], [454, 454], [466, 466],
+                       [320, 360], [448, 486]] as Array<Array<Number> >;
+        for (var i = 0; i < screens.size(); i++) {
+            var w = screens[i][0];
+            var h = screens[i][1];
+            for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
+                var f = Layout.frame(w, h, layout, true);
+                var height = Geometry.len(DevMenu.LABEL_MAX, f.s);
+                var top = DevMenu.faceLabelTop(f, height);
+                var bottom = top + height;
+                var band = DevMenu.faceLabelBand(f);
+                var above = [f.dateBase + Layout.descent(f.smallSize), f.lineBase + Layout.descent(f.timeSize),
+                             f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
+                if (f.gauge) {
+                    above.add(f.emptyBase + Layout.descent(f.axisSize));
+                }
+                var below = f.gauge ? f.labelBase - f.axisSize : (h + f.s) / 2;
+                var ok = top >= band[0] && bottom <= band[1] && bottom <= below;
+                for (var k = 0; k < above.size(); k++) {
+                    ok = ok && top > above[k];
+                }
+                if (!ok) {
+                    Test.assertMessage(false, "the label (" + top + " to " + bottom + ") collides at " + w + " x " + h
+                        + (f.gauge ? " in the gauge layout" : " in the centre layout"));
+                }
+            }
+        }
+        return true;
+    }
+
+    // On the screen the suite runs on: the system font's label is no taller than the band is
+    // made for, and as wide as it is, it fits inside the round screen at its lowest line.
+    (:test)
+    static function theFacesLabelFitsThisScreen(logger as Test.Logger) as Boolean {
+        var buffer = Graphics.createBufferedBitmap({ :width => 16, :height => 16 }).get();
+        if (buffer == null) {
+            Test.assertMessage(false, "no buffered bitmap for the font's measures");
+            return false;
+        }
+        var dc = (buffer as Graphics.BufferedBitmap).getDc();
+        var settings = System.getDeviceSettings();
+        var w = settings.screenWidth;
+        var h = settings.screenHeight;
+        var height = dc.getFontHeight(Graphics.FONT_XTINY);
+        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true), Graphics.FONT_XTINY);
+        for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
+            var f = Layout.frame(w, h, layout, true);
+            Test.assertMessage(height <= Geometry.len(DevMenu.LABEL_MAX, f.s),
+                "FONT_XTINY is " + height + " px high, more than the band is made for");
+            var band = DevMenu.faceLabelBand(f);
+            Test.assertMessage(height <= band[1] - band[0], "the label fits its band at " + w + " x " + h);
+            if (settings.screenShape == System.SCREEN_SHAPE_ROUND) {
+                var dy = DevMenu.faceLabelTop(f, height) + height - f.cy;
+                var r = f.s / 2;
+                Test.assertMessage(4 * (dy * dy) + width * width <= 4 * r * r,
+                    "the label, " + width + " px wide, fits the round screen at its lowest line");
+            }
+        }
+        logger.debug("FONT_XTINY " + height + " px high, the label " + width + " px wide, on " + w + " x " + h);
         return true;
     }
 
