@@ -24,6 +24,19 @@ it may reach the Lite or the Premium binary. Two checks:
      HeartrateTimeDev.prg, when it is there, is the control: it must hold every one of the
      strings, or this check could not have found them in a store build either.
 
+     A bundle whose manifest carries the store beta's id (--beta-id, the Makefile's BETA_ID,
+     #39) is the development build's store beta, made by make beta, and is a control too:
+     it must hold every string, being the development build. Every other bundle is a store
+     bundle, searched as a store binary.
+
+  3. The bundles' names against their ids, since the name is what the owner picks the file
+     to upload by, and an upload publishes at once: a name ending -beta.iq must carry the
+     beta id (so without --beta-id it fails); HeartrateTime-<version>.iq must carry
+     manifest.xml's id and HeartrateTimePremium-<version>.iq manifest-premium.xml's; any
+     other name, and any other id (the development build's tracked one among them), fails.
+     make beta and make export cannot produce a mismatch; a copy, a rename or a stale file
+     can. The ids are read by tools/manifest_id.py and compared as the bundle writes them.
+
 With --require, a missing Lite, Premium or development .prg fails the check (make
 check-store, which builds the three first). Without it, what is there is checked and what
 is missing is named (make check, which needs no SDK).
@@ -38,6 +51,8 @@ import struct
 import subprocess
 import sys
 import tempfile
+
+from manifest_id import application_id, normal
 
 STORE = {'lite.jungle': 'HeartrateTime.prg', 'premium.jungle': 'HeartrateTimePremium.prg'}
 DEV_PRG = 'HeartrateTimeDev.prg'
@@ -109,9 +124,46 @@ def present(binary, strings):
     return [s for s in strings if record(s) in binary]
 
 
+# The store bundles' names, as make export writes them, and the manifest whose id each must carry.
+STORE_BUNDLES = {'HeartrateTime': 'manifest.xml', 'HeartrateTimePremium': 'manifest-premium.xml'}
+STORE_NAME_RE = re.compile(r'^(' + '|'.join(STORE_BUNDLES) + r')-\d+\.\d+\.\d+\.iq$')
+
+
+def store_ids():
+    """{app: its tracked manifest's id} for the store editions."""
+    out = {}
+    for app, manifest in STORE_BUNDLES.items():
+        with open(manifest, encoding='utf-8') as handle:
+            out[app] = application_id(handle.read())
+    return out
+
+
+def name_problem(path, bundle_id, ids, beta_id):
+    """Why the bundle `path`, whose manifest carries `bundle_id`, is misnamed, or None.
+
+    `ids` is store_ids(); `beta_id` the beta's id, or None when it was not given."""
+    name = os.path.basename(path)
+    if not bundle_id:
+        return f'{path} must carry an application id'
+    if name.endswith('-beta.iq'):
+        if not beta_id:
+            return f'{path} is named as a beta, and no --beta-id was given to check it against'
+        if normal(bundle_id) != normal(beta_id):
+            return f'{path} is named as a beta but carries id {bundle_id}, not the beta\'s {beta_id}'
+        return None
+    store = STORE_NAME_RE.match(name)
+    if not store:
+        return (f'{path} must be named as make export or make beta names a bundle: '
+                + ', '.join(f'{app}-<version>.iq' for app in STORE_BUNDLES) + ' or <app>-<version>-beta.iq')
+    app = store.group(1)
+    if normal(bundle_id) != normal(ids.get(app)):
+        return f'{path} is named as {app} but carries id {bundle_id}, not {STORE_BUNDLES[app]}\'s {ids.get(app)}'
+    return None
+
+
 def bundle_binaries(path):
-    """(label, bytes) for each .prg inside the store bundle `path`, or None when the
-    bundle cannot be read.
+    """(application id, [(label, bytes) for each .prg]) of the bundle `path`, or None when
+    the bundle cannot be read.
 
     An .iq is a 7-zip archive, not a zip (#12: Python's zipfile refuses it), and Python
     has no reader for one. libarchive's tar does: macOS's tar is it, and on Linux it is
@@ -123,6 +175,11 @@ def bundle_binaries(path):
         done = subprocess.run([tar, '-xf', path, '-C', directory], capture_output=True, check=False)
         if done.returncode != 0:
             return None
+        manifest = os.path.join(directory, 'manifest.xml')
+        if not os.path.isfile(manifest):
+            return None
+        with open(manifest, encoding='utf-8') as handle:
+            found = application_id(handle.read())
         out = []
         for folder, _, names in sorted(os.walk(directory)):
             for name in sorted(names):
@@ -130,25 +187,35 @@ def bundle_binaries(path):
                     member = os.path.relpath(os.path.join(folder, name), directory)
                     with open(os.path.join(folder, name), 'rb') as handle:
                         out.append((f'{path}:{member}', handle.read()))
-        return out
+        return found, out
 
 
-def store_binaries(arguments):
-    """(label, bytes) for each store binary to search."""
-    out = []
+def store_binaries(arguments, beta_id):
+    """(store, betas): (label, bytes) for each store binary to search, and for each .prg of
+    a bundle under the beta id, which must hold every string instead."""
+    out, betas = [], []
+    ids = store_ids()
     paths = arguments or [p for p in STORE.values() if glob.glob(p)] + sorted(glob.glob('export/*.iq'))
     for path in paths:
         if path.endswith('.iq'):
-            inside = bundle_binaries(path)
+            read = bundle_binaries(path)
+            inside = read[1] if read else None
             check(bool(inside), f'{path} must be readable and hold its .prg files (an .iq is a 7-zip '
                   'archive: this needs libarchive\'s tar, which is macOS\'s tar, and bsdtar on Linux)')
-            out += inside or []
+            if read:
+                problem = name_problem(path, read[0], ids, beta_id)
+                check(not problem, problem or f'{path} is named for the app whose id it carries, {read[0]}')
+            if read and beta_id and normal(read[0]) == normal(beta_id):
+                print(f'  --    {path} is under the beta id {beta_id}: the development build\'s store beta')
+                betas += inside or []
+            else:
+                out += inside or []
         else:
             out.append((path, open(path, 'rb').read()))
-    return out
+    return out, betas
 
 
-def check_binaries(arguments, require):
+def check_binaries(arguments, require, beta_id):
     strings = markers()
     print(f'The binaries, for {len(strings)} strings of the development build:')
     check(len(strings) >= 100, 'the sources must yield the development build\'s strings (storage keys, menu labels)')
@@ -161,7 +228,11 @@ def check_binaries(arguments, require):
     else:
         check(not require, f'{DEV_PRG} must be there as the control (make build EDITION=dev)')
 
-    binaries = store_binaries(arguments)
+    binaries, betas = store_binaries(arguments, beta_id)
+    for label, binary in betas:
+        missing = sorted(set(strings) - set(present(binary, strings)))
+        check(not missing, f'{label}, the store beta of the development build, must hold every one of them'
+              + (f' (not found: {", ".join(missing)})' if missing else ''))
     if not arguments:
         for name, prg in STORE.items():
             if not glob.glob(prg):
@@ -169,14 +240,28 @@ def check_binaries(arguments, require):
     for label, binary in binaries:
         held = present(binary, strings)
         check(not held, f'{label} must hold none of them' + (f' (found: {", ".join(held)})' if held else ''))
-    if not binaries:
+    if not binaries and not betas:
         print('  --    no store binary here: only the jungles were checked.')
 
 
 def main():
-    arguments = [a for a in sys.argv[1:] if a != '--require']
+    arguments, require, beta_id = [], False, None
+    rest = sys.argv[1:]
+    while rest:
+        argument = rest.pop(0)
+        if argument == '--require':
+            require = True
+        elif argument == '--beta-id' and rest:
+            beta_id = rest.pop(0)
+        elif argument.startswith('--beta-id='):
+            beta_id = argument.split('=', 1)[1]
+        elif argument.startswith('--'):
+            print(f'usage: {sys.argv[0]} [--require] [--beta-id UUID] [store .prg or .iq ...]')
+            return 2
+        else:
+            arguments.append(argument)
     check_jungles()
-    check_binaries(arguments, '--require' in sys.argv[1:])
+    check_binaries(arguments, require, beta_id)
     if fail:
         print(f'\n{len(fail)} check(s) failed: something of the development build is, or could be, in a store build.')
         return 1

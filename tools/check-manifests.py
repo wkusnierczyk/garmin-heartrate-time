@@ -18,12 +18,18 @@ Two things may differ, and one must:
     development build's own names come from their resources-base directories, not from
     the manifest.
 
+And none may carry the application id of the development build's store beta (#39), which
+the Makefile keeps as BETA_ID and passes in as --beta-id: a bundle under it is the beta's,
+and an upload of it publishes to the beta. Without --beta-id that is not checked, and said.
+
 manifest.xml is the one to edit first; copy the change across. Pure Python, no SDK.
 """
 import difflib
 import re
 import sys
 import uuid
+
+from manifest_id import application_id, normal
 
 LITE = 'manifest.xml'
 OTHERS = ('manifest-premium.xml', 'manifest-dev.xml')
@@ -51,16 +57,13 @@ def application(text, path):
     return tags[0]
 
 
-def attribute(tag, name):
-    m = re.search(rf'\s{name}="([^"]*)"', tag)
-    return m.group(1) if m else None
 
 
 def shared(text, tag):
     """The manifest with the per-edition attributes blanked out."""
     blanked = tag
     for name in PER_EDITION:
-        blanked = re.sub(rf'(\s{name}=")[^"]*(")', rf'\g<1><per-edition>\g<2>', blanked)
+        blanked = re.sub(rf'''(\s{name}\s*=\s*)(?:"[^"]*"|'[^']*')''', r'\g<1>"<per-edition>"', blanked)
     return text.replace(tag, blanked)
 
 
@@ -72,15 +75,35 @@ def valid_uuid(value):
         return False
 
 
+arguments = sys.argv[1:]
+beta_id = None
+while arguments:
+    argument = arguments.pop(0)
+    if argument == '--beta-id' and arguments:
+        beta_id = arguments.pop(0)
+    elif argument.startswith('--beta-id='):
+        beta_id = argument.split('=', 1)[1]
+    else:
+        sys.exit(f"usage: {sys.argv[0]} [--beta-id UUID]")
+
 texts = {path: open(path, encoding='utf-8').read() for path in ALL}
 tags = {path: application(text, path) for path, text in texts.items()}
-ids = {path: attribute(tag, 'id') for path, tag in tags.items()}
+# The id through tools/manifest_id.py, the one parser make export and make beta use too.
+ids = {path: application_id(text) for path, text in texts.items()}
 
 print("\nMANIFESTS")
 for path in ALL:
     ok(valid_uuid(ids[path]), f"{path} application id {ids[path]} must be a UUID")
 ok(len(set(ids.values())) == len(ALL),
    "the manifests must have different application ids, so each is a separate app")
+
+if beta_id is None:
+    print("  --    no --beta-id given: the beta's id is not checked against the manifests")
+else:
+    ok(valid_uuid(beta_id), f"the beta id {beta_id} must be a UUID")
+    for path in ALL:
+        ok(normal(ids[path]) != normal(beta_id),
+           f"{path} must not carry the beta id {beta_id}, which belongs in the Makefile alone")
 
 lite = shared(texts[LITE], tags[LITE])
 for path in OTHERS:
