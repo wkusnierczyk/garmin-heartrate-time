@@ -18,9 +18,10 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
 1. On the watch face, hold the menu button (the middle one on the left), choose **Watch Face**, select
    *Heartrate Time Dev*, and choose the entry that customises it (**Customize** on the epix Pro; the
    name differs between watches and software versions).
-2. The menu has two entries:
+2. The menu has two entries for the measurements (and, below them, the face's settings so far,
+   *Show date* and *Show seconds*, which only the Premium edition can change):
    - **Edition**: *Lite* or *Premium*. Select flips it. The face shows `DEV Lite` or `DEV Premium`
-     under the time while awake, so back out and look.
+     in its lower part while awake, so back out and look.
    - **Measurements**: opens the page.
 3. On the page, **up and down** (or a swipe up or down) step through thirteen screens, **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:

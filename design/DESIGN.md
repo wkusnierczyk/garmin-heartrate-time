@@ -296,7 +296,8 @@ zero, the month's three letters, upper case, in English. Size 0.053 (22), half t
 - The heart is drawn from two cubic curves; with the centre (x, y) and hs as above, the simulator's
   path is the reference: from (x, y + 0.8 hs), a curve through control points (x − 1.5 hs,
   y − 0.2 hs) and (x − 0.6 hs, y − 1.25 hs) to (x, y − 0.45 hs), and its mirror image back. On the
-  watch it is a glyph in the font of the small labels or a polygon; it never beats or animates.
+  watch it is a polygon, each curve walked in eight straight pieces (`source/utils/Heart.mc`); it
+  never beats or animates.
 
 ### 6.7 Fonts
 
@@ -308,7 +309,7 @@ sibling faces (`playbook/reference/fonts.md`).
 |---|--:|---|
 | Time, weight 600 | 44 | `0123456789:` |
 | Figures, weight 500 | 44 | `0123456789:-` |
-| Labels, weight 500 | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` and the heart |
+| Labels, weight 500 | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the heart is a polygon, §6.6) |
 | Values, weight 500 | 20 | `0123456789` |
 | Axis, weight 500 | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
 | Axis small, weight 500 | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789` |
@@ -1601,10 +1602,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   initialiser (SDK 9.3.0, found while building this).
 - **The edition switch.** `Edition.isPremium()` reads the boolean property `devPremium` in this
   build (off is Lite, the default), and is a constant in the Lite and Premium builds. The face
-  shows `DEV Lite` or `DEV Premium` under the time while awake; the always-on scene is untouched.
-- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with two rows:
-  *Edition* and *Measurements*. When the face's settings menu exists (§15.2), the two rows follow
-  *Clear history* in it.
+  shows `DEV Lite` or `DEV Premium` in its lower part while awake, clear of everything it draws in
+  either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
+  is untouched.
+- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with four rows:
+  *Edition* and *Measurements*, and the settings the face has so far, *Show date* and *Show
+  seconds*, which select flips as Premium and which read `Off: Premium only` and do nothing as
+  Lite. When the face's settings menu exists (§15.2), the first two rows follow *Clear history* in
+  it and the others go.
 - **The store will be Premium's in this build, whatever the switch says**: 29 pages and a week,
   once the recorder exists (the build has none yet; its service only measures). Switching to Lite
   then changes what is drawn and offered, not what is kept, so that flipping the switch does not
