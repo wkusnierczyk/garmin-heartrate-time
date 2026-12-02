@@ -1,5 +1,7 @@
 # Heartrate Time
 
+[![build](https://github.com/wkusnierczyk/garmin-heartrate-time/actions/workflows/build.yml/badge.svg)](https://github.com/wkusnierczyk/garmin-heartrate-time/actions/workflows/build.yml)
+
 A Garmin Connect IQ watch face that shows your heart rate over time, not only its current value: the
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
@@ -68,6 +70,16 @@ The development build is the face with three additions, none of which is in a st
 
 [`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear: how to open the
 page, what to do, and what to read off after each step.
+
+### CI
+
+Every push to `main` or a release branch (`dev-*`) and every pull request runs
+[`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` and `make help` on a bare
+runner, then, in a container with the SDK and the device definitions, `make build` of the three
+editions for one product per screen family (`tools/ci-devices.py`), `make check-store`, and
+`make test` for each edition. The container image is private, so a pull
+request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
+developer key.
 
 The supported products (69, in `manifest.xml`) and the permissions the manifests ask for are
 provisional until the design settles. The launcher icon is a placeholder.
