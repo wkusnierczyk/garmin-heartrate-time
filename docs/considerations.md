@@ -26,28 +26,42 @@ day since midnight, the last 24 hours or the week.
 
 ### The face, from the mocks
 
-Decided by the owner on the first and second mocks (2026-12-02).
+Decided by the owner over six rounds of the browser mock (2026-12-02).
 
 | Element | Decision |
 |:--|:--|
-| Layout | The date on top, half the size of the time. Then one line: the time, a heart, the current heart rate. The plot in the centre. The line of lowest, average and highest below it. |
-| The line | In 12-hour time, AM or PM stands before the time; `BPM` stands after the heart rate. Both are half the height of the time, dim, and on its baseline. Seconds, when enabled, follow as `:ss`, dim, the same size as the time. |
-| Timeline themes | Bars and curve, a user setting; bars is the default. The curve is drawn thicker than in the first mock. |
-| Timeline axes | A few ticks on each axis and little text. Vertical: the low and the high value only. Horizontal: the actual time at each end, no ticks at the ends, small disks as the ticks between. |
-| Periods | Hour, day (since midnight), last 24 hours and week are all kept; day and last 24 hours are both wanted. |
-| Distribution | Always bars; the curve is for the timeline only. No value over the plot. Vertical ticks with the lower and upper value; band limits under the boundaries between bars, every one or every second as space allows. |
+| Layouts | Two. **Plot in the centre** (the default): the date, then one line with the time, a heart and the current heart rate, the plot below, and the line of lowest, average and highest under it. **Plot as a gauge**: the date, the line and lowest, average, highest in the centre, and the timeline round the inside of the bezel. |
+| The gauge | For the timeline only. It covers 270 degrees and is open at the bottom, so its start (lower left, oldest) and end (lower right, newest) are plain. Higher heart rates reach further towards the centre. The start and end times stand in the opening; a small ruler at the start carries the low and the high value. |
+| The line | The time is one size in every setting and both layouts. In 12-hour time, AM or PM stands directly before the hour; `BPM` follows the heart rate, which stands against the heart. Both labels are half the height of the time, dim, on its baseline. Seconds, when enabled, follow the time as `:ss`, dim, the same size. The group is centred for each setting, and digits keep their place and size as they change. |
+| Date | Above the line and close to it, half the size of the time. |
+| Timeline themes | Bars and curve, a user setting; bars is the default. |
+| Timeline axes | A few ticks on each axis and little text. Vertical: the low and the high value only. Horizontal: the actual time at each end (with the weekday for the last 24 hours, dates for the week), no ticks at the ends, small disks between: at the quarter points, or at each midnight for the week. |
+| Periods | Hour, day (since midnight), last 24 hours and week. |
+| Distribution | Always bars, always in the centre. Vertical ticks with the lower and upper value; under the bars, the band limits at the boundaries (every one or every second as space allows), or `Z1` to `Z5` for zones. |
 | Distribution bands | Bands of 10 bpm or the heart-rate zones, a user setting. |
 | Distribution range | Fixed by default: from 40 bpm to the maximum heart rate the watch holds for the wearer. A setting switches to a range that adapts to the actual values. |
-| Colours | Ember (a ramp from dark red to pale yellow) is the default. A setting offers the other sets: Garmin's standard zone colours (grey for zone 1, blue, green, orange, red for zone 5), Ice and Mono. |
-| Lowest, average, highest | Hidden by default, shown by a setting. Symbols, not words: three horizontal bars with one lit and two dim, then the value. A second setting colours them: green for the lowest, yellow for the average, red for the highest. |
-| Gauge | An arc of less than a full circle, from a fixed low to a fixed high heart rate, showing the period's span, its average and the current heart rate as a disk on the arc. Kept as an option; the owner wants to see a different design as well, not yet described. Later it can adapt to the wearer's own range, and a setting can let the wearer choose the end values. |
-| Always-on | The time and a grey curve, slightly thicker than in the first mock; AM or PM at half size to the right of the time. The share of lit pixels is calculated, and which pixels are lit changes every minute. |
+| Colours | Ember is the default: dim amber for low heart rates, through orange, to bright red for high ones. A setting offers the other sets: Garmin's zone colours as Garmin defines them (grey for zone 1 and below, blue, green, orange, red for zone 5), Ice and Mono. |
+| Lowest, average, highest | Symbols, not words: three horizontal bars with one lit and two dim, then the value. A setting shows or hides the line; another colours the symbols (not the values) green, yellow and red. |
+| Range arc | An optional arc in the centre layout, from a fixed low to a fixed high heart rate (40 to 190 by default, or 50 to 170, or adapted to the wearer's week): the period's span drawn bright, its average as a notch, the current heart rate as a disk. |
+| Always-on | The time as an outline and the plot as a grey line, slightly thicker than in the first mock; AM or PM at half size to the right of the time. The share of lit pixels is calculated, and the scene moves every minute so that no pixel stays lit. |
 
-The mocks propose 40 to 190 bpm as the gauge's default range, with 50 to 170 and an adaptive range as
-alternatives; that proposal is not yet confirmed.
+### The editions
 
-The fixed distribution range reads the wearer's maximum heart rate from the user profile, which is a
-permission the store lists (see *Storage use* and *User data*).
+Decided by the owner, 2026-12-02. Lite is built and released first.
+
+| | Lite | Premium |
+|:--|:--|:--|
+| Plot | The wearer chooses: the timeline, drawn as the gauge, or the distribution, drawn in the centre. Not both at once. | Timeline or distribution, in either layout for the timeline. |
+| Period | The last 24 hours. | Hour, day, last 24 hours, week. |
+| Timeline theme | Bars or curve. | Bars or curve. |
+| Distribution bands | 10 bpm or zones. | 10 bpm or zones. |
+| Distribution range | Fixed. | Fixed or adaptive. |
+| Lowest, average, highest | Always shown, uncoloured. | Shown or hidden; coloured or not. |
+| Colours | Ember. | Ember, zones, Ice, Mono. |
+| Date, seconds | Off. | Settings. |
+| Range arc | No. | A setting. |
+
+Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium.
 
 ## Considerations
 
@@ -188,9 +202,8 @@ The values are small, and a week of them is small too, provided they are kept as
 | A background service, with its permission, or recording only while the face is shown. | owner | #2 |
 | Bucket lengths: 5 minutes for the day, 30 for the week. | owner | #2 |
 | Whether losing the history on a move from Lite to Premium is acceptable. | owner | #2 |
+| Whether Lite records a week although it shows 24 hours, so that Premium's week is not empty on an upgrade (if the history can move at all). | owner | #2, #5 |
 | What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
-| The gauge: the different design the owner has in mind, its default range, and whether it is on by default. | owner | #7 |
-| Zone colours leave everything below zone 2 grey: accept, or give rest a colour of its own. | owner | #7 |
 | The retention policy. | design | #5 |
 
 ## To measure on the watch
