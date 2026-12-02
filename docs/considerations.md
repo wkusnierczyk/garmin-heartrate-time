@@ -24,21 +24,30 @@ day since midnight, the last 24 hours or the week.
 | Lite first. Premium is not worked on until Lite is released. | 2026-12-02 |
 | A browser mock first, no Monkey C. The face is implemented once the mock is settled (#7, #8). | 2026-12-02 |
 
-### The face, from the first mock
+### The face, from the mocks
+
+Decided by the owner on the first and second mocks (2026-12-02).
 
 | Element | Decision |
 |:--|:--|
-| Layout | The time, a heart and the current heart rate on one line; the plot in the centre; the line of lowest, average and highest below it. |
-| Plot themes | Bars and curve, a user setting; bars is the default. The curve is drawn thicker than in the first mock. |
+| Layout | The date on top, half the size of the time. Then one line: the time, a heart, the current heart rate. The plot in the centre. The line of lowest, average and highest below it. |
+| The line | In 12-hour time, AM or PM stands before the time; `BPM` stands after the heart rate. Both are half the height of the time, dim, and on its baseline. Seconds, when enabled, follow as `:ss`, dim, the same size as the time. |
+| Timeline themes | Bars and curve, a user setting; bars is the default. The curve is drawn thicker than in the first mock. |
+| Timeline axes | A few ticks on each axis and little text. Vertical: the low and the high value only. Horizontal: the actual time at each end, no ticks at the ends, small disks as the ticks between. |
 | Periods | Hour, day (since midnight), last 24 hours and week are all kept; day and last 24 hours are both wanted. |
+| Distribution | Always bars; the curve is for the timeline only. No value over the plot. Vertical ticks with the lower and upper value; band limits under the boundaries between bars, every one or every second as space allows. |
 | Distribution bands | Bands of 10 bpm or the heart-rate zones, a user setting. |
-| Colours | Ember (a ramp from dark red to pale yellow) is the default. A setting offers Garmin's standard zone colours: grey (zone 1), blue (zone 2), green (zone 3), orange (zone 4), red (zone 5). |
-| Lowest, average, highest | Hidden by default, shown by a setting. Symbols, not words: three horizontal bars with one lit and two dim, then the value. |
-| Gauge | The first mock's ring around the time is replaced by a gauge that does not go all the way round, so its start and end are plain. Its end values are fixed, with reasonable defaults; later it can adapt to the wearer's own range, and a setting can let the wearer choose the end values. |
-| Always-on | The time and a grey curve, slightly thicker than in the first mock. The share of lit pixels is calculated, and which pixels are lit changes every minute. |
+| Distribution range | Fixed by default: from 40 bpm to the maximum heart rate the watch holds for the wearer. A setting switches to a range that adapts to the actual values. |
+| Colours | Ember (a ramp from dark red to pale yellow) is the default. A setting offers the other sets: Garmin's standard zone colours (grey for zone 1, blue, green, orange, red for zone 5), Ice and Mono. |
+| Lowest, average, highest | Hidden by default, shown by a setting. Symbols, not words: three horizontal bars with one lit and two dim, then the value. A second setting colours them: green for the lowest, yellow for the average, red for the highest. |
+| Gauge | An arc of less than a full circle, from a fixed low to a fixed high heart rate, showing the period's span, its average and the current heart rate as a disk on the arc. Kept as an option; the owner wants to see a different design as well, not yet described. Later it can adapt to the wearer's own range, and a setting can let the wearer choose the end values. |
+| Always-on | The time and a grey curve, slightly thicker than in the first mock; AM or PM at half size to the right of the time. The share of lit pixels is calculated, and which pixels are lit changes every minute. |
 
-The second mock proposes 40 to 190 bpm as the gauge's default range, with 50 to 170 and an adaptive
-range as alternatives; that proposal is not yet confirmed.
+The mocks propose 40 to 190 bpm as the gauge's default range, with 50 to 170 and an adaptive range as
+alternatives; that proposal is not yet confirmed.
+
+The fixed distribution range reads the wearer's maximum heart rate from the user profile, which is a
+permission the store lists (see *Storage use* and *User data*).
 
 ## Considerations
 
@@ -180,8 +189,8 @@ The values are small, and a week of them is small too, provided they are kept as
 | Bucket lengths: 5 minutes for the day, 30 for the week. | owner | #2 |
 | Whether losing the history on a move from Lite to Premium is acceptable. | owner | #2 |
 | What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
-| The gauge: its default range, what it shows, and whether it is on by default. | owner | #7 |
-| Which colour sets ship besides Ember and the zone colours. | owner | #7 |
+| The gauge: the different design the owner has in mind, its default range, and whether it is on by default. | owner | #7 |
+| Zone colours leave everything below zone 2 grey: accept, or give rest a colour of its own. | owner | #7 |
 | The retention policy. | design | #5 |
 
 ## To measure on the watch
