@@ -7,8 +7,8 @@ last hour, the day, the last 24 hours or the week.
 Status: design phase. There is no Monkey C code yet. The design record follows in `design/`.
 
 The interactive browser mock is [`design/heartrate-time-simulator.html`](design/heartrate-time-simulator.html):
-one self-contained file, opened from disk in a browser, that draws the face from synthetic heart-rate
-data with a switch for every setting.
+one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
+data with a switch for every setting. Its fonts come from Google Fonts, with a system fallback offline.
 
 Images and fonts are stored with [Git LFS](https://git-lfs.com): install it (`brew install git-lfs`,
 then `git lfs install`) before cloning.
