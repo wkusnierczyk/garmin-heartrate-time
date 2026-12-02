@@ -136,11 +136,13 @@ jobs:
       # The image is ubuntu:jammy plus the SDK and carries none of these: make,
       # because the build is spelled in the Makefile; git, so that actions/checkout
       # clones; git-lfs, so that its lfs: true does anything -- without it checkout
-      # fails outright. No python3: make export needs none.
-      - name: Install make, git and git-lfs
+      # fails outright; python3 and libarchive-tools (bsdtar: a bundle is a 7-zip
+      # archive, which GNU tar cannot read) for tools/check-dev-leak.py, which
+      # opens the bundle before it is attached.
+      - name: Install make, git, git-lfs, python3 and bsdtar
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends make git git-lfs
+          apt-get install -y --no-install-recommends make git git-lfs python3 libarchive-tools
 
       # lfs: true because the images are LFS objects, and a checkout without them
       # leaves a 129-byte pointer file that monkeyc compiles as a drawable without
@@ -155,14 +157,19 @@ jobs:
       # The openssl check says which of the two usual mistakes it was -- the PEM
       # instead of the DER, or the DER without the base64 wrapper -- which monkeyc
       # would report as a stack trace that mentions neither. Its output goes to
-      # /dev/null; no key material is printed either way.
+      # /dev/null; no key material is printed either way. The decoding has its own
+      # message: GNU base64 exits non-zero on text that is not base64, which would
+      # otherwise stop the step before the explanation below it.
       - name: Write the developer key
         env:
           DEVELOPER_KEY: ${{ secrets.DEVELOPER_KEY }}
         run: |
           test -n "$DEVELOPER_KEY" || {
             echo "::error::DEVELOPER_KEY is empty. See \"Releases\" in README.md."; exit 1; }
-          printf '%s' "$DEVELOPER_KEY" | base64 -d > /tmp/developer_key
+          printf '%s' "$DEVELOPER_KEY" | base64 -d > /tmp/developer_key || {
+            rm -f /tmp/developer_key
+            echo "::error::DEVELOPER_KEY is not base64."
+            echo "::error::Store base64 of developer_key, the DER file, as one string."; exit 1; }
           chmod 600 /tmp/developer_key
           openssl pkcs8 -inform DER -nocrypt -in /tmp/developer_key -out /dev/null || {
             echo "::error::DEVELOPER_KEY did not decode to a DER PKCS#8 private key."
@@ -192,6 +199,18 @@ jobs:
       - name: Remove the developer key
         if: always()
         run: rm -f /tmp/developer_key
+
+      # The bundle is opened before it is attached: every .prg in it is searched
+      # for the development build's strings (the switch between the editions, the
+      # menu, the collectors), which a store build must never hold. build.yml runs
+      # the same search on every push, with the development binary as its control;
+      # this one is on the very file that goes to the store. A bundle that cannot
+      # be read fails it too. After the key is gone: it needs none.
+      - name: Check that the bundle holds nothing of the development build
+        env:
+          BUNDLE_APP: ${{ matrix.app }}
+          BUNDLE_VERSION: ${{ matrix.version }}
+        run: python3 tools/check-dev-leak.py "export/$BUNDLE_APP-$BUNDLE_VERSION.iq"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:

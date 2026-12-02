@@ -1,7 +1,7 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
-# sideload, check, clean and help. CI runs them from .github/workflows/build.yml (#11).
-# The fonts, the icons (#20), the store images and the export (#12) come with their own
-# issues.
+# sideload, export, check, clean and help. CI runs them from .github/workflows/build.yml
+# (#11), and a v* tag exports the release from .github/workflows/release.yml (#12). The
+# fonts, the icons (#20) and the store images come with their own issues.
 #
 # CIQ_HOME and SDK_BIN are macOS defaults read from the SDK manager's own pointer, so they
 # follow whichever SDK is selected there and no version is written down here; on another
@@ -239,8 +239,9 @@ sideload:
 # is in development, is refused before anything is deleted or built.
 #
 # "export" with a colon is an ordinary rule, not GNU make's directive, since 3.81. The
-# old bundle is deleted first, so a failed run cannot leave it at the path an upload is
-# taken from (wkusnierczyk/garmin-matrix-time#216). monkeyc's progress lines, "<n> OUT OF
+# old bundle is deleted before the build, so a failed one cannot leave it at the path an
+# upload is taken from (wkusnierczyk/garmin-matrix-time#216), but after the SDK and the
+# key are found: a run that cannot build at all deletes nothing. monkeyc's progress lines, "<n> OUT OF
 # <total> DEVICES BUILT", are padded so the column stands still. Its exit status crosses
 # the pipe as a sentinel awk exits with (pipefail is not portable), matched anywhere in a
 # line, since monkeyc's last line may lack a newline; stderr stays out of the pipe; awk
@@ -255,9 +256,9 @@ ifeq ($(EDITION),dev)
 	@exit 1
 else
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
-	@rm -f "$(EXPORT)"
 	$(require_sdk)
 	$(require_key)
+	@rm -f "$(EXPORT)"
 	@echo "Exporting $(EXPORT) for every product in $(MANIFEST)..."
 	@rm -rf "$(EXPORT_STAGE)" && mkdir -p "$(EXPORT_STAGE)"
 	@{ $(MONKEYC) $(EXPORT_FLAGS) -o "$(EXPORT_STAGE)/$(APP).iq"; echo "$(EXPORT_STATUS)$$?"; } | awk -v s='$(EXPORT_STATUS)' '\

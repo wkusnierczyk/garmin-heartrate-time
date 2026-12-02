@@ -4,14 +4,9 @@
 # EDITION). Every push to main or a dev-* release branch, and every pull request, runs
 # the checks that need no SDK (the manifests, the jungles, the help), compiles every
 # edition for one product per deviceFamily, checks that the store editions hold nothing
-# of the development build, and runs each edition's unit tests in the simulator under a
-# virtual display.
-#
-# There is no export step yet: the Makefile has no export target. Both the target and
-# the export step here are tracked in #12, with the release workflow. Until then nothing
-# here builds every product the manifests name, so an API missing on a product with a
-# lower Connect IQ version than its family's representative goes unseen; the build job
-# still fails on a product with no device definition (tools/ci-devices.py).
+# of the development build, exports the store bundle of Lite and of Premium -- which
+# builds every product their manifests name (#12) -- and runs each edition's unit tests
+# in the simulator under a virtual display.
 #
 # Why a container rather than a plain runner. The SDK is a public download, but
 # the device definitions monkeyc compiles against are not in it: the SDK manager
@@ -91,7 +86,7 @@ jobs:
         run: make help
 
   build:
-    name: build
+    name: build and export
     runs-on: ubuntu-latest
     # Skipped for a fork's pull request, which cannot pull the private image (top).
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
@@ -118,10 +113,13 @@ jobs:
       # transitive dependency of the simulator's GTK stack rather than because
       # anyone chose it, so a slimmer image would take tools/ci-devices.py with
       # it and the failure would look like a broken script.
-      - name: Install make, git, git-lfs and python3
+      #
+      # libarchive-tools is bsdtar: a store bundle is a 7-zip archive, which GNU
+      # tar cannot read, and tools/check-dev-leak.py opens the exported ones.
+      - name: Install make, git, git-lfs, python3 and bsdtar
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends make git git-lfs python3
+          apt-get install -y --no-install-recommends make git git-lfs python3 libarchive-tools
 
       # lfs: true, and the SHA pin, for the reasons given in the checks job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -220,6 +218,39 @@ jobs:
           make check-store DEVICE=epix2pro47mm \
                            SDK_BIN=/connectiq/bin \
                            DEV_KEY=/tmp/ci_key
+
+      # A different check from the builds above rather than a larger one: monkeyc -e
+      # builds EVERY product the manifest names, not one per family, and fails if
+      # any one of them lacks a device definition, or uses an API its Connect IQ
+      # version lacks. Otherwise the only thing that builds the whole list is a
+      # release being cut, at the worst moment.
+      #
+      # Through make export, so CI, a developer and release.yml export with one
+      # command and one set of flags. Lite and Premium only: the development build
+      # is never exported, and make export refuses it. bash runs the step under -e,
+      # so a failed export stops it.
+      #
+      # Then the bundles themselves are searched for the development build's
+      # strings, every .prg inside them, with HeartrateTimeDev.prg, which the step
+      # above left here, as the control. The bundles must be listed by name first:
+      # a glob that matched nothing would otherwise hand the check no bundle.
+      #
+      # Deliberately no if: clause: a failure in the per-family build fails here
+      # too, on the same cause, so the default -- skip once an earlier step has
+      # failed -- reports the fault once.
+      - name: Export the store bundle of each store edition
+        shell: bash
+        env:
+          HOME: /root
+        run: |
+          rm -rf export
+          for edition in lite premium; do
+            echo "::group::export -- $edition"
+            make export EDITION="$edition" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+            echo "::endgroup::"
+          done
+          ls -l export/HeartrateTime-*.iq export/HeartrateTimePremium-*.iq
+          python3 tools/check-dev-leak.py export/*.iq
 
   test:
     name: unit tests (${{ matrix.edition }})

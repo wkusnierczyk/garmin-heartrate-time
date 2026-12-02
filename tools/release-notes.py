@@ -31,7 +31,9 @@ Four things have to agree before anything is built:
 A tag is a code release of the repository. The manifest may not be ahead of
 the tag -- that is a bump made for a later release, or a typo -- but it need not
 equal it: a release that changes only the tooling leaves the version where it
-was, and still carries the bundle at that version. A mistyped tag is still
+was, and still carries the bundle at that version. A bump that was forgotten
+looks the same, so a What's New written for the tag's version, in an edition
+whose manifest is not at it, is refused: a tooling-only release has none. A mistyped tag is still
 caught, by the dated CHANGELOG section it needs. The notes end with a list of
 the bundles saying whether each carries a new version at this tag or carries
 its version over, since a 0.1.0 bundle on a 0.1.1 release would otherwise read
@@ -70,6 +72,7 @@ runner, before the container the bundle is built in is even pulled.
 """
 import argparse
 import json
+import os
 import re
 import sys
 
@@ -103,6 +106,8 @@ APP_VERSION = re.compile(r'<iq:application\b[^>]*\bversion="([^"]+)"')
 # the calendar: a typo'd but well-formed date is a different mistake, and one no
 # amount of parsing here would catch.
 SECTION = re.compile(r'^##\s+(\S+)\s+--\s+(\d{4}-\d{2}-\d{2})\s*$')
+# Any second-level heading, dated or not: where a section ends. "### Added" is not one.
+HEADING = re.compile(r'^##(\s|$)')
 
 
 def fail(message):
@@ -176,13 +181,15 @@ def changelog_section(version):
     lines = read(CHANGELOG).splitlines()
     start = None
     for index, line in enumerate(lines):
-        match = SECTION.match(line)
-        if not match:
-            continue
         if start is not None:
-            # The next dated section closes the one being collected.
-            return lines[start:index]
-        if match.group(1) == version:
+            # The next second-level heading closes the section being collected,
+            # whether or not it is a dated one: "## Unreleased", or a section whose
+            # date is still to be written, is not part of this release's notes.
+            if HEADING.match(line):
+                return lines[start:index]
+            continue
+        match = SECTION.match(line)
+        if match and match.group(1) == version:
             start = index + 1
     if start is None:
         return None
@@ -211,6 +218,26 @@ def store_texts(version, editions):
             continue
         if not text.strip():
             problems.append(f'{path} ({what}) is empty')
+    return problems
+
+
+def stray_whats_new(version, editions):
+    """A What's New for `version` in an edition whose manifest is not at it.
+
+    The manifest may stay behind the tag, for a release that changes only the
+    tooling. A forgotten bump looks the same: the manifest at 0.1.0, everything
+    else written for 0.2.0, and the release would attach the 0.1.0 bundle as
+    "carried over". What tells them apart is the What's New: a tooling-only
+    release has none, since nothing is uploaded, so one written for the tag's
+    version says the edition was meant to get that version."""
+    problems = []
+    for edition, manifest in MANIFESTS.items():
+        path = f'{STORE}/{edition}/whats-new-{version}.txt'
+        if edition not in editions and os.path.exists(path):
+            problems.append(
+                f'{path} exists, but {manifest} is at {manifest_version(manifest)}, not '
+                f'{version}: set the manifest\'s version to {version} if {NAMES[edition]} '
+                f'gets a new version in this release, or remove the file if it does not')
     return problems
 
 
@@ -243,12 +270,12 @@ def main():
         problems.append(f'{CHANGELOG}\'s section for {version} is empty; write the '
                         f'release notes under its heading')
     missing = store_texts(version, editions)
-    if missing:
-        problems += missing
-        problems.append('write the store texts before tagging, since a store upload '
-                        'publishes at once')
+    problems += missing
+    problems += stray_whats_new(version, editions)
     if problems:
-        fail(f'{tag} cannot be released:\n  - ' + '\n  - '.join(problems))
+        hint = ('\nWrite the store texts before tagging: a store upload publishes at once.'
+                if missing else '')
+        fail(f'{tag} cannot be released:\n  - ' + '\n  - '.join(problems) + hint)
 
     notes = ('\n'.join(section).strip() + '\n\n'
              + '\n'.join(bundle_notes(version)) + '\n')

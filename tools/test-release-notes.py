@@ -135,9 +135,57 @@ class ReleaseNotes(unittest.TestCase):
         # A tooling-only release: the manifest stays at 0.1.0, the tag is 0.2.0.
         self.write('manifest.xml', MANIFEST.format(version='0.1.0'))
         os.remove(self.path('store/lite/whats-new-0.2.0.txt'))
-        result = self.run_script('v0.2.0')
+        result = self.run_script('v0.2.0', '-b', 'bundles.json')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('`HeartrateTime-0.1.0.iq`: Lite 0.1.0, carried over', result.stdout)
+        with open(self.path('bundles.json'), encoding='utf-8') as handle:
+            self.assertEqual(json.load(handle), [
+                {'edition': 'lite', 'app': 'HeartrateTime', 'version': '0.1.0', 'new': False}])
+
+    def test_forgotten_manifest_bump(self):
+        # Everything written for 0.2.0, the manifest left at 0.1.0: not "carried over".
+        self.write('manifest.xml', MANIFEST.format(version='0.1.0'))
+        self.refused('v0.2.0', 'store/lite/whats-new-0.2.0.txt exists, but manifest.xml is at '
+                     '0.1.0, not 0.2.0')
+
+    def test_empty_whats_new(self):
+        self.write('store/lite/whats-new-0.2.0.txt', '\n \n')
+        self.refused('v0.2.0', "store/lite/whats-new-0.2.0.txt (Lite 0.2.0's What's New) is empty")
+
+    def test_notes_stop_at_an_undated_heading(self):
+        # A heading that is not a dated section, after the release's own.
+        for heading in ('## Unreleased', '## 0.1.1 -- TBD', '## [0.1.0] - 2026-12-03', '##'):
+            self.write('CHANGELOG.md', CHANGELOG.replace(
+                '## 0.1.0 -- 2026-12-03', heading + '\n\n- Not in these notes.\n\n## 0.1.0 -- 2026-12-03'))
+            result = self.run_script('v0.2.0')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('- The second thing.', result.stdout)
+            self.assertIn('### Added', result.stdout)
+            self.assertNotIn('Not in these notes', result.stdout, heading)
+            self.assertNotIn('The first thing', result.stdout, heading)
+
+    def test_the_workflow_s_invocation(self):
+        # As release.yml runs it: the notes to a file, the bundles to another, and
+        # nothing but a summary on the standard streams.
+        result = self.run_script('v0.2.0', '-o', 'notes.md', '-b', 'bundles.json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('v0.2.0: new versions of lite; notes written to notes.md', result.stderr)
+        with open(self.path('notes.md'), encoding='utf-8') as handle:
+            notes = handle.read()
+        self.assertTrue(notes.startswith('### Added\n\n- The second thing.\n'), notes)
+        self.assertTrue(notes.endswith(
+            '### Bundles\n\n- `HeartrateTime-0.2.0.iq`: Lite 0.2.0, a new version in this release.\n'), notes)
+        with open(self.path('bundles.json'), encoding='utf-8') as handle:
+            self.assertEqual(json.load(handle), [
+                {'edition': 'lite', 'app': 'HeartrateTime', 'version': '0.2.0', 'new': True}])
+
+    def test_a_refused_tag_writes_no_files(self):
+        os.remove(self.path('store/lite/description.txt'))
+        result = self.run_script('v0.2.0', '-o', 'notes.md', '-b', 'bundles.json')
+        self.assertEqual(result.returncode, 1)
+        self.assertFalse(os.path.exists(self.path('notes.md')))
+        self.assertFalse(os.path.exists(self.path('bundles.json')))
 
     def test_everything_missing_is_named_at_once(self):
         self.write('manifest.xml', MANIFEST.format(version='0.3.0'))

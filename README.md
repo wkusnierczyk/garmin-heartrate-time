@@ -91,8 +91,9 @@ page, what to do, and what to read off after each step.
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
 [`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` and `make help` on a bare
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
-editions for one product per screen family (`tools/ci-devices.py`), `make check-store`, and
-`make test` for each edition. The container image is private, so a pull
+editions for one product per screen family (`tools/ci-devices.py`), `make check-store`,
+`make export` for Lite and for Premium, which builds every product in their manifests, with the
+bundles searched for anything of the development build, and `make test` for each edition. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 
@@ -126,15 +127,21 @@ has been fast-forwarded to the release branch:
 
 ```sh
 git switch main && git pull --ff-only
-git tag -s vX.Y.Z -m X.Y.Z && git push origin vX.Y.Z
+git log -1 --oneline                # the release PR's commit
+make check-release VERSION=X.Y.Z    # and the CHANGELOG.md heading's date is today's
+git tag -s vX.Y.Z -m X.Y.Z
+git rev-parse 'vX.Y.Z^{commit}'     # that same commit
+git push origin vX.Y.Z              # only now: the push starts the signed release
 ```
+
+The checks come before the push, since one made after it prevents nothing.
 
 The push runs [`.github/workflows/release.yml`](.github/workflows/release.yml):
 
 | Job | What it does |
 | :-- | :-- |
 | `version check` | refuses a tag that is not on `main`, then runs the check above, with no SDK, and writes the notes |
-| `signed bundle` | `make export` for each released edition in the CI image, signed with the developer key; the bundle's name is checked against the manifest's version |
+| `signed bundle` | `make export` for each released edition in the CI image, signed with the developer key; the bundle's name is checked against the manifest's version, and the bundle is searched for anything of the development build |
 | `draft release` | a **draft** release for the tag, with that `CHANGELOG.md` section as its notes and the bundle attached |
 
 Nothing is uploaded to the store: publishing the draft and uploading the bundle are done by hand. The
@@ -145,8 +152,8 @@ Markdown.
 The developer key is a secret of the `release` environment, `DEVELOPER_KEY`: the DER key
 (`developer_key`, not the PEM), base64-encoded. It is never a repository secret. The environment's
 only deployment rule admits `v*` tags, with no branch rule beside it, so GitHub refuses the secret to
-a job on any other ref, whatever workflow asks. Who can push a `v*` tag can sign a release: before
-adding a collaborator, add a tag ruleset restricting `v*`. Set up once, before the first tag:
+a job on any other ref, whatever workflow asks. Set up once, before the first tag, from the main
+checkout or a worktree (the key is beside the main checkout):
 
 ```sh
 gh api -X PUT repos/wkusnierczyk/garmin-heartrate-time/environments/release --input - <<'JSON'
@@ -155,7 +162,19 @@ JSON
 gh api -X POST repos/wkusnierczyk/garmin-heartrate-time/environments/release/deployment-branch-policies --input - <<'JSON'
 {"name": "v*", "type": "tag"}
 JSON
-base64 < ../garmin-keys/developer_key | gh secret set DEVELOPER_KEY --env release
+key="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../garmin-keys/developer_key"
+base64 < "$key" | gh secret set DEVELOPER_KEY --env release
+gh api repos/wkusnierczyk/garmin-heartrate-time/environments/release/deployment-branch-policies \
+  --jq '.branch_policies[] | .type + " " + .name'   # exactly one line: tag v*
 gh secret list --env release   # names DEVELOPER_KEY
 gh secret list                 # stays empty
 ```
+
+Who can push a `v*` tag can sign a release. The workflow's own check that the tag is on `main` guards
+against a mistake, not against intent: it lives in the tagged commit's workflow file, which whoever
+pushes the tag also writes. With one account able to push, that is enough. Two ways to harden it,
+either or both, for the owner to choose, and at the latest before adding a collaborator:
+
+- a **required reviewer** on the `release` environment (*Settings*, *Environments*, `release`): the
+  `signed bundle` job then waits for an approval before it gets the key, at every release;
+- a **tag ruleset** restricting who may create `v*` tags (*Settings*, *Rules*, *Rulesets*).
