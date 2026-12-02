@@ -4,8 +4,8 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
 
-Status: in development, not released. The project builds and shows the time; the face itself and the
-design record (in `design/`) follow.
+Status: in development, not released. The project builds and shows the time; the face itself follows.
+The design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 The interactive browser mock is [`design/heartrate-time-simulator.html`](design/heartrate-time-simulator.html):
 one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
