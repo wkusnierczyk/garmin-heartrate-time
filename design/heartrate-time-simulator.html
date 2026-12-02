@@ -239,8 +239,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   var ZC = ['#6e6e6e', '#b4b4b4', '#2f8fff', '#4cd964', '#ff9500', '#ff3b30'].map(hex);
   var RAMP = [['#6b5a1e', '#c9a227', '#ff9f1c', '#ff5a1f', '#ff2d2d'].map(hex), null, ['#12305c', '#1565c0', '#29b6f6', '#80deea', '#e8fbff'].map(hex), ['#4a4a4a', '#9a9a9a', '#ffffff'].map(hex)];
   var GREY = [138, 138, 138];
-  // Always-on strokes, in pixels: the time's outline and the plot's line. Half of each is masked (see mask()).
-  var AOD_T = 2, AOD_P = 2.6;
+  // Always-on: the plot's line, in pixels. The time is filled (the owner's choice, 2026-12-02), not outlined.
+  // Half of every lit pixel is masked (see mask()).
+  var AOD_P = 2.6;
   function col(v) {
     if (state.colours === 1) return ZC[zoneOf(v)];
     var r = RAMP[state.colours], t = Math.max(0, Math.min(0.9999, (v - 45) / 130)) * (r.length - 1), i = Math.floor(t), f = t - i;
@@ -282,11 +283,11 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     return dwCache[k];
   }
   function monoW(s, px, w) { var cell = dw(px, w), t = 0; font(px, w); for (var i = 0; i < s.length; i++) t += /[0-9 ]/.test(s[i]) ? cell : ctx.measureText(s[i]).width; return t; }
-  function mono(s, x, base, px, fill, w, stroke) {
+  function mono(s, x, base, px, fill, w) {
     var cell = dw(px, w); font(px, w); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     for (var i = 0; i < s.length; i++) {
       var cw = /[0-9 ]/.test(s[i]) ? cell : ctx.measureText(s[i]).width;
-      if (s[i] !== ' ') { if (stroke) { ctx.lineWidth = AOD_T; ctx.strokeStyle = fill; ctx.strokeText(s[i], x + cw / 2, base); } else { ctx.fillStyle = fill; ctx.fillText(s[i], x + cw / 2, base); } }
+      if (s[i] !== ' ') { ctx.fillStyle = fill; ctx.fillText(s[i], x + cw / 2, base); }
       x += cw;
     }
   }
