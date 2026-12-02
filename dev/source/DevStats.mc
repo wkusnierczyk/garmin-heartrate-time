@@ -48,6 +48,8 @@ class DevStats {
         MODE_NONE,                  // onUpdate calls on a product without getDisplayMode
         LAG,                        // onUpdate calls not asleep by the callbacks, display not in high power
         SAVES, SAVE_TIME, SAVE_FAILS, SAVE_MS, SAVE_MS_MAX,
+        SAVES_FAILED, SAVE_FAIL_TIME,   // saves in which a write failed, and the last one
+        SAVE_SKIPS,                 // writes not tried because the save had failed enough
         MEM_USED, MEM_FREE, MEM_TOTAL, MEM_USED_MAX, MEM_FREE_MIN, MEM_TIME,
         LAST_HOUR, LAST_MINUTE, LAST_ASLEEP_MINUTE, // MinuteCounts' state
         LOW_VALUE, LOW_NULL,        // low-power reads of the current value: a number, none
@@ -119,6 +121,10 @@ class DevStats {
     const WAKE_WITHIN = 10;
     const MAX_WATCHDOG_WALKS = 64;
     const LINES_KEPT = 8;
+    // Failing writes one save makes before it leaves the rest for the next: a store that
+    // stays full must not make every onEnterSleep() a run of failing writes. The counters
+    // are tried whatever happened, so a save makes at most one more.
+    const MAX_FAILED_WRITES = 2;
     const STARTS_KEPT = 8;
 
     // Steps waiting for an onUpdate: at most one runs per call.
@@ -154,6 +160,9 @@ class DevStats {
     private var _dirty as Number = 0;
     private var _halfHour as Number = 0;
     private var _loaded as Boolean = false;
+    // Within one save: the writes that failed, and the flags of what was not stored.
+    private var _failedWrites as Number = 0;
+    private var _unsaved as Number = 0;
     // The SensorHistory walk of this round, kept for the comparison with ActivityMonitor's.
     private var _sensorWalk as HistoryWalk?;
     // The full walk under way, across updates.
@@ -1109,40 +1118,56 @@ class DevStats {
         counters[LAST_HOUR] = minutes.lastHour;
         counters[LAST_MINUTE] = minutes.lastMinute;
         counters[LAST_ASLEEP_MINUTE] = minutes.lastAsleepMinute;
-        put(DevKeys.MINUTES_ALL, minutes.all);
-        put(DevKeys.MINUTES_ASLEEP, minutes.asleep);
-        put(DevKeys.FACE_BEAT, now);
-        if ((_dirty & DIRTY_CALLS) != 0) {
-            put(DevKeys.CHECK_A, calls);
-            put(DevKeys.ERROR, error);
+        // The flags are cleared before the writes, not after: note() sets one when a
+        // write fails, for the error text, and that one must outlive this save. What a
+        // failed or skipped write leaves unstored gets its flag back below, so the next
+        // save tries it again.
+        var dirty = _dirty;
+        _dirty = 0;
+        _failedWrites = 0;
+        _unsaved = 0;
+        write(0, DevKeys.MINUTES_ALL, minutes.all);
+        write(0, DevKeys.MINUTES_ASLEEP, minutes.asleep);
+        write(0, DevKeys.FACE_BEAT, now);
+        if ((dirty & DIRTY_CALLS) != 0) {
+            write(DIRTY_CALLS, DevKeys.CHECK_A, calls);
+            write(DIRTY_CALLS, DevKeys.ERROR, error);
         }
-        if ((_dirty & DIRTY_HISTORY) != 0) {
-            put(DevKeys.HISTORY, history);
+        if ((dirty & DIRTY_HISTORY) != 0) {
+            write(DIRTY_HISTORY, DevKeys.HISTORY, history);
         }
-        if ((_dirty & DIRTY_LINES) != 0) {
-            put(DevKeys.SUMMARY_LINES, lines);
+        if ((dirty & DIRTY_LINES) != 0) {
+            write(DIRTY_LINES, DevKeys.SUMMARY_LINES, lines);
         }
-        if ((_dirty & DIRTY_MATCH) != 0) {
-            put(DevKeys.MATCH, match);
+        if ((dirty & DIRTY_MATCH) != 0) {
+            write(DIRTY_MATCH, DevKeys.MATCH, match);
         }
-        if ((_dirty & DIRTY_STARTS) != 0) {
-            put(DevKeys.STARTS, starts);
+        if ((dirty & DIRTY_STARTS) != 0) {
+            write(DIRTY_STARTS, DevKeys.STARTS, starts);
         }
-        if ((_dirty & DIRTY_PROBES) != 0) {
-            put(DevKeys.PROBES, probes);
+        if ((dirty & DIRTY_PROBES) != 0) {
+            write(DIRTY_PROBES, DevKeys.PROBES, probes);
         }
-        if ((_dirty & DIRTY_READS) != 0) {
+        if ((dirty & DIRTY_READS) != 0) {
             // The waiting reads, as time and value in turn.
             var waitingReads = [] as Array<Number>;
             for (var i = 0; i < _reads.times.size(); i++) {
                 waitingReads.add(_reads.times[i]);
                 waitingReads.add(_reads.values[i]);
             }
-            put(DevKeys.READS, waitingReads);
+            write(DIRTY_READS, DevKeys.READS, waitingReads);
         }
-        _dirty = 0;
+        if (_failedWrites > 0) {
+            counters[SAVES_FAILED] += 1;
+            counters[SAVE_FAIL_TIME] = now;
+        }
+        _dirty |= _unsaved;
+        // The counters last, and whatever failed before: they say that writes are failing.
         // The time this save took is known only once it is done: it is in the next one.
-        put(DevKeys.COUNTERS, counters);
+        if (!put(DevKeys.COUNTERS, counters) && _failedWrites == 0) {
+            counters[SAVES_FAILED] += 1;
+            counters[SAVE_FAIL_TIME] = now;
+        }
         var ms = System.getTimer() - started;
         counters[SAVE_MS] = ms;
         if (ms > counters[SAVE_MS_MAX]) {
@@ -1150,13 +1175,37 @@ class DevStats {
         }
     }
 
-    private function put(key as String, value as Number or String or Array<Number> or Array<String>) as Void {
+    // One write of a save. `flag` is the dirty flag of what the key holds, 0 for a key
+    // written at every save. A write that fails, or is not tried because this save has
+    // failed MAX_FAILED_WRITES times already, leaves its flag set for the next save.
+    private function write(flag as Number, key as String, value as Number or String or Array<Number> or Array<String>) as Void {
+        if (_failedWrites >= MAX_FAILED_WRITES) {
+            counters[SAVE_SKIPS] += 1;
+            _unsaved |= flag;
+            return;
+        }
+        if (!put(key, value)) {
+            _failedWrites += 1;
+            _unsaved |= flag;
+        }
+    }
+
+    // True when the value was stored. A failure is counted and its text kept.
+    private function put(key as String, value as Number or String or Array<Number> or Array<String>) as Boolean {
         try {
-            Storage.setValue(key, value as Storage.ValueType);
+            store(key, value as Storage.ValueType);
+            return true;
         } catch (e) {
             counters[SAVE_FAILS] += 1;
             note("set " + key, e);
+            return false;
         }
+    }
+
+    // The one call that stores for a save. Apart, and not private, so that a test can make
+    // a write fail.
+    function store(key as String, value as Storage.ValueType) as Void {
+        Storage.setValue(key, value);
     }
 
     // What the last run stored. Anything missing, of another type or of another size (an

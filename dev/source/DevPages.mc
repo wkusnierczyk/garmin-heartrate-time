@@ -225,6 +225,8 @@ module DevPages {
                 out.add("saves " + c[DevStats.SAVES] + " fail " + c[DevStats.SAVE_FAILS]);
                 out.add("took " + c[DevStats.SAVE_MS] + "ms max " + c[DevStats.SAVE_MS_MAX]);
                 out.add("last " + DevText.stamp(c[DevStats.SAVE_TIME]));
+                out.add("bad " + c[DevStats.SAVES_FAILED] + " skip " + c[DevStats.SAVE_SKIPS]);
+                out.add("bad @" + DevText.stamp(c[DevStats.SAVE_FAIL_TIME]));
                 out.add("changed " + c[DevStats.STORAGE_CHANGED] + " @" + DevText.clock(c[DevStats.STORAGE_CHANGED_TIME]));
                 out.add("bg data " + c[DevStats.BACKGROUND_DATA] + " @" + DevText.clock(c[DevStats.BACKGROUND_DATA_TIME]));
                 out.add("reset " + DevText.stamp(c[DevStats.RESET_TIME]));

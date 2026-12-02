@@ -33,7 +33,7 @@ class DevStatsTest {
             s.counters[memory[i]] = 131072;
         }
         var times = [DevStats.RESET_TIME, DevStats.STOP_TIME, DevStats.SHOW_TIME, DevStats.HIDE_TIME,
-            DevStats.SLEEP_TIME, DevStats.WAKE_TIME, DevStats.SAVE_TIME, DevStats.MEM_TIME,
+            DevStats.SLEEP_TIME, DevStats.WAKE_TIME, DevStats.SAVE_TIME, DevStats.SAVE_FAIL_TIME, DevStats.MEM_TIME,
             DevStats.STORAGE_CHANGED_TIME, DevStats.BACKGROUND_DATA_TIME, DevStats.REGISTER_TIME,
             DevStats.AGREE_TIME, DevStats.FAULT_TIME] as Array<Number>;
         for (var i = 0; i < times.size(); i++) {
@@ -377,6 +377,74 @@ class DevStatsTest {
         return true;
     }
 
+    // A write that fails leaves its data to be stored by the next save, with the text of
+    // the failure; and a store that takes nothing costs a save three failing writes, not one
+    // per key.
+    (:test)
+    static function aFailedWriteIsTriedAgain(logger as Test.Logger) as Boolean {
+        var s = new RefusingStats();
+        s.reset();
+        for (var i = 0; i < 6 && s.pending(); i++) {
+            s.pump();
+        }
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 0, "nothing fails yet: " + s.error);
+
+        s.probeStorage(DevStats.LEASE_CODE, 0);
+        Test.assertEqualMessage(s.probes[DevStats.LEASE_CODE], DevStats.PROBE_OK, "a probe result to store");
+        s.refused = [DevKeys.PROBES] as Array<String>;
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 1, "the write of the probes failed");
+        Test.assertEqualMessage(s.counters[DevStats.SAVES_FAILED], 1, "in one save");
+        Test.assertEqualMessage(s.counters[DevStats.SAVE_SKIPS], 0, "which went on with the other keys");
+        Test.assertMessage(s.error.find("set xp") != null, "the failure is recorded: " + s.error);
+        var back = new DevStats();
+        back.load();
+        Test.assertEqualMessage(back.probes[DevStats.LEASE_CODE], DevStats.PROBE_NOT_RUN, "the result is not in storage");
+        Test.assertEqualMessage(back.counters[DevStats.SAVE_FAILS], 1, "the counters are, with the failure");
+
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 2, "the next save tries the same write again");
+        back = new DevStats();
+        back.load();
+        Test.assertMessage(back.error.find("set xp") != null, "and stores the text of the failure: " + back.error);
+
+        s.refused = [] as Array<String>;
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 2, "once the store takes it");
+        back = new DevStats();
+        back.load();
+        Test.assertEqualMessage(back.probes[DevStats.LEASE_CODE], DevStats.PROBE_OK, "the result is stored");
+        var writes = s.writes;
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.writes - writes, 4, "and then no longer written: the minutes, the beat and the counters only");
+
+        // A store that takes nothing: two failing writes, the rest left, the counters tried.
+        s.probeStorage(DevStats.PAGE_CODE, s.PAGE_BYTES);
+        s.everyMinute(s.counters[DevStats.RESET_TIME] + 60, false);
+        s.refuseAll = true;
+        writes = s.writes;
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.writes - writes, s.MAX_FAILED_WRITES + 1, "three writes tried, however many keys had changed");
+        Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 2 + s.MAX_FAILED_WRITES + 1, "all three failed");
+        Test.assertMessage(s.counters[DevStats.SAVE_SKIPS] >= 3, "and the others were left: " + s.counters[DevStats.SAVE_SKIPS]);
+        Test.assertEqualMessage(s.counters[DevStats.SAVES_FAILED], 3, "a third save with a failure");
+        writes = s.writes;
+        s.onEnterSleep();
+        Test.assertEqualMessage(s.writes - writes, s.MAX_FAILED_WRITES + 1, "the same at the next save, not more");
+
+        s.refuseAll = false;
+        s.onEnterSleep();
+        back = new DevStats();
+        back.load();
+        Test.assertEqualMessage(back.probes[DevStats.PAGE_CODE], DevStats.PROBE_OK, "what was left is stored once the store takes it");
+        Test.assertEqualMessage(back.calls[DevStats.CALL_CURRENT * DevStats.CALL_SIZE + DevStats.CALL_TIME],
+            s.counters[DevStats.RESET_TIME] + 60, "the call statistics too");
+        Test.assertMessage(back.counters[DevStats.SAVE_SKIPS] >= 6, "with the count of what had to wait");
+        clearKeys();
+        return true;
+    }
+
     // What onEnterSleep stores, the next start finds; what is not the collectors' is read
     // as nothing. The keys are the development build's own, and are cleared afterwards.
     (:test)
@@ -569,6 +637,29 @@ class DevStatsTest {
         Storage.deleteValue(DevKeys.MINUTES_ALL);
         Storage.deleteValue(DevKeys.MINUTES_ASLEEP);
         Storage.deleteValue(DevKeys.FACE_BEAT);
+    }
+
+}
+
+
+// Collectors whose store refuses the keys named, or every key, as a full store would.
+(:test)
+class RefusingStats extends DevStats {
+
+    var refused as Array<String> = [] as Array<String>;
+    var refuseAll as Boolean = false;
+    var writes as Number = 0;
+
+    function initialize() {
+        DevStats.initialize();
+    }
+
+    function store(key as String, value as Storage.ValueType) as Void {
+        writes += 1;
+        if (refuseAll || refused.indexOf(key) >= 0) {
+            throw new Lang.OperationNotAllowedException("refused " + key);
+        }
+        DevStats.store(key, value);
     }
 
 }
