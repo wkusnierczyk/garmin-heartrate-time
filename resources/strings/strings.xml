@@ -1,0 +1,8 @@
+<resources xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- Lite's name. Premium and the development build override it from their own
+         resources-base directories; the manifests all say @Strings.AppName. -->
+    <string id="AppName">Heartrate Time</string>
+
+</resources>

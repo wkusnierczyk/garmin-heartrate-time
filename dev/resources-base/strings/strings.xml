@@ -1,0 +1,10 @@
+<resources xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- Overrides the name in the development build, so it can be told apart on the watch. -->
+    <string id="AppName">Heartrate Time Dev</string>
+
+    <!-- The master switch between Lite and Premium (#29). -->
+    <string id="DevPremiumTitle">Premium edition</string>
+
+</resources>

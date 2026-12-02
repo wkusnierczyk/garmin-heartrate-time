@@ -1,0 +1,9 @@
+<properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- The development build's master switch (#29): false behaves as Lite, true as
+         Premium. Edition.isPremium reads it, in this build only. It joins the table in
+         resources/properties/properties.xml. -->
+    <property id="devPremium" type="boolean">false</property>
+
+</properties>
