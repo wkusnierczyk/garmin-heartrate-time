@@ -2,6 +2,14 @@
 
 Outcome of the spike #2. Input to the retention policy (#5); it does not set that policy.
 
+**Status: this note is the research behind the design, not the layout to implement.** The layout
+that is implemented is in `design/DESIGN.md`, §16 (*Recording, storage and retention*): one byte per
+minute in 6-hour pages, with the buckets worked out when drawing. It takes from this note the limits
+and costs found here, the writer protocol with its leases, and the measurements. The ring layout
+recommended below (`h`, `d`, `w`, with buckets, masks and cursors) is kept as the alternative that
+was considered, with its figures and with its
+[known limits](#known-limits-of-the-ring-layout); where the two differ, `design/DESIGN.md` holds.
+
 **Nothing here was built or run.** Every figure is marked:
 
 - **documented**: stated by the Connect IQ SDK documentation (page named; paths are relative to the
@@ -370,6 +378,25 @@ torn write can happen at all is M12.
 The **mask** of a bucket has one bit per minute of it, set when that minute's sample has been counted
 into the bucket's min, max, sum and band counts. n is the number of bits set, and the mean is the sum
 over n, both worked out when drawing.
+
+### Known limits of the ring layout
+
+Found in review and left as they are, since `design/DESIGN.md` §16 does not use these rings:
+
+- **`w` is one slot short of a rolling week.** Between two half-hour boundaries the last seven days
+  touch 337 buckets, not 336: on a Monday at 00:10 the bucket of 00:00 reuses the slot of the
+  previous Monday's 00:00, whose minutes from 00:10 on are still inside the last seven days. With 336
+  slots the ring therefore serves the current bucket and the 335 before it: seven days less up to
+  30 minutes at the old end. A rolling week needs 337 slots (14 B more). `d` does not have this: its
+  windows (24 hours, and a local day of at most 25 hours starting on a bucket boundary) touch at most
+  300 buckets.
+- **`h` has no time base.** As laid out it is 60 bare bytes: no cursor, nothing that says which
+  minute a slot holds, and nothing that clears a slot the face skipped. After a missed `onUpdate()`
+  or a restart, which are the cases the sampling fallback (3) exists for, a byte left from an hour
+  ago cannot be told from the current minute, and replaying `h` into `d` and `w` could put an old
+  sample in the wrong bucket. To be usable as that fallback's source `h` needs the minute of its
+  newest slot (4 B) and skipped slots set to 0 on every write; the figures in this note do not
+  include that.
 
 Properties of this layout:
 
