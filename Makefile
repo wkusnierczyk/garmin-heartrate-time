@@ -1,6 +1,7 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
-# sideload, check, clean and help. The fonts, the icons (#20), the store images, the
-# export and CI (#11) come with their own issues.
+# sideload, check, clean and help. CI runs them from .github/workflows/build.yml (#11).
+# The fonts, the icons (#20), the store images and the export (#12) come with their own
+# issues.
 #
 # CIQ_HOME and SDK_BIN are macOS defaults read from the SDK manager's own pointer, so they
 # follow whichever SDK is selected there and no version is written down here; on another
