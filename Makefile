@@ -1,7 +1,7 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
-# sideload, check, clean and help. CI runs them from .github/workflows/build.yml (#11).
-# The fonts, the icons (#20), the store images and the export (#12) come with their own
-# issues.
+# sideload, export, check, clean and help. CI runs them from .github/workflows/build.yml
+# (#11), and a v* tag exports the release from .github/workflows/release.yml (#12). The
+# fonts, the icons (#20) and the store images come with their own issues.
 #
 # CIQ_HOME and SDK_BIN are macOS defaults read from the SDK manager's own pointer, so they
 # follow whichever SDK is selected there and no version is written down here; on another
@@ -62,6 +62,39 @@ OUTPUT  := $(APP).prg
 # Held in a variable so that make -n does not run the sub-make (playbook, testing.md).
 SUBMAKE := $(MAKE)
 
+# The store bundle export writes, named by the edition's version, read from its manifest
+# (wkusnierczyk/garmin-matrix-time#216): export/HeartrateTime-0.1.0.iq for Lite,
+# export/HeartrateTimePremium-0.1.0.iq for Premium. No "v": that is the tag's spelling,
+# and an export reads the manifest, often on a commit no tag names. release.yml attaches
+# this file under this name, after checking it against the version tools/release-notes.py
+# read from the same manifest.
+#
+# Only MAJOR.MINOR.PATCH from exactly one <iq:application> start tag is taken, the format
+# tools/release-notes.py requires, so the name never splits in the shell; anything else
+# reads as no version, which export refuses. override, so the manifest stays the one
+# record of it. Recursive, so the manifest is read only when export asks for the name.
+override APP_VERSION = $(shell tr '\n\r\t' '   ' < "$(MANIFEST)" \
+  | grep -oE '<iq:application[[:space:]][^>]*>' \
+  | awk '{ tag = $$0 } END { if (NR == 1) print tag }' \
+  | sed -nE 's/.*[[:space:]]version="((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))".*/\1/p')
+# A branch build lands on the released bundle's path, the one a store upload is taken
+# from, since the name carries only the manifest's version: test an export elsewhere,
+# EXPORT_DIR=.dev/scratchpad/<x> (wkusnierczyk/garmin-matrix-time#181).
+## The directory export writes the bundle to
+EXPORT_DIR ?= export
+# From the command line only, like EDITION: VERSION is a likely name for an environment
+# variable, and a stale one would be checked in place of the release meant.
+## The release check-release checks: x.y.z, without the tag's v
+VERSION ?=
+ifneq ($(findstring environment,$(origin VERSION)),)
+  override VERSION :=
+endif
+EXPORT = $(EXPORT_DIR)/$(APP)-$(APP_VERSION).iq
+# monkeyc names the .prg files inside a bundle after the bundle, so it is built as
+# <app>.iq here and renamed after, keeping the inner names <app>.prg
+# (wkusnierczyk/garmin-matrix-time#221).
+EXPORT_STAGE = $(EXPORT_DIR)/.stage/$(APP)
+
 # make sideload does not give up on a watch that is slow to show up. A watch just
 # plugged in or restarted can take tens of seconds to offer MTP: it may be absent from
 # the bus, or present as Garmin 091e:0003 rather than its MTP id, and the first MTP
@@ -102,11 +135,14 @@ define require_key
   exit 1; }
 endef
 
-# -w: warn, -y: private key, -d: device, -f: jungle files, -o: output.
-BUILD_FLAGS := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)"
-TEST_FLAGS  := $(BUILD_FLAGS) --unit-test
+# -w: warn, -y: private key, -d: device, -f: jungle files, -o: output. export packages
+# every product in the manifest (-e, no -d) and strips debug information (-r).
+BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)"
+TEST_FLAGS   := $(BUILD_FLAGS) --unit-test
+EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload check check-manifests check-dev-leak check-store clean help check-help
+.PHONY: all build sim run test sideload export check check-manifests check-dev-leak check-store \
+        check-release test-release clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -197,6 +233,45 @@ sideload:
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done
 
+# The store bundle: one signed .iq with a .prg for every product the edition's manifest
+# names, which is what the store takes. Only Lite and Premium are exported: the
+# development build never goes to the store, so EDITION=dev, the default while the face
+# is in development, is refused before anything is deleted or built.
+#
+# "export" with a colon is an ordinary rule, not GNU make's directive, since 3.81. The
+# old bundle is deleted before the build, so a failed one cannot leave it at the path an
+# upload is taken from (wkusnierczyk/garmin-matrix-time#216), but after the SDK and the
+# key are found: a run that cannot build at all deletes nothing. monkeyc's progress lines, "<n> OUT OF
+# <total> DEVICES BUILT", are padded so the column stands still. Its exit status crosses
+# the pipe as a sentinel awk exits with (pipefail is not portable), matched anywhere in a
+# line, since monkeyc's last line may lack a newline; stderr stays out of the pipe; awk
+# flushes per line.
+EXPORT_STATUS := __monkeyc_status__:
+
+## Build the signed .iq store bundle for EDITION, lite or premium [EDITION DEV_KEY EXPORT_DIR]
+export:
+ifeq ($(EDITION),dev)
+	@echo "The development build is never exported: it does not go to the store."
+	@echo "Name a store edition:  make export EDITION=lite  or  make export EDITION=premium"
+	@exit 1
+else
+	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
+	$(require_sdk)
+	$(require_key)
+	@rm -f "$(EXPORT)"
+	@echo "Exporting $(EXPORT) for every product in $(MANIFEST)..."
+	@rm -rf "$(EXPORT_STAGE)" && mkdir -p "$(EXPORT_STAGE)"
+	@{ $(MONKEYC) $(EXPORT_FLAGS) -o "$(EXPORT_STAGE)/$(APP).iq"; echo "$(EXPORT_STATUS)$$?"; } | awk -v s='$(EXPORT_STATUS)' '\
+	  (i = index($$0, s)) > 0 { if (i > 1) print substr($$0, 1, i - 1); \
+	    status = substr($$0, i + length(s)); fflush(); next } \
+	  $$0 ~ /^[0-9]+ OUT OF [0-9]+ DEVICES BUILT$$/ { \
+	    printf "%*d OUT OF %s DEVICES BUILT\n", length($$4), $$1, $$4; fflush(); next } \
+	  { print; fflush() } \
+	  END { exit status + 0 }'
+	@mv "$(EXPORT_STAGE)/$(APP).iq" "$(EXPORT)"
+	@echo "Export complete: $(EXPORT)"
+endif
+
 # The three manifests duplicate the product list, and everything else but the application
 # id and version. Checked rather than generated, as in Matrix Time. Pure Python, no SDK.
 ## Check that the three manifests agree
@@ -222,15 +297,34 @@ check-store:
 	@$(SUBMAKE) --no-print-directory build EDITION=dev
 	@python3 tools/check-dev-leak.py --require
 
+# What release.yml checks before it builds anything, run here before the tag exists: the
+# released editions' manifests are not ahead of VERSION, CHANGELOG.md has a dated,
+# non-empty section "## VERSION -- YYYY-MM-DD", and store/<edition>/ has the description
+# and, for an edition whose manifest is at VERSION, its What's New. On success it prints
+# the notes the draft release would get. Pure Python, no SDK. It does not check that the
+# tag would be on main: the workflow does, when there is a tag.
+## Check that VERSION (x.y.z, no v) can be tagged: the manifests, CHANGELOG.md and the store texts [VERSION]
+check-release:
+	@test -n "$(VERSION)" || { echo "Name the release:  make check-release VERSION=x.y.z"; exit 1; }
+	@python3 tools/release-notes.py "v$(VERSION)"
+
+# tools/release-notes.py is the gate in front of the signed release, and release.yml runs
+# on tags alone, so no pull request exercises it. Its refusals are tested here instead, on
+# made-up trees. Pure Python, no SDK.
+## Test the refusals of the release check, tools/release-notes.py
+test-release:
+	@echo "Testing the release check..."
+	@python3 tools/test-release-notes.py
+
 # Every check that needs no SDK, so it runs on a bare clone. check-dev-leak fails a Lite or
 # Premium build that holds anything of the development build; on a tree with no build it
 # checks the jungles alone, and check-store is the one that builds first.
-## Run the consistency checks: the manifests, the store builds and the help
-check: check-manifests check-dev-leak check-help
+## Run the consistency checks: the manifests, the store builds, the release check's tests and the help
+check: check-manifests check-dev-leak test-release check-help
 
 ## Remove build output
 clean:
-	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/
+	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/
 	@echo "Clean complete."
 
 # The help is the "## " line above each target and ?= variable; tools/make-help.py
