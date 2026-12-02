@@ -194,7 +194,7 @@ dev_dir = os.environ.get('CIQ_DEVICES') or next(
 # two checks are the one they were.
 PRODUCTION = 'design/production-products.txt'
 products = re.findall(r'<iq:product id="([^"]+)"', read('manifest.xml'))
-production = ([l.strip() for l in read(PRODUCTION).splitlines() if l.strip() and not l.startswith('#')]
+production = ([l.strip() for l in read(PRODUCTION).splitlines() if l.strip() and not l.strip().startswith('#')]
               if os.path.exists(PRODUCTION) else products)
 if dev_dir is None:
     print(f"  SKIP  every product has a font family: no device definitions (looked in "
@@ -212,6 +212,8 @@ else:
            + (f" (missing {missing})" if missing else ""))
         return set(families)
     want_fam = {f"{s}-{w}x{h}" for w, h, s in targets}
+    ok(bool(products), "manifest.xml must list at least one product")
+    ok(bool(production), f"{PRODUCTION} must list at least one product")
     fam = families_of(products, 'manifest.xml')
     ok(fam <= want_fam,
        f"the family of every product in manifest.xml ({len(products)}) must have fonts in resolutions.json's targets"
