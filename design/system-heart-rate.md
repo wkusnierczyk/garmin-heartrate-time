@@ -1,0 +1,546 @@
+# Heart-rate data a watch face can read from the system
+
+Spike for #1. Input to the storage spike (#2, `design/recording.md`) and the retention policy (#5); the
+product list is #4's (`design/devices.md`) and the permission wording #3's (`design/user-data.md`).
+
+**Status: desk research only. Nothing here has been run, in the simulator or on a watch.** The sources
+are the Connect IQ SDK installed locally (9.3.0, the one `current-sdk.cfg` points to on 2026-12-02), the
+94 device definitions installed beside it (those downloaded on this machine, not every product Garmin
+lists), and Garmin's developer forum. **Issue #1 stays open after this note is merged**, until the probe
+described below has run on the owner's watch and the measured figures are in this note: the issue asks
+for the devices measured, and none has been.
+
+Every figure carries one of these marks:
+
+| Mark | Meaning |
+| --- | --- |
+| **[doc]** | Documented by Garmin: the SDK page is named (paths are under the SDK's `doc/`). |
+| **[def]** | Read from the device definitions (`Devices/<id>/simulator.json` or `compiler.json`). These configure the simulator; they are Garmin's data, but not a promise about the firmware. |
+| **[sdk]** | Read from another SDK file (`bin/projectInfo.xml`, `bin/api.mir`). |
+| **[report]** | A forum post by a developer or a Garmin employee. Not documentation; linked, with the date of the post. |
+| **[assumed]** | My inference. Not checked. |
+| **[measure]** | Only a watch can tell: see *Measuring on the epix Pro*. |
+
+## Answer in short
+
+- A watch face can read **the current heart rate** and **a short history** from the system. The SDK's
+  own pages disagree on whether a watch face may use two of the three calls involved
+  (`Toybox.Activity` for the current value, `Toybox.SensorHistory` for the history); the weight of the
+  evidence says it may, and check A of the probe settles it **[measure]**. See *Do the calls work in a
+  watch face*.
+- How deep the history goes is not documented, and the API has no way to ask **[doc]**. The device
+  definitions give a sample interval and a buffer size per device **[def]**: **6 hours** (360 samples,
+  60 s apart) on the owner's epix Pro 47 mm and on 66 of the 79 definitions that have a heart-rate
+  history; **48 hours** (2880 samples, 60 s) on ten; **about 4 hours** on three old ones. That the depth
+  belongs to the device and is the same for both history calls is **[assumed]**.
+- The owner's belief, "a few hours, device-dependent", **agrees with every source found, and is still
+  unmeasured.** No source contradicts it; the definitions sharpen it to 6 h for the epix Pro.
+- So, on the epix Pro, the system history alone can serve **the hour** and nothing longer:
+
+| Period | System history alone, 6 h devices (epix Pro) | System history alone, 48 h devices | Verdict |
+| --- | --- | --- | --- |
+| Hour | Yes **[def]**, at one sample a minute: 60 points | Yes **[def]** | No own recording needed, unless a finer resolution than a minute is wanted |
+| Day (since midnight) | The last six hours of it: the whole day so far only while the time is before 06:00; later, the hours from midnight to six hours ago are missing | Yes **[def]** | Own recording needed |
+| Last 24 hours | No: a quarter of it | Yes **[def]**, unmeasured, and see the Venu 2 reports below | Own recording needed |
+| Week | No | No | Own recording needed |
+
+  "Alone" also assumes the watch has not restarted: the history goes back only "up to the last power
+  cycle" **[doc]**.
+- What the system history is good for beyond the hour plot is **backfill**: after the face was off
+  screen (another face, an app, an activity) or after the face itself restarted, up to 6 hours of
+  one-minute samples can be read back instead of leaving a gap. `design/recording.md` builds the
+  recorder on exactly this (archiving the system history into the face's own rings). Whether an
+  activity leaves a hole in the history is an open report, **[measure]**.
+
+## Do the calls work in a watch face
+
+Four SDK sources bear on it, and they do not agree:
+
+| Source | `Toybox.Activity` | `Toybox.ActivityMonitor` | `Toybox.SensorHistory` |
+| --- | --- | --- | --- |
+| Module table, `docs/Connect_IQ_Basics/App_Types.html` **[doc]** | **not** ticked for Watch Face | ticked | ticked |
+| Permission table, `docs/Core_Topics/Manifest_and_Permissions.html` **[doc]** | no permission exists | no permission exists | the `SensorHistory` permission has **no mark** under Watch Face |
+| `bin/projectInfo.xml`, `permissionMap appType="watchface"` **[sdk]** | not applicable | not applicable | `SensorHistory` listed, with no dependency |
+| `bin/api.mir`, the compiler's API description **[sdk]** | no `disableWatchFace` on the module, on `getActivityInfo` or on `currentHeartRate` | none on the module or on `getHeartRateHistory` | none on the module or on `getHeartRateHistory` |
+
+- The module table says a module outside its list "will result in a Symbol Not Found error" **[doc]**.
+- In `api.mir`, the modules a watch face cannot use carry `disableWatchFace = true`: `Toybox.Sensor`,
+  `Toybox.Ant`, `Toybox.Communications`, `Toybox.Attention` and eleven other entries, which matches the
+  module table for those. That the attribute means "barred from the watch-face process" is my reading
+  of it, not something documented **[assumed]**. None of the three modules here has it, and neither
+  history function has `disableBackground`.
+- Practice agrees with `api.mir` **[report]**: watch faces read `currentHeartRate`
+  ([thread 5977](https://forums.garmin.com/developer/connect-iq/f/discussion/5977/how-to-get-current-hearth-rate-on-watch-faces),
+  [thread 286382](https://forums.garmin.com/developer/connect-iq/f/discussion/286382/stress-and-heart-rate-in-low-power-mode)),
+  and a watch face that draws a graph from `SensorHistory.getHeartRateHistory` "works in all devices
+  except Venu 2 series"
+  ([bug report, January 2022](https://forums.garmin.com/developer/connect-iq/i/bug-reports/getheartratehistory-venu-2)).
+
+So I take all three as usable in a watch face **[assumed]**, on the strength of `api.mir`,
+`projectInfo.xml` and the reports, against one table each. **Check A of the probe is what settles it**,
+and recommendation 3 (the choice of `SensorHistory`) rests on it. `design/recording.md` and
+`design/user-data.md` found the same contradiction on `SensorHistory` and read it the same way.
+
+## The current value
+
+`Activity.getActivityInfo().currentHeartRate`, a `Number` in beats per minute or `null`, API level
+1.0.0 **[doc: `Toybox/Activity/Info.html`]**. No permission **[doc: no "Requires Permission" on
+`Toybox/Activity.html`; sdk: `Activity` is not in the permission list of `bin/projectInfo.xml`]**.
+
+The advice of the forum's most active member, for watch faces **[report, thread 5977, 2017-09-26]**:
+"On some devices. you can use Activity.Info.currentHeartRate. I check that first, and if it's null, use
+the newest sample from ActivityMonitor.getHeartRateHistory." Note the opening: "on some devices". Which
+devices lack it was not established here; the same author later wrote "on many (with the latest
+sensor)" **[report:
+[thread 6674](https://forums.garmin.com/developer/connect-iq/f/discussion/6674/bug-24-7-heart-rate-misses-readings-while-recording-an-activity), 2018-03-12]**.
+On the epix Pro: **[measure]**, check A.
+
+It is `null`:
+
+- when the watch is not worn: "on a real device, it will be null if you're not wearing the watch, and
+  the newest sample will be invalid for the same reason" **[report, thread 5977, 2017-12-27]**;
+- in the simulator "unless you use simulation and simulate data or play back a .fit with HR data"
+  **[report, same post]**.
+
+**Freshness.** How often the face can *read* it is documented; how often the *value changes* is not.
+
+| State | Reads | Source |
+| --- | --- | --- |
+| High power (about ten seconds after a wrist gesture or on returning to the face) | `onUpdate()` every second | **[doc: `Toybox/WatchUi/WatchFace.html`]** |
+| Low power | `onUpdate()` at the top of every minute | **[doc, same page]** |
+| Low power, where partial updates exist | `onPartialUpdate()` in the other 59 seconds, inside the power budget | **[doc, same page]** |
+| Low power on the epix Pro | Once a minute only: the supported-devices list of `WatchFace.onPartialUpdate` (75 products) has no epix and no Venu **[doc, same page]**; "With the AMOLED devices, onPartialUpdate() isn't used" **[report, thread 286382, 2022-02-18]** | **[measure]**, check D |
+
+Whether the value read at the top of a low-power minute is a live reading or an older one is
+**[measure]** (check E). On newer optical sensors an app "can use
+Activity.getActivityInfo().currentHeartrate, and see the HR every second" **[report, thread 6674]**.
+
+`design/recording.md` raises a separate question that bounds all of this: whether `onUpdate()` runs at
+all on an AMOLED watch while the display is off (its M6). If it does not, the current value is only
+ever read while the wearer is looking.
+
+Two fallbacks when it is `null` or the symbol is missing:
+
+- the newest sample of the history (at most a minute or two old, and itself invalid off the wrist);
+- the system's heart-rate complication, `Complications.COMPLICATION_TYPE_HEART_RATE`, "a non-negative
+  Number in beats per minute or null", API level 4.2.0, permission `ComplicationSubscriber`, and only
+  watch faces can subscribe **[doc: `Toybox/Complications.html`, `docs/Core_Topics/Complications.html`]**.
+  The module page and `api.mir` give 4.2.0 for the module; the module table and the permission table
+  give 4.1.0 **[doc]**; 4.2.0 is the safe reading. Its update cadence is not documented **[measure]**.
+
+## The history
+
+Two calls return the same kind of data. Both say: "Get the heart rate history for the given period, up
+to the last power cycle. This function always returns the most recent heart rate samples. The time
+between each sample in the iterator may be device dependent." **[doc]**
+
+| | `SensorHistory.getHeartRateHistory(options)` | `ActivityMonitor.getHeartRateHistory(period, newestFirst)` |
+| --- | --- | --- |
+| Page **[doc]** | `Toybox/SensorHistory.html` | `Toybox/ActivityMonitor.html` |
+| Minimum API level **[doc]** | 2.1.0 | 1.2.1 (iterator, sample and `INVALID_HR_SAMPLE`: 1.2.2) |
+| Available to watch faces | Sources disagree; taken as yes (*Do the calls work in a watch face*) | Yes **[doc: `App_Types.html` table]**, **[sdk]** |
+| Manifest permission | `SensorHistory` **[doc: "Requires Permission"]**; allowed for `watchface` in `projectInfo.xml` **[sdk]**, unmarked for Watch Face in the permission table **[doc]** | None **[doc: no "Requires Permission"; sdk: no such permission exists]**. The `App_Types.html` table stars the module as needing one; no permission by that name exists, so I read the star as a documentation slip **[assumed]** |
+| Period | `:period`: `null` or absent = all there is; a `Time.Duration` = that long back; a `Number` = the last N entries **[doc]** | The same three, as the first argument **[doc]** |
+| Order | `:order`: `ORDER_NEWEST_FIRST` (0, the default) or `ORDER_OLDEST_FIRST` (1) **[doc]** | `newestFirst`: `true` or `false`, required **[doc]** |
+| Sample | `SensorSample`: `data` (`Number`, `Float` or `null`), `when` (`Time.Moment`) **[doc]** | `HeartRateSample`: `heartRate` (`Number` or `null`), `when` (`Moment` or `null`) **[doc]** |
+| Invalid sample | `data` is `null` **[report]** | `heartRate == ActivityMonitor.INVALID_HR_SAMPLE` (255) **[doc]** |
+| Iterator | `next()`, `getMin()`, `getMax()`, `getOldestSampleTime()`, `getNewestSampleTime()` **[doc]** | `next()`, `getMin()`, `getMax()` **[doc]** |
+
+Notes on the table:
+
+- **The two are said to be the same data** **[report]**: "the two (AM and SH versions) are basically the
+  same but they show an invalid HR differently. In AM you see 255, in SH, a null"
+  ([ActivityMonitor and SensorHistory vs. Sensor](https://forums.garmin.com/developer/connect-iq/f/showcase/167585/activitymonitor-and-sensorhistory-vs-sensor), 2019-07-13).
+  A `null` sample among numbers is also visible in simulator output pasted in
+  [thread 318666](https://forums.garmin.com/developer/connect-iq/f/discussion/318666/sensorhistory-data-missing-most-recent-half-hour).
+  Whether the two calls return the same samples on the epix Pro is **[measure]**, check B.
+- **The declared type of `:period` for heart rate has no `Null`** (`{ :period as Lang.Number or
+  Time.Duration, :order as SensorHistory.Order or Null } or Null`), unlike the other sensors on the same
+  page, although the text allows `null` **[doc]**. Under the type checker, leave the key out instead of
+  passing `null` **[assumed]**.
+- **Do not plot from `getMin()` and `getMax()`.** A developer calling them on the `ActivityMonitor`
+  iterator of a fēnix 5X Plus reports: "after removing the watch for a few hours to sleep, both values
+  were set to 255 ( yes, 255 -> invalid)" **[report:
+  [Reading min and max HR from a watch face](https://forums.garmin.com/developer/connect-iq/f/discussion/7094/reading-min-and-max-hr-from-a-watch-face), 2018-07-13]**.
+  That is the case where every sample is invalid. What they return when valid and invalid samples are
+  mixed is not shown there; that the marker takes part in the maximum is my guess **[assumed]**, check B
+  logs both. Computing the range while iterating costs nothing and avoids the question.
+- **A `Duration` period is documented and unverified on the watch.** In the simulator it misbehaves:
+  the canned samples carry fixed times, so "you say you want the last 10 minutes of data, and the sim
+  was running for an hour, you won't see any samples" **[report:
+  [How to simulate `getHeartRateHistory` data](https://forums.garmin.com/developer/connect-iq/f/discussion/379770/how-to-simulate-sensorhistory-getheartratehistory-data), 2024-08-04]**.
+  No report found says it fails on a device. (An earlier version of this note read thread 7094 as one;
+  there, "no luck" with `Time.Duration(14400)` and with the screen width as a count means the minimum
+  and maximum did not match the native widget's, not that the call returned nothing.) Check C settles
+  it. Until then a `Number` is the safer period, because it is also what caps the work on a 48-hour
+  device.
+- **The depth cannot be queried.** There is no capacity call **[doc: by absence]**. The only way is to
+  ask for everything and look: count the samples, and compare `getOldestSampleTime()` with
+  `getNewestSampleTime()`. The documentation promises nothing: "There are no guarantees on the sample
+  interval or that the requested range will be available" **[doc: `docs/Core_Topics/Quantifying_the_User.html`]**.
+- **No synced data.** "Get the user's heart rate samples as recorded over the previous hours on the
+  device. This does not have access to synced data" **[doc, same page]**: what Garmin Connect holds for
+  the week is out of reach.
+
+### Depth and interval per device
+
+Each device's `simulator.json` has a `sensorHistory` list; its `heartrate` entry gives `interval`
+(seconds) and `size` (samples) **[def]**. Read with a script from the 94 definitions installed on this
+machine. That is not every product: `design/devices.md` counts 40 products in the documented device
+list of the call that have no downloaded definition. The entry does not say which call it describes;
+applying it to `ActivityMonitor.getHeartRateHistory` as well is **[assumed]**.
+
+| Interval × size | Depth | Definitions | Which |
+| --- | --- | --- | --- |
+| 60 s × 360 | **6 h** | 66 | **epix Pro (Gen 2) 42/47/51 mm**, epix (Gen 2), fēnix 7 / 7 Pro / 8 / 9 / E, Enduro 3 / 4, Forerunner 165 / 170 / 255 / 265 / 570 / 70 / 955 / 965 / 970, Instinct 3 / E / Crossover AMOLED, MARQ 2 / 3, Venu 4, Venu X1, vívoactive 6, Approach S70 / S72, D2 Mach 1 / 2, Descent G2 / Mk3 |
+| 60 s × 2880 | **48 h** | 10 | Venu 2 / 2S / 2 Plus, Venu 3 / 3S, Venu Sq 2 / Sq 2 Music, vívoactive 5, D2 Air X10, Approach S50 |
+| 67 s × 215 or 218 | **about 4 h** | 3 | Forerunner 45, Forerunner 235, D2 Bravo Titanium (Connect IQ 1.x: no `SensorHistory` module, only the `ActivityMonitor` call) |
+| none | — | 15 | Edge, eTrex, GPSMAP (no watch-face type), Forerunner 230, D2 Bravo |
+
+`design/devices.md` recommends a product list (its option B260, 69 products, API level 5.0.0 and
+later) that leaves the three old definitions out and keeps all ten 48-hour ones, which are AMOLED.
+
+Read this table with care:
+
+- It is what the **simulator** is configured with. Whether the firmware of the epix Pro really keeps 360
+  one-minute samples is **[measure]**.
+- Two things in the forum agree with it. A bug report pastes the history of a real Venu 2: its summary
+  line reads `2880 date null:0 invalid:2833 hr null:0 hr not null:47`, and the pasted timestamps step
+  by 60 (`1635339360`, `1635339420`, `1635339480`, …), so 2880 entries a minute apart, of which 2,833
+  were invalid **[report:
+  [venu2(plus): heart rate history has wrong when value](https://forums.garmin.com/developer/connect-iq/i/bug-reports/venu2-plus---heart-rate-history-has-wrong-when-value), 2022-01-07; the spacing is read from the data, not stated in the report]**.
+  And the old devices' "about 4 hours" is what the old threads say: "it seemed common that the max
+  range of getHeartRateHistory was about 4 hours", "with a vahr, it was 148 samples, each 94 seconds
+  apart", the count following the width of the screen **[report, thread 7094, 2018-07-13;
+  [Heart rate sample frequency for history](https://forums.garmin.com/developer/connect-iq/f/discussion/4202/heart-rate-sample-frequency-for-history), 2016-12-05]**.
+- One voice in the forum disagrees with the 60 seconds, in four threads over six years, never naming a
+  device **[report, all by the same author]**: "a watch with SensorHistory, that saves a sample every
+  couple minutes" (thread 6674, 2018-03-12); "they both only update every couple minutes" (thread
+  167585, 2019-07-13); "On a real device, getHeartRateHistor is only saved every couple minutes"
+  (thread 379770, 2024-08-04); "samples are only saved about every two minutes"
+  ([The interplay of activities and `getHeartRateHistory`](https://forums.garmin.com/developer/connect-iq/f/discussion/382099/the-interplay-of-activities-and-gethearratehistory), 2024-08-28).
+  If that holds on the epix Pro, 360 samples would be 12 hours, or the buffer would be 180 samples.
+  **[measure]**, check B.
+- **The 48 hours are unmeasured, and the two oldest of the ten devices have open defect reports.** For
+  the Venu 2 and Venu 2 Plus **[report]**: the iterator returning only `null` in watch faces ("On the
+  Venu2 min, max and sample are always NULL",
+  [2021-12-11](https://forums.garmin.com/developer/connect-iq/i/bug-reports/the-heart-rate-history-iterator-never-returns-valid-data-on-the-venu2);
+  the January 2022 report cited above), and the timestamps being wrong, the newest sample about 40
+  hours old (the 2022-01-07 report). Garmin set all three to "Acknowledged" on 2025-02-20; no fix is
+  posted in them, and their state in 2026 is unknown. The first carries one second-hand mention of the
+  epix (Gen 2), a 6-hour device ("Possibly the same issue on the Epix2 as a user of my watch faces who
+  owns an Epix2 has reported the issue", 2022-02-27), with nothing after it. **Nothing was found, good
+  or bad, about the history on the Venu 3, the vívoactive 5 or the other 48-hour devices.**
+
+### Gaps and invalid samples
+
+- Off the wrist: invalid samples (`null` or 255) **[report, threads 5977 and 7094]**. Whether the buffer
+  holds an invalid entry per minute or skips the minute is **[measure]**; place samples by `when`, never
+  by the index.
+- A sample of the `ActivityMonitor` call may come without a time: `HeartRateSample.when` is declared
+  `Moment or Null` **[doc]**, where `SensorSample.when` is a `Moment`. A sample with no `when` cannot be
+  placed on a timeline: the face skips it, and the probe counts such samples (check B). Whether any
+  occur on the watch is **[measure]**; it is one more reason to prefer the `SensorHistory` call.
+- **During a recorded activity: possibly a hole.** A developer's watch face, which counted time in
+  heart-rate zones from the history, reports: "After saving that and returning to my watch face, none
+  of the HRs from that session were processed in the history of the watch face" **[report, thread
+  382099, 2024-08-28; "a real device", not named; the cause was not established, and a fault in the
+  face's own bookkeeping was one of the poster's hypotheses]**. This matters for #2: if the history has
+  no samples for an activity, backfill cannot cover exactly the time the face is off screen.
+  **[measure]**, step 5.
+- After a restart of the watch: empty, by the wording "up to the last power cycle" **[doc]**.
+  **[measure]**, step 7, since the retention policy (#5) depends on it.
+- The newest sample is not "now": up to one interval old **[assumed]**. A half-hour lag was reported and
+  then put down to the simulator by the same poster: "Seems to be an issue with just the simulator.
+  Works fine on a real device" **[report, thread 318666, 2022-12-22]**.
+
+### Cost of reading it
+
+Nothing here is measured; the limits are **[def]**.
+
+| Definition | Watch-face memory | Background memory | `watchdogCount` |
+| --- | --- | --- | --- |
+| `epix2pro47mm` | 131,072 B | 65,536 B | 240,000 |
+| `fr255`, `fr255s` (6 h; in `design/devices.md`'s B260 list: `fr255`) | 131,072 B | 65,536 B | **120,000**, the lowest of the 6-hour group |
+| `instinct3solar45mm`, `instincte40mm`, `instincte45mm` (6 h) | **65,536 B**, the lowest of the 6-hour group | 32,768 B | 240,000 |
+| The ten 48-hour definitions | 131,072 B | 65,536 B | 240,000 |
+| `fr45`, `fr235`, `d2bravo_titanium` (4 h) | 49,152 or 65,536 B | none | 80,000 |
+
+`watchdogCount` is the number of instructions one call may run (family playbook,
+`reference/devices.md`); Garmin's wording is that the watchdog "is related to the VM instruction
+execution" **[report, the watchdog bug report below, 2023-11-15]**.
+
+- **Work per sample is unknown, and the one data point is not reassuring.** An app that walked the
+  whole heart-rate history to draw a line chart failed with "Watchdog Tripped Error - Code Executed
+  Too Long" on a Venu 2 and nowhere else; its author put it down to "the historization is longer on
+  the venu device (eg 2880 samples for heart rate)", and Garmin's reply was that "just because the
+  device has a higher storage doesn't warrant the need for a higher watchdog timeout" **[report:
+  [venu 2: less time until watchdog fires?](https://forums.garmin.com/developer/connect-iq/i/bug-reports/venu-2---less-time-until-watchdog-fires), error log dated 2023-01-15, discussion April to November 2023]**.
+  With the Venu 2's 240,000 **[def]**, a trip within 2880 samples means that app spent **more than
+  about 83 counts per sample**, drawing included. A loop that only reads, checks and stores is lighter
+  than one that also draws, but by how much is not known, and how many counts a `next()` costs is not
+  documented. An earlier version of this note guessed "some tens of instructions"; that guess had no
+  basis and is withdrawn.
+- **What that bound implies** **[assumed]**: at 83 counts a sample, 360 samples are about 30,000, an
+  eighth of the epix Pro's budget and a quarter of the `fr255`'s; 2880 samples are the whole budget.
+  So a full read of a 6-hour history in one call is plausible but unproven, a full read of a 48-hour
+  history in one call is not safe, and the read must be capped by a sample count in any case.
+  **[measure]**, check F.
+- **Memory.** Each `next()` returns a new sample object, which is freed once nothing refers to it, so
+  walking the history costs about one sample at a time, plus the iterator **[assumed]**; the size of
+  those two is **[measure]**, check B. What the face *keeps* is its own choice: one byte a sample in a
+  `ByteArray` is 360 bytes for 6 hours **[assumed]**; `design/recording.md` works this out (its
+  *Memory* section and M1).
+- **So read it incrementally** **[assumed, to confirm with check F]**: the whole history once, when the
+  face starts or comes back on screen, capped by a sample count (`:period => N`); after that only the
+  newest few samples, once a minute, keeping those whose `when` is later than the last one held. Never
+  the whole history in every `onUpdate()`, and never in `onPartialUpdate()`.
+
+## Permissions and what the user sees
+
+| Permission | For | Needed |
+| --- | --- | --- |
+| `SensorHistory` | `SensorHistory.getHeartRateHistory` **[doc]** | Only if that call is used; `ActivityMonitor.getHeartRateHistory` needs none **[doc]** |
+| `ComplicationSubscriber` | The heart-rate complication **[doc]** | Only if the fallback is used |
+| `Background` | A background service **[doc]** | `design/recording.md` recommends one (a sweep every few hours) |
+
+`Sensor` is not an option for the face itself: `Toybox.Sensor` is barred from watch faces **[doc:
+`App_Types.html` table; sdk: `disableWatchFace` in `api.mir`]**. `projectInfo.xml` lists the permission
+for `watchface` as depending on `Background` **[sdk]**, and the forum says "You can use Sensor in a WF
+but only in a background process which runs once ever 5 minutes at most" **[report, thread 167585]**;
+that is #2's ground (`design/recording.md`, *In the background*).
+
+Permissions are "requested from the user at the time of installation" **[doc:
+`docs/Core_Topics/Manifest_and_Permissions.html`]**. The SDK's own description of `SensorHistory` is
+"Permission to access historical sensor data" **[sdk]**. The exact text the store and the Connect IQ
+app show was not verified here; `design/user-data.md` takes it up (*What the user is shown on install*,
+and its owner's check 1, a beta upload that declares the permissions).
+
+## What the simulator provides
+
+- The history in the simulator is canned: "In the sim this data is canned. You don't have any way to
+  change it", and "It's canned data in the sim. It doesn't change when the sim is running", timestamps
+  included **[report, thread 379770, 2024-08-04]**. Presumably it is sized by the `sensorHistory` entry
+  above **[assumed]**.
+- `currentHeartRate` is `null` until data is simulated or a FIT file is played **[report, thread 5977]**.
+- Reported simulator-only faults **[report]**: the newest half hour missing (thread 318666); "using
+  next() gives null results at random even though getMax and getMin are returning valid numbers"
+  (thread 379770).
+- So the simulator is good for the code paths (empty history, `null` values, the `has` checks, the
+  drawing) and for nothing in this note marked **[measure]**: "In the sim, this is canned data so you
+  do want to test on a real device" **[report, thread 382099]**. One exception: the watchdog. The
+  simulator applies each device's `watchdogCount` **[assumed; `design/recording.md` M9 and
+  `design/devices.md` §8.5 plan on it]**, so check F can be run there on `fr255s` first.
+
+## Measuring on the epix Pro
+
+Device: the owner's epix Pro (Gen 2) 47 mm, `epix2pro47mm`. Record its firmware version and Connect IQ
+version (*Settings › System › About*) with the results.
+
+A test watch face, sideloaded, visibly different from anything else on the watch (a plain screen titled
+`HR PROBE`), with `SensorHistory`, `ComplicationSubscriber` and `Background` in its manifest.
+
+How the probe reports, given what a watch face can and cannot do:
+
+- **No tap.** `WatchFaceDelegate.onTap` is API level 5.1.0 and "Only available in WatchFace config
+  mode"; `onPress` (touch and hold) is 4.2.0 **[doc: `Toybox/WatchUi/WatchFaceDelegate.html`]**. The
+  probe needs neither: it shows one page of results at a time and moves to the next page on every
+  `onExitSleep()`, so each wrist raise turns the page.
+- **Results live in memory and are written to `Application.Storage` only in `onEnterSleep()` and
+  `onHide()`**, never from `onUpdate()`: a write every second in high power would disturb what is
+  being measured. On start the probe loads them back, so a restart of the face loses at most the
+  current awake period.
+- **The log is for a few summary lines.** `System.println` on a sideload goes to
+  `GARMIN/Apps/LOGS/<PRG name>.TXT`, which must be created by hand **[doc:
+  `docs/Core_Topics/Debugging.html`]** and rotates at about 5 KB (family playbook,
+  `reference/testing.md`). Connecting the cable is said there to stop the face, so photograph the pages
+  before plugging in.
+
+### What the probe does
+
+**A. Do the calls exist (page 1).** Once at start, each answer shown and logged: `Toybox has
+:SensorHistory`, `SensorHistory has :getHeartRateHistory`, `ActivityMonitor has :getHeartRateHistory`,
+`Toybox has :Activity`, `Activity has :getActivityInfo`, `info has :currentHeartRate`, `Toybox has
+:Complications`. Then, for each of the three calls, two answers kept apart: **did the call work** (it
+returned without an exception, and `getActivityInfo()` or the iterator was not `null`), and **was a
+value there** (`currentHeartRate`, or the newest sample, was a number). Only the first is the check
+that settles *Do the calls work in a watch face*: `currentHeartRate` is validly `null` off the wrist
+or with no reading yet, so a `null` value with a working call is a pass, shown as `ok, no value`. Page
+1 also counts, over the whole run, the reads that gave a number and those that gave `null`. If the face
+shows `IQ!`
+instead of page 1, the crash log (`CIQ_LOG.YAML` in `/GARMIN/APPS/LOGS` **[doc:
+`docs/Core_Topics/Debugging.html`]**) should name the failure.
+
+**B. A history summary, for each of the two calls (page 2).** On start, on `onShow()`, and at the first
+`onUpdate()` of every half hour. Ask for everything, oldest first, and walk it once, keeping no sample:
+only running figures. One line each:
+
+```
+H <S|A> <hh:mm> n=<count> nw=<samples with no when> old=<age of oldest, min> new=<age of newest, s>
+  d=<min>/<mode>/<max gap, s>
+  inv=<invalid count> gaps=<count of gaps over 150 s> maxgap=<s> at=<hh:mm of the longest gap>
+  lo=<min bpm> hi=<max bpm> itMin=<getMin()> itMax=<getMax()>
+  m0=<bytes> mIt=<bytes> mPeak=<bytes> ms=<wall time>
+```
+
+`S` is `SensorHistory`, `A` is `ActivityMonitor`. The answer to "how far back" is `old`; to "what
+interval", `d`; `n` must stop growing at the buffer size; `S` and `A` agreeing on `n`, `old` and `d` is
+the answer to "the same buffer". `nw` counts the samples whose `when` is `null`, which the
+`ActivityMonitor` sample type allows: `old`, `new`, `d`, `gaps`, `maxgap` and `at` are computed over
+the timestamped samples only, and are shown as `-` for a call whose samples all lack a time, in which
+case those figures come from `S` alone. `d` uses the mode, kept in a small table of gap lengths, so no array
+of samples is needed. Memory, by `System.getSystemStats().usedMemory`: `m0` before the call, `mIt` just
+after the iterator is returned (the iterator's own cost is `mIt − m0`), `mPeak` the highest value seen
+when read after every sixteenth `next()` (the cost of walking is `mPeak − m0`). `ms` is wall time from
+`System.getTimer()`: useful against the once-a-minute update, and **no measure of the watchdog**, which
+counts instructions (check F).
+
+**C. The options, once at start (page 3).** The count and the span returned for: `:period => 10`;
+`:period => 100000`; `:period => new Time.Duration(3600)`; `:period => new Time.Duration(86400)`; both
+orders, checking that the first sample of one is the last of the other. A `Duration` of an hour
+returning about 60 samples spanning about an hour is the pass.
+
+**D. How often the face runs (page 4).** Counted in memory, apart for high power and low power (the
+state set in `onExitSleep()` and `onEnterSleep()`): `onUpdate()` calls, `onPartialUpdate()` calls, and
+`onUpdate()` calls per clock hour in a 24-entry table. The last is the same counter as
+`design/recording.md`'s M6.
+
+**E. Is the low-power value live (page 5).** Counting how often the value changes cannot tell: a value
+up to a minute old also differs from the one before, and a steady pulse does not change when live. So
+the probe compares each low-power read with independent readings of the same moment:
+
+- *Against the history.* At every low-power `onUpdate()` it stores the time and `currentHeartRate` in a
+  ring of the last 30. At the next history summary it pairs each with the `SensorHistory` sample whose
+  `when` is nearest (that call's samples always carry a time), and shows the pairs (`hh:mm lo=<bpm>
+  hist=<bpm>`) with three totals: the mean absolute difference when pairing each read with the sample
+  of **the minute before**, of **its own minute**, and of the minute after. During a rise or a fall, a
+  live value matches its own minute best; a value one minute stale matches the minute before. The
+  minute after is a control, not a test of staleness: if it fits best, it is the history that lags the
+  live value, and the wake comparison below decides.
+- *Against a wake.* Whenever `onExitSleep()` comes within 10 seconds after a low-power read, it stores
+  the pair: the low-power value, the first high-power value, the seconds between. Shown as the last
+  ten pairs. Two readings a few seconds apart should agree within a few beats if both are live.
+- The same two comparisons for the complication's value.
+
+Both need the heart rate to be changing: step 2.
+
+**F. Headroom under the watchdog (a separate build, `HR PROBE W`, run last).** The watchdog cannot be
+read, only tripped. Each `onShow()` of this build reads `k` from `Application.Storage` (1 at first),
+stores `k × 2` as "attempting", then in **one call** walks the whole history `k × 2` times, with the
+loop body the face would use (read, check, store a byte), and on return stores `k × 2` as "passed" and
+shows it. A trip ends the app with `IQ!`; the stored "attempting" without a matching "passed" is the
+first count that failed. The result is a bracket: between "passed" and "attempting" walks of `n`
+samples fit in one call, so between `passed × n` and `attempting × n` samples. Leave the face and come
+back to take the next step. In the simulator first, on `fr255s` (120,000) and `epix2pro47mm`, where a
+trip only stops the simulated app.
+
+### What the owner does
+
+Each step ends by raising the wrist until the pages named have come round, and photographing them.
+
+1. **Baseline.** Wear the watch with the probe as the face for at least **7 hours** without restarting
+   it. Pages 1, 2, 3. Expected if the definitions hold: every line of page 1 true; `n` reaches 360 and
+   stays; `old` about 360 min; `d` about `60/60/60`; `S` and `A` alike.
+2. **A changing heart rate, wrist down.** Sit for five minutes. Then, without looking at the watch,
+   climb stairs or walk briskly for four minutes, and sit again for five; glance at the watch once in
+   the middle of the climb and once a minute after sitting down. Wait for the next half hour, then
+   page 5. This is what makes check E decisive: a rise of 30 beats or more across consecutive minutes.
+3. **Off the wrist.** Take the watch off for 15 minutes, put it back. Page 2: `inv`, `gaps`; page 5:
+   whether `currentHeartRate` went `null`.
+4. **Another face.** Switch to a system watch face for 30 minutes, switch back. Page 2: is the half
+   hour in the history (`gaps`, `maxgap`, `at`)? This is the backfill case.
+5. **An activity.** Record a 20-minute activity (a walk), save it, return to the probe. Page 2: is the
+   activity in the history, at what interval, or is it a 20-minute gap at that time?
+6. **Overnight.** Sleep with it. Page 2 in the morning: `inv` and `gaps` over the night; page 4: the
+   updates per hour through the night.
+7. **Restart.** Power the watch off and on. Page 2 at once: `n` and `old` (expected: near empty).
+8. **Cost.** From any page 2 after step 1: `mIt − m0`, `mPeak − m0` and `ms` for a full walk. Then
+   install `HR PROBE W` and run check F until it trips.
+
+### One build with the other spikes' measurements
+
+The sibling notes ask for measurements that need the same throwaway face and, in part, the same owner
+actions. Built as one probe, they cost one sideload and one day:
+
+| This note | Shares with | How |
+| --- | --- | --- |
+| Check B (depth, interval) | `design/recording.md` M10; `design/devices.md` §8.3 | The same figure: M10 and §8.3 are this check, done once |
+| Check A (do the calls exist), in the face | `design/recording.md` M7 (the background service) | The same `has` checks and one history count, run again from `onTemporalEvent`; M7's result goes on a page of this probe |
+| Check D (updates per hour) | `design/recording.md` M6 | One counter serves both |
+| Check B memory, check F | `design/recording.md` M1 (bytes per element), M9 (work per call); `design/devices.md` §8.5 (watchdog on `fr255`) | M1's allocations are a page of their own; M9 and §8.5 are check F run with the archiving routine and in the simulator |
+| Step 4 (another face), step 7 (restart) | `design/recording.md` M5 (what survives); `design/user-data.md` check 3 (uninstall, update, switching faces) | The owner switches face and restarts once; the probe shows both the history summary and M5's stored counter afterwards |
+| Step 5 (an activity) | `design/recording.md` M7 (its day includes a recorded activity) | One activity; make it an hour if M7 runs the same day |
+| The probe's manifest | `design/user-data.md` check 1 (the install-time permission prompt) | Check 1 needs a beta upload of a face declaring `SensorHistory` and `Background`: the probe can be that upload |
+
+Not shareable: `design/recording.md` M2 to M4 (storage size and write timing) fit the same build but
+need no owner action beyond installing it; M8 is the implementation's; `design/devices.md` §8.1, §8.2
+and §8.6 need the face's real scene, not a probe.
+
+A second device with a 48-hour definition (a Venu 3 or a vívoactive 5) would be worth one run of steps
+1 and 8, if one can be borrowed: nothing was found about the history on those, and check F matters
+most there.
+
+## Recommendation
+
+1. **Design for a 6-hour, one-minute system history, and treat even that as unconfirmed** until step 1
+   of the measurement is done. Of the four periods, only the hour can come from the system alone; day,
+   last 24 hours and week need the face's own recording (#2) on the epix Pro and on four fifths of the
+   definitions.
+2. **Use the system history for the hour plot and for backfill, not as the store.** At start and on
+   returning to the screen, read back what the system has and fill the face's own record for the
+   minutes it missed, up to the depth found. The resolution to keep is the system's, one sample a
+   minute, so that both sources line up. `design/recording.md` reaches the same design from the storage
+   side, and keeps the 6-hour overlap rather than stitching two sources.
+3. **Use `SensorHistory.getHeartRateHistory`, if check A passes.** It has the oldest and newest sample
+   times, an explicit order constant and a `null` for invalid samples. Against it: it asks the user for
+   a permission, the permission table does not list it for watch faces, and the three Connect IQ 1.x
+   definitions have only the `ActivityMonitor` call (they are outside `design/devices.md`'s recommended
+   list). Keep `ActivityMonitor.getHeartRateHistory` as the comparison in the probe; if the two prove
+   identical on the watch, the choice comes down to whether the owner wants the face to ask for no
+   permission for the history.
+4. **Current value: `Activity.getActivityInfo().currentHeartRate`, guarded by `has` and a `null`
+   check**, then the newest history sample. Decide on the complication after check E shows whether it
+   is fresher in low power.
+5. **Read incrementally, always with a sample cap, always by `when`**, computing the range while
+   iterating; do not rely on `getMin()`, `getMax()` or the index, and use a `Duration` period only once
+   check C has shown it to work on the watch.
+6. **Do not build on the 48-hour depth for 0.1.0.** It is unmeasured on every device that has it, the
+   two with reports have defects, and a full read of 2880 samples is at the edge of the watchdog.
+   Treat every device as a 6-hour one; the cap of recommendation 5 makes that the default behaviour.
+
+## Open decisions for the owner
+
+1. **Build the probe now, or at the first Monkey C build?** The project is mock-first with no Monkey C
+   yet; but #2 and #5 rest on figures only the probe gives (the depth, the activity gap, the restart),
+   and `design/recording.md` asks for its M1, M6, M7 and M10 before the design is fixed. A probe is a
+   throwaway build, not the face, and one build serves all three notes (the table above). **#1 stays
+   open until it has run.**
+2. **Hour plot: one point a minute, or finer?** The system gives 60 points for the hour, on a plot that
+   could be 300 or more pixels wide on the epix Pro. Finer than a minute means the face recording the
+   current value itself, and in low power it is only woken once a minute anyway.
+3. **Which history call, and so which permission the user is asked for** (recommendation 3): `SensorHistory`
+   with its permission, or `ActivityMonitor` with none. `design/user-data.md` weighs what the permission
+   prompt means for the user-data statement.
+4. **What the face shows when the history is short**: after a restart of the watch, or in the first
+   hours after installing, the day and the week are mostly empty whatever is decided in #2.
+5. **Do the 48-hour devices get listed unmeasured?** `design/devices.md` decides the product list on
+   display and memory, and all ten are in its recommended list. This note's contribution: none of them
+   has been measured, two have open defect reports on the history, and with recommendation 6 they would
+   behave as 6-hour devices. Listing them on that footing, or holding them until one is measured, is
+   the owner's call.
+
+## What could not be verified
+
+- Everything marked **[measure]**: nothing was run.
+- That a watch face may use `Toybox.Activity` and `Toybox.SensorHistory`, each against one SDK table.
+- Which devices lack `currentHeartRate`. An earlier version of this note named three (fēnix 5X, D2
+  Charlie, Descent Mk1) from a search summary; no thread saying so could be found, and the names are
+  dropped.
+- The text the store shows for the `SensorHistory` permission (`design/user-data.md`, check 1).
+- The current state of the Venu 2 defects: the reports are from 2021 to 2023, their status was last set
+  on 2025-02-20.
+- That connecting the cable stops the face (from the family playbook, not checked here), and that the
+  simulator enforces `watchdogCount`.
+- Every quotation above was checked against the thread's page as downloaded on 2026-12-02, and the
+  dates are the posts' own timestamps from those pages. The forum's search summaries were not relied
+  on for anything that remains.

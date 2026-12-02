@@ -7,6 +7,8 @@ last hour, the day, the last 24 hours or the week.
 Status: in development, not released. The project builds and shows the time; the face itself, the
 design record and an interactive browser mock follow.
 
+What was considered, what is decided and what is still open: [`docs/considerations.md`](docs/considerations.md).
+
 Images and fonts are stored with [Git LFS](https://git-lfs.com): install it (`brew install git-lfs`,
 then `git lfs install`) before cloning.
 
