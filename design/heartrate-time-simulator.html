@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heartrate Time Simulator</title>
+<!-- The fonts come from Google Fonts. Offline, the page falls back to system fonts (Helvetica Neue or Arial,
+     Arial Narrow), and the digits are then wider or narrower than on the page as designed. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@400;500;600&display=swap">
+<style>
+/* Layout: a workbench. The watch stays put on the left; every candidate setting is a row of switches on the right. */
+:root {
+  color-scheme: light;
+  --bg: #f3f4f1; --panel: #ffffff; --fg: #17201c; --muted: #5d6963; --line: #d5d9d4;
+  --accent: #c8102e; --accent-fg: #ffffff; --bezel: #23272a; --bezel-edge: #3c4246;
+  --ui: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --digits: "Barlow Condensed", "Arial Narrow", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121513; --panel: #1b1f1d; --fg: #e9ede9; --muted: #98a39d; --line: #323834;
+  --accent: #ff4d5e; --accent-fg: #140507; --bezel: #2a2e31; --bezel-edge: #4a5156; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121513; --panel: #1b1f1d; --fg: #e9ede9; --muted: #98a39d; --line: #323834;
+  --accent: #ff4d5e; --accent-fg: #140507; --bezel: #2a2e31; --bezel-edge: #4a5156; color-scheme: dark }
+
+/* Base reset. */
+*, *::before, *::after { box-sizing: border-box; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 15px; line-height: 1.45;
+  padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+header h1 { font-family: var(--digits); font-weight: 600; font-size: 34px; letter-spacing: .01em; margin: 0; text-wrap: balance; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 65ch; }
+.bench { display: grid; grid-template-columns: minmax(0, 444px) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.stage { display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+@media (max-width: 860px) { .stage { position: static; } }
+.bezel { background: var(--bezel); border: 2px solid var(--bezel-edge); border-radius: 50%; padding: 12px; width: 100%; max-width: 444px; aspect-ratio: 1; margin: 0 auto; }
+canvas { display: block; width: 100%; height: 100%; border-radius: 50%; background: #000000; }
+.caption { color: var(--muted); font-size: 13.5px; margin: 0; min-height: 4.4em; }
+.controls { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.group { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.group h2 { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.row { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; align-items: center; }
+@media (max-width: 460px) { .row { grid-template-columns: minmax(0, 1fr); gap: 4px; } }
+.row > span { font-weight: 500; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg label { position: relative; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 5px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--fg); font-size: 14px; white-space: nowrap; }
+.seg input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.seg input:focus-visible + span { outline: 2px solid var(--fg); outline-offset: 2px; }
+.seg input:disabled { cursor: not-allowed; }
+.row.locked > span, .row.locked .seg { opacity: .45; }
+.notes { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; }
+.notes h2 { font-size: 12px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.notes p { margin: 0; max-width: 70ch; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Heartrate Time</h1>
+    <p>The simulator of the face as settled on 2026-12-02, and the behavioural reference for the design record, <code>design/DESIGN.md</code>, which follows with #6. Drawn at 416 by 416 for the epix Pro 47 mm. The switches start at the defaults. The heart rate is made up: eleven days of sleep, rest, walks and workouts, for a wearer whose maximum is 185 bpm. One file with no build step; its fonts come from Google Fonts, with a system fallback offline.</p>
+  </header>
+
+  <div class="bench">
+    <div class="stage">
+      <div class="bezel"><canvas id="face" width="832" height="832" role="img" aria-label="Watch face preview"></canvas></div>
+      <p class="caption" id="caption"></p>
+    </div>
+    <div class="controls" id="controls"></div>
+  </div>
+
+  <section class="notes">
+    <h2>How to use it</h2>
+    <p>The switches under Plot, Look and Time are the face's settings. Those under Simulation are not: switch the Edition between Lite and Premium, the Screen between active, always-on and the settings menu, the History scenario, the watch's own 12 or 24 hour format, and the Clock's speed. While the Edition is Lite, the switches Lite fixes are dimmed and show the value Lite uses. The caption under the watch says what is drawn.</p>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var S = 416, C = S / 2, TAU = Math.PI * 2, DAY = 1440, MAXHR = 185, TOP = Math.ceil(MAXHR / 10) * 10;
+  var T0 = new Date(2026, 10, 23, 0, 0, 0);           // a Monday, 00:00
+  var DAYS = 11, N = DAYS * DAY;
+  var NOW0 = 9 * DAY + 10 * 60 + 42;                    // Wed 2 Dec 2026, 10:42
+
+  // ---- synthetic heart rate, one value a minute --------------------------------
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var hr = new Float32Array(N), gap = new Uint8Array(N), patchy = new Uint8Array(N);
+  (function gen() {
+    var r = rng(11), tgt = new Float32Array(N), d, m, i, j, k;
+    for (d = 0; d < DAYS; d++) {
+      for (m = 0; m < DAY; m++) {
+        var h = m / 60, asleep = h < 6.75 || h >= 23.4;
+        tgt[d * DAY + m] = asleep ? 52 + 3 * Math.sin(m / 90) : 70 + 6 * Math.sin((h - 15) / 24 * TAU);
+      }
+      var walks = 6 + Math.floor(r() * 5);
+      for (k = 0; k < walks; k++) {
+        var ws = Math.floor(7 * 60 + r() * 15 * 60), wd = 5 + Math.floor(r() * 18), amp = 18 + r() * 28;
+        for (j = 0; j < wd; j++) tgt[d * DAY + ws + j] += amp;
+      }
+      if (d % 7 !== 3 && d % 7 !== 5) {
+        var s = Math.floor((d % 2 ? 7.2 : 18) * 60 + r() * 40), len = 40 + Math.floor(r() * 30);
+        for (j = 0; j < len; j++) tgt[d * DAY + s + j] = 138 + 24 * Math.sin(j / 5) + r() * 8;
+        for (j = 0; j < 12; j++) gap[d * DAY + s + len + 8 + j] = 1;       // shower
+      }
+      if (d % 4 === 1) for (j = 0; j < 90; j++) gap[d * DAY + 21 * 60 + j] = 1;  // on the charger
+      var holes = 2 + Math.floor(r() * 2);
+      for (k = 0; k < holes; k++) {
+        var hs = Math.floor(8 * 60 + r() * 12 * 60), hl = 40 + Math.floor(r() * 160);
+        for (j = 0; j < hl; j++) patchy[d * DAY + hs + j] = 1;
+      }
+    }
+    var v = 55;
+    for (i = 0; i < N; i++) { v += (tgt[i] - v) * 0.18; hr[i] = Math.round(v + (r() - 0.5) * 4); }
+  })();
+
+  // ---- state and controls ----------------------------------------------------
+  var GROUPS = [
+    ['Plot', [
+      ['plot', 'Shows', ['Timeline', 'Distribution']],
+      ['period', 'Period', ['Hour', 'Day', 'Last 24 h', 'Week']],
+      ['theme', 'Timeline theme', ['Bars', 'Curve']],
+      ['bands', 'Distribution bands', ['10 bpm', 'Zones']],
+      ['drange', 'Distribution range', ['Fixed, 40 to ' + TOP, 'Adaptive']],
+      ['stats', 'Low / avg / high', ['Hide', 'Show']],
+      ['statcol', 'Low / avg / high colours', ['Off', 'On']]
+    ]],
+    ['Look', [
+      ['layout', 'Layout', ['Plot in the centre', 'Plot as a gauge']],
+      ['colours', 'Colours', ['Ember', 'Zones', 'Ice', 'Mono']],
+      ['gauge', 'Range arc', ['Off', 'On']],
+      ['range', 'Range arc ends', ['40 to 190', '50 to 170', 'Adaptive']]
+    ]],
+    ['Time', [
+      ['date', 'Date', ['Show', 'Hide']],
+      ['seconds', 'Seconds', ['Hide', 'Show']]
+    ]],
+    ['Simulation (not settings)', [
+      ['edition', 'Edition', ['Premium', 'Lite']],
+      ['mode', 'Screen', ['Active', 'Always-on', 'Settings menu']],
+      ['hours', 'Watch\'s time format', ['24 h', '12 h']],
+      ['scenario', 'History', ['A week in', 'Two days in', 'Just installed', 'Patchy']],
+      ['speed', 'Clock', ['Paused', 'Real time', '1 min / s', '15 min / s']]
+    ]]
+  ];
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var user = { edition: 0, plot: 0, period: 2, theme: 0, bands: 0, drange: 0, stats: 0, statcol: 0, layout: 0, colours: 0, gauge: 0, range: 0, hours: 0, date: 0, seconds: 0, mode: 0, scenario: 0, speed: reduce ? 0 : 1, now: NOW0 };
+  var state = user, aodDirty = true;
+  // Lite: the last 24 hours only, Ember only, no date, no seconds, low / avg / high always shown and uncoloured,
+  // the timeline as the gauge and the distribution in the centre with its fixed range.
+  function derive() {
+    var o = {}, k; for (k in user) o[k] = user[k];
+    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.seconds = 0; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.range = 0; o.layout = o.plot === 0 ? 1 : 0; }
+    if (o.plot === 1) o.layout = 0;          // the gauge is for the timeline only
+    return o;
+  }
+  // What Lite fixes. While the edition is Lite these switches are disabled and show the value Lite uses,
+  // and their rows in the settings menu are dimmed and tagged.
+  var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, colours: 1, gauge: 1, range: 1, date: 1, seconds: 1 };
+  function sync() {
+    GROUPS.forEach(function (g) {
+      g[1].forEach(function (row) {
+        var key = row[0], lock = state.edition === 1 && LOCKED[key] === 1;
+        document.getElementById('row-' + key).className = lock ? 'row locked' : 'row';
+        row[2].forEach(function (name, i) { var inp = document.getElementById('opt-' + key + '-' + i); inp.disabled = lock; inp.checked = (lock ? state : user)[key] === i; });
+      });
+    });
+  }
+
+  var box = document.getElementById('controls');
+  GROUPS.forEach(function (g) {
+    var sec = document.createElement('section'); sec.className = 'group';
+    var h = document.createElement('h2'); h.textContent = g[0]; sec.appendChild(h);
+    g[1].forEach(function (row) {
+      var key = row[0], div = document.createElement('div'); div.className = 'row'; div.id = 'row-' + key;
+      var lab = document.createElement('span'); lab.textContent = row[1]; lab.id = 'lab-' + key; div.appendChild(lab);
+      var seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'radiogroup'); seg.setAttribute('aria-labelledby', lab.id);
+      row[2].forEach(function (name, i) {
+        var l = document.createElement('label'), inp = document.createElement('input'), sp = document.createElement('span');
+        inp.type = 'radio'; inp.name = key; inp.id = 'opt-' + key + '-' + i; inp.value = i; inp.checked = user[key] === i;
+        inp.addEventListener('change', function () { user[key] = i; aodDirty = true; draw(); });
+        sp.textContent = name; l.appendChild(inp); l.appendChild(sp); seg.appendChild(l);
+      });
+      div.appendChild(seg); sec.appendChild(div);
+    });
+    box.appendChild(sec);
+  });
+  function optName(key) { for (var g = 0; g < GROUPS.length; g++) for (var r = 0; r < GROUPS[g][1].length; r++) if (GROUPS[g][1][r][0] === key) return GROUPS[g][1][r][2][state[key]]; return ''; }
+
+  // ---- data access -----------------------------------------------------------
+  function since() { return [0, NOW0 - 2 * DAY - 200, NOW0 - 12, 0][state.scenario]; }
+  function val(i) {
+    if (i < since() || i > state.now || i < 0 || i >= N || gap[i]) return NaN;
+    if (state.scenario === 3 && patchy[i]) return NaN;
+    return hr[i];
+  }
+  function series() {
+    var now = Math.floor(state.now), n, len, start;
+    if (state.period === 0) { n = 60; len = 1; start = now - 59; }
+    else if (state.period === 1) { n = 96; len = 15; start = Math.floor(now / DAY) * DAY; }
+    else if (state.period === 2) { n = 96; len = 15; start = (Math.floor(now / 15) - 95) * 15; }
+    else { n = 168; len = 60; start = (Math.floor(now / 60) - 167) * 60; }
+    var b = [], lo = Infinity, hi = -Infinity, sum = 0, tot = 0, mins = [];
+    for (var k = 0; k < n; k++) {
+      var mn = Infinity, mx = -Infinity, s = 0, c = 0;
+      for (var i = start + k * len; i < start + (k + 1) * len; i++) { var v = val(i); if (v === v) { mins.push(v); if (v < mn) mn = v; if (v > mx) mx = v; s += v; c++; } }
+      b.push(c ? { mn: mn, mx: mx, mean: s / c } : null);
+      if (c) { if (mn < lo) lo = mn; if (mx > hi) hi = mx; sum += s; tot += c; }
+    }
+    var sc = tot ? { lo: Math.floor(lo / 10) * 10, hi: Math.ceil(hi / 10) * 10 } : { lo: 40, hi: 120 };
+    if (sc.hi - sc.lo < 40) sc.hi = sc.lo + 40;
+    return { n: n, len: len, start: start, P: n * len, b: b, sc: sc, tot: tot, lo: lo, hi: hi, avg: tot ? sum / tot : NaN, mins: mins, nowK: Math.floor((now - start) / len) };
+  }
+  // Zones as Garmin's default: 50, 60, 70, 80, 90 % of the maximum.
+  var ZEDGE = [0.5, 0.6, 0.7, 0.8, 0.9].map(function (f) { return Math.round(MAXHR * f); }), ZMID = [70, 102, 120, 139, 157, 176], ZNAME = ['<Z1', 'Z1', 'Z2', 'Z3', 'Z4', 'Z5'];
+  function zoneOf(v) { for (var z = 0; z < 5; z++) if (v < ZEDGE[z]) return z; return 5; }
+  function bands(se) {
+    var out = [], i, lo = 40, hi, v;
+    if (state.bands === 1) { var e = [40].concat(ZEDGE, [MAXHR]); for (i = 0; i < 6; i++) out.push({ mid: ZMID[i], from: e[i], to: e[i + 1], name: ZNAME[i], c: 0 }); }
+    else {
+      if (state.drange === 1) { lo = se.sc.lo; hi = se.sc.hi; } else hi = TOP;
+      for (v = lo; v < hi; v += 10) out.push({ mid: v + 5, from: v, to: v + 10, c: 0 });
+    }
+    se.mins.forEach(function (x) {
+      var k = state.bands === 1 ? zoneOf(x) : Math.max(0, Math.min(out.length - 1, Math.floor((x - lo) / 10)));
+      out[k].c++;
+    });
+    return out;
+  }
+
+  // ---- colour ---------------------------------------------------------------
+  function hex(h) { return [parseInt(h.substr(1, 2), 16), parseInt(h.substr(3, 2), 16), parseInt(h.substr(5, 2), 16)]; }
+  // Garmin's zone colours: grey, blue, green, orange, red; below zone 1 a darker grey.
+  var ZC = ['#6e6e6e', '#b4b4b4', '#2f8fff', '#4cd964', '#ff9500', '#ff3b30'].map(hex);
+  var RAMP = [['#6b5a1e', '#c9a227', '#ff9f1c', '#ff5a1f', '#ff2d2d'].map(hex), null, ['#12305c', '#1565c0', '#29b6f6', '#80deea', '#e8fbff'].map(hex), ['#4a4a4a', '#9a9a9a', '#ffffff'].map(hex)];
+  var GREY = [138, 138, 138];
+  // Always-on: the plot's line, in pixels. The time is filled (the owner's choice, 2026-12-02), not outlined.
+  // Half of every lit pixel is masked (see mask()).
+  var AOD_P = 2.6;
+  function col(v) {
+    if (state.colours === 1) return ZC[zoneOf(v)];
+    var r = RAMP[state.colours], t = Math.max(0, Math.min(0.9999, (v - 45) / 130)) * (r.length - 1), i = Math.floor(t), f = t - i;
+    return [0, 1, 2].map(function (c) { return Math.round(r[i][c] + (r[i + 1][c] - r[i][c]) * f); });
+  }
+  function css(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a === undefined ? 1 : a) + ')'; }
+
+  // ---- drawing helpers -------------------------------------------------------
+  var cv = document.getElementById('face'), ctx = cv.getContext('2d', { willReadFrequently: true });
+  var DIG = '"Barlow Condensed", "Arial Narrow", sans-serif', DIM = '#8f9a94', TICK = '#5f6763';
+  function font(px, w) { ctx.font = (w || 500) + ' ' + px + 'px ' + DIG; }
+  function txt(s, x, y, px, fill, align, w) { font(px, w); ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
+  function heart(x, y, s, fill) {
+    ctx.beginPath(); ctx.moveTo(x, y + s * 0.8);
+    ctx.bezierCurveTo(x - s * 1.5, y - s * 0.2, x - s * 0.6, y - s * 1.25, x, y - s * 0.45);
+    ctx.bezierCurveTo(x + s * 0.6, y - s * 1.25, x + s * 1.5, y - s * 0.2, x, y + s * 0.8);
+    ctx.fillStyle = fill; ctx.fill();
+  }
+  function disk(x, y, r, fill) { ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = fill; ctx.fill(); }
+  function span(m) {
+    var d = Math.floor(m / DAY), h = Math.floor(m % DAY / 60), mi = m % 60, p = [];
+    if (d) p.push(d + (d === 1 ? ' day' : ' days')); if (h) p.push(h + ' h'); if (mi && !d) p.push(mi + ' min');
+    return p.join(' ') || '0 min';
+  }
+  function shortDur(m) { return m >= 60 ? (m / 60).toFixed(m >= 600 ? 0 : 1) + 'h' : m + 'm'; }
+  function dateAt(m) { return new Date(T0.getTime() + m * 60000); }
+  var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+  function clock(m) {
+    var d = dateAt(m), h = d.getHours();
+    if (state.hours === 1) h = h % 12 || 12;
+    return (state.hours === 0 && h < 10 ? '0' : '') + h + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  // Digits are drawn in cells of one width, so nothing moves when a digit changes.
+  var dwCache = {};
+  function dw(px, w) {
+    var k = px + '/' + w;
+    if (!dwCache[k]) { font(px, w); var m = 0; for (var d = 0; d < 10; d++) m = Math.max(m, ctx.measureText(String(d)).width); dwCache[k] = m; }
+    return dwCache[k];
+  }
+  function monoW(s, px, w) { var cell = dw(px, w), t = 0; font(px, w); for (var i = 0; i < s.length; i++) t += /[0-9 ]/.test(s[i]) ? cell : ctx.measureText(s[i]).width; return t; }
+  function mono(s, x, base, px, fill, w) {
+    var cell = dw(px, w); font(px, w); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    for (var i = 0; i < s.length; i++) {
+      var cw = /[0-9 ]/.test(s[i]) ? cell : ctx.measureText(s[i]).width;
+      if (s[i] !== ' ') { ctx.fillStyle = fill; ctx.fillText(s[i], x + cw / 2, base); }
+      x += cw;
+    }
+  }
+
+  // One line: [AM/PM] time [:ss] heart rate BPM. The small parts are half the height, dim, on the baseline.
+  function drawLine(cx, base, aod) {
+    var px = 44, hp = 22, hs = px * 0.17, now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
+    var sec = state.seconds === 1 && !aod ? ':' + ('0' + Math.floor((state.now % 1) * 60)).slice(-2) : '';
+    var ap = state.hours === 1 ? (dateAt(now).getHours() >= 12 ? 'PM' : 'AM') : '';
+    // The time's digits never move: the group's width follows the settings and the hour's digit count, and the heart
+    // rate has a cell three digits wide. `BPM` follows the heart rate's actual width (the owner's choice), so it
+    // alone moves when the heart rate goes between two and three digits.
+    var wm = monoW(main, px, 600), ws = sec ? monoW(':00', px, 500) : 0, wh = monoW('000', px, 500);
+    font(hp, 500); var wa = ap ? ctx.measureText('PM').width + 6 : 0, wb = ctx.measureText('BPM').width;
+    var total = aod ? wm + wa : wa + wm + ws + 12 + hs * 2.2 + 4 + wh + 6 + wb, x = cx - total / 2;
+    if (aod) {
+      mono(main, x, base, px, css(GREY), 600);   // filled: the checkerboard already halves the light
+      if (ap) txt(ap, x + wm + 6, base, hp, css(GREY), 'left');
+      return;
+    }
+    if (ap) { txt(ap, x, base, hp, DIM, 'left'); x += wa; }
+    mono(main, x, base, px, '#ffffff', 600); x += wm;
+    if (sec) { mono(sec, x, base, px, DIM, 500); x += ws; }
+    x += 12; heart(x + hs * 1.1, base - px * 0.33, hs, v === v ? css(col(v)) : '#555555'); x += hs * 2.2 + 4;
+    mono(hv, x, base, px, v === v ? '#ffffff' : '#777777', 500);
+    txt('BPM', x + monoW(hv, px, 500) + 6, base, hp, DIM, 'left');
+  }
+  function drawDate(cx, y, px) {
+    if (state.date === 1) return;
+    var d = dateAt(Math.floor(state.now));
+    txt(['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()], cx, y, px, DIM, 'center', 500);
+  }
+  // Low, average, high: three stacked bars with one lit (bottom, middle, top), then the value.
+  var STATC = ['#ff3b30', '#ffd60a', '#4cd964'];   // by lit bar from the top: high, average, low
+  function drawStats(cx, y, se) {
+    if (state.stats === 0 || !se.tot) return;
+    var items = [[2, String(se.lo)], [1, String(Math.round(se.avg))], [0, String(se.hi)]], gapW = 26, w = [], total = 0, i, b;
+    font(20, 500);
+    for (i = 0; i < 3; i++) { w[i] = 14 + 7 + ctx.measureText(items[i][1]).width; total += w[i] + (i ? gapW : 0); }
+    var x = cx - total / 2;
+    for (i = 0; i < 3; i++) {
+      var on = state.statcol === 1 ? STATC[items[i][0]] : '#ffffff';
+      for (b = 0; b < 3; b++) { ctx.fillStyle = b === items[i][0] ? on : '#4a4f4c'; ctx.fillRect(x, y - 14 + b * 5.5, 14, 3); }
+      txt(items[i][1], x + 21, y, 20, '#dfe5e1', 'left');
+      x += w[i] + gapW;
+    }
+  }
+
+  // ---- plots ------------------------------------------------------------------
+  function vTicks(x, y, h, top, bottom) {
+    ctx.fillStyle = TICK;
+    for (var i = 0; i <= 4; i++) ctx.fillRect(x - 5, Math.round(y + h - h * i / 4), 4, 1);
+    txt(top, x - 9, y + 5, 14, DIM, 'right'); txt(bottom, x - 9, y + h + 5, 14, DIM, 'right');
+  }
+  function timelineRect(x, y, w, h, se, aod) {
+    var n = se.n, bw = w / n, sc = se.sc, k, b, th = aod ? 1 : state.theme;
+    function Y(v) { return y + h - (v - sc.lo) / (sc.hi - sc.lo) * h; }
+    ctx.fillStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
+    if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, 15, DIM); return; }
+    var prev = null;
+    for (k = 0; k < n; k++) {
+      b = se.b[k]; var bx = x + k * bw, cx = bx + bw / 2;
+      if (!b) { prev = null; continue; }
+      var c = aod ? GREY : col(b.mean), fw = bw >= 3 ? bw - 1 : bw + 0.3;
+      if (th === 0) { ctx.fillStyle = css(c); ctx.fillRect(bx, Y(b.mean), fw, y + h - Y(b.mean)); }
+      else {
+        if (prev) {
+          if (!aod) { ctx.beginPath(); ctx.moveTo(prev.x, y + h); ctx.lineTo(prev.x, prev.y); ctx.lineTo(cx, Y(b.mean)); ctx.lineTo(cx, y + h); ctx.fillStyle = css(c, 0.26); ctx.fill(); }
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(cx, Y(b.mean)); ctx.strokeStyle = css(c); ctx.lineWidth = aod ? AOD_P : 3; ctx.lineCap = 'round'; ctx.stroke();
+        } else { ctx.fillStyle = css(c); ctx.fillRect(cx - 1.5, Y(b.mean) - 1.5, 3, 3); }
+        prev = { x: cx, y: Y(b.mean) };
+      }
+    }
+    if (aod) return;
+    if (state.period === 1 && se.nowK < n - 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + (se.nowK + 1) * bw, y + h - 6, 1, 10); }
+    vTicks(x, y, h, String(sc.hi), String(sc.lo));
+    var E = ends(se), F = tickFracs(se);
+    for (k = 0; k < F.length; k++) disk(x + F[k] * w, y + h + 14, 2, TICK);
+    txt(E[0], x, y + h + 19, 14, DIM, 'left'); txt(E[1], x + w, y + h + 19, 14, DIM, 'right');
+  }
+  // The ends carry the actual time (dates for the week); between them, disks only.
+  function ends(se) {
+    var now = Math.floor(state.now), d0 = dateAt(se.start), d1 = dateAt(now), WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    function at(m, day) { var d = dateAt(m); return (day ? WD[d.getDay()] + ' ' : '') + clock(m) + (state.hours === 1 ? (d.getHours() >= 12 ? ' PM' : ' AM') : ''); }
+    if (state.period === 3) return [d0.getDate() + ' ' + MON[d0.getMonth()], d1.getDate() + ' ' + MON[d1.getMonth()]];
+    if (state.period === 1) return [at(se.start), state.hours === 0 ? '24:00' : at(se.start + DAY)];
+    if (state.period === 0) return [at(se.start), at(now)];
+    return [at(se.start, true), at(se.start + se.P, true)];   // the axis ends where the open bucket will close
+  }
+  function tickFracs(se) {
+    if (state.period !== 3) return [0.25, 0.5, 0.75];
+    var f = []; for (var m = Math.ceil(se.start / DAY) * DAY; m < se.start + se.P; m += DAY) f.push((m - se.start) / se.P);
+    return f;
+  }
+  // The distribution is always bars: time spent per band, the bands' limits under the boundaries.
+  function distRect(x, y, w, h, se, aod) {
+    ctx.fillStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
+    if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, 15, DIM); return; }
+    var B = bands(se), nb = B.length, bw = w / nb, mx = 0, k;
+    for (k = 0; k < nb; k++) if (B[k].c > mx) mx = B[k].c;
+    function Y(c) { return y + h - c / mx * h; }
+    for (k = 0; k < nb; k++) {
+      var bx = x + k * bw;
+      if (aod) { ctx.strokeStyle = css(GREY); ctx.lineWidth = AOD_P; ctx.beginPath(); ctx.moveTo(bx, k ? Y(B[k - 1].c) : y + h); ctx.lineTo(bx, Y(B[k].c)); ctx.lineTo(bx + bw, Y(B[k].c)); if (k === nb - 1) ctx.lineTo(bx + bw, y + h); ctx.stroke(); }
+      else if (B[k].c) { ctx.fillStyle = css(col(B[k].mid)); ctx.fillRect(bx + 1, Y(B[k].c), bw - 2, y + h - Y(B[k].c)); }
+    }
+    if (aod) return;
+    vTicks(x, y, h, shortDur(mx), '0');
+    if (state.bands === 1) { for (k = 0; k < nb; k++) txt(B[k].name, x + k * bw + bw / 2, y + h + 19, 14, DIM); return; }
+    // The right-hand limit is always labelled; a label that would run into it is dropped.
+    var step = bw >= 30 ? 1 : 2;
+    for (k = 0; k <= nb; k++) if (k === nb || (k % step === 0 && nb - k >= step)) txt(String(k < nb ? B[k].from : B[nb - 1].to), x + k * bw, y + h + 19, 14, DIM, k === 0 ? 'left' : k === nb ? 'right' : 'center');
+  }
+
+  // ---- the plot as a gauge: round the inside of the bezel over 270 degrees, open at the bottom;
+  //      it starts at the lower left and ends at the lower right, and taller values reach inwards ----
+  var GA0 = Math.PI * 0.75, GSW = Math.PI * 1.5, GR = 200, GD = 44;
+  function wedge(r0, r1, a0, a1, fill) { ctx.beginPath(); ctx.arc(C, C, r1, a0, a1); ctx.arc(C, C, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+  function pol(a, r) { return [C + Math.cos(a) * r, C + Math.sin(a) * r]; }
+  function baseArc(aod) { ctx.beginPath(); ctx.arc(C, C, GR, GA0, GA0 + GSW); ctx.strokeStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke(); }
+  // A short ruler across the depth of the gauge, just before its start: the low value at the bezel, the high one inside.
+  function radialScale(a, outer, inner) {
+    var p = pol(a, GR), q = pol(a, GR - GD), t = a - 0.1, k;
+    ctx.strokeStyle = TICK; ctx.lineWidth = 1; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
+    for (k = 0; k <= 2; k++) { ctx.beginPath(); ctx.arc(C, C, GR - GD * k / 2, a - 0.025, a); ctx.stroke(); }
+    p = pol(t, GR - 4); q = pol(t, GR - GD + 2);
+    txt(outer, p[0], p[1] + 5, 13, DIM); txt(inner, q[0], q[1] + 5, 13, DIM);
+  }
+  function timelineGauge(se, aod) {
+    var n = se.n, da = GSW / n, sc = se.sc, th = aod ? 1 : state.theme, prev = null, k, g = n <= 96 ? 0.003 : 0, p, q;
+    function R(v) { return GR - 3 - (v - sc.lo) / (sc.hi - sc.lo) * (GD - 3); }
+    baseArc(aod);
+    if (!se.tot) return;
+    for (k = 0; k < n; k++) {
+      var b = se.b[k], a0 = GA0 + k * da, a1 = a0 + da, am = a0 + da / 2;
+      if (!b) { prev = null; continue; }
+      var c = aod ? GREY : col(b.mean);
+      if (th === 0) wedge(R(b.mean), GR, a0 + g, a1 - g, css(c));
+      else {
+        var cur = { a: am, r: R(b.mean) };
+        if (prev) {
+          p = pol(prev.a, prev.r); q = pol(cur.a, cur.r);
+          if (!aod) { ctx.beginPath(); ctx.arc(C, C, GR, prev.a, cur.a); ctx.lineTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fillStyle = css(c, 0.26); ctx.fill(); }
+          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = css(c); ctx.lineWidth = aod ? AOD_P : 3; ctx.lineCap = 'round'; ctx.stroke();
+        } else { p = pol(cur.a, cur.r); ctx.fillStyle = css(c); ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); }   // a bucket on its own is a dot
+        prev = cur;
+      }
+    }
+    if (aod) return;
+    if (state.period === 1 && se.nowK < n - 1) { p = pol(GA0 + (se.nowK + 1) * da, GR + 5); q = pol(GA0 + (se.nowK + 1) * da, GR - 8); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
+    var E = ends(se), F = tickFracs(se);
+    for (k = 0; k < F.length; k++) { p = pol(GA0 + F[k] * GSW, GR + 5); disk(p[0], p[1], 2, TICK); }
+    txt(E[0], C - 66, 380, 14, DIM); txt(E[1], C + 66, 380, 14, DIM);
+    radialScale(GA0 - 0.03, String(sc.lo), String(sc.hi));
+  }
+  // ---- the range arc: an arc of 270 degrees, open at the bottom, from a low to a high heart rate ----
+  function gaugeRange() {
+    if (state.range === 0) return [40, 190];
+    if (state.range === 1) return [50, 170];
+    var lo = Infinity, hi = -Infinity, now = Math.floor(state.now);
+    for (var i = now - 7 * DAY; i <= now; i++) { var v = val(i); if (v === v) { if (v < lo) lo = v; if (v > hi) hi = v; } }
+    if (lo === Infinity) return [40, 190];
+    lo = Math.floor(lo / 10) * 10; hi = Math.ceil(hi / 10) * 10; if (hi - lo < 40) hi = lo + 40;
+    return [lo, hi];
+  }
+  function drawGauge(se) {
+    var g = gaugeRange(), a0 = Math.PI * 0.75, sweep = Math.PI * 1.5, r = 198, v, a;
+    function A(x) { return a0 + Math.max(0, Math.min(1, (x - g[0]) / (g[1] - g[0]))) * sweep; }
+    ctx.lineCap = 'butt';
+    for (v = g[0]; v < g[1]; v += 2) {
+      var inSpan = se.tot && v + 2 > se.lo && v < se.hi;
+      ctx.beginPath(); ctx.arc(C, C, r, A(v), A(v + 2) + 0.004);
+      ctx.strokeStyle = css(col(v + 1), inSpan ? 1 : 0.22); ctx.lineWidth = inSpan ? 9 : 5; ctx.stroke();
+    }
+    if (se.tot) { a = A(se.avg); ctx.beginPath(); ctx.moveTo(C + Math.cos(a) * 190, C + Math.sin(a) * 190); ctx.lineTo(C + Math.cos(a) * 206, C + Math.sin(a) * 206); ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke(); }
+    var cur = val(Math.floor(state.now));
+    if (cur === cur) { a = A(cur); disk(C + Math.cos(a) * r, C + Math.sin(a) * r, 8, '#000000'); disk(C + Math.cos(a) * r, C + Math.sin(a) * r, 6, '#ffffff'); }
+    txt(String(g[0]), C + Math.cos(a0) * 178 + 4, C + Math.sin(a0) * 178 + 8, 12, DIM);
+    txt(String(g[1]), C + Math.cos(a0 + sweep) * 178 - 4, C + Math.sin(a0 + sweep) * 178 + 8, 12, DIM);
+  }
+
+  // ---- the settings menu sketch ----------------------------------------------
+  // One row per face setting, in the order and with the names of the switches, then the two rows about the
+  // recordings. The watch's 12 or 24 hour format is the watch's own setting, so it has no row.
+  var MENU = [];
+  GROUPS.slice(0, 3).forEach(function (g) { g[1].forEach(function (r) { MENU.push([r[0], r[1]]); }); });
+  MENU.push(['record', 'Record history'], ['clear', 'Clear history']);
+  function drawMenu() {
+    var lite = state.edition === 1, focus = 1, first = 0, i;
+    txt('Heartrate Time' + (lite ? '' : ' Premium'), C, 56, 16, DIM);
+    for (i = first; i < first + 5; i++) {
+      var r = MENU[i], y = 112 + (i - first) * 52, on = i === focus, locked = lite && LOCKED[r[0]] === 1, a = locked ? 0.35 : on ? 1 : 0.8;
+      var v = r[0] === 'record' ? 'On' : r[0] === 'clear' ? '' : optName(r[0]);
+      if (on) { ctx.fillStyle = '#1d2220'; ctx.fillRect(0, y - 32, S, 52); ctx.fillStyle = css(RAMP[0][3]); ctx.fillRect(54, y - 26, 4, 40); }
+      txt(r[1], 72, y - 4, on ? 24 : 20, 'rgba(255,255,255,' + a + ')', 'left', on ? 600 : 500);
+      txt(v, 72, y + 14, 14, 'rgba(143,154,148,' + a + ')', 'left');
+      if (locked) txt('PREMIUM', 346, y + 2, 11, css(RAMP[0][2], 0.9), 'right', 600);
+    }
+    // The scroll hint: more rows below, and where the focus is in the list.
+    ctx.beginPath(); ctx.moveTo(C - 9, 358); ctx.lineTo(C, 366); ctx.lineTo(C + 9, 358); ctx.strokeStyle = TICK; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
+    txt((focus + 1) + ' / ' + MENU.length, C, 388, 12, TICK);
+  }
+
+  // ---- always-on burn-in protection: a checkerboard over the scene that swaps every minute. A pixel of the
+  //      416 by 416 screen stays lit only where x + y + minute is even, so none is lit two minutes running.
+  //      (One screen pixel is 2 by 2 canvas pixels.) ----
+  var checker = (function () { var c = document.createElement('canvas'); c.width = c.height = 4; var g = c.getContext('2d'); g.fillStyle = '#000000'; g.fillRect(2, 0, 2, 2); g.fillRect(0, 2, 2, 2); return c; })();
+  function mask() {
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, (Math.floor(state.now) & 1) * 2, 0);
+    ctx.fillStyle = ctx.createPattern(checker, 'repeat'); ctx.fillRect(-2, 0, 836, 832); ctx.restore();
+  }
+
+  // ---- always-on bookkeeping: lit pixels now, and how long each has stayed lit ----
+  var runs = new Uint8Array(S * S), lastMin = null, aodLit = 0, aodMax = 0;
+  function measure() {
+    var m = Math.floor(state.now);
+    if (!aodDirty && m === lastMin) return;
+    var step = aodDirty || lastMin === null ? -1 : m - lastMin, img = ctx.getImageData(0, 0, 832, 832).data, lit = 0, area = 0, mx = 0, x, y, i = 0;
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++, i++) {
+      var dx = x - 207.5, dy = y - 207.5;
+      if (dx * dx + dy * dy > 208 * 208) continue;
+      area++;
+      var p = (y * 2 * 832 + x * 2) * 4, on = false;
+      for (var q = 0; q < 4 && !on; q++) { var o = p + (q & 1) * 4 + (q >> 1) * 832 * 4; on = img[o] > 24 || img[o + 1] > 24 || img[o + 2] > 24; }
+      if (!on) { runs[i] = 0; continue; }
+      lit++;
+      runs[i] = step === 1 ? Math.min(250, runs[i] + 1) : 1;
+      if (runs[i] > mx) mx = runs[i];
+    }
+    aodLit = lit / area * 100; aodMax = mx; lastMin = m; aodDirty = false;
+  }
+
+  // ---- the face ---------------------------------------------------------------
+  var CAP = {
+    0: 'Active: what you see when you raise your wrist. The plot redraws when a bucket closes, not every second.',
+    2: 'Settings menu on the watch: a sketch of the list, five of its ' + MENU.length + ' rows, showing the values chosen on the right. In Lite the settings only Premium has are dimmed and tagged. Every setting is also in the phone app.'
+  };
+  function draw() {
+    state = derive(); sync();
+    ctx.setTransform(2, 0, 0, 2, 0, 0); ctx.clearRect(0, 0, S, S);
+    ctx.save(); ctx.beginPath(); ctx.arc(C, C, C, 0, TAU); ctx.clip();
+    ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, S, S);
+    var cap = CAP[state.mode] || '', aod = state.mode === 1;
+    if (state.mode === 2) drawMenu();
+    else {
+      var se = series(), ph = state.stats === 1 ? 140 : 160, ring = state.layout === 1;
+      if (ring) {
+        timelineGauge(se, aod);
+        if (!aod) drawDate(C, 172, 22);
+        drawLine(C, 214, aod);
+        if (!aod) { drawStats(C, 258, se); if (!se.tot) txt('recording starts now', C, 300, 14, DIM); }
+      } else {
+        if (!aod) drawDate(C, 76, 22);
+        drawLine(C, 116, aod);
+        (state.plot === 0 ? timelineRect : distRect)(62, 140, 296, ph, se, aod);
+        if (!aod) { drawStats(C, 342, se); if (state.gauge === 1) drawGauge(se); }
+      }
+      if (state.mode === 0) {
+        if (state.plot === 1) cap += ' The distribution is always bars; the theme applies to the timeline.' + (state.bands === 0 && state.drange === 0 ? ' Fixed range: 40 bpm to the maximum heart rate from the watch\'s user profile, rounded up to the next 10 (' + MAXHR + ', so ' + TOP + ' here).' : '') + (state.bands === 1 ? ' Distribution range has no effect with zones.' : '');
+        if (state.edition === 1) cap += ' Lite: last 24 hours, Ember, no date or seconds, low / avg / high always shown, without colours; the timeline as the gauge, the distribution in the centre.';
+        if (user.layout === 1 && state.plot === 1 && state.edition === 0) cap += ' The gauge is for the timeline only, so the distribution is drawn in the centre.';
+        if (ring && user.gauge === 1 && state.edition === 0) cap += ' Range arc has no effect while the plot is the gauge.';
+        if (ring) cap += ' Plot as a gauge: it starts at the lower left and ends at the lower right; taller values reach towards the centre.';
+        if (state.colours === 0) cap += ' Ember: dim amber at 45 bpm and below, through orange, to bright red at 175 bpm and above.';
+        if (state.colours === 1) cap += ' Zone colours: grey below zone 2 (' + ZEDGE[1] + ' bpm here), then blue, green, orange, red.';
+        if (state.gauge === 1 && !ring) { var g = gaugeRange(); cap += ' Range arc: ' + g[0] + ' to ' + g[1] + ' bpm. The bright span is the period\'s low to high, the dark notch its average, the white disk the heart rate now.'; }
+        var had = span(Math.max(0, Math.floor(state.now) - since()));
+        if (state.scenario === 1) cap += ' Two days in: ' + had + ' of history.';
+        if (state.scenario === 2) cap += ' Just installed: ' + had + ' of history.';
+        if (state.scenario === 3) cap += ' Patchy: hours missing, as when another face or an activity was on screen and nothing could be backfilled.';
+      }
+    }
+    if (aod) mask();
+    ctx.restore();
+    if (aod) {
+      measure();
+      cap = 'Always-on: the time filled in grey and the plot as a grey line, through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
+    } else { lastMin = null; aodDirty = true; }
+    document.getElementById('caption').textContent = cap;
+  }
+
+  // ---- the clock --------------------------------------------------------------
+  var last = performance.now();
+  setInterval(function () {
+    var t = performance.now(), dt = t - last; last = t;
+    if (user.speed === 0) return;
+    user.now += user.speed === 1 ? dt / 60000 : user.speed === 2 ? dt / 1000 : dt / 1000 * 15;
+    if (user.now >= N - 1) user.now = NOW0;
+    draw();
+  }, 250);
+  draw();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dwCache = {}; aodDirty = true; draw(); });
+})();
+</script>
+
+</body>
+</html>
