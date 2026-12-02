@@ -364,9 +364,11 @@ the fallback for 0.1.0 if the mock does not hold up at 260 px.**
   more round resolutions (260, 280) in the layout, a palette rendering of every theme, and the look
   check of §8.6.
 - **The recording fits every option but is tightest where memory halves.** #2's estimate
-  (`design/recording.md`, with #2's PR) is about 6.3 kB for all three rings loaded as `ByteArray`s:
-  4.8 % of the 128 kB face heap of A, B and B260, and 9.7 % of the 64 kB of C's Instincts; held as
-  Numbers the same data is about 31.5 kB, a quarter of 128 kB and nearly half of 64 kB. Its
+  (`design/recording.md`) for the ring layout it considered is about 8.1 kB for all three rings
+  loaded as `ByteArray`s: 6.2 % of the 128 kB face heap of A, B and B260, and 12.4 % of the 64 kB of
+  C's Instincts; held as Numbers the same data is about 32.1 kB, a quarter of 128 kB and nearly half
+  of 64 kB. The layout that is implemented is a different one, and its figures are in
+  `design/DESIGN.md`, §16.3: read the shares there before deciding on C or D by memory. Its
   background service runs in 64 kB on A, B and B260 and in 32 kB on the Instincts. Those shares
   exclude the face's code, fonts and buffers, and the per-element sizes are assumed there, so the
   comparison is an estimate against a limit [def], not a measurement: §8.4. On that estimate memory
