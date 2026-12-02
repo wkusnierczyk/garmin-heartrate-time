@@ -178,6 +178,10 @@ The values are small, and a week of them is small too, provided they are kept as
 - Recommended: AMOLED plus 64-colour MIP from 260 px up, **69 products**, the same list as Climber
   Time. It costs no API level, memory or icon size over AMOLED only, but it halves the lowest
   execution budget (through the Forerunner 255) and adds the 260 and 280 px layouts.
+- **Until production, the epix Pro (Gen 2) 47 mm only** (owner, 2026-12-02, #38): the face is seen on
+  the owner's watch first, sideloaded and through a store beta, so the manifests list `epix2pro47mm`
+  alone. The 69 products are kept in `design/production-products.txt` and listed again when production
+  builds start.
 - **Always-on on AMOLED** is the hard constraint on a plot. The documented limits are 10 % of the
   pixels lit and no pixel lit for longer than 3 minutes (stated for the original Venu; a luminance
   rule since the Venu 2; the 3-minute limit measured by Matrix Time on the epix Pro). By arithmetic

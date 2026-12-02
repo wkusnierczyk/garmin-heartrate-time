@@ -102,7 +102,7 @@ SDK, and is enough for everything but `make sideload`. The key is expected at
 `../garmin-keys/developer_key`, beside the checkout; pass `DEV_KEY=/path/to/developer_key` otherwise.
 
 ```sh
-make build      # the .prg for the epix Pro (Gen 2) 47 mm, or DEVICE=<product>
+make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
 make sideload   # build for the watch connected by USB and copy it over
@@ -166,14 +166,20 @@ page, what to do, and what to read off after each step.
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
 [`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` and `make help` on a bare
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
-editions for one product per screen family (`tools/ci-devices.py`), `make check-store`,
-`make export` for Lite and for Premium, which builds every product in their manifests, with the
+editions for one product per screen family (`tools/ci-devices.py`; one family until production),
+`make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
 bundles searched for anything of the development build, and `make test` for each edition. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 
-The supported products (69, in `manifest.xml`) and the permissions the manifests ask for are
-provisional until the design settles. The launcher icon is a placeholder.
+**Until production builds start, the face is built for one product, the epix Pro (Gen 2) 47 mm
+(`epix2pro47mm`)**, the owner's watch, where it is tried first by sideloading and through a store beta:
+the three manifests list it alone, and `make build DEVICE=<another product>` is refused by the compiler
+("not enabled in the application manifest file"). The production list, 69 products (AMOLED, and
+64-colour MIP from 260 px), is kept in
+[`design/production-products.txt`](design/production-products.txt), and the fonts are still generated
+for its nine screen families. That list and the permissions the manifests ask for are provisional
+until the design settles. The launcher icon is a placeholder.
 
 Tracked in this repository, and in the family's umbrella as
 [`wkusnierczyk/garmin-watch-faces#47`](https://github.com/wkusnierczyk/garmin-watch-faces/issues/47).
