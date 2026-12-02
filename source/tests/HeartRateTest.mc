@@ -13,6 +13,10 @@ class HeartRateTest {
         Test.assertMessage(HeartRate.valid(-1) == null, "nor a negative number");
         Test.assertMessage(HeartRate.valid(1) == 1, "1 is");
         Test.assertMessage(HeartRate.valid(72) == 72, "and 72");
+        Test.assertMessage(HeartRate.valid(254) == 254, "and 254");
+        Test.assertMessage(HeartRate.valid(255) == null, "255 is the history's invalid marker");
+        Test.assertMessage(HeartRate.valid(300) == null, "and nothing above it is a heart rate");
+        Test.assertMessage(HeartRate.fresh(255, 1000, 1000) == null, "an invalid sample of the history does not stand in");
         return true;
     }
 

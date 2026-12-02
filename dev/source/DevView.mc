@@ -25,7 +25,7 @@ class DevView extends Face {
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(frame.cx, DevMenu.faceLabelTop(frame), Graphics.FONT_XTINY,
+            dc.drawText(frame.cx, DevMenu.faceLabelTop(frame, dc.getFontHeight(Graphics.FONT_XTINY)), Graphics.FONT_XTINY,
                 DevMenu.faceLabel(Edition.isPremium()), Graphics.TEXT_JUSTIFY_CENTER);
         }
         Dev.get().onUpdate(_asleep, mode);

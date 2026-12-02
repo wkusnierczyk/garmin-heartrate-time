@@ -49,12 +49,13 @@ module Scene {
         return showSeconds && scene == WOKEN && !asleep;
     }
 
-    // Where the always-on checkerboard's first tile goes, at or one pixel left of x: the
-    // bitmap blacks the pixels with an even x + y from its own origin, and this moves the
-    // origin so that the blacked pixels are those with (x + y + minute) even on the screen.
-    // The lit pixels therefore swap every minute, and none is lit two minutes running.
+    // Where the always-on checkerboard's first tile goes, at or one pixel left of x, for a
+    // tile whose top is y: the bitmap blacks the pixels with an even x + y from its own
+    // origin, and this moves the origin so that a screen pixel stays lit only where
+    // x + y + minute is even (DESIGN.md §14.2), minute being the absolute minute. The lit
+    // pixels therefore swap every minute, and none is lit two minutes running.
     function checkerOrigin(x as Number, y as Number, minute as Number) as Number {
-        var phase = (x + y + minute) % 2;
+        var phase = (x + y + minute + 1) % 2;
         if (phase < 0) {
             phase += 2;
         }

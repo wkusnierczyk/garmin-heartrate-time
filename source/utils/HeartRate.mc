@@ -14,10 +14,13 @@ module HeartRate {
     // What is drawn when there is no reading.
     const NONE = "--";
 
-    // A reading, or null: the calls give null off the wrist, and nothing below 1 is a heart
-    // rate.
+    // A reading, or null: the calls give null off the wrist, nothing below 1 is a heart rate,
+    // and 255 is the invalid-sample marker of the history calls (ActivityMonitor's
+    // INVALID_HR_SAMPLE), so nothing from 255 up is one either.
+    const INVALID = 255;
+
     function valid(bpm as Number?) as Number? {
-        return (bpm != null && bpm > 0) ? bpm : null;
+        return (bpm != null && bpm > 0 && bpm < INVALID) ? bpm : null;
     }
 
     // Whether the history may be read again. lastRead and now are epoch seconds; a last read

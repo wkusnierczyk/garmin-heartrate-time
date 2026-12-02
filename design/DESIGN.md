@@ -246,7 +246,7 @@ With px the time's size, the parts and the gaps between them, left to right:
 | Time | its digit cells plus the colon |
 | Seconds, when shown | the width of `:00`: the colon plus two cells |
 | Gap | 12 px (0.029) |
-| Heart | 2.2 hs (16.5), centred in it; then 4 px (0.010) |
+| Heart | 2.2 hs (16.5; 16 on the watch, in whole pixels), centred in it; then 4 px (0.010) |
 | Heart rate | **three digit cells, always** |
 | Gap, `BPM` | 6 px (0.014), then the width of `BPM` |
 
@@ -258,6 +258,13 @@ its value.
   follows the digits actually drawn: it moves by one cell when the heart rate passes between 99 and
   100, and nothing else moves **[mock]**.
 - The heart's centre is above the baseline by 0.33 of the time's size (14.5 px at 416).
+- **The seconds' room follows the setting, not whether they are drawn** (§22): with *Seconds* on,
+  the group keeps the width of `:00` after the time on a MIP screen with the wrist down too, where the
+  seconds are not drawn (§14.3). This follows the owner's request that the line's size and the digits'
+  places stay fixed for a given setting (mock 4): a line that moved on every turn of the wrist would
+  break it. While the seconds are hidden, the visible group is therefore off-centre to the left by
+  half the seconds' width (about 25 px at 416, 16 at 260). In always-on the time stands alone and is
+  centred (§14.2).
 
 ### 6.3 Fixed cells
 
@@ -691,7 +698,12 @@ dc.clearClip()
 ```
 
 where the bitmap's black pixels are those with even x + y counted from its own corner, so that the
-pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute. The
+pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute.
+
+**As built so far** (issues #13 and #14, §22): the box is the time's alone, from the group's left
+edge to its right (`AM` or `PM` included) and from the top of the time font's box to its bottom,
+padded by 2 px, in both layouts, since nothing else is drawn in always-on yet. The plot's line
+(#19) adds its own box, and in the gauge layout the whole screen. The
 bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
 **[measure]**. A unit test draws two consecutive minutes into a recorder and asserts that no pixel
 is lit in both.
@@ -1789,7 +1801,9 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 29 | On MIP the curve has no fill, and the seconds are not drawn with the wrist down (§10.3, §14.3). |
 | 30 | The empty-history text is not drawn in always-on, and uses one font size in both layouts (§6.7, §14.2); the simulator draws it in always-on in the centre layout, at 15 px. With recording off it reads `recording is off`. |
 | 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
-| 32 | Seconds are drawn in high power only (§6.4). |
+| 32 | Seconds are drawn in high power only (§6.4). With *Seconds* on, their room is kept where they are not drawn (a MIP screen with the wrist down), so that the line does not move when the wrist turns, as the owner asked for the line's size and digits; the visible group is then off-centre by half their width (§6.2). |
+| 32a | The heart's box is 16 px at 416, in whole pixels, not 16.5 (§6.2); the heart is a polygon of eight pieces a curve (§6.6). |
+| 32b | Until the plot's always-on line exists (#19), the always-on mask covers the time's box alone, in both layouts (§14.2). |
 | 33 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |

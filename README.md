@@ -19,8 +19,8 @@ settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md
 - **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three
   minutes the newest value of the watch's own heart-rate history stands in first.
 - **The date** above the line, as `WED 2 DEC`, and **the seconds** after the time, dim, while the
-  screen is redrawn every second: two Premium settings, *Date* (on by default) and *Seconds* (off by
-  default). Lite shows neither.
+  watch is awake (not in always-on, nor on a memory-in-pixel screen with the wrist down): two Premium
+  settings, *Date* (on by default) and *Seconds* (off by default). Lite shows neither.
 - **Always-on** (AMOLED): the time alone, in grey, through a checkerboard that swaps every minute, so
   that no pixel stays lit two minutes running. On a 12-hour watch `AM` or `PM` follows the time.
 - Two layouts place the line: near the top, above the plot, or in the middle, inside the plot drawn as

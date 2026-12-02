@@ -17,11 +17,13 @@ module DevMenu {
     const SHOW_DATE = "Show date";
     const SHOW_SECONDS = "Show seconds";
 
-    // Where the face's label goes, as fractions of the screen's square: under low / avg /
-    // high in the centre layout, and in the gauge layout between the empty-history text and
-    // the start and end labels.
-    const LABEL_TOP_CENTRE = 0.84;
-    const LABEL_TOP_GAUGE = 0.79;
+    // The face's label stands in a band clear of everything the face draws: in the centre
+    // layout from just under low / avg / high, in the gauge layout centred between the
+    // empty-history text and the gauge's start and end labels. LABEL_GAP is the space kept
+    // above it, LABEL_MAX the tallest label the band is made for (FONT_XTINY is 0.08 of the
+    // screen at most among the device definitions); DevStatsTest checks both.
+    const LABEL_GAP = 0.015;
+    const LABEL_MAX = 0.09;
 
     function build() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => TITLE });
@@ -67,9 +69,22 @@ module DevMenu {
         return Settings.read();
     }
 
-    // The top of the face's label for a frame.
-    function faceLabelTop(frame as Layout.Frame) as Number {
-        return Geometry.at(frame.gauge ? LABEL_TOP_GAUGE : LABEL_TOP_CENTRE, frame.s, frame.height);
+    // The band the label may take, [top, bottom], from the boxes of the texts round it.
+    function faceLabelBand(frame as Layout.Frame) as [Number, Number] {
+        if (frame.gauge) {
+            return [frame.emptyBase + Layout.descent(frame.axisSize), frame.labelBase - frame.axisSize];
+        }
+        var top = frame.statsBase + Layout.descent(frame.valueSize) + Geometry.len(LABEL_GAP, frame.s);
+        return [top, top + Geometry.len(LABEL_MAX, frame.s)];
+    }
+
+    // The top of the face's label, of the given height, for a frame.
+    function faceLabelTop(frame as Layout.Frame, height as Number) as Number {
+        var band = faceLabelBand(frame);
+        if (frame.gauge) {
+            return (band[0] + band[1] - height) / 2;
+        }
+        return band[0];
     }
 
     function editionLabel(premium as Boolean) as String {

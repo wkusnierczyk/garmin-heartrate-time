@@ -2,7 +2,6 @@ using Toybox.Graphics;
 using Toybox.Math;
 using Toybox.System;
 using Toybox.Time;
-using Toybox.Time.Gregorian;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
@@ -59,9 +58,10 @@ class Face extends WatchUi.WatchFace {
     private var _heart as Array<Graphics.Point2D>?;
     private var _heartX as Number = -1;
     private var _heartY as Number = -1;
-    // The date's text, and the minute of the day it was made in.
-    private var _date as String = "";
-    private var _dateMinute as Number = -1;
+    // The date's text, made again when the absolute minute changes.
+    private var _date as DateText.Cache = new DateText.Cache();
+    // Whether the last update drew the seconds, for the tests.
+    private var _drewSeconds as Boolean = false;
 
     function initialize() {
         WatchFace.initialize();
@@ -80,9 +80,15 @@ class Face extends WatchUi.WatchFace {
         return _frame;
     }
 
+    // Whether the last update drew the seconds (FaceTest).
+    function drewSeconds() as Boolean {
+        return _drewSeconds;
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
+        _drewSeconds = false;
 
         // getDisplayMode is on the AMOLED products only: guarded, whatever minApiLevel says.
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
@@ -113,10 +119,11 @@ class Face extends WatchUi.WatchFace {
         }
 
         if (_settings.showDate) {
-            drawDate(dc, frame, labelFont, clock.hour * 60 + clock.min);
+            drawDate(dc, frame, labelFont);
         }
         var seconds = Scene.secondsDrawn(scene, _asleep, _settings.showSeconds)
             ? TimeText.seconds(clock.sec) : null;
+        _drewSeconds = (seconds != null);
         drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem, seconds, _heartRate.read());
     }
 
@@ -163,16 +170,11 @@ class Face extends WatchUi.WatchFace {
         return widest;
     }
 
-    // "WED 2 DEC" above the line, centred, dim (§6.5). The calendar is asked once a minute,
-    // not at every update: the day can only change when the minute does.
-    private function drawDate(dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType, minute as Number) as Void {
-        if (minute != _dateMinute) {
-            _dateMinute = minute;
-            var today = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
-            _date = DateText.format(today.day_of_week as Number, today.day, today.month as Number);
-        }
+    // "WED 2 DEC" above the line, centred, dim (§6.5).
+    private function drawDate(dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType) as Void {
+        var date = _date.text(Time.now());
         dc.setColor(Colours.dim(_mip), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(frame.cx, Layout.top(frame.dateBase, Graphics.getFontAscent(font)), font, _date,
+        dc.drawText(frame.cx, Layout.top(frame.dateBase, Graphics.getFontAscent(font)), font, date,
             Graphics.TEXT_JUSTIFY_CENTER);
     }
 

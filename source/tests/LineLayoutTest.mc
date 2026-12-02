@@ -60,14 +60,16 @@ class LineLayoutTest {
     }
 
     // The point of the cells: whatever the digits are, each stands where the one before it
-    // stood. Every minute of a day against 00:00, and every heart rate of two digits and of
-    // three against the first of its length.
+    // stood. Every minute of a day, in 24 and 12 hours, against the first of its length, and
+    // heart rates of two digits and of three against the first of theirs.
     (:test)
     static function aChangingDigitMovesNothing(logger as Test.Logger) as Boolean {
         var w = widths();
         var first = LineLayout.centres("00:00", 93, w.timeCell, w.timeColon);
         var plan = LineLayout.awake(208, "00:00", false, true, "60", w);
-        for (var minute = 0; minute < 1440; minute += 7) {
+        var oneDigit = LineLayout.awake(208, "1:00", true, true, "60", w);
+        var twoDigits = LineLayout.awake(208, "10:00", true, true, "60", w);
+        for (var minute = 0; minute < 1440; minute++) {
             var time = TimeText.hoursAndMinutes(minute / 60, minute % 60, true);
             var c = LineLayout.centres(time, 93, w.timeCell, w.timeColon);
             for (var i = 0; i < 5; i++) {
@@ -77,6 +79,11 @@ class LineLayoutTest {
             }
             if (!same(LineLayout.awake(208, time, false, true, (40 + minute % 60).format("%d"), w), plan)) {
                 Test.assertMessage(false, "the line moved at " + time);
+            }
+            var twelve = TimeText.hoursAndMinutes(minute / 60, minute % 60, false);
+            var p12 = LineLayout.awake(208, twelve, true, true, (40 + minute % 60).format("%d"), w);
+            if (!same(p12, (twelve.length() == 4) ? oneDigit : twoDigits)) {
+                Test.assertMessage(false, "the 12-hour line moved at " + twelve);
             }
         }
         var seconds = LineLayout.centres(":00", plan.secondsX, w.figureCell, w.figureColon);

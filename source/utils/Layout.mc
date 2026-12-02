@@ -1,3 +1,5 @@
+using Toybox.Math;
+
 import Toybox.Lang;
 
 
@@ -35,6 +37,12 @@ module Layout {
     // §6.1: the time's size, and the half size of AM/PM, BPM and the date.
     const TIME_SIZE = 0.106;
     const SMALL_SIZE = 0.053;
+    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14).
+    const VALUE_SIZE = 0.048;
+    const AXIS_SIZE = 0.034;
+    // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
+    // (the bitmaps' line height less their base: 9 of 44 at 416).
+    const DESCENT = 0.21;
 
     // One screen's positions and sizes, in pixels. What a layout does not have is 0.
     class Frame {
@@ -68,6 +76,8 @@ module Layout {
         // Text sizes, the font's em in pixels.
         var timeSize as Number = 0;
         var smallSize as Number = 0;
+        var valueSize as Number = 0;
+        var axisSize as Number = 0;
 
         function initialize() {
         }
@@ -77,6 +87,11 @@ module Layout {
     // font's box, and the design by the baseline (§4).
     function top(baseline as Number, ascent as Number) as Number {
         return baseline - ascent;
+    }
+
+    // How far a text of this size reaches below its baseline.
+    function descent(size as Number) as Number {
+        return Math.ceil(DESCENT * size).toNumber();
     }
 
     // The frame of a screen. layout is the *derived* setting (Settings.derive), and showStats
@@ -92,6 +107,8 @@ module Layout {
         f.gauge = (layout == GAUGE);
         f.timeSize = Geometry.len(TIME_SIZE, s);
         f.smallSize = Geometry.len(SMALL_SIZE, s);
+        f.valueSize = Geometry.len(VALUE_SIZE, s);
+        f.axisSize = Geometry.len(AXIS_SIZE, s);
         if (f.gauge) {
             f.dateBase = Geometry.at(GAUGE_DATE, s, height);
             f.lineBase = Geometry.at(GAUGE_LINE, s, height);
