@@ -1,7 +1,7 @@
 # Heartrate Time. Design
 
-Status: Lite 0.1.0, written from the mock the owner approved on 2026-12-02 as revised after its review; three parts provisional (§21); nothing measured on a watch yet (§20)  
-Version: 0.1  
+Status: Lite 0.1.0, written from the mock the owner approved on 2026-12-02 and its later revisions (§22); three parts provisional (§21); nothing measured on a watch yet (§20)  
+Version: 0.2  
 Date: 2026-12-02  
 Owner: Wacek  
 Platform: Garmin Connect IQ watch face, Monkey C  
@@ -47,7 +47,7 @@ The face keeps its own recording, because the watch's own history is too short f
 
 **The rules and constants in this document are authoritative.** The simulator
 (`design/heartrate-time-simulator.html`: the mock the owner approved on 2026-12-02, with the changes
-its review brought, which the owner has yet to see, §22) is the behavioural
+made since, §22) is the behavioural
 reference: where this document is silent, match the simulator. Where the two disagree, this document
 wins and the simulator is to be corrected; the known disagreements are in §22. The owner's decisions
 and the reasoning behind them are in [`docs/considerations.md`](../docs/considerations.md); the
@@ -116,7 +116,8 @@ derive(settings, premium):
   o = copy of settings
   if not premium:
     o.period = LAST_24H; o.colours = EMBER; o.showDate = false; o.showSeconds = false
-    o.showStats = true;  o.statColours = false; o.distRange = FIXED; o.rangeArc = false
+    o.showStats = true;  o.statColours = false; o.distRange = FIXED
+    o.rangeArc = false;  o.rangeArcEnds = 0
     o.layout = (o.plot == TIMELINE) ? GAUGE : CENTRE
   if o.plot == DISTRIBUTION: o.layout = CENTRE        the gauge is for the timeline only
   return o
@@ -256,7 +257,7 @@ its value.
 - The heart rate is left-aligned in its three cells, so it stands against the heart, and `BPM`
   follows the digits actually drawn: it moves by one cell when the heart rate passes between 99 and
   100, and nothing else moves **[mock]**.
-- The heart's centre is 0.33 px above the baseline (14.5 at 416).
+- The heart's centre is above the baseline by 0.33 of the time's size (14.5 px at 416).
 
 ### 6.3 Fixed cells
 
@@ -286,8 +287,10 @@ zero, the month's three letters, upper case, in English. Size 0.053 (22), half t
 - `Activity.getActivityInfo().currentHeartRate`, guarded by `has` and a `null` check; no permission
   **[doc]**. Whether a watch face may call it is contradicted between two SDK tables and taken as
   yes **[assumed]**, **[measure]** (§20, check A).
-- When it is `null` (off the wrist, or not available): the newest sample of the recording, if it is
-  no more than 2 minutes old; otherwise `--`.
+- When it is `null` (off the wrist, or not available): the newest sample of the **system's**
+  history, read with `:period => 1` at most once a minute, if it is valid and no more than 3
+  minutes old; otherwise `--`. It is read, not stored, and not taken from the face's recording,
+  whose newest minute is up to 5 minutes old between runs.
 - Read at every `onUpdate()` in high power, never stored from here: the recording comes from the
   system's history (§16).
 - The heart is drawn from two cubic curves; with the centre (x, y) and hs as above, the simulator's
@@ -304,11 +307,10 @@ sibling faces (`playbook/reference/fonts.md`).
 | Font | Size at 416 | Glyphs |
 |---|--:|---|
 | Time, weight 600 | 44 | `0123456789:` |
-| Time outline, weight 600, stroke 2 px (§14.2) | 44 | `0123456789:` |
 | Figures, weight 500 | 44 | `0123456789:-` |
 | Labels, weight 500 | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` and the heart |
 | Values, weight 500 | 20 | `0123456789` |
-| Axis, weight 500 | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the letters of `recording starts now` |
+| Axis, weight 500 | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
 | Axis small, weight 500 | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789` |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
@@ -316,6 +318,7 @@ sibling faces (`playbook/reference/fonts.md`).
   union of the glyphs.
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
+- The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu uses the system's fonts (§15.2).
@@ -327,7 +330,7 @@ sibling faces (`playbook/reference/fonts.md`).
 | Period | Edition | Window | Buckets | Bucket |
 |---|---|---|--:|---|
 | Hour | Premium | the last 60 minutes, ending with the current minute | 60 | 1 min |
-| Day | Premium | since the last local midnight | 96 (92 or 100 when the clocks change, §7.4) | 15 min |
+| Day | Premium | since the last local midnight | 96 (other counts when the clocks change, §7.4) | 15 min |
 | Last 24 hours | Lite, Premium | the 96 quarter hours ending with the current, still open one | 96 | 15 min |
 | Week | Premium | the 168 hours ending with the current, still open one | 168 | 1 h |
 
@@ -371,8 +374,10 @@ empty history: lo = 40, hi = 120
 ### 7.4 The day when the clocks change
 
 The period since local midnight is 25 hours on the day the clocks go back and 23 on the day they go
-forward. The day window is always "since the last local midnight": 100 buckets on the long day, 92
-on the short one, laid out over the same width or sweep by elapsed time. The axis keeps `00:00` (or
+forward (24 and a half or 23 and a half where the shift is 30 minutes). The day window is always
+"since the last local midnight", and its bucket count is the length of that local day in quarter
+hours: 100 on the long day and 92 on the short one (98 and 94 for a 30-minute shift), laid out over
+the same width or sweep by elapsed time. The axis keeps `00:00` (or
 `12:00 AM`) and `24:00` (or `12:00 AM`) at its ends on both days, and the disks between stand at
 local 06:00, 12:00 and 18:00, wherever those fall along the axis (on the long day, 06:00 is 7/25 of
 the way). On every other day that is the quarter points. Only Premium has the day period; its
@@ -393,7 +398,7 @@ Y(v) = y + h − (v − lo) / (hi − lo) · h.
 |---|---|
 | Baseline | 1 px line under the plot, at y + h, full width, `#3A3F3C`. |
 | **Bars** (default) | Bucket k: from x + k·bw, as wide as bw − 1 when bw ≥ 3 px (one black pixel between bars) and bw otherwise (touching), from Y(mean) down to the baseline. |
-| **Curve** | A line 3 px (0.0072) wide with round ends through the bucket centres (x + (k + 0.5)·bw, Y(mean)) of consecutive non-empty buckets; under each segment the area down to the baseline is filled with the segment's colour at 26 % (§10.4). A bucket with an empty bucket on both sides is a 3 × 3 px square. |
+| **Curve** | A line 3 px (0.0072) wide with round ends through the bucket centres (x + (k + 0.5)·bw, Y(mean)) of consecutive non-empty buckets; under each segment the area down to the baseline is filled with the segment's colour at 26 % (§10.4). The first bucket of every run of non-empty buckets is a 3 × 3 px square at its point: under the line's end where the run goes on, and all there is of a bucket with no neighbour, at a window's edge too. |
 | Segment colour | A curve segment and its fill take the colour of the bucket it ends in. |
 | Vertical ticks | Five 1 px marks, 4 px long, ending 1 px left of the plot, at 0, ¼, ½, ¾ and the full height. |
 | Vertical labels | `hi` at the top and `lo` at the bottom, axis font (14), dim, right-aligned 9 px (0.022) left of the plot, baselines 5 px below the tick. Nothing between. |
@@ -420,11 +425,11 @@ da = 270° / n (2.8125° for 96 buckets, 4.5° for 60, 1.607° for 168).
 | Base arc | 1 px arc of radius `GR` over the whole sweep, `#3A3F3C`. |
 | Radius of a value | R(v) = GR − 3 px − (v − lo) / (hi − lo) · (GD − 3 px): the lowest value still reaches 3 px (0.0072) in, the highest `GD`. |
 | **Bars** | Bucket k: the ring segment between `GR` and R(mean) over its angles, narrowed by 0.17° (0.003 rad) at each side when n ≤ 96, so that neighbours do not touch. |
-| **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. A bucket with an empty bucket on both sides is a 3 × 3 px square at its point. |
+| **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. The first bucket of every run is a 3 × 3 px square at its point, as in the centre. |
 | Marks along the sweep | Disks of radius 2 px, `#5F6763`, at radius GR + 5 px, at the positions of §8.1's horizontal marks. |
 | Start and end labels | The texts of §8.1, axis font, dim, centred at the positions of §5.2, in the opening. |
-| Ruler | Just before the start, at 133.3° (135° − 0.03 rad): a 1 px line, `#5F6763`, across the depth from `GR` to GR − GD, with three 1 px marks 1.4° (0.025 rad) long on its far side from the plot, at `GR`, GR − GD/2 and GR − GD. Its labels, 13 px, dim, centred 5.7° (0.1 rad) before the ruler: `lo` at radius GR − 4 px (the bezel end), `hi` at GR − GD + 2 px (the inner end). |
-| "Now" mark, day period only | A white 1 px line along the radius at the end of the current bucket, from GR + 5 px to GR − 8 px. |
+| Ruler | Just before the start, at 133.3° (135° − 0.03 rad): a 1 px line, `#5F6763`, across the depth from `GR` to GR − GD, with three 1 px marks 1.4° (0.025 rad) long on its far side from the plot, at `GR`, GR − GD/2 and GR − GD. Its labels, 13 px, dim, centred 5.7° (0.1 rad) before the ruler: `lo` at radius GR − 4 px (the bezel end), `hi` at GR − GD + 2 px (the inner end), each baseline 5 px below its point. |
+| "Now" mark, day period only | A white 1 px line along the radius at the end of the current bucket, from GR + 5 px to GR − 8 px, unless the current bucket is the last. |
 
 There are no vertical ticks in the gauge: the ruler replaces them.
 
@@ -455,7 +460,8 @@ thresholds: the minimum of zone 1, then the maximum of each of zones 1 to 5 **[d
 - a value v is below zone 1 if v < z[0], in zone 1 if v ≤ z[1], in zone k if z[k − 1] < v ≤ z[k],
   and in zone 5 if v > z[4], however high.
 
-Read at start and whenever the settings change, never stored (§17). If the call gives no usable
+Read at start, whenever the settings change and once an hour (the wearer may change the profile
+while the face runs), never stored (§17). If the call gives no usable
 array, the maximum is 190 and the zones start at 50, 60, 70, 80 and 90 % of it, as Garmin's default
 does and as the simulator does for its 185.
 
@@ -466,7 +472,7 @@ With nb bands, bw = w / nb and c[k] the minutes in band k, cmax the largest:
 | Part | Rule |
 |---|---|
 | Baseline | As the timeline's. |
-| Bars | Band k: from x + k·bw + 1 px, bw − 2 px wide, height c[k] / cmax · h. A band with no minutes draws nothing. Colour: that of the band's middle value, (from + to) / 2 (§10); for a zone band, the middle of its two limits, with 40 as the lower limit of `<Z1` and the maximum as the upper limit of `Z5`. |
+| Bars | Band k: from x + k·bw + 1 px, bw − 2 px wide, height c[k] / cmax · h. A band with no minutes draws nothing. Colour: that of the band's middle value, (from + to) / 2 (§10); for a zone band, the middle of its two limits, with 40 as the lower limit of `<Z1` and the maximum as the upper limit of `Z5` (§22: the simulator has 70 for `<Z1` where this rule gives 66.5; the colour differs by a shade). |
 | Vertical ticks | As the timeline's five. Labels: the duration of cmax at the top, `0` at the bottom. |
 | Duration | Under an hour: whole minutes and `m` (`45m`). From an hour: hours and `h`, one decimal under ten hours (`2.5h`), none from ten (`11h`). |
 | Labels, 10 bpm | The band limits under the band boundaries, axis font, dim, baseline 19 px under the plot's baseline. With step = 1 when bw ≥ 30 px (0.072) and 2 otherwise: the last boundary is always labelled; boundary k before it is labelled when k is a multiple of step and at least step boundaries from the last, so that no label runs into the last one. The first is left-aligned to the plot's edge, the last right-aligned, the others centred. For 40 to 190: 40, 60, … 160, and 190. |
@@ -578,7 +584,7 @@ sweep of §4, from a low to a high heart rate.
 
 | Part | Rule |
 |---|---|
-| Ends | Setting *Range arc ends*: 40 to 190 (default), 50 to 170, or adaptive: the lowest and highest minute value of the last 7 days, rounded outwards to multiples of 10 and at least 40 apart; 40 to 190 while there is none. |
+| Ends | Setting *Range arc ends*: 40 to 190 (default), 50 to 170, or adaptive: the lowest and highest heart rate stored for the last 7 days, rounded outwards to multiples of 10 and at least 40 apart; 40 to 190 while there is none. They come from the table `"r"` (§16.2), not from the plot data, which covers the selected period only: the recorder widens a slot's pair when it sets a byte in that page, the trim works a page's pair out again from the bytes it leaves, and a deleted page's pair is cleared. Premium only, so Lite never writes `"r"`. |
 | Angle of a value | 135° + clamp((v − low) / (high − low), 0, 1) · 270°. |
 | Segments | One per 2 bpm, coloured by its middle value (§10). Inside the period's lowest-to-highest span: 9 px wide (0.022), full colour. Outside: 5 px (0.012), the colour × 0.22. |
 | Average | A black notch 3 px wide across the arc at the period's average, from radius 0.457 to 0.495 (190 to 206). |
@@ -599,6 +605,7 @@ The plot never invents a value. A minute with no sample is simply missing (§16.
 | **A thin bucket**: some of its minutes missing | Drawn at the mean of the minutes it has, like any other. |
 | The day period, later today | Buckets after the current one are empty; the "now" mark shows where today has got to. |
 | No current heart rate | `--` and a grey heart (§6.6). The plot is unaffected. |
+| **The plot data is being rebuilt** (§16.7: seconds, and only on a first start, a change of period or after a long absence) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, ruler, low/avg/high or range arc. |
 | Distribution with few minutes | Bars are relative to the fullest band, and the top label says how long that is, so a short history reads as short. |
 
 Low, average and highest, the scale and the distribution are computed over the valid minutes only.
@@ -643,27 +650,30 @@ AMOLED products the 3-minute limit is **[assumed]** (`design/devices.md` §3.1).
 the strictest reading: 10 % of the round screen's pixels counted as any pixel that is not black
 (about 13,600 of 135,900 at 416 px), and no pixel lit 3 minutes.
 
-**The scene** (owner: the time as an outline and the plot as a grey line; the lit share calculated;
-the lit pixels changed every minute):
+**The scene** (owner, 2026-12-02: the time **filled in grey**, the plot as a grey line, through a
+checkerboard that swaps every minute; the lit share calculated):
 
 | Part | Rule |
 |---|---|
-| Time | The time alone, as an **outline** in `#8A8A8A`, at its usual size and baseline, the group centred on cx. In 12-hour time `AM` or `PM` follows it at half size, filled, 6 px to its right (not before the hour, as it stands when awake). |
-| Timeline | **Always the curve**, whatever the theme: a `#8A8A8A` line through the bucket points, no fill, no colours; a lone bucket is its 3 × 3 px square. |
+| Time | The time alone, **filled** in `#8A8A8A` with the glyphs of the active face, at its usual size and baseline, the group centred on cx. In 12-hour time `AM` or `PM` follows it at half size, filled, 6 px to its right (not before the hour, as it stands when awake). |
+| Timeline | **Always the curve**, whatever the theme: a `#8A8A8A` line through the bucket points, no fill, no colours; each run starts with its 3 × 3 px square. |
 | Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. |
-| Strokes | `AOD_T` = 2 px for the time's outline, `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of each is masked. |
+| Stroke | `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of it is masked. |
 | Baseline, base arc | 1 px, `#2A2A2A`. |
 | Hidden | The date, the seconds, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark, label and ruler, the "now" mark, the range arc, the empty-history text (§22). |
 | **Mask** | After the scene is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
 | Movement | None: the scene does not shift. |
 
-**Why a mask and not a shift.** The mock the owner approved moved the scene by 3 px a minute round a
-square. Its own check, run for this document over a simulated day, found pixels lit the whole day in
-every layout: in the time's outline, where a stroke moved by 3 px lands on its neighbour, and at the
-corners of the distribution's steps; no square from 3 to 12 px cured it **[mock]** (Climber Time
-found the same for its time). The simulator was changed after its review to the mask. With it no
-pixel can be lit two minutes running whatever the scene: that holds by construction, not by
-measurement.
+**Why a mask and not a shift, and why the time is filled.** The mock the owner approved moved the
+scene by 3 px a minute round a square and drew the time as an outline. Its own check, run for this
+document over a simulated day, found pixels lit the whole day in every layout: in the time's
+outline, where a stroke moved by 3 px lands on its neighbour, and at the corners of the
+distribution's steps; no square from 3 to 12 px cured it **[mock]** (Climber Time found the same
+for its time). The simulator was changed to the mask, which the owner has seen and accepted
+(2026-12-02). With it no pixel can be lit two minutes running whatever the scene: that holds by
+construction, not by measurement. The outline was there to light fewer pixels; the mask already
+halves them, so the owner asked for the time filled, which reads better through a checkerboard and
+needs no second font.
 
 **How the watch does it cheaply** (as Climber Time masks its time; its `Draw.lowPower`): not pixel by
 pixel. A bitmap resource, `resources/drawables/checker.png`, declared with `dithering="none"`, has
@@ -691,20 +701,23 @@ is lit in both.
 | Scene | Lit, lowest to highest | Longest any pixel stayed lit |
 |---|--:|--:|
 | Timeline as the gauge, last 24 hours (Lite) | 2.1 to 2.4 % | 1 min |
-| Distribution, 10 bpm (Lite) | 1.3 to 1.6 % | 1 min |
+| Distribution, 10 bpm (Lite) | 1.2 to 1.6 % | 1 min |
 | Distribution, zones, 12-hour time (Lite) | 1.2 to 1.5 % | 1 min |
 | Timeline in the centre, week (Premium) | 2.3 to 2.6 % | 1 min |
 | Timeline as the gauge, week, 12-hour time (Premium) | 2.3 to 2.6 % | 1 min |
 
+Measured with the time filled (the simulator at `e8e82be`); with the outline of the revision before
+it the figures were the same to a tenth.
+
 Every scene is far inside the 10 % by pixel count, and so by luminance. These figures are the
 browser's, with its anti-aliasing; the face's bitmap font and strokes will differ a little, and the
 build is checked in the Connect IQ simulator's heat map and on the wrist (§20). **Whether the masked
-outline reads well on the wrist is the owner's to judge**: what to look at is in §20.
+scene reads well on the wrist is the owner's to judge**: what to look at is in §20.
 
 ### 14.3 MIP, wrist down
 
 MIP screens never switch off and cannot burn in **[def]**: with the wrist down the face draws the
-same scene as awake, in palette colours, once a minute. No mask, no outline. The seconds
+same scene as awake, in palette colours, once a minute. No mask, no grey scene. The seconds
 are not drawn, since nothing redraws them.
 
 ## 15. Settings
@@ -745,7 +758,8 @@ Dependencies:
 
 `resources/properties/properties.xml` therefore always declares at least one property (family rule).
 A value outside its list is read as the default. The settings are read at start and in
-`onSettingsChanged()`, which rebuilds the plot's data (§16.7) and redraws.
+`onSettingsChanged()`, which runs the recorder's switch step (§16.4), brings the plot data to the
+selected period (§16.7) and redraws the plot (§16.8).
 
 ### 15.2 On the watch
 
@@ -778,18 +792,28 @@ Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `co
 
 `Menu2`'s documented options have no disabled or dimmed item **[doc, by absence:
 `Toybox/WatchUi/Menu2.html`]**, so the menu is a `WatchUi.CustomMenu` (API level 3.0.0, available to
-watch faces **[doc]**), whose rows the face draws itself, in both editions, so that the two look
-alike. That a `CustomMenu` can be returned from `getSettingsView()` is **[assumed]**, **[measure]**.
-The simulator's *Settings menu* screen is the look, at 416 px:
+watch faces **[doc]**): it is the only menu whose rows the face draws itself, and so the only way to
+dim one. Both editions use it, so that the two look alike. That a `CustomMenu` can be returned from
+`getSettingsView()` is **[assumed]**, **[measure]**; if it cannot, the menu is a `Menu2` whose
+locked rows carry `Premium` as their value, undimmed.
 
-| Part | Rule |
-|---|---|
-| Title | 16 px, dim, centred, baseline y 0.135 (56). |
-| Rows | Five in view, 52 px (0.125) apart; the label's baseline at y 0.260 (108) for the first, the value's 18 px under it. |
-| Label, value | Left-aligned at x 0.173 (72). Label 20 px, weight 500, white at 80 %; value 14 px, the dim colour at 80 %. |
-| Focused row | A band 52 px high in `#1D2220` across the screen, a bar 4 × 40 px in `#FF5A1F` at x 0.130 (54); the label at 24 px, weight 600, full white. |
-| `PREMIUM` tag | 11 px, weight 600, right-aligned at x 0.832 (346), 6 px under the label's baseline. |
-| Scroll hint | A chevron 18 px wide, 2 px stroke, `#5F6763`, at y 0.86 to 0.88 (358 to 366), and `2 / 15` (the focused row and the count), 12 px, `#5F6763`, baseline y 0.933 (388). |
+**What the face decides and what the system does.** The face draws the inside of each row (a
+`CustomMenuItem`'s `draw(dc)`) and the title's drawable. The system lays out the title, decides how
+many rows are in view and where, scrolls, and marks the focus. So the simulator's *Settings menu*
+screen is the **target look**, at 416 px, and only its first part is binding:
+
+| Part | Target | Whose |
+|---|---|---|
+| Label, value | Left-aligned at x 0.173 (72) of the row. Label 20 px, weight 500, white at 80 %; the value 18 px under the label's baseline, 14 px, the dim colour at 80 %. Locked: both at 35 %. | The face's: binding. |
+| `PREMIUM` tag | 11 px, weight 600, right-aligned at x 0.832 (346), 6 px under the label's baseline. | The face's: binding. |
+| Focused row | A band in `#1D2220` across the row, a bar 4 × 40 px in `#FF5A1F` at x 0.130 (54); the label at 24 px, weight 600, full white. Drawn by the row when the system tells it it is focused. | The face's, **on button products only**: a touch product has no focused row, and `:focusItemHeight` is ignored there **[doc]**. |
+| Row height | 52 px (0.125): `:itemHeight`, and `:focusItemHeight` the same. | Asked for; the system may fit another number of rows than the sketch's five. |
+| Title | `Heartrate Time` or `Heartrate Time Premium`, 16 px, dim, centred. | Its drawable is the face's; its place and height are the system's. |
+| Scroll hint (the chevron and `2 / 15`) | — | **Yields**: the simulator's stand-in for the system's own scrolling, not drawn by the face. |
+
+On a touch product a tap on a row is *select*: it steps an open setting and does nothing on a
+locked one; the list scrolls by swiping. On a button product *select* acts on the focused row. The
+rule that a locked row does nothing is the same on both.
 
 The menu's text is in the system's fonts at the nearest sizes (§22).
 
@@ -810,129 +834,216 @@ while it does not.
 
 This section is the design's own: the notes leave it open. Each decision is numbered, with its
 reason and with what a measurement could overturn. It also answers three defects a review found in
-the first recorder of `design/recording.md`; §16.9 says how.
+the first recorder of `design/recording.md`; §16.10 says how.
 
 ### 16.1 The decisions
 
 | | Decision | Reason | A measurement that could overturn it, and what would change |
 |---|---|---|---|
 | **R1** | **The recording is one byte per minute: the heart rate, 0 for no sample.** No buckets, no band counts, no histogram are stored. | Bands are a setting and the zones are the wearer's, so anything counted into bands at recording time goes stale. From the minutes, every band scheme, both ranges, any bucket length and the low, average and high follow exactly. It is also the smallest form that can do so (§16.3), and a minute written twice is the same minute, so the recorder needs no counting rule. | If building the plot's data from the minutes costs too many instructions on `fr255` (§20, work per call): build over more updates (§16.7 already allows it), before any change of format. |
-| **R2** | **Minutes are kept in pages of 6 hours**, each its own storage value. | `Storage.setValue()` rewrites a whole value **[doc]**. Six hours is the system's depth, so a run touches two pages at most and usually writes one value of 368 B, where a ring per period is 3.3 to 4.7 KB a write. | If a write of 368 B proves slow enough to show (§20, time per write): flush less often than every 5 minutes; the system's history covers the difference. |
+| **R2** | **Minutes are kept in pages of 6 hours**, each its own storage value. | `Storage.setValue()` rewrites a whole value **[doc]**. Six hours is the system's depth, so a run touches two pages at most and usually writes one value of 372 B, where a ring per period is 3.3 to 4.7 KB a write. A damaged page costs 6 hours, not the whole recording. | If a write of 372 B proves slow enough to show (§20, time per write): flush less often than every 5 minutes; the system's history covers the difference. |
 | **R3** | **Buckets are a matter of drawing: 15 minutes for the day and the last 24 hours, an hour for the week, a minute for the hour**, as in the approved mock, not the 5 and 30 minutes of `design/recording.md`. | At 0.712 s the plot is 296 px at 416 and 185 px at 260: 96 buckets are 3 px and 1.9 px bars; 288 would be 1 px bars with no gaps at 416 and less than a pixel at 260. On the gauge, 96 buckets are 9.8 px of arc each. Since R1 stores minutes, this is a constant of §7, not a property of the store. | None needed: the owner can ask for other lengths at any time and no stored byte changes. |
 | **R4** | **Lite keeps 24 hours. Premium keeps a week.** Each edition keeps exactly the longest period it can show. | The retention rule (R6), the data statement (§17) and the developer agreement's "not longer than needed" (`design/user-data.md`). Lite and Premium are separate store apps, and storage belongs to the app **[assumed]**: a week kept by Lite would most likely never reach Premium, so it would be kept for nothing. | If Lite's storage turned out to be readable by Premium (it cannot be tried before Premium exists): still no, unless the owner decides that an upgrade should start with a full week and the statement says so (§21). |
-| **R5** | **One recorder, one schedule, for everything the edition keeps**, whatever plot is selected. | There is one store, so there is no ring that only a selected plot keeps current. | — |
-| **R6** | **Nothing older than the edition's longest period is kept: minutes are erased as they leave the window**, at every run, not when their page happens to be reused. | So that "at most 24 hours" (or 7 days) is true to the quarter hour while the face runs, and can be stated (§17). | — |
+| **R5** | **One recorder, one schedule, for everything the edition keeps**, whatever plot is selected. The face and the service take turns by leases (§16.4). | There is one store, so there is no ring that only a selected plot keeps current. | If one process does not see the other's lease at once (§20): the loss is bounded in §16.4's table; nothing changes. |
+| **R6** | **Nothing older than the edition's longest period is kept: minutes are erased as they leave the window**, at every run, not when their page happens to be reused. | So that "at most 24 hours" (or 7 days) is true at the end of every run, page boundaries included (§16.5), and can be stated (§17). | — |
 | **R7** | **A minute is written once**: a run sets a byte only if it is 0. | A stopped or repeated run then changes nothing, two runs that saw different minutes add up, and it does not matter whether the system returns the same value for a minute twice **[assumed]**. | — |
 | **R8** | **The hour plot (Premium) is drawn from the same store**, not read from the system at draw time. | One data path for all four periods. `design/recording.md` reads the hour from the system instead and stores nothing for it; here the hour is the last 60 bytes of a store that exists anyway. | — |
 | **R9** | **One sample is one minute.** | The definitions say 60 s **[def]**. | If the watch records every two minutes **[report]**, [measure]: every other byte stays 0. The timeline's 15-minute and hourly means are unaffected; the hour plot's buckets become 2 minutes; the distribution's durations and its top label are multiplied by the measured interval. The store does not change. |
 | **R10** | **Every watch is treated as a 6-hour one**: a read is capped at 360 samples. | The 48-hour history is unmeasured, has acknowledged defects on the Venu 2 **[report]**, and 2,880 samples in one call is at the edge of the watchdog (`design/system-heart-rate.md`). | If the watch's depth is under 6 hours: the background interval (R11) shrinks to a third of it. If a read of 360 trips the watchdog on `fr255`: §16.4, step 3. |
 | **R11** | **A background service copies the history every 2 hours** while the face is selected but not running. Provisional (§21). | Without it, any stretch off the face longer than the system's depth is a gap. Two hours is a third of the assumed depth: two runs in a row may be missed. | If the history cannot be read in a face's background process (§20): no service, and the gaps are accepted. If it can, but an activity leaves a hole in the history **[report]**: the service samples the current value once per run during an activity, as one minute. |
-| **R13** | ***Record history* off stops the copying and nothing else**: retention goes on, so what is stored ages out within the edition's period; *Clear history* erases it at once. Turning it on again sets the floor to that minute. | The switch is the wearer's way to withdraw without uninstalling (`design/user-data.md`, option D). The floor keeps the hours it was off from being copied afterwards from the system's history. | — |
+| **R13** | ***Record history* off stops the copying and nothing else**: retention goes on, so what is stored ages out within the edition's period; *Clear history* erases it at once. Turning it on again erases nothing either: it sets the **copy** floor, not the keep floor (§16.2). The switch's last seen state is stored, and the face and the service both act on it (§17.3). | The switch is the wearer's way to withdraw without uninstalling (`design/user-data.md`, option D). The copy floor keeps the time it was off from being copied afterwards from the system's history. | If the service cannot read the settings (§20): it reads a copy of the switch that the face keeps in storage, and a change made on the phone takes effect when the face next runs. |
 | **R12** | **If the system's history is not usable in a watch face at all**, the face records by sampling: at the first `onUpdate()` of each minute it writes the current heart rate into that minute's byte. | The fallback of `design/recording.md`. The store is already by the minute, so nothing else changes; the recording then covers only the minutes the face was drawn. | This *is* the overturn of the whole approach, decided by check A of §20. |
 
 ### 16.2 The store
 
 `Application.Storage`, never `Properties` (settings are synchronised to the phone). All times are
-UTC minutes since the epoch, so a change of time zone or of daylight saving moves nothing.
+UTC minutes since the epoch, so a change of time zone or of daylight saving moves nothing in it.
 
 | Key | Value | Size |
 |---|---|---|
 | `"v"` | The layout version, a `Number`. 1 in 0.1.0. | a few bytes |
-| `"z"` | The **floor**: no minute before it is kept or copied. A `Number`, set by *Clear history* (§17.2) and when *Record history* is turned on again (§17.3); absent until then. | a few bytes |
-| `"p0"` … `"p4"` (Lite), `"p0"` … `"p28"` (Premium) | A **page**: a `ByteArray` of 368 bytes. | 368 B each |
+| `"p0"` … `"p4"` (Lite), `"p0"` … `"p28"` (Premium) | A **page**: a `ByteArray` of 372 bytes. | 372 B each |
+| `"k"` | The **keep floor**: no minute before it is kept. A `Number`, set by *Clear history* (§17.2); absent until then. | a few bytes |
+| `"c"` | The **copy floor**: no minute before it is copied from the system's history. A `Number`, set by *Clear history* and when *Record history* is found on again (§17.3). | a few bytes |
+| `"o"` | **Off since**: the minute at which a run first found *Record history* off. Absent while recording is on. | a few bytes |
+| `"q"` | 1 when the service has carried out a *Clear history* asked for on the phone and the property is still set (§17.2). | a few bytes |
+| `"f"`, `"b"` | The **leases** of the face and of the service (§16.4): the minute and second of its last run, 0 when released. | a few bytes |
+| `"m"` | The **plot data** of the selected period as the face last had it (§16.7): a `ByteArray` of 12 + n + 512 bytes. | 620 B in Lite, up to 692 B |
+| `"r"` | Premium only: the lowest and highest stored heart rate of each page slot, 2 bytes a slot, for the range arc's adaptive ends (§12). | 58 B |
+
+That a `ByteArray` can be stored at all rests on the `Storage.ValueType` typedef alone: the prose
+list in *Persisting Data* does not name it **[doc: the typedef only]**, **[measure]** (§20). If it
+cannot, a page becomes an `Array` of 93 `Number`s holding four bytes each, about 480 B in memory,
+and nothing else changes.
 
 A page holds the 360 minutes of one UTC quarter of a day. Page number P = floor(minute / 360); it is
 stored under slot P mod `PAGES`.
 
 | Bytes | Field | Meaning |
 |---|---|---|
-| 0 to 3 | `page` | P, unsigned, big-endian. A value read from a slot whose `page` is not the P asked for is **not that page**: it is stale, and is treated as absent. |
+| 0 to 3 | `page` | P, unsigned, big-endian. |
 | 4, 5 | `from` | Minutes of this page before this offset (0 to 360) have been erased by retention (R6). |
 | 6, 7 | `upto` | The system's history has been taken in up to this offset (0 to 360): the **cursor**. It lives in the page it describes, so one `setValue()` writes the minutes and the cursor together. |
 | 8 to 367 | `bpm[0…359]` | The heart rate of each minute, 1 to 254; 0 for none. A sample above 254 is stored as 254. |
+| 368 to 371 | `from`, `upto` again | The same two values as bytes 4 to 7: the integrity check. |
+
+**Every page loaded is checked** before anything is read from it:
+
+| Found in the slot | Treated as |
+|---|---|
+| Nothing | Absent. |
+| A `ByteArray` of 372 bytes whose `page` is the P asked for, whose bytes 368 to 371 equal bytes 4 to 7, and whose `from` and `upto` are at most 360 | The page. |
+| The same, but with another `page` | **Stale**: another page's remains. Absent for the reader; the sweep and the trim decide whether it is deleted (§16.5). |
+| Anything else: not a `ByteArray`, another length, the two copies differing, an offset over 360 | **Damaged**: deleted at once, and absent. What is lost is that page's minutes older than the system's history still holds, at most 6 hours of the recording; the next run fills in the rest. |
+
+The two copies of `from` and `upto` catch a value cut short or written in order and stopped
+part-way, since nearly every write changes one of them; they do not catch every possible damage,
+which a checksum over the page would, at some thousand instructions a load. Whether a write can be
+torn at all is **[measure]** (§20).
 
 | Constant | Lite | Premium |
 |---|--:|--:|
 | `RETAIN`, minutes kept | 1,440 | 10,080 |
 | `STEP`, the bucket of the longest period | 15 | 60 |
 | `PAGES` | 5 | 29 |
-| `keepFrom` | (floor(now / 15) − 95) · 15 | (floor(now / 60) − 167) · 60 |
+| `windowStart`, of the longest period | (floor(now / 15) − 95) · 15 | (floor(now / 60) − 167) · 60 |
 
-`keepFrom` is the start of the longest period's window (§7.1), and never earlier than the floor
-`"z"`. A window of 24 hours that slides over 6-hour pages touches five of them, and a week touches
-29: that is `PAGES`.
+```
+keepFrom = max(windowStart, "k")        nothing before it is kept
+copyFrom = max(keepFrom, "c")           nothing before it is copied
+```
+
+A window of 24 hours that slides over 6-hour pages touches five of them, and a week touches 29: that
+is `PAGES`. `STEP` divides 360 and the windows are aligned to it in UTC, so the minutes that leave a
+window in one step always lie in one page.
 
 ### 16.3 The arithmetic
 
 Stored (payload; the serialised size is **[assumed]** to be the payload plus a small header per
-value, as in `design/recording.md`):
+value, as in `design/recording.md`; **[measure]**):
 
 | | Lite | Premium |
 |---|--:|--:|
-| Pages | 5 × 368 = **1,840 B** | 29 × 368 = **10,672 B** |
-| Of the 10 MB the definitions give an app **[def]**, enforcement **[assumed]** | 0.02 % | 0.10 % |
-| Largest single value, of the 32 KB limit **[doc]** | 368 B, 1.1 % | the same |
+| Pages | 5 × 372 = **1,860 B** | 29 × 372 = **10,788 B** |
+| The plot data, the range table and the small values | about 0.7 KB | about 0.8 KB |
+| Of the 10 MB the definitions give an app **[def]**, enforcement **[assumed]** | 0.02 % | 0.11 % |
+| Largest single value, of the 32 KB limit **[doc]** | 620 B, 1.9 % | 692 B, 2.1 % |
 
 Against the alternatives, for the same periods, both band schemes and both ranges:
 
 | What is stored | Last 24 hours | Week |
 |---|--:|--:|
-| **Minutes (R1)** | **1,440 B** (1,840 B in pages) | **10,080 B** (10,672 B in pages) |
+| **Minutes (R1)** | **1,440 B** (1,860 B in pages) | **10,080 B** (10,788 B in pages) |
 | Buckets of the mock's lengths with the note's mask-and-sum record and a 5 bpm histogram of 40 bins (15 min: 6 + 40 B; 1 h: 12 + 40 B) | 4,416 B | 8,736 B |
 | The same with 16 bands of 10 bpm and 6 zone counts, which go stale when the zones change (15 min: 6 + 22 B; 1 h: 12 + 22 B) | 2,688 B | 5,712 B |
-| `design/recording.md` as revised: 5-minute and 30-minute buckets with six band counts, which cannot draw 10 bpm bands | 3,304 B | 4,708 B |
+| `design/recording.md` as revised: 5-minute and 30-minute buckets with six band counts, which cannot draw 10 bpm bands | 3,308 B | 4,712 B |
 
-For 24 hours the minutes are the smallest of all. For the week they are 1.2 to 1.8 times a
-histogram's size and exact where a 5 bpm histogram places a zone limit to the nearest 5 bpm; the
-difference is 2 to 5 KB of storage that is never loaded at once.
+For 24 hours the minutes are the smallest of all that can draw both band schemes. For the week they
+are 1.2 to 1.9 times a histogram's size and exact where a 5 bpm histogram places a zone limit to the
+nearest 5 bpm; the difference is 2 to 5 KB of storage that is never loaded at once.
 
 In memory, with the costs `design/recording.md` assumes (a `ByteArray` of n about 15 + n bytes, an
 `Array` of n `Number`s about 15 + 5n) **[assumed]**, **[measure]**:
 
 | Held | Lite | Premium | Of the limit **[def]** |
 |---|--:|--:|--:|
-| The plot's data while the face runs (§16.7): bucket means, a count per bpm, the band counts | 111 + 1,295 + 110 ≈ **1.5 KB** | 183 + 1,295 + 110 ≈ **1.6 KB** | 1.2 % of 131,072 |
-| A run of the recorder, at its peak: the two newest pages, 2 × 383 B, and 383 B more if a write needs a second copy | **1.1 KB** | 1.1 KB | 0.9 % of 131,072 |
-| The face's data at its peak | about **2.7 KB** | about 2.7 KB | 2.0 % of 131,072 |
-| The background service's data at its peak | **1.1 KB** | 1.1 KB | 1.8 % of 65,536 |
+| The plot data while the face runs (§16.7): bucket means, a count per bpm, the band counts | 111 + 1,295 + 110 ≈ **1.5 KB** | 183 + 1,295 + 110 ≈ **1.6 KB** | 1.2 % of 131,072 |
+| A run of the recorder, at its peak: the two newest pages, 2 × 387 B, and 387 B more if a write needs a second copy | **1.2 KB** | 1.2 KB | 0.9 % of 131,072 |
+| The face's data at its peak | about **2.7 KB** | about 2.8 KB | 2.1 % of 131,072 |
+| The background service's data at its peak | **1.2 KB** | 1.2 KB | 1.8 % of 65,536 |
 
 The pages are never all in memory: a run holds two, the retention step one, a rebuild one at a
-time. These shares exclude the code, the fonts and the menu, which are unknown until they exist.
-`design/recording.md` puts its rings' peak in the face at 8 to 13 KB.
+time. These shares exclude the code, the fonts, the menu and the plot's buffer (§16.8), which are
+unknown until they exist. `design/recording.md` puts its rings' peak in the face at 8 to 13 KB.
 
 Written, if the face were on screen all day: 288 runs of one page and 96 retention writes in Lite,
-about **141 KB a day**; in Premium 288 and 24, about 115 KB, or 540 KB with the hour plot selected
-(a run a minute). `design/recording.md`'s rings write about 1.2 MB.
+about **143 KB a day**, and as much again in small values (the lease at every run); in Premium 288
+and 24, about 116 KB, or 545 KB with the hour plot selected (a run a minute).
+`design/recording.md`'s rings write about 1.2 MB.
 
 ### 16.4 The recorder
 
 One routine, the same code in the face and in the background service (annotated `(:background)`).
-`now` is the current UTC minute, P = floor(now / 360).
+`now` is the current UTC minute, P = floor(now / 360). **No write starts from a copy held from an
+earlier run**: every page a run writes, it has loaded from storage in the same run.
 
-1. **Version.** If `"v"` is not this build's layout version: delete every page and `"z"`, set
-   `"v"`. (0.1.0 has nothing to convert.) If *Record history* is off, go to step 7: nothing is
-   read or copied (R13).
-2. **Cursor.** Load page P; if its slot does not hold page P, load page P − 1. The cursor is that
-   page's first minute plus its `upto`. If neither is there, the cursor is now − 360. The cursor is
-   never earlier than now − 360 or than the floor, and never later than now.
-3. **Read.** `SensorHistory.getHeartRateHistory({ :period => count, :order =>
-   SensorHistory.ORDER_NEWEST_FIRST })`, with count = now − cursor + 2, at most 360: a `Number` of
-   entries, never a `Duration`, and never without a cap (R10). Walk the samples; for each, the
-   minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `getMax()`
-   (`design/system-heart-rate.md`). Stop at the first sample older than the cursor.
-   - A sample with no `when` is skipped.
-   - A sample whose value is `null` (or 255, the older call's marker) stores nothing, but its minute
-     counts as taken in.
-   - A sample later than `now` or before `keepFrom` is ignored.
-4. **Place.** For each valid sample, in the page it belongs to (P or P − 1; a page not in its slot
-   starts as 360 zeros with `from` = 0 and `upto` = 0): **if the minute's byte is 0, set it** (R7).
-5. **Advance.** In page P, `upto` becomes the newest sample's minute + 1, as an offset, if that is
-   later than it was. In page P − 1, `upto` becomes 360 if the read reached into page P or the page
-   is more than 6 hours behind. If the read returned no sample newer than the cursor, nothing
-   advances.
-6. **Write** page P − 1 if it changed, then page P if it changed: one `setValue()` each, the older
-   first.
-7. **Retain** (§16.5).
+**0. Take the turn.** The face and the service never work on the store at once (the writer protocol
+of `design/recording.md`, adapted):
+
+1. *Announce, then look.* The run writes its own lease with the present time (`"f"` for the face,
+   `"b"` for the service), and only then reads the other's.
+2. *Give way.* The service, finding `"f"` younger than 10 minutes, sets `"b"` to 0 and exits: the
+   face is running and records every 5 minutes itself. The face, finding `"b"` younger than 30
+   seconds (the longest a service may run **[doc]**), does nothing at this update and tries again
+   at the next.
+3. *Run and release.* The service sets `"b"` to 0 when it ends. The face sets `"f"` to 0 in
+   `onHide()` and `onStop()`, so that a service run right after it leaves is not turned away.
+
+Because each side writes before it reads, both cannot find the other's lease clear, **provided a
+`setValue()` by one process is seen by the next `getValue()` of the other** **[assumed]**,
+**[measure]** (§20). A lease left by a process that was stopped expires by its age.
+
+**1. Version.** If `"v"` is not this build's layout version: delete every page, `"m"` and `"r"`,
+and set `"v"`. **The floors, `"o"` and `"q"` are kept**: an update must not undo an erasure.
+(0.1.0 has nothing to convert.)
+
+**2. The switches** (§17.2, §17.3), in the face and in the service alike:
+
+```
+if clearHistory is set and "q" is absent:  clear (§17.2)
+if recordHistory is off:
+    if "o" is absent: "o" = now
+    go to step 8                              nothing is read or copied; retention goes on
+if recordHistory is on and "o" is present:
+    "c" = now; delete "o"                     nothing from the time it was off is ever copied
+```
+
+**3. Cursor.** Load pages P and P − 1 (checked, §16.2). The cursor is the largest of
+(first minute of the page + its `upto`) over those of the two that are present; now − 360 if
+neither is. Then: not earlier than now − 360, not earlier than `copyFrom`, not later than now. If a
+page's `upto` lies after `now` (the clock was set back), the page's bytes after `now` are set to 0
+and its `upto` to the offset of `now` first.
+
+**4. Read.** `SensorHistory.getHeartRateHistory({ :period => count, :order =>
+SensorHistory.ORDER_NEWEST_FIRST })` with count = now − cursor + 2, at most 360: a `Number` of
+entries, never a `Duration`, never without a cap (R10). Walk the samples newest first; for each,
+the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `getMax()`
+(`design/system-heart-rate.md`).
+
+- A sample with no `when` is skipped.
+- A sample later than `now` is skipped.
+- **The walk has reached the cursor** when it meets a sample whose minute is before the cursor, or
+  when the iterator ends before `count` entries. It stops there.
+- **If it has not reached the cursor and count was under 360** (the history holds more than one
+  entry a minute, so the newest `count` entries did not go back far enough), the read is done again
+  at once with count = 360. After a read of 360 the walk counts as having reached as far as the
+  design goes (R10).
+- N is the minute after the newest sample seen, valid or not: a sample whose value is `null` (or
+  255, the older call's marker) stores nothing, but its minute counts as taken in.
+
+**5. Place.** For each valid sample whose minute is at or after the cursor and at or after
+`copyFrom`, in the page it belongs to (P or P − 1; an absent page starts as 360 zeros with `from`
+= 0 and `upto` = 0): **if the minute's byte is 0, set it** (R7). **A minute before the cursor is
+never written**: what lies before the cursor is final, which §16.7 relies on.
+
+**6. Advance**, only if the walk reached the cursor and N is later than the cursor:
+
+```
+if N > first minute of P:                  the newest sample lies in page P
+    upto(P) = N − first minute of P
+    if page P − 1 is present or was written to: upto(P − 1) = 360
+else:                                      the newest sample lies in page P − 1
+    upto(P − 1) = N − first minute of P − 1
+```
+
+So the cursor moves on whichever page the newest sample lies in, and a run just after a page
+boundary does not read the same samples again.
+
+**7. Write** page P − 1 if it changed, then page P if it changed: one `setValue()` each, the older
+first; in Premium then `"r"` (§12).
+
+**8. Retain** (§16.5). In the face, the plot data is brought up to date between steps 7 and 8
+(§16.7), because retention erases bytes the plot data still has to take off.
 
 **When it runs.**
 
@@ -944,23 +1055,32 @@ One routine, the same code in the face and in the background service (annotated 
   registered (`Background.registerForTemporalEvent(new Time.Duration(7200))`; the minimum is 5
   minutes and a service is stopped after 30 seconds **[doc]**). The service runs the routine, with
   the full sweep of §16.5, and ends with `Background.exit(null)`. It runs only while this face is
-  the selected one **[doc]**. If the face is running it gets `onStorageChanged()` **[doc]** and
-  rebuilds its plot data.
+  the selected one **[doc]**.
+- **The service is best effort.** The system may delay an event or stop the service to free memory
+  **[doc]**, and it gives way to the face. A run that does not happen is not made up: once the
+  system's history has rolled over, that stretch is a gap. With a run every 2 hours a single missed
+  one is covered by the next.
 
-**Why it cannot go wrong by being stopped.** It rests on one thing that is not documented: that a
-`setValue()` is all-or-nothing **[assumed]**; a checksum byte in the page header is the remedy if a
-torn page is ever seen.
+**Stopped, raced or damaged: what is left, and what is lost.**
 
-| Stopped or raced | State left | Next run |
-|---|---|---|
-| Before any write | As before. | Reads from the same cursor and sets the same bytes. |
-| After page P − 1, before page P | P − 1 complete with `upto` 360; P as it was. | The cursor comes from P, or from P − 1's end: the same minutes are read, and those already set are skipped. |
-| The face and the service both run | The later `setValue()` of a page wins whole, with the `upto` that belongs to its content. | If the winner had read less, its cursor is older: the difference is read again and added. |
-| Two runs each saw different minutes of one bucket | Both sets of bytes are in the page. | Nothing to do: a bucket is worked out from its bytes when drawn. |
-| A minute the system has dropped (older than its depth, or before a restart of the watch) that no run had copied | Its byte stays 0. | It is gone: a gap. This is the limit of copying, not of the format. |
+| Case | State left | Next run | Lost |
+|---|---|---|---|
+| Stopped before any write | As before. | Reads from the same cursor and sets the same bytes. | Nothing. |
+| Stopped after page P − 1, before page P | P − 1 written with its own `upto`; P as it was. | The cursor is the larger of the two: the same minutes are read, and those already set are skipped. | Nothing. |
+| Two runs each saw different minutes of one bucket | Both sets of bytes are in the page. | Nothing to do: a bucket is worked out from its bytes when drawn. | Nothing. |
+| The face and the service want the store at once | The leases let one go. | The other runs later. | Nothing; a run is put off by an update, or by 2 hours for the service. |
+| Both run in spite of the leases (the assumption above fails) | Each loaded the same page and read the same stretch of history seconds apart; the later `setValue()` wins whole, with the `upto` that belongs to it. | — | At most the minute that left the system's history between the two reads, and only in a run that reaches its far end. |
+| A write was torn | The page fails its check. | It is deleted and filled again from the system's history. | That page's minutes older than 6 hours: at most 6 hours of the recording. |
+| A minute the system has dropped (older than its depth, or before a restart of the watch) that no run had copied | Its byte stays 0. | — | That minute: a gap. This is the limit of copying, not of the format. |
+| The history holds more than 360 entries for the stretch since the cursor | The newest 360 are placed. | — | The older part of the stretch (R10). |
 
-**What it costs.** A normal run reads about 7 samples and writes one 368-byte value. A run after
-six hours away reads 360 and writes two. Whether 360 samples fit in one call on `fr255`
+**That a `setValue()` is all-or-nothing is not documented, and the design does not rely on it**:
+the page's check detects a write that stopped part-way, at the price above. A lease, a floor or
+`"o"` is a single `Number`: a damaged lease can at worst delay a run; the floors are written only
+by *Clear history* and by the switch.
+
+**What it costs.** A normal run reads about 7 samples and writes one 372-byte value and a lease. A
+run after six hours away reads 360 and writes two. Whether 360 samples fit in one call on `fr255`
 (`watchdogCount` 120,000) is **[measure]**; the one data point is an app that tripped at more than
 83 counts a sample while also drawing **[report]**. The read cannot be split by asking for less,
 because a `Number` period means the *newest* N; if the measurement fails, the face keeps the
@@ -968,16 +1088,29 @@ iterator and continues the walk at the next update, and the service reads what i
 
 ### 16.5 Retention
 
-Rule (R6): **a minute before `keepFrom` is not kept.** It is enforced by erasing, not by ignoring.
+Rule (R6): **when a run has finished, no stored byte holds a heart rate of a minute before
+`keepFrom`.** It is enforced by erasing, not by ignoring. `keepFrom` is at most `RETAIN` back and
+moves on by `STEP`, so the oldest minute kept is under 24 hours old (a week in Premium) at every
+run, and older than that between runs by no more than the time since the last one: 5 minutes while
+the face is on screen, 2 hours while only the service runs, and without limit while another face is
+selected (below).
 
-- **Trim**, at the end of every run, face or service: load the page that contains `keepFrom`; if
-  its `from` is less than the offset of `keepFrom`, set the bytes between to 0, set `from`, and
-  write the page. That is one small read per run and one write per `STEP` (every 15 minutes in
-  Lite, every hour in Premium). A page that has fallen wholly out of the window has, by then, been
-  trimmed to nothing: `from` = 360 and every byte 0. Its slot is reused when the window reaches it.
-- **Sweep**, at the face's start, in every background run and after *Clear history*: look at every
-  slot, and delete (`Storage.deleteValue()`) any whose page lies wholly before `keepFrom`, or after
-  P (the clock was set back). This is what clears the store after the face was away.
+With Pk the page that contains `keepFrom` and off its offset in that page:
+
+- **Trim**, at the end of every run, face or service:
+  1. Page Pk: if its `from` is less than off, set the bytes before off to 0, set `from` (both
+     copies), and write the page.
+  2. Page Pk − 1: if its slot holds it, delete it (`Storage.deleteValue()`). This is the step that
+     makes a page boundary exact: when `keepFrom` moves onto offset 0 of a new page, the last
+     `STEP` minutes of the page before are still stored, and nothing in step 1 touches them.
+
+  That is one or two small reads per run (none for a slot the run already has in hand), and one
+  write or delete per `STEP`.
+- **Sweep**: look at every slot and delete whatever lies wholly before `keepFrom` or after P, and
+  whatever is damaged. At the face's start, in every background run, after *Clear history*, and in
+  the face whenever Pk is more than one page on from its last run (the face was not updated for
+  hours). Between two of the face's ordinary runs Pk moves by one page at most, and the trim is
+  enough.
 - **Readers clip too.** The plot's data never includes a minute before `keepFrom` or after `now`,
   whatever a page holds.
 
@@ -988,61 +1121,128 @@ What each event does:
 | **The face restarts** (leaving it for a widget or an app and coming back) | Kept **[doc]**. At start: sweep, then a run, which copies up to 6 hours back. | Complete if the time away was under the system's depth; otherwise a gap for the rest. |
 | **The watch restarts** | Kept **[doc]**. The system's history is probably empty: "up to the last power cycle" **[doc]**, **[measure]**. | What had been copied before the restart stays. The minutes since the last run before it are lost: at most 5 minutes if the face was on screen, at most 2 hours otherwise. |
 | **Another face is selected**, then this one again | Kept **[assumed]**, **[measure]**. **Nothing of this face runs meanwhile**, neither the recorder nor the service **[doc]**, so nothing is recorded and nothing is erased: the store stays as it was, growing older. On coming back, the sweep and the trim erase everything older than the window before anything is drawn, and the run copies the last 6 hours. | A gap from the last run before leaving until 6 hours before coming back. After a day away in Lite, or a week in Premium: empty but for those 6 hours. |
-| **An update from the store** | Kept **[assumed]**, **[measure]**. If the update changes the layout version, step 1 of the recorder deletes the pages and the recording starts again from the system's 6 hours. | Unchanged, or 6 hours. |
+| **An update from the store** | Kept **[assumed]**, **[measure]**. If the update changes the layout version, step 1 of the recorder deletes the pages, keeps the floors, and the recording starts again from the system's 6 hours. | Unchanged, or 6 hours. |
 | **Uninstalling** | Deleted **[assumed]**, **[measure]**. | — |
 | **Lite replaced by Premium** | Not carried over **[assumed]**: Premium starts with the system's 6 hours. | — |
-| ***Clear history*** | §17.2: every page deleted, the floor set to now. | Empty: "recording starts now". |
-| ***Record history* turned off** | §17.3: nothing more is copied; the trim and the sweep go on. The background event is removed (`Background.deleteTemporalEvent()`). | What is stored stays, and shrinks from the old end as it leaves the window. |
-| **The clock is set back** | The sweep deletes pages from the future; `upto` is never later than now. | Minutes already recorded for the repeated time are kept (R7) and new ones fill the zeros. |
-| **The time zone or daylight saving changes** | Nothing: the store is in UTC. | The windows are worked out again; the day period follows §7.4. |
+| ***Clear history*** | §17.2: every page deleted, both floors set to now. | Empty: "recording starts now". |
+| ***Record history* turned off** | §17.3: nothing more is copied; the trim and the sweep go on. | What is stored stays, and shrinks from the old end as it leaves the window. |
+| **The clock is set back** | The sweep deletes pages after P; in page P the bytes after `now` are erased and the cursor is brought back to `now` (§16.4, step 3). | The repeated time is recorded afresh. |
+| **The time zone or daylight saving changes** | Nothing: the store is in UTC. | The windows are worked out again; for the day period it is a jump of local midnight, so its plot data is rebuilt (§16.7), and §7.4 applies. |
 
 A consequence the data statement must carry (§17): the face can only delete while it is the selected
 face. If the wearer switches to another face, the last day (Lite) or week (Premium) of heart rate
 recorded up to then stays on the watch until the wearer comes back, clears it or uninstalls.
 
+**Not in the simulator.** Issue #5 asks for the policy to be exercised in the mock with recorded
+gaps. The simulator shows gaps and short histories (its *History* scenarios), which is what the
+policy looks like on the face; it has no store, so the trim, the sweep and the floors are exercised
+by unit tests on the recorder instead: a run at each page boundary, a day and a week skipped, each
+row of the table above, and the off-and-on sequences of §17.3.
+
 ### 16.6 Gaps
 
 A gap is not stored as anything: it is minutes whose byte is 0, whatever the cause (off the wrist,
-another face, the watch restarted, more than 6 hours away with no service run, an invalid sample).
-A bucket with no valid minute is empty and is drawn as §13 says. The store does not distinguish "no
-sample" from "not recorded", and the plot does not either.
+another face, the watch restarted, more than 6 hours away with no service run, an invalid sample,
+recording switched off). A bucket with no valid minute is empty and is drawn as §13 says. The store
+does not distinguish "no sample" from "not recorded", and the plot does not either.
 
 ### 16.7 From the store to the plot
 
-The face holds, for the selected period only, the **plot data**: the mean of each bucket (a
-`ByteArray`, 0 for empty), and a count of minutes per heart rate from 0 to 255 over the window (an
-`Array` of 256 `Number`s). Everything drawn follows from those two:
+The face holds, for the selected period only, the **plot data**:
 
-- the timeline from the means;
-- the lowest and the highest as the first and last heart rate with a count, the average as the
-  weighted mean, the scale of §7.3 from the lowest and highest;
-- the bands of §9, for any scheme and range, by summing counts; so changing *Distribution bands* or
-  *Distribution range* rebuilds nothing.
+| Part | In memory | Stored in `"m"` |
+|---|---|---|
+| Header | — | bytes 0 to 11: the layout version, the period, the window's start (4 bytes), `upto` (4 bytes): the cursor the data reflects, a count of buckets |
+| The mean of each bucket, 0 for empty | a `ByteArray` of n | n bytes |
+| A count of minutes per heart rate, 0 to 255, over the window | an `Array` of 256 `Number`s | 512 bytes, two a count |
 
-It is kept in memory only, and maintained like this:
+Everything drawn follows from it: the timeline from the means; the lowest and the highest as the
+first and last heart rate with a count, the average as the weighted mean, the scale of §7.3; the
+bands of §9, for any scheme and range, by summing counts. So changing *Distribution bands* or
+*Distribution range* reads nothing from the store.
 
-- **Rebuild**: scan the pages of the window, oldest first, `SCAN_PAGES` pages per `onUpdate()`
-  (1 until §20's work-per-call measurement allows more; a whole Lite window is five pages). At
-  start, when the period changes, after *Clear history*, on `onStorageChanged()`, at local midnight
-  for the day period, and when the clock jumps. While a rebuild runs, the timeline draws the buckets
-  it has; the distribution and low/avg/high wait for it to finish.
-- **Add**: after a run in the face, each newly set minute inside the window is added to the counts,
-  and the buckets it touched are worked out again from the page in hand.
-- **Slide**: when the window's start moves on by a bucket, the minutes that left are taken off the
-  counts (they are in the page the trim has just loaded) and the means move along by one.
+**Invariant**: the plot data reflects exactly the stored bytes of the minutes from its window's
+start up to, not including, its `upto`. It holds because a minute before the cursor is never
+written (§16.4, step 5).
+
+**In a run of the face**, after the recorder's write and before the trim, with the pages the run
+has in hand:
+
+1. **Slide.** If the window's start has moved on: for each minute between the old start and the
+   new one, take its byte off the counts, then move the means along. The bytes are read before the
+   trim erases them.
+
+   | Period | The window moves | The bytes that leave are in |
+   |---|---|---|
+   | Hour | every minute, by a minute | one of the two newest pages, in hand |
+   | Day | at local midnight | nowhere: the plot data is emptied and starts again |
+   | Last 24 hours | every 15 minutes, by 15 | Lite: page Pk or Pk − 1, which the trim loads next; it is loaded here first and handed on. Premium: the page 24 hours back, one read more per 15 minutes |
+   | Week | every hour, by an hour | page Pk or Pk − 1, as for Lite |
+
+   A step's minutes always lie in one page (§16.2). If the window has moved by more than 360
+   minutes, the plot data is rebuilt instead.
+2. **Add.** Each minute from the plot data's `upto` to the new cursor whose byte is set is added to
+   the counts, and the buckets it touches are worked out again from the page.
+3. `upto` becomes the cursor.
+
+**At start**: load `"m"`. If it is there, passes its length and header check, is for the selected
+period, and its `upto` is at most 360 minutes behind the cursor: slide and add as above, which
+goes over 720 bytes at most, a single update's budget. Otherwise rebuild. `"m"` is written in `onHide()` and
+`onStop()` and when a rebuild completes; a face stopped without either starts from an older `"m"`
+and catches up the same way.
+
+**On `onStorageChanged()`** (the service wrote while the face was running, which the leases make
+rare): add from the plot data's `upto`, as in step 2. No rebuild.
+
+**Rebuild**: scan the pages of the window, oldest first, `SCAN_PAGES` pages per `onUpdate()`, in
+any display mode. It happens when there is no usable `"m"`: the first start after installing or
+after a layout change, a period chosen in the menu (Premium), an absence of more than 6 hours, a
+jump of the clock or of local midnight. *Clear history* does not need one: the plot data is simply
+empty.
+
+- **The budget.** One call may spend half the lowest watchdog, 60,000 of `fr255`'s 120,000
+  **[def]**. A scanned minute is taken to cost at most 60 counts **[assumed]**, **[measure]**: a
+  page is then 21,600, so **`SCAN_PAGES` = 2**. A Lite rebuild is three updates: three seconds
+  awake. A Premium week is fifteen. If a minute measures under 30 counts, `SCAN_PAGES` becomes 5
+  and Lite's rebuild is one update.
+- A low-power update has the same watchdog and so the same `SCAN_PAGES`: a rebuild that falls in
+  low power takes three minutes in Lite. It can only start there after an absence or a clock jump;
+  a period is chosen with the watch awake.
+- **While a rebuild runs**, the face draws as for an empty history without its text (§13): the
+  line, the date, the baseline or the base arc, and nothing that depends on the data. In always-on,
+  the time and the baseline or base arc. Nothing is drawn from half-built data, so no scale or bar
+  jumps.
 
 The current heart rate on the line is not part of this: §6.6.
 
-### 16.8 What the service adds, and what it does not
+### 16.8 Drawing, and when the plot is redrawn
+
+The plot changes when its data does: after a run that added or slid minutes, after a rebuild, and
+when a setting changes. That is what the simulator means by "the plot redraws when a bucket
+closes". The line changes every minute, or every second with the seconds on.
+
+- **Awake**: the plot (everything of §8, §9, §11 and §12 but the range arc's "now" disk) is drawn
+  into a `BufferedBitmap` of the screen's size when it changes, and copied to the screen at each
+  `onUpdate()`; the line, the date and the "now" disk are drawn over it. Climber Time keeps its
+  static layer the same way (`Graphics.createBufferedBitmap`, guarded by `has`).
+- Where the buffer cannot be had, the plot is drawn directly at each update.
+- **Always-on and MIP wrist down**: drawn directly, once a minute; no buffer is needed.
+- The gauge's bars are up to 168 ring segments, each a polygon with four computed corners; their
+  corner coordinates are worked out when the buffer is drawn, not per update.
+- What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
+  `fr255`, are **[measure]** (§20).
+
+### 16.9 What the service adds, and what it does not
 
 - It runs for the selected face only: it cannot record while another face is selected.
 - It adds the `Background` permission and its line on the store page (§18), a second process, and
   some battery; every 2 hours is twelve short runs a day.
-- Its code and data count against 65,536 B **[def]**; the recorder's data is 1.1 KB of it.
+- Its code and data count against 65,536 B **[def]**; the recorder's data is 1.2 KB of it.
 - Without it (if the owner decides against, §21), nothing else in this section changes: stretches
-  away from the face longer than the system's depth become gaps.
+  away from the face longer than the system's depth become gaps, and the lease `"b"` is never
+  written.
 
-### 16.9 Three defects this design does not inherit
+### 16.10 Three defects this design does not inherit
 
 A review of the first recorder in `design/recording.md` found three defects. That note has since
 been revised (a mask of counted minutes and a sum per bucket, a schedule per ring, a 25-hour day
@@ -1078,7 +1278,7 @@ description opens with a plain statement, the README carries the full one, and a
 | **Lite: for at most 24 hours. Premium: for at most 7 days.** Older readings are deleted automatically **while the face is your watch face**. | R4, R6. `design/user-data.md` proposes "at most 7 days" for every edition; Lite's figure is 24 hours. The clause on being the selected face is §16.5's consequence and must be in the wording: "If you switch to another watch face, what was recorded up to then stays on the watch until you switch back, clear it or uninstall." |
 | Nothing is sent anywhere; the developer never receives your data. | The manifest declares none of `Communications`, `PushNotification`, `BluetoothLowEnergy`, `Ant`, and `make check` fails a build that does (§18). |
 | Your heart-rate zones are read from your Garmin profile and never stored. | §9.2. |
-| To erase the record, choose *Clear history*, or uninstall the face. To stop recording, turn *Record history* off. | §17.2, §17.3; "or uninstall" only once §20 has confirmed it. |
+| To erase the record, choose *Clear history*, or uninstall the face. To stop recording, turn *Record history* off: it stops from the next time the face runs. | §17.2, §17.3; "or uninstall" only once §20 has confirmed it. |
 | Not a medical device; for information only. | Nothing in the face names a condition, a warning or a target. |
 
 Every sentence is a promise the build must keep: a change to §16 or §18 changes the statement in the
@@ -1088,21 +1288,26 @@ same PR.
 
 In both editions, on the watch and on the phone.
 
-- **What it does**: deletes every page (`Storage.deleteValue()` on each slot, not
-  `Storage.clearValues()`, which would also remove the version), sets the floor `"z"` to the current
-  minute, and empties the plot data. The plot shows `recording starts now`.
-- **The floor is what makes it an erasure.** Without it the next run would copy the last 6 hours
-  back from the system within minutes. With it, no minute before the clearing is ever copied again
-  (§16.2). The system's own history is Garmin's and is not the face's to erase; the statement says
-  so.
+- **What it does**, holding the turn (§16.4, step 0): deletes every page slot, `"m"` and `"r"`
+  (`Storage.deleteValue()` on each, not `Storage.clearValues()`, which would also remove the
+  version and the switch's state), and sets **both floors**, `"k"` and `"c"`, to the current
+  minute. The plot data is emptied; the plot shows `recording starts now`.
+- **The floors are what make it an erasure.** Without them the next run would copy the last 6 hours
+  back from the system within minutes. With them, no minute before the clearing is kept or copied
+  again, and a layout change does not remove them (§16.4, step 1). The system's own history is
+  Garmin's and is not the face's to erase; the statement says so.
+- **Nothing from before survives it.** The clearing is done by whoever holds the turn, so no other
+  run is in flight to write an older page afterwards. If the face finds the service's lease young,
+  it clears at its next update, within the 30 seconds a service may last.
 - **On the watch**: the menu's last row. *Select* opens a confirmation (`Clear history?`); *yes*
   clears. No value is shown under it.
 - **On the phone**: a setting is a value, not a button **[assumed]**, so it is a switch, `Clear
-  history`. When the face sees `clearHistory` true, at start or in `onSettingsChanged()`, it clears
-  and sets the property back to false.
-- **A background run in flight** at that moment may write a page with earlier minutes after the
-  clearing. Readers clip to the floor, the trim erases what is before it in the page it handles,
-  and the next sweep (at the latest the next background run, within 2 hours) deletes the rest.
+  history`. Whichever of the two processes first finds `clearHistory` set carries it out (§16.4,
+  step 2):
+  - the face clears and sets the property back to false;
+  - the service clears and stores `"q"` = 1, leaving the property to the face; the face, finding
+    the property set and `"q"` present, only sets the property back and deletes `"q"`, so that what
+    was recorded since is not cleared a second time.
 
 ### 17.3 *Record history*
 
@@ -1110,13 +1315,40 @@ A switch in both editions, **on by default**, as the simulator's menu has it. It
 option C, to `design/user-data.md`'s option D: the wearer can stop the recording without
 uninstalling. Provisional with the rest of the consent step (§21).
 
-- **Off**: the recorder copies nothing (R13) and the background event is removed. The line still
-  shows the current heart rate, which is read and not stored. What is already stored is not erased
-  by the switch: it stays in the plot and ages out; *Clear history* is the erasure. Once nothing is
-  left the plot reads `recording is off`.
-- **On again**: the floor `"z"` is set to that minute, so the system's history of the time it was
-  off is not copied, and the plot goes on from there. The background event is registered again.
-- It is read at start and in `onSettingsChanged()`; the service reads it at each run.
+- **Off**: the recorder copies nothing (R13), in the face and in the service; the background event
+  stays registered, because retention still has to run. The line still shows the current heart
+  rate, which is read and not stored. What is already stored is not erased by the switch: it stays
+  in the plot and ages out; *Clear history* is the erasure. Once nothing is left the plot reads
+  `recording is off`.
+- **On again**: nothing is erased. The **copy floor** `"c"` is set, so the system's history of the
+  time it was off is not copied, and the plot goes on from there with a gap.
+- **The state is stored**, because the switch can change while nothing of the face runs: `"o"` is
+  the minute at which a run first found it off. Both processes apply §16.4's step 2 at the start of
+  every run, and the face also in `onSettingsChanged()` and when the row is toggled on the watch.
+  That the service can read the property is **[assumed]**, **[measure]** (R13 says what changes if
+  not).
+
+The sequence that matters, from the phone, with the face not running (in an activity, say). The
+service runs every 2 hours:
+
+| Time | What happens | Store |
+|---|---|---|
+| 10:00 | A service run, recording on. | Copied up to 10:00. |
+| 10:40 | The wearer turns *Record history* off on the phone. | Nothing runs: nothing changes. |
+| 12:00 | A service run finds it off and `"o"` absent. | `"o"` = 12:00. **Nothing is read**: 10:00 to 12:00 is not copied. |
+| 13:10 | The wearer turns it on again. | Nothing runs. |
+| 14:00 | A service run finds it on and `"o"` present. | `"c"` = 14:00, `"o"` deleted. The read starts at the copy floor: nothing before 14:00 is placed. |
+| 16:00 | A service run. | 14:00 to 16:00 is copied. |
+
+Nothing from the time it was off, 10:40 to 13:10, is ever copied, and nothing recorded before 10:00
+is touched. The price is the recording of 10:00 to 10:40 and of 13:10 to 14:00, when the switch was
+on and no run had yet seen it.
+
+**What remains**: a switch turned off *and on again between two runs* leaves no trace, since a
+setting carries no time, and that stretch is copied like any other. With the face on screen there
+is no such window (`onSettingsChanged()` comes at once); with only the service running it is at
+most the 2 hours between its runs. The statement's sentence on the switch says "stops recording
+from the next time the face runs" for that reason.
 
 Recording only after the wearer turns it on (option E) is not in this design (§21).
 
@@ -1139,8 +1371,14 @@ Recording only after the wearer turns it on (option E) is not in this design (§
 ## 19. The development build
 
 One build of the face for the owner to sideload, in place of a separate probe face (owner,
-2026-12-02; issue #29). It is its own jungle, `dev.jungle`, and never goes to the store.
+2026-12-02; issue #29). It never goes to the store.
 
+- **Its own jungle, manifest and application id.** Built as `monkey.jungle;dev.jungle`, with
+  `manifest-dev.xml`: a third application id, generated once and never reused for a store build, so
+  that it installs beside Lite or Premium and has its own storage; the name `Heartrate Time Dev`;
+  the same products and the same three permissions as the store manifests (`make check` compares
+  it with them on those two points only). Its code is annotated `(:dev)`, which `lite.jungle` and
+  `premium.jungle` exclude.
 - **The edition switch.** `Edition.isPremium()` reads the property `edition` in this build, and is
   a constant in the Lite and Premium builds. The on-watch menu has an *Edition* row, after *Clear
   history*.
@@ -1149,9 +1387,20 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
 - **The measurements page.** The menu's last row, *Measurements*, opens a view of pages; *select*
   turns the page. It shows what §20 lists, as counters and one-line summaries.
-- Counters live in memory and are written to `Application.Storage` on `onEnterSleep()` and
-  `onHide()`, never from `onUpdate()`; one-line summaries also go to the device log
-  (`System.println`).
+- **Where the measurements are kept.** In `Application.Storage` under keys that begin with `"x"`,
+  which nothing of the recorder reads, sweeps or clears, and which a layout change leaves alone:
+
+  | Key | Value |
+  |---|---|
+  | `"xa"` | Check 1's answers: an `Array` of `Boolean`s, one per call and per process, for "the call works" and for "a value was available". |
+  | `"xu"`, `"xl"` | Distinct minutes with an `onUpdate()` per clock hour, in all and in low power: two `ByteArray`s of 24. |
+  | `"xh"` | The last eight history summaries, as `String`s. |
+  | `"xb"` | The service's last eight runs: time, free memory, samples read, what it found in the face's lease. |
+  | `"xc"` | Counters as an `Array` of `Number`s: runs, pages written, damaged pages found, rebuilds, the instruction and memory figures of §20. |
+  | `"xw"` | The watchdog bracket of check 6: the count being attempted and the last that passed. |
+
+- Counters live in memory and are written on `onEnterSleep()` and `onHide()`, never from
+  `onUpdate()`; one-line summaries also go to the device log (`System.println`).
 - A short procedure in `docs/` tells the owner what to do over a day of wear and what to read off
   the page.
 - **Neither the switch nor the page is in a store build**: `make check` fails a Lite or Premium
@@ -1166,27 +1415,32 @@ table says what each result decides here.
 | | Question | Where | Decides |
 |---|---|---|---|
 | 1 | Do `SensorHistory.getHeartRateHistory`, `ActivityMonitor.getHeartRateHistory` and `Activity.getActivityInfo().currentHeartRate` work in a watch face, and in its background process? **"The call works" (the symbol is there and the call returns without an error) is recorded apart from "a value was available"**: the current value is validly `null` off the wrist. | `system-heart-rate.md`, check A; `recording.md`, M7 | R12, R11, §6.6, §18 |
-| 2 | The system history's depth, its sample interval, the share of invalid samples, whether an invalid minute is an entry or is skipped, and whether the two calls agree. `ActivityMonitor` samples may have a `null` `when`: count them, do not place them. | check B; M10 | R9, R10, R11 |
+| 2 | The system history's depth, its sample interval, whether there is ever more than one entry a minute, the share of invalid samples, whether an invalid minute is an entry or is skipped, and whether the two calls agree. `ActivityMonitor` samples may have a `null` `when`: count them, do not place them. | check B; M10 | R9, R10, R11; §16.4, step 4 |
 | 3 | Whether a `Duration` period works on the watch. | check C | Nothing while the read is capped by a `Number`. |
 | 4 | Distinct minutes with an `onUpdate()` per hour, in all, and between `onEnterSleep()` and `onExitSleep()`, with always-on on and off and through a night. | check D; M6 | Whether the face records with the display off, or only the service does. |
 | 5 | Is the low-power current value live? Compare each low-power read with the history's sample of its own minute and with that of the **preceding** minute: a reading one minute stale matches the preceding minute's sample. | check E | §6.6's fallback order. |
-| 6 | Instructions per call: a read of 360 samples with the recorder's loop, and a scan of one page into the plot data, in the simulator on `fr255` and on the watch. | check F; M9; `devices.md` §8.5 | §16.4's single read; `SCAN_PAGES`; whether `fr255` stays listed. |
-| 7 | Memory: bytes per element of a `ByteArray` and of an `Array` of `Number`s; the transient cost of `setValue()` and `getValue()` of a 368 B value; used and free at rest and at the peak of a run, in the face and in the service. | M1, M4, M8 | §16.3's figures. |
-| 8 | Time per `setValue()` and `getValue()` of 368 B. | M3 | R2's flush interval. |
-| 9 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
-| 10 | Whether `getSettingsView()` may return a `CustomMenu`, and whether a confirmation can be pushed from it. | this document | §15.3, §17.2. |
+| 6 | Instructions per call, in the simulator on `fr255` and on the watch: a read of 360 samples with the recorder's loop; **a scan of one page into the plot data** (the count per scanned minute); **a draw of each plot** into the buffer and directly, the gauge's 168 segments above all; a full `onUpdate()` awake. | check F; M9; `devices.md` §8.5 | §16.4's single read; `SCAN_PAGES` (§16.7); buffer or direct draw (§16.8); whether `fr255` stays listed. |
+| 7 | Memory: bytes per element of a `ByteArray` and of an `Array` of `Number`s; the transient cost of `setValue()` and `getValue()` of a 372 B value; used and free at rest and at the peak of a run, in the face and in the service; **what a `BufferedBitmap` of the screen's size and the checker bitmap take from the face's memory**. | M1, M4, M8 | §16.3's figures; §16.8. |
+| 8 | **Whether a `ByteArray` can be stored and read back at all**, and the stored size of a 372 B page and of a `Number`. | M2 | §16.2's fallback to an `Array` of `Number`s; §16.3. |
+| 9 | Time per `setValue()` and `getValue()` of 372 B and of a lease. | M3 | R2's write interval. |
+| 10 | **Does one process see the other's write at once?** The face writes `"f"` every second and reads `"b"`; the service writes `"b"`, reads `"f"`, and each records what it read and when; and whether the face gets `onStorageChanged()` for each of the service's writes. | M11 | The leases of §16.4. |
+| 11 | **Can a `setValue()` be torn?** Write a 372 B page in a loop, every byte the same counter, and force the watch off while it writes, 20 times; after each restart the page must be whole and of one value, or absent. A count of zero does not prove it cannot happen: the page's check stays. | M12 | Nothing is removed if it passes; a checksum is added if it fails in a way the two copies miss. |
+| 12 | Whether the service can read `Application.Properties`, and write them. | this document | R13; `"q"` (§17.2). |
+| 13 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
+| 14 | Whether `getSettingsView()` may return a `CustomMenu`, whether a confirmation can be pushed from it, and how the menu looks and scrolls on a touch product. | this document | §15.3, §17.2. |
+| 15 | Whether `onHide()` or `onStop()` is called when the face is left, so that `"m"` is written and the lease released. | this document | How often a start has to rebuild (§16.7). |
 
 Not the development build's:
 
 | | Question | How |
 |---|---|---|
-| 11 | Always-on against the burn-in protector, with the face's real fonts and the checker bitmap; and the bitmap's cost in memory. | The Connect IQ simulator's *File > View Screen Heat Map* over its 24 hours, on one device per AMOLED resolution; then on the wrist, always-on on, wrist down for 10 minutes at rest, for each plot: it must not blank (`devices.md` §8.1). |
-| 12 | Whether the masked always-on scene reads well. **The owner's eye**: at arm's length, indoors and in daylight, is the time's dotted outline read at a glance, and does the plot's line read as a line? If not: heavier strokes, or the time filled instead of outlined, under the same mask. |
-| 13 | The MIP look: Ember's four steps against black indoors and in daylight, the 14 px labels at 260 px (9 px there), a 3 px curve. | `devices.md` §8.6: the simulator on `fenix7`, then a MIP watch. |
-| 14 | The layout at 260, 454 and 320 × 360. | The simulator, extended to those sizes, then the Connect IQ simulator. |
-| 15 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
-| 16 | The upload form's question on collecting user data. | The developer dashboard (`user-data.md`, check 2). |
-| 17 | What a store update does to the stored history. | A second beta version. |
+| 16 | Always-on against the burn-in protector, with the face's real fonts and the checker bitmap. | The Connect IQ simulator's *File > View Screen Heat Map* over its 24 hours, on one device per AMOLED resolution; then on the wrist, always-on on, wrist down for 10 minutes at rest, for each plot: it must not blank (`devices.md` §8.1). |
+| 17 | Whether the masked always-on scene reads well. | **The owner's eye**: at arm's length, indoors and in daylight, is the grey time read at a glance through the checkerboard, and does the plot's line read as a line? If not: a lighter grey, or a heavier line. |
+| 18 | The MIP look: Ember's four steps against black indoors and in daylight, the 14 px labels at 260 px (9 px there), a 3 px curve. | `devices.md` §8.6: the simulator on `fenix7`, then a MIP watch. |
+| 19 | The layout at 260, 454 and 320 × 360. | The simulator, extended to those sizes, then the Connect IQ simulator. |
+| 20 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
+| 21 | The upload form's question on collecting user data. | The developer dashboard (`user-data.md`, check 2). |
+| 22 | What a store update does to the stored history. | A second beta version. |
 
 ## 21. Provisional, awaiting the owner
 
@@ -1197,26 +1451,48 @@ made it.
 |---|---|---|---|
 | **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px. | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
-| **A background service** | With it, every 2 hours. | R11, §16.8 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
+| **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
 
-Open questions in `docs/considerations.md` that this document has answered by a call, for the owner
-to confirm, are in §22.
+### 21.1 The owner's open questions that this document answers by a call
+
+`docs/considerations.md` lists these as open. The face cannot be built without an answer to each, so
+the document gives one; **none has been confirmed by the owner.**
+
+| Open question | Whose | The call here | Where |
+|---|---|---|---|
+| Which history call the face uses. | owner | `SensorHistory.getHeartRateHistory`, with its permission and so an installation prompt. | §16.4, §18 |
+| Whether the 48-hour watches are listed although unmeasured. | owner | **Listed** (all ten are in the 69), and read as 6-hour watches: no read asks for more than 360 samples. | R10, §3 |
+| Whether the hour plot is finer than one point a minute. | owner | No: one point a minute, the system's resolution. | R8, R9, §7.1 |
+| Whether 0.1.0 ships with MIP. | owner | Yes, with the provisional list. | §3 |
+| On MIP: every theme in palette colours, and a light background. | owner | Every theme in palette colours; no light background. | §10.3 |
+| A probe face before the design is fixed. | owner | Decided since: one development build (issue #29). | §19 |
+| Bucket lengths. | owner | 15 minutes and an hour when drawn; minutes when stored. | R3 |
+| Whether losing the history on a move from Lite to Premium is acceptable. | owner | It is lost; Premium starts with the system's 6 hours. | R4 |
+| Whether Lite records a week although it shows 24 hours. | owner | No: 24 hours. | R4 |
+| What each bucket stores for the distribution. | design | Nothing: minutes are stored (R1). | §16 |
+| The retention policy. | design | §16.5. | R6 |
+| How the face records if the history cannot be read in a watch face. | — | By sampling, into the same store. | R12 |
 
 ## 22. Calls made in this document
 
 Every place where neither the simulator nor the owner's recorded decisions say, or where they
 disagree, and what this document chose.
 
-**The simulator against the owner's record**
+**The owner's decisions since the approval, and the simulator against the record**
 
-The simulator was revised after the owner approved it (always-on through a checkerboard instead of
-a 3 px shift, with heavier strokes; a menu of fifteen rows with *Record history*; the watch's own
-12 or 24 hours; a lone bucket drawn in the gauge's curve). **The owner has not yet seen those
-changes**; this document follows the revised simulator.
+The owner approved the mock in its sixth round (2026-12-02). Since then:
 
-| | Where | The record | The simulator | This document |
+| Change to the simulator | The owner |
+|---|---|
+| Always-on through a checkerboard that swaps every minute, in place of the 3 px shift, which left pixels lit all day by the mock's own check. | **Seen and accepted, 2026-12-02.** |
+| The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
+| The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
+| A menu of fifteen rows with *Record history* and *Clear history*; Lite's fixed settings dimmed and tagged. | The dimming and the tag were decided on 2026-12-02; the row *Record history* is not yet confirmed (§21). |
+| The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
+
+| | Where | The record (`docs/considerations.md`) | The simulator | This document |
 |---|---|---|---|---|
-| 1 | Always-on (§14.2) | "The scene moves every minute so that no pixel stays lit." | No movement; a checkerboard that swaps every minute. The approved mock's 3 px shift left pixels lit all day by its own check. | The checkerboard: it is what achieves the decision's purpose. The record's wording is to be brought up to it. |
+| 1 | Always-on (§14.2) | "The time as an outline"; "the scene moves every minute so that no pixel stays lit." | The time filled; no movement; a checkerboard. | The simulator, on the owner's two decisions above. The record's wording is to be brought up to it. |
 | 2 | Zones distribution (§9.1) | Labels "`Z1` to `Z5`". | Six bands, the first labelled `<Z1`. | Six: minutes below zone 1 have to be counted somewhere. |
 | 3 | The consent step (§17.3, §21) | Open; the note recommends option C, without a switch. | A *Record history* row, on by default. | The switch is designed, as provisional. |
 
@@ -1225,43 +1501,50 @@ changes**; this document follows the revised simulator.
 | | Call |
 |---|---|
 | 4 | R1: minutes are stored, not buckets. This departs from `design/recording.md` as revised, which stores buckets with a mask of counted minutes, a sum and six band counts. Answers the open question on what a bucket stores. |
-| 5 | R2: pages of 6 hours with the cursor in the page. |
-| 6 | R3: drawn buckets of 15 minutes and an hour, as the simulator, not 5 and 30 minutes. Answers the open question on bucket lengths. |
-| 7 | R4: Lite keeps 24 hours, not a week. Answers the open questions on Lite recording a week and on losing the history on a move to Premium: it is lost, and Premium starts with 6 hours. |
-| 8 | R6: retention erases at every run, and a sweep clears the store after an absence; the face cannot erase while another face is selected, and the statement must say so (§17.1). |
-| 9 | R7: a minute is written once. |
-| 10 | R8: the hour plot is drawn from the store, with a run a minute while it is selected; `design/recording.md` reads it from the system. |
-| 11 | R11: the background interval is 2 hours. |
-| 12 | *Clear history* sets a floor, so the system's last 6 hours are not copied back (§17.2). At installation, by contrast, the last 6 hours *are* copied. |
-| 13 | R13: *Record history* off stops the copying and keeps what is stored until it ages out; on again sets the floor; the empty plot then reads `recording is off`. `design/user-data.md` has the face show what the system holds while it is off; here it shows only what it stored. |
-| 14 | The recorder runs every 5 minutes in the face, so the open bucket can lag the simulator's by up to 5 minutes. |
-| 15 | The plot data is not stored; it is rebuilt from the pages at start, a page per update (§16.7). During a rebuild the timeline draws what it has and the rest waits. |
-| 16 | A sample above 254 bpm is stored as 254; the clock set back deletes pages from the future. |
-| 17 | The development build always keeps Premium's week (§19). |
+| 5 | R2: pages of 6 hours with the cursor in the page, and `from` and `upto` written twice as the page's integrity check, as the note writes its cursor twice. |
+| 6 | R3: drawn buckets of 15 minutes and an hour, as the simulator, not 5 and 30 minutes. |
+| 7 | R4: Lite keeps 24 hours, not a week; the history is lost on a move to Premium. |
+| 8 | R5: one recorder and one schedule for the whole store. The face and the service take turns by the note's leases; the service gives way to a face lease younger than 10 minutes (the note has 35, for its 30-minute schedule). |
+| 9 | R6: retention erases at every run, exactly at page boundaries too, and a sweep clears the store after an absence; the face cannot erase while another face is selected, and the statement must say so (§17.1). |
+| 10 | R7: a minute is written once, and never before the cursor. |
+| 11 | R8: the hour plot is drawn from the store, with a run a minute while it is selected; `design/recording.md` reads it from the system. |
+| 12 | R9: one sample is one minute; if the history holds more entries than minutes, the read is repeated with the cap of 360. |
+| 13 | R10: every watch is read as a 6-hour one, and the ten 48-hour watches stay listed (§21.1). |
+| 14 | R11: the background interval is 2 hours; the service is best effort. |
+| 15 | R12: if the history cannot be read in a watch face, the face samples the current value into the same store. |
+| 16 | R13 and §17.3: *Record history* off stops the copying and keeps what is stored until it ages out; two floors, so that turning it on again erases nothing; the switch's last seen state is stored and both processes act on it; an off and on again between two runs is not seen. `design/user-data.md` has the face show what the system holds while it is off; here it shows only what it stored. |
+| 17 | *Clear history* sets both floors, so the system's last 6 hours are not copied back, and the floors survive a layout change. At installation, by contrast, the last 6 hours *are* copied. The service carries out a clearing asked for on the phone and leaves a marker for the face (§17.2). |
+| 18 | The recorder runs every 5 minutes in the face, so the open bucket can lag the simulator's by up to 5 minutes. |
+| 19 | The plot data is kept in storage between runs of the face (`"m"`) and brought up to date by sliding and adding; a rebuild scans two pages per update, on an assumed 60 instructions a minute, and draws nothing of the plot meanwhile (§16.7). |
+| 20 | A sample above 254 bpm is stored as 254; after the clock is set back, pages and bytes from the future are erased. |
+| 21 | The range arc's adaptive ends come from a table of each page's lowest and highest value (`"r"`), Premium only (§12). |
+| 22 | The development build has its own application id and manifest, keeps Premium's week whatever its switch says, and keeps its measurements under their own keys (§19). |
+| 23 | Retention is exercised by unit tests, not in the simulator, which has no store (§16.5); issue #5 asked for the mock. |
 
 **The face**
 
 | | Call |
 |---|---|
-| 18 | Geometry is in fractions of s = min(W, H) in a centred square, on rectangular screens too (§4). Not seen at any size but 416. |
-| 19 | The day period when the clocks change: 92 or 100 buckets, `00:00` and `24:00` at the ends, disks at local 06:00, 12:00 and 18:00 (§7.4). |
-| 20 | The zone of a value uses Garmin's thresholds with the upper limit inclusive; the simulator uses 50 to 90 % of 185 with the lower limit inclusive. Without zones from the profile: a maximum of 190 (§9.2). |
-| 21 | A zone band's colour is that of the middle of its limits (§9.3); the simulator has those middles as constants for 185. |
-| 22 | The MIP colours of §10.3, Ember's four steps above all. Answers "every theme in palette colours": yes; no light background. |
-| 23 | On MIP the curve has no fill, and the seconds are not drawn with the wrist down (§10.3, §14.3). |
-| 24 | The empty-history text is not drawn in always-on, and uses one font size in both layouts (§6.7, §14.2); the simulator draws it in always-on in the centre layout, at 15 px. |
-| 25 | When the current heart rate is missing, the newest recorded minute stands in for 2 minutes (§6.6). |
-| 26 | Seconds are drawn in high power only (§6.4). |
-| 27 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
-| 28 | The date is in English, upper case (§6.5). |
-| 29 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |
+| 24 | Geometry is in fractions of s = min(W, H) in a centred square, on rectangular screens too (§4). Not seen at any size but 416. |
+| 25 | The day period when the clocks change: as many buckets as the local day has quarter hours, `00:00` and `24:00` at the ends, disks at local 06:00, 12:00 and 18:00 (§7.4). |
+| 26 | The zone of a value uses Garmin's thresholds with the upper limit inclusive; the simulator uses 50 to 90 % of 185 with the lower limit inclusive. Without zones from the profile: a maximum of 190. The zones are read again once an hour (§9.2). |
+| 27 | A zone band's colour is that of the middle of its limits (§9.3); the simulator has those middles as constants for 185, and 70 for `<Z1` where the rule gives 66.5. |
+| 28 | The MIP colours of §10.3, Ember's four steps above all; no light background. |
+| 29 | On MIP the curve has no fill, and the seconds are not drawn with the wrist down (§10.3, §14.3). |
+| 30 | The empty-history text is not drawn in always-on, and uses one font size in both layouts (§6.7, §14.2); the simulator draws it in always-on in the centre layout, at 15 px. With recording off it reads `recording is off`. |
+| 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
+| 32 | Seconds are drawn in high power only (§6.4). |
+| 33 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
+| 34 | The date is in English, upper case (§6.5). |
+| 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |
+| 36 | Awake, the plot is drawn into a buffered bitmap when its data or a setting changes, and copied at each update; directly where no buffer can be had (§16.8). |
 
 **Settings**
 
 | | Call |
 |---|---|
-| 30 | The keys, types and defaults of §15.1, taken from the simulator's switches; on/off settings are booleans. |
-| 31 | The on-watch menu is a `CustomMenu` in both editions; a locked row does nothing when selected (§15.3). |
-| 32 | Lite's phone settings list only Lite's five settings: the dimmed teaser is on the watch only. |
-| 33 | *Clear history* asks for confirmation on the watch, and is a self-resetting switch on the phone. |
-| 34 | `UserProfile` is declared in every configuration, because the default distribution range needs the maximum heart rate (§18). |
+| 37 | The keys, types and defaults of §15.1, taken from the simulator's switches; on/off settings are booleans. |
+| 38 | The on-watch menu is a `CustomMenu` in both editions; the simulator's sketch is its target look, of which the inside of a row is binding and the rest the system's; a locked row does nothing when selected or tapped (§15.3). |
+| 39 | Lite's phone settings list only Lite's five settings: the dimmed teaser is on the watch only. |
+| 40 | *Clear history* asks for confirmation on the watch, and is a self-resetting switch on the phone. |
+| 41 | `UserProfile` is declared in every configuration, because the default distribution range needs the maximum heart rate (§18). |
