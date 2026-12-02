@@ -105,7 +105,7 @@ endef
 BUILD_FLAGS := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)"
 TEST_FLAGS  := $(BUILD_FLAGS) --unit-test
 
-.PHONY: all build sim run test sideload check check-manifests clean help check-help
+.PHONY: all build sim run test sideload check check-manifests check-dev-leak check-store clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -203,10 +203,29 @@ check-manifests:
 	@echo "Checking the manifests against each other..."
 	@python3 tools/check-manifests.py
 
-# Every check that needs no SDK, so it runs on a bare clone. The check that a store
-# export holds nothing of the development build joins it with #29.
-## Run the consistency checks: the manifests and the help
-check: check-manifests check-help
+# Nothing of the development build (#29: the switch, the menu, the collectors, the service,
+# the measurements page) may be in a store build. tools/check-dev-leak.py checks the
+# jungles, and searches every Lite and Premium .prg it finds here, and the .prg inside each
+# export/*.iq, for the development build's strings, which it reads from dev/. Pure Python:
+# it checks what is built and says what is not.
+## Check that no store build here holds anything of the development build
+check-dev-leak:
+	@echo "Checking the store builds for the development build..."
+	@python3 tools/check-dev-leak.py
+
+# The same check with the three builds made first, so that none is missing or stale.
+## Build Lite, Premium and the development build for DEVICE, then check-dev-leak [DEVICE DEV_KEY]
+check-store:
+	@$(SUBMAKE) --no-print-directory build EDITION=lite
+	@$(SUBMAKE) --no-print-directory build EDITION=premium
+	@$(SUBMAKE) --no-print-directory build EDITION=dev
+	@python3 tools/check-dev-leak.py --require
+
+# Every check that needs no SDK, so it runs on a bare clone. check-dev-leak fails a Lite or
+# Premium build that holds anything of the development build; on a tree with no build it
+# checks the jungles alone, and check-store is the one that builds first.
+## Run the consistency checks: the manifests, the store builds and the help
+check: check-manifests check-dev-leak check-help
 
 ## Remove build output
 clean:
