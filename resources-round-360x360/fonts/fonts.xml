@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <fonts>
+        <font id="Time" filename="BarlowCondensed-SemiBold-38.fnt" antialias="true" />
+        <font id="Figures" filename="BarlowCondensed-Medium-38.fnt" antialias="true" />
+        <font id="Labels" filename="BarlowCondensed-Medium-19.fnt" antialias="true" />
+    </fonts>
+</resources>

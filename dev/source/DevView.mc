@@ -7,8 +7,9 @@ import Toybox.Lang;
 
 // The development build's face: the face itself, with the collectors run from its
 // callbacks and, while awake, the edition it is running as, small, so that the owner sees
-// the switch took. The always-on scene is the face's own, untouched. A callback the face
-// gains later is inherited; one the collectors should hear of is overridden here.
+// the switch took: under everything the face draws, in either layout. The always-on scene
+// is the face's own, untouched. A callback the face gains later is inherited; one the
+// collectors should hear of is overridden here.
 class DevView extends Face {
 
     // The face keeps its own flag, privately; this is the same one, for the collectors.
@@ -21,9 +22,10 @@ class DevView extends Face {
     function onUpdate(dc as Graphics.Dc) as Void {
         Face.onUpdate(dc);
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
-        if (Scene.choose(mode, _asleep) == Scene.WOKEN) {
+        var frame = frame();
+        if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(dc.getWidth() / 2, dc.getHeight() * 3 / 4, Graphics.FONT_XTINY,
+            dc.drawText(frame.cx, DevMenu.faceLabelTop(frame, dc.getFontHeight(Graphics.FONT_XTINY)), Graphics.FONT_XTINY,
                 DevMenu.faceLabel(Edition.isPremium()), Graphics.TEXT_JUSTIFY_CENTER);
         }
         Dev.get().onUpdate(_asleep, mode);

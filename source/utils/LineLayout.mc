@@ -1,0 +1,139 @@
+using Toybox.Math;
+
+import Toybox.Lang;
+
+
+// The line "[AM|PM] time [:ss]  heart  heart rate BPM" (DESIGN.md §6.2, §6.3; the simulator's
+// drawLine, mono and monoW): strings and widths in, x positions out, with no screen.
+//
+// Every digit has a cell of one width, the widest of the ten digits in its font, and is
+// drawn centred in it; a colon or a dash takes its own width. So the group's width follows
+// the settings and how many digits the hour has, never which digits are shown, and nothing
+// moves when a digit changes. The heart rate keeps three cells whatever its value and stands
+// left-aligned in them, against the heart; BPM follows the digits actually drawn, so it
+// alone moves, by one cell, when the heart rate passes between 99 and 100.
+module LineLayout {
+
+    // §6.2's gaps and the heart's size, as fractions of s.
+    const GAP_SMALL = 0.014;        // after AM/PM, and before BPM (6 px at 416)
+    const GAP_HEART = 0.029;        // between the time and the heart (12 px)
+    const GAP_RATE = 0.010;         // between the heart and the heart rate (4 px)
+    const HEART_UNIT = 0.17;        // hs, of the time's size
+    const HEART_BOX = 2.2;          // the heart's box, in hs
+    const HEART_RISE = 0.33;        // the heart's centre above the baseline, of the time's size
+
+    // The heart rate's cells.
+    const RATE_CELLS = 3;
+
+    // What the fonts and the screen give: measured once, when the fonts are loaded.
+    class Widths {
+        var timeCell as Number = 0;         // the widest digit of the time's font
+        var timeColon as Number = 0;
+        var figureCell as Number = 0;       // the same for the seconds' and the heart rate's font
+        var figureColon as Number = 0;
+        var figureDash as Number = 0;
+        var meridiem as Number = 0;         // the width of "PM" in the labels' font
+        var bpm as Number = 0;              // the width of "BPM" there
+        var gapSmall as Number = 0;
+        var gapHeart as Number = 0;
+        var gapRate as Number = 0;
+        var heartBox as Number = 0;
+
+        function initialize() {
+        }
+    }
+
+    // Where each part starts. A part that is not drawn has the x it would have had.
+    class Plan {
+        var left as Number = 0;         // the group's left edge
+        var width as Number = 0;        // and its width; the group is centred on cx
+        var meridiemX as Number = 0;    // AM or PM, left-aligned here
+        var timeX as Number = 0;        // the time's first cell
+        var secondsX as Number = 0;     // the seconds' colon
+        var heartX as Number = 0;       // the heart's centre
+        var rateX as Number = 0;        // the heart rate's first cell
+        var bpmX as Number = 0;         // BPM, left-aligned here
+
+        function initialize() {
+        }
+    }
+
+    // The gaps and the heart's box for a screen of side s whose time is timeSize high; the
+    // font measures are the caller's to fill in.
+    function widths(s as Number, timeSize as Number) as Widths {
+        var w = new Widths();
+        w.gapSmall = Geometry.len(GAP_SMALL, s);
+        w.gapHeart = Geometry.len(GAP_HEART, s);
+        w.gapRate = Geometry.len(GAP_RATE, s);
+        w.heartBox = Math.round(HEART_BOX * HEART_UNIT * timeSize).toNumber();
+        return w;
+    }
+
+    // The width of a text drawn in cells: `cell` for a digit, `other` for anything else (the
+    // colon of a time, the dashes of a missing heart rate).
+    function textWidth(text as String, cell as Number, other as Number) as Number {
+        var chars = text.toCharArray();
+        var total = 0;
+        for (var i = 0; i < chars.size(); i++) {
+            total += isDigit(chars[i]) ? cell : other;
+        }
+        return total;
+    }
+
+    // The centre of each character of such a text that starts at x: a digit's is the centre
+    // of its cell, and depends on its place in the text alone.
+    function centres(text as String, x as Number, cell as Number, other as Number) as Array<Number> {
+        var chars = text.toCharArray();
+        var out = new [chars.size()] as Array<Number>;
+        for (var i = 0; i < chars.size(); i++) {
+            var w = isDigit(chars[i]) ? cell : other;
+            out[i] = x + w / 2;
+            x += w;
+        }
+        return out;
+    }
+
+    // The whole line, awake. time is "H:MM" or "HH:MM"; meridiem says whether AM or PM stands
+    // before it (a 12-hour watch); seconds whether ":ss" follows it; rate is the heart rate
+    // as drawn, digits or "--".
+    function awake(
+        cx as Number, time as String, meridiem as Boolean, seconds as Boolean, rate as String, w as Widths
+    ) as Plan {
+        var p = new Plan();
+        var wa = meridiem ? w.meridiem + w.gapSmall : 0;
+        var wm = textWidth(time, w.timeCell, w.timeColon);
+        var ws = seconds ? w.figureColon + 2 * w.figureCell : 0;
+        var wh = RATE_CELLS * w.figureCell;
+        p.width = wa + wm + ws + w.gapHeart + w.heartBox + w.gapRate + wh + w.gapSmall + w.bpm;
+        p.left = cx - p.width / 2;
+        p.meridiemX = p.left;
+        p.timeX = p.left + wa;
+        p.secondsX = p.timeX + wm;
+        var heartLeft = p.secondsX + ws + w.gapHeart;
+        p.heartX = heartLeft + w.heartBox / 2;
+        p.rateX = heartLeft + w.heartBox + w.gapRate;
+        p.bpmX = p.rateX + textWidth(rate, w.figureCell, w.figureDash) + w.gapSmall;
+        return p;
+    }
+
+    // The always-on line (§14.2): the time alone, centred, and on a 12-hour watch AM or PM
+    // after it, not before.
+    function lowPower(cx as Number, time as String, meridiem as Boolean, w as Widths) as Plan {
+        var p = new Plan();
+        var wm = textWidth(time, w.timeCell, w.timeColon);
+        p.width = wm + (meridiem ? w.gapSmall + w.meridiem : 0);
+        p.left = cx - p.width / 2;
+        p.timeX = p.left;
+        p.meridiemX = p.left + wm + w.gapSmall;
+        p.secondsX = p.meridiemX;
+        p.heartX = p.meridiemX;
+        p.rateX = p.meridiemX;
+        p.bpmX = p.meridiemX;
+        return p;
+    }
+
+    function isDigit(c as Char) as Boolean {
+        return c >= '0' && c <= '9';
+    }
+
+}

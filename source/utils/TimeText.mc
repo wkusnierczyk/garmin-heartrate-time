@@ -16,4 +16,14 @@ module TimeText {
         return h.format("%d") + ":" + minute.format("%02d");
     }
 
+    // The seconds as they follow the time: ":07".
+    function seconds(second as Number) as String {
+        return ":" + second.format("%02d");
+    }
+
+    // What stands beside the time on a 12-hour watch. hour is 0 to 23.
+    function meridiem(hour as Number) as String {
+        return (hour % 24 >= 12) ? "PM" : "AM";
+    }
+
 }

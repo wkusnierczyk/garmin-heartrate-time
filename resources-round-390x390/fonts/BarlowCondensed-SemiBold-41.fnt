@@ -1,0 +1,15 @@
+info face="BarlowCondensed-SemiBold.ttf" size=41 bold=0 italic=0 charset="" unicode=0 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,1
+common lineHeight=50 base=41 scaleW=208 scaleH=50 pages=1 packed=0
+page id=0 file="BarlowCondensed-SemiBold-41.png"
+chars count=11
+char id=48 x=0 y=0 width=19 height=50 xoffset=0 yoffset=0 xadvance=19 page=0 chnl=15
+char id=49 x=21 y=0 width=12 height=50 xoffset=0 yoffset=0 xadvance=12 page=0 chnl=15
+char id=50 x=35 y=0 width=18 height=50 xoffset=0 yoffset=0 xadvance=18 page=0 chnl=15
+char id=51 x=55 y=0 width=18 height=50 xoffset=0 yoffset=0 xadvance=18 page=0 chnl=15
+char id=52 x=75 y=0 width=19 height=50 xoffset=0 yoffset=0 xadvance=19 page=0 chnl=15
+char id=53 x=96 y=0 width=18 height=50 xoffset=0 yoffset=0 xadvance=18 page=0 chnl=15
+char id=54 x=116 y=0 width=18 height=50 xoffset=0 yoffset=0 xadvance=18 page=0 chnl=15
+char id=55 x=136 y=0 width=17 height=50 xoffset=0 yoffset=0 xadvance=17 page=0 chnl=15
+char id=56 x=155 y=0 width=18 height=50 xoffset=0 yoffset=0 xadvance=18 page=0 chnl=15
+char id=57 x=175 y=0 width=18 height=50 xoffset=0 yoffset=0 xadvance=18 page=0 chnl=15
+char id=58 x=195 y=0 width=11 height=50 xoffset=0 yoffset=0 xadvance=11 page=0 chnl=15

@@ -1,7 +1,7 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
-# sideload, export, check, clean and help. CI runs them from .github/workflows/build.yml
+# sideload, fonts, export, beta, check, clean and help. CI runs them from .github/workflows/build.yml
 # (#11), and a v* tag exports the release from .github/workflows/release.yml (#12). The
-# fonts, the icons (#20) and the store images come with their own issues.
+# icons (#20) and the store images come with their own issues.
 #
 # CIQ_HOME and SDK_BIN are macOS defaults read from the SDK manager's own pointer, so they
 # follow whichever SDK is selected there and no version is written down here; on another
@@ -158,8 +158,9 @@ TEST_FLAGS   := $(BUILD_FLAGS) --unit-test
 EXPORT_OPTS  := -e -r -w
 EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export beta check check-manifests check-dev-leak check-store \
-        check-release test-release test-checks clean help check-help
+.PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
+        check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
+        check-store check-release test-release test-checks clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -249,6 +250,156 @@ sideload:
 	  echo "Install attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done
+
+# The font tools, as in Climber Time: ttf2bmp turns a TTF into bitmap fonts, garmin-font-scaler drives
+# it once per resolution. Neither comes with the SDK. The check looks on PATH, where
+# garmin-font-scaler looks too; the install puts each in BIN_DIR, which must be on PATH.
+## Where the install targets put the font tools; must be on PATH
+BIN_DIR ?= $(HOME)/.local/bin
+# The lowest ttf2bmp the fonts were built with, and the release install-ttf2bmp fetches. Each release carries a .tar.gz of one binary for
+# darwin-arm64, darwin-amd64 and linux-amd64; the binary's name inside varies (linux-amd64
+# holds ttf2bmp-linux), so the install takes the one file the archive holds.
+TTF2BMP_VERSION := 0.3.0
+TTF2BMP_RELEASES := https://github.com/wkusnierczyk/ttf2bmp/releases/download
+
+# Exits 1 when $(1)'s version, MAJOR.MINOR.PATCH, is below $(2)'s, or is not one.
+version_at_least = awk -v have="$(1)" -v need="$(2)" 'BEGIN { \
+  if (have !~ /^[0-9]+\.[0-9]+\.[0-9]+$$/) exit 1; split(have, h, "."); split(need, n, "."); \
+  for (i = 1; i <= 3; i++) { if (h[i] + 0 != n[i] + 0) exit (h[i] + 0 < n[i] + 0) } }'
+
+# "ttf2bmp --version" prints "ttf2bmp version v0.3.0".
+define require_ttf2bmp
+@have=$$(ttf2bmp --version 2>/dev/null | head -n 1 | sed -nE 's/.*version v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p'); \
+  $(call version_at_least,$$have,$(TTF2BMP_VERSION)) || { \
+  if command -v ttf2bmp >/dev/null; then \
+    echo "make $@ needs ttf2bmp $(TTF2BMP_VERSION) or newer; $$(command -v ttf2bmp) is $${have:-of no known version}."; \
+  else echo "make $@ needs ttf2bmp $(TTF2BMP_VERSION) or newer, and there is none on PATH."; fi; \
+  echo "Install it into $(BIN_DIR) with: make install-ttf2bmp"; exit 1; }
+endef
+
+## Check that PATH has ttf2bmp, new enough for the fonts
+check-ttf2bmp:
+	$(require_ttf2bmp)
+	@echo "ttf2bmp $$(ttf2bmp --version | sed -nE 's/.*version v?//p') at $$(command -v ttf2bmp)."
+
+# Replaces a ttf2bmp already in BIN_DIR, even a newer one, but only with a binary that runs and
+# reports TTF2BMP_VERSION or newer. curl and tar are on macOS and on the CI image.
+## Install ttf2bmp's release binary into BIN_DIR [BIN_DIR]
+install-ttf2bmp:
+	@os=$$(uname -s | tr '[:upper:]' '[:lower:]'); arch=$$(uname -m); \
+	case $$arch in x86_64|amd64) arch=amd64 ;; arm64|aarch64) arch=arm64 ;; esac; \
+	case $$os-$$arch in darwin-arm64|darwin-amd64|linux-amd64) ;; \
+	  *) echo "ttf2bmp $(TTF2BMP_VERSION) has no release binary for $$os-$$arch."; exit 1 ;; esac; \
+	url="$(TTF2BMP_RELEASES)/v$(TTF2BMP_VERSION)/ttf2bmp-$$os-$$arch.tar.gz"; \
+	tmp=$$(mktemp -d) || exit 1; trap 'rm -rf "$$tmp"' EXIT; \
+	echo "Downloading $$url..."; \
+	curl -fsSL -o "$$tmp/ttf2bmp.tar.gz" "$$url" || { echo "Download failed."; exit 1; }; \
+	mkdir "$$tmp/x" && tar -xzf "$$tmp/ttf2bmp.tar.gz" -C "$$tmp/x" || exit 1; \
+	set -- "$$tmp"/x/*; test $$# -eq 1 && test -f "$$1" || { \
+	  echo "The archive does not hold one file: $$(ls "$$tmp/x" | tr '\n' ' ')"; exit 1; }; \
+	chmod 755 "$$1"; got=$$("$$1" --version 2>/dev/null | head -n 1 | sed -nE 's/.*version v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p'); \
+	$(call version_at_least,$$got,$(TTF2BMP_VERSION)) || { \
+	  echo "The downloaded file does not run as ttf2bmp $(TTF2BMP_VERSION); nothing installed."; exit 1; }; \
+	mkdir -p "$(BIN_DIR)" && install -m 755 "$$1" "$(BIN_DIR)/ttf2bmp" || exit 1; \
+	echo "Installed $$("$(BIN_DIR)/ttf2bmp" --version) at $(BIN_DIR)/ttf2bmp."; \
+	case ":$$PATH:" in *":$(BIN_DIR):"*) ;; \
+	  *) echo "$(BIN_DIR) is not on PATH: add it, or make check-ttf2bmp will not find ttf2bmp." ;; esac
+
+# The lowest garmin-font-scaler the fonts were built with, and the tag
+# install-garmin-font-scaler installs. It is not on PyPI, so pip takes it from
+# the tag, into a virtual environment of its own, linked into BIN_DIR.
+FONT_SCALER_VERSION := 0.3.0
+FONT_SCALER_REPO := https://github.com/wkusnierczyk/garmin-font-scaler.git
+## The scaler's virtual environment, which install-garmin-font-scaler replaces
+FONT_SCALER_VENV ?= $(HOME)/.local/share/venvs/garmin-font-scaler
+# Not whichever python3 is first on PATH: on the owner's Mac, Homebrew's (3.13, 3.15)
+# cannot bootstrap pip in a new environment, as platform.mac_ver() returns empty strings
+# there and pip's vendored truststore fails parsing them
+# (wkusnierczyk/garmin-climber-time#32). Apple's /usr/bin/python3
+# (3.9, older pip) works, so it is tried first, then python3 on PATH (Linux, where
+# /usr/bin/python3 may lack venv); the first that makes an environment with pip is kept.
+# pip is not upgraded in the environment, which would bring truststore back. On macOS
+# /usr/bin/python3 is tried only with the developer tools installed, or it opens a dialog.
+## The Python to build the scaler's environment on; empty tries /usr/bin/python3, then python3
+FONT_SCALER_PYTHON ?=
+
+# "garmin-font-scaler --version" prints "garmin-font-scaler 0.3.0".
+define require_font_scaler
+@have=$$(garmin-font-scaler --version 2>/dev/null | head -n 1 | sed -nE 's/^garmin-font-scaler v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p'); \
+  $(call version_at_least,$$have,$(FONT_SCALER_VERSION)) || { \
+  if command -v garmin-font-scaler >/dev/null; then \
+    echo "make $@ needs garmin-font-scaler $(FONT_SCALER_VERSION) or newer; $$(command -v garmin-font-scaler) is $${have:-of no known version}."; \
+  else echo "make $@ needs garmin-font-scaler $(FONT_SCALER_VERSION) or newer, and there is none on PATH."; fi; \
+  echo "Install it into $(BIN_DIR) with: make install-garmin-font-scaler"; exit 1; }
+endef
+
+## Check that PATH has garmin-font-scaler, new enough for the fonts
+check-garmin-font-scaler:
+	$(require_font_scaler)
+	@echo "$$(garmin-font-scaler --version) at $$(command -v garmin-font-scaler)."
+
+# A working environment is moved aside, not deleted, and put back if the new one fails or the
+# run is interrupted; an environment left aside by an interrupted run stays the backup. The
+# environment's path is made absolute, so the link into BIN_DIR resolves from anywhere.
+# make_venv is that shell: $(1) the
+# environment, $(2) the Python to build it on (empty tries /usr/bin/python3, then python3),
+# $(3) that Python's variable. It leaves $$venv made, with pip, and the traps set; restore
+# puts the previous one back. After the install is checked: trap - INT TERM; rm -rf "$$old".
+make_venv = venv="$(1)"; case $$venv in /*) ;; *) venv="$$PWD/$$venv" ;; esac; old="$$venv.old"; \
+  nodev=; if test "$$(uname -s)" = Darwin && ! xcode-select -p >/dev/null 2>&1; then nodev=1; fi; \
+  if test -e "$$venv"; then rm -rf "$$old" && mv "$$venv" "$$old" || exit 1; fi; \
+  restore() { rm -rf "$$venv"; if test -e "$$old"; then mv "$$old" "$$venv"; echo "Kept the previous $$venv."; fi; }; \
+  trap 'restore; exit 1' INT TERM; \
+  try() { p=$$(command -v "$$1") || { echo "No $$1."; return 1; }; \
+    if test -n "$$nodev" && test "$$p" = /usr/bin/python3; then \
+      echo "Skipping $$p: without the developer tools it opens their install dialog."; return 1; fi; \
+    echo "Making $$venv with $$p ($$("$$p" --version 2>&1))..."; \
+    if "$$p" -m venv "$$venv" && "$$venv/bin/python" -m pip --version >/dev/null; then return 0; fi; \
+    echo "$$p cannot make a virtual environment with pip."; rm -rf "$$venv"; return 1; }; \
+  if test -n "$(2)"; then try "$(2)"; \
+  else try /usr/bin/python3 || try python3; fi || { \
+    echo "No Python made one; pick one with $(3)=/path/to/python3."; restore; exit 1; }
+
+## Install garmin-font-scaler in its own environment, linked into BIN_DIR [BIN_DIR FONT_SCALER_VENV FONT_SCALER_PYTHON]
+install-garmin-font-scaler:
+	@$(call make_venv,$(FONT_SCALER_VENV),$(FONT_SCALER_PYTHON),FONT_SCALER_PYTHON); \
+	echo "Installing garmin-font-scaler $(FONT_SCALER_VERSION) from $(FONT_SCALER_REPO)..."; \
+	"$$venv/bin/python" -m pip install --quiet --disable-pip-version-check \
+	  "git+$(FONT_SCALER_REPO)@v$(FONT_SCALER_VERSION)" || { echo "pip install failed."; restore; exit 1; }; \
+	got=$$("$$venv/bin/garmin-font-scaler" --version 2>/dev/null | head -n 1 | sed -nE 's/^garmin-font-scaler v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p'); \
+	$(call version_at_least,$$got,$(FONT_SCALER_VERSION)) || { \
+	  echo "The installed garmin-font-scaler does not run as $(FONT_SCALER_VERSION) or newer."; restore; exit 1; }; \
+	trap - INT TERM; rm -rf "$$old"; \
+	mkdir -p "$(BIN_DIR)" && ln -sf "$$venv/bin/garmin-font-scaler" "$(BIN_DIR)/garmin-font-scaler" || exit 1; \
+	"$(BIN_DIR)/garmin-font-scaler" --version >/dev/null 2>&1 || { \
+	  echo "$(BIN_DIR)/garmin-font-scaler does not run."; exit 1; }; \
+	echo "Installed garmin-font-scaler $$got at $(BIN_DIR)/garmin-font-scaler."; \
+	case ":$$PATH:" in *":$(BIN_DIR):"*) ;; \
+	  *) echo "$(BIN_DIR) is not on PATH: add it, or make check-garmin-font-scaler will not find the scaler." ;; esac
+
+# The bitmap fonts: garmin-font-scaler writes every resources-<family>/fonts/ from
+# resources/fonts/ (fonts.xml, charsets.json, resolutions.json), and fonts.md. It does not
+# refresh resources/fonts/'s own bitmaps, which the compiler reads for a product with no
+# directory of its own, so they are copied from the reference resolution's; the reference is
+# read from resolutions.json. The README's size table is copied from fonts.md, and the
+# typefaces' and the bitmaps' SHA-256 recorded in fonts.sha256; then all of it is checked.
+## Regenerate the bitmap fonts, fonts.md, fonts.sha256 and the README's size table (needs ttf2bmp and garmin-font-scaler)
+fonts:
+	$(require_ttf2bmp)
+	$(require_font_scaler)
+	@garmin-font-scaler
+	@ref=$$(python3 -c 'import json; r = json.load(open("resources/fonts/resolutions.json"))["reference"]; print("resources-%s-%dx%d" % (r["shape"], *r["resolution"]))') && \
+	  for f in $$(sed -nE 's/.*filename="([^"]+)\.fnt".*/\1/p' resources/fonts/fonts.xml); do \
+	    cp "$$ref/fonts/$$f.fnt" "$$ref/fonts/$$f.png" resources/fonts/ || exit 1; done
+	@garmin-font-scaler --table fonts.md
+	@python3 tools/check-font-config.py --write
+
+# Pure Python, no SDK and no font tools, so it runs on a bare clone (with Git LFS: the
+# bitmaps and the typefaces it hashes are LFS objects).
+## Check that the fonts agree with their configuration, the design's sizes and the README
+check-fonts:
+	@echo "Checking the fonts..."
+	@python3 tools/check-font-config.py
 
 # The store bundle: one signed .iq with a .prg for every product the edition's manifest
 # names, which is what the store takes. Only Lite and Premium are exported: the
@@ -379,8 +530,8 @@ test-checks:
 	@echo "Testing the id checks..."
 	@python3 tools/test-checks.py
 
-## Run the consistency checks: the manifests, the store builds, the tests of the release and id checks, and the help
-check: check-manifests check-dev-leak test-release test-checks check-help
+## Run the consistency checks: the manifests, the fonts, the store builds, the tests of the release and id checks, and the help
+check: check-manifests check-fonts check-dev-leak test-release test-checks check-help
 
 ## Remove build output
 clean:

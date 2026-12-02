@@ -5,19 +5,86 @@ import Toybox.Lang;
 
 
 // The development build's on-watch menu, what getSettingsView() returns: the edition
-// switch and the measurements page. A plain Menu2 for now; the real settings menu, with
-// its dimmed rows (#18), takes these two entries in as its last.
+// switch, the measurements page and, until the face's settings menu exists (#18), the
+// settings the face has so far, so that each can be flipped on the watch. A plain Menu2 for
+// now; the real settings menu, with its dimmed rows, takes the first two entries in as its
+// last and replaces the others.
 module DevMenu {
 
     const TITLE = "Heartrate Time Dev";
     const EDITION = "Edition";
     const MEASUREMENTS = "Measurements";
+    const SHOW_DATE = "Show date";
+    const SHOW_SECONDS = "Show seconds";
+
+    // The face's label stands in a band clear of everything the face draws: in the centre
+    // layout from just under low / avg / high, in the gauge layout centred between the
+    // empty-history text and the gauge's start and end labels. LABEL_GAP is the space kept
+    // above it, LABEL_MAX the tallest label the band is made for (FONT_XTINY is 0.08 of the
+    // screen at most among the device definitions); DevStatsTest checks both.
+    const LABEL_GAP = 0.015;
+    const LABEL_MAX = 0.09;
 
     function build() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => TITLE });
-        menu.addItem(new WatchUi.MenuItem(EDITION, editionLabel(Edition.isPremium()), EDITION, null));
+        var premium = Edition.isPremium();
+        var stored = Settings.read();
+        menu.addItem(new WatchUi.MenuItem(EDITION, editionLabel(premium), EDITION, null));
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
+        menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
+        menu.addItem(new WatchUi.MenuItem(SHOW_SECONDS, switchLabel(stored.showSeconds, premium), SHOW_SECONDS, null));
         return menu;
+    }
+
+    // What a Premium on/off setting reads: its stored value as Premium, and as Lite the
+    // value Lite fixes it at, both of which are off, marked as Premium's.
+    function switchLabel(stored as Boolean, premium as Boolean) as String {
+        if (!premium) {
+            return "Off: Premium only";
+        }
+        return stored ? "Switched on" : "Switched off";
+    }
+
+    // The property behind a row, or null for a row that is not an on/off setting.
+    function switchKey(id as Object?) as String? {
+        if (SHOW_DATE.equals(id)) {
+            return Settings.SHOW_DATE;
+        }
+        if (SHOW_SECONDS.equals(id)) {
+            return Settings.SHOW_SECONDS;
+        }
+        return null;
+    }
+
+    // Flips an on/off setting and tells the face. As Lite the setting is locked: nothing
+    // is written. Returns the stored settings as they now are.
+    function toggleSwitch(key as String) as Settings {
+        if (Edition.isPremium()) {
+            try {
+                Properties.setValue(key, !PropertyUtils.getBoolean(key, false));
+            } catch (e) {
+            }
+            Face.settingsChanged();
+        }
+        return Settings.read();
+    }
+
+    // The band the label may take, [top, bottom], from the boxes of the texts round it.
+    function faceLabelBand(frame as Layout.Frame) as [Number, Number] {
+        if (frame.gauge) {
+            return [frame.emptyBase + Layout.descent(frame.axisSize), frame.labelBase - frame.axisSize];
+        }
+        var top = frame.statsBase + Layout.descent(frame.valueSize) + Geometry.len(LABEL_GAP, frame.s);
+        return [top, top + Geometry.len(LABEL_MAX, frame.s)];
+    }
+
+    // The top of the face's label, of the given height, for a frame.
+    function faceLabelTop(frame as Layout.Frame, height as Number) as Number {
+        var band = faceLabelBand(frame);
+        if (frame.gauge) {
+            return (band[0] + band[1] - height) / 2;
+        }
+        return band[0];
     }
 
     function editionLabel(premium as Boolean) as String {
@@ -35,6 +102,8 @@ module DevMenu {
             Properties.setValue(Edition.DEV_PREMIUM, !Edition.isPremium());
         } catch (e) {
         }
+        // The edition decides what the face draws and where: it derives its settings again.
+        Face.settingsChanged();
         return Edition.isPremium();
     }
 
@@ -53,18 +122,42 @@ module DevMenu {
 
 class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
 
-    function initialize() {
+    // The menu, so that flipping the edition can bring the settings' rows up to it.
+    private var _menu as WatchUi.Menu2;
+
+    function initialize(menu as WatchUi.Menu2) {
         Menu2InputDelegate.initialize();
+        _menu = menu;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         var page = DevMenu.pageFor(id);
+        var key = DevMenu.switchKey(id);
         if (page != null) {
             WatchUi.pushView(page[0], page[1], WatchUi.SLIDE_LEFT);
-        } else if (DevMenu.EDITION.equals(id)) {
+            return;
+        }
+        if (DevMenu.EDITION.equals(id)) {
             item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
-            WatchUi.requestUpdate();
+        } else if (key != null) {
+            DevMenu.toggleSwitch(key);
+        }
+        relabel();
+        WatchUi.requestUpdate();
+    }
+
+    // The settings' rows, as the edition and the stored values now have them.
+    private function relabel() as Void {
+        var premium = Edition.isPremium();
+        var stored = Settings.read();
+        var date = _menu.getItem(_menu.findItemById(DevMenu.SHOW_DATE));
+        if (date != null) {
+            date.setSubLabel(DevMenu.switchLabel(stored.showDate, premium));
+        }
+        var seconds = _menu.getItem(_menu.findItemById(DevMenu.SHOW_SECONDS));
+        if (seconds != null) {
+            seconds.setSubLabel(DevMenu.switchLabel(stored.showSeconds, premium));
         }
     }
 

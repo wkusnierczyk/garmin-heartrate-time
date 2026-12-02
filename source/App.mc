@@ -55,10 +55,12 @@ class App extends Application.AppBase {
     }
 
     // The watch's own menu for the face. Every setting is changeable on the watch; until
-    // the settings menu exists (#18) the development build has the only two entries.
+    // the settings menu exists (#18) the development build has the only menu: its own two
+    // entries, and the settings the face has so far.
     (:dev :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
-        return [ DevMenu.build(), new DevMenuDelegate() ];
+        var menu = DevMenu.build();
+        return [ menu, new DevMenuDelegate(menu) ];
     }
 
     (:dev)
@@ -80,10 +82,18 @@ class App extends Application.AppBase {
         }
     }
 
-    // The switch flipped from the phone or the simulator: the face says which edition it is.
+    // A setting changed on the phone or in the simulator: the face reads them again. In the
+    // development build that includes its edition switch.
+    (:store :typecheck(disableBackgroundCheck))
+    function onSettingsChanged() as Void {
+        Face.settingsChanged();
+        WatchUi.requestUpdate();
+    }
+
     (:dev :typecheck(disableBackgroundCheck))
     function onSettingsChanged() as Void {
         if (_foreground) {
+            Face.settingsChanged();
             WatchUi.requestUpdate();
         }
     }

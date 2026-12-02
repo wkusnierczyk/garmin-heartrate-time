@@ -38,26 +38,48 @@ class SceneTest {
         return true;
     }
 
-    // The blacked pixels are those with (x + y + minute) even, measured from the origin the
-    // function returns, whose own x + y + minute must therefore be even; it never moves by
-    // more than a pixel, and it flips from one minute to the next.
+    // DESIGN.md §14.2: a pixel (x, y) stays lit only where x + y + minute is even. The
+    // bitmap blacks the pixels with an even x + y counted from its own corner, which is
+    // (checkerOrigin, y); so each pixel of a box is checked for being black exactly when the
+    // design says it is dark, over consecutive minutes, and the origin never moves by more
+    // than a pixel.
     (:test)
-    static function theCheckerboardSwapsEveryMinute(logger as Test.Logger) as Boolean {
-        for (var minute = 0; minute < 4; minute++) {
-            for (var x = -3; x <= 3; x++) {
-                for (var y = 0; y <= 1; y++) {
-                    var ox = Scene.checkerOrigin(x, y, minute);
-                    if ((ox + y + minute) % 2 != 0 || ox > x || ox < x - 1) {
-                        Test.assertMessage(false, "origin " + ox + " for x " + x + ", y " + y + ", minute " + minute);
+    static function theCheckerboardLeavesLitWhatTheDesignSays(logger as Test.Logger) as Boolean {
+        for (var minute = 27000000; minute < 27000004; minute++) {
+            for (var x0 = -3; x0 <= 3; x0++) {
+                for (var y0 = 0; y0 <= 1; y0++) {
+                    var ox = Scene.checkerOrigin(x0, y0, minute);
+                    if (ox > x0 || ox < x0 - 1) {
+                        Test.assertMessage(false, "origin " + ox + " for x " + x0);
                     }
-                    if (Scene.checkerOrigin(x, y, minute + 1) == ox) {
-                        Test.assertMessage(false, "the origin did not move from minute " + minute + " at x " + x + ", y " + y);
+                    for (var x = x0; x < x0 + 4; x++) {
+                        for (var y = y0; y < y0 + 3; y++) {
+                            var black = (x - ox + y - y0) % 2 == 0;
+                            var lit = (x + y + minute) % 2 == 0;
+                            if (black == lit) {
+                                Test.assertMessage(false, "pixel " + x + "," + y + " at minute " + minute
+                                    + (lit ? " is blacked, and the design has it lit" : " is left lit, and the design has it dark"));
+                            }
+                        }
                     }
                 }
             }
         }
-        Test.assertEqual(Scene.checkerOrigin(100, 50, 1439), 99);
-        Test.assertEqual(Scene.checkerOrigin(100, 50, 0), 100);
+        Test.assertEqual(Scene.checkerOrigin(100, 50, 0), 99);
+        Test.assertEqual(Scene.checkerOrigin(100, 50, 1), 100);
+        return true;
+    }
+
+    // Seconds only where the scene is redrawn every second: the whole face with the wrist
+    // up. A MIP screen draws the whole face wrist down too, once a minute, without them.
+    (:test)
+    static function theSecondsAreDrawnOnlyWhileAwake(logger as Test.Logger) as Boolean {
+        Test.assertMessage(Scene.secondsDrawn(Scene.WOKEN, false, true), "awake, with the setting on");
+        Test.assertMessage(!Scene.secondsDrawn(Scene.WOKEN, false, false), "not with the setting off");
+        Test.assertMessage(!Scene.secondsDrawn(Scene.WOKEN, true, true), "not on MIP with the wrist down");
+        Test.assertMessage(!Scene.secondsDrawn(Scene.LOW_POWER, true, true), "not in always-on");
+        Test.assertMessage(!Scene.secondsDrawn(Scene.LOW_POWER, false, true), "not in always-on before the callback");
+        Test.assertMessage(!Scene.secondsDrawn(Scene.OFF, false, true), "not with the display off");
         return true;
     }
 

@@ -22,4 +22,12 @@ module PropertyUtils {
         }
     }
 
+    // An on/off setting. Anything but a boolean, a missing key included, is the default: a
+    // value outside its type is read as the default (DESIGN.md §15.1). Lite does not declare
+    // the Premium settings at all, and reads their defaults this way.
+    function getBoolean(propertyName as String, defaultValue as Boolean) as Boolean {
+        var value = getPropertyElseDefault(propertyName, defaultValue);
+        return (value instanceof Lang.Boolean) ? value : defaultValue;
+    }
+
 }
