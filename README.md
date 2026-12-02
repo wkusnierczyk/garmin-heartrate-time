@@ -36,6 +36,7 @@ make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
 make sideload   # build for the watch connected by USB and copy it over
 make check      # the consistency checks, which need no SDK
+make check-store  # build the three editions and check that the store ones hold nothing of the development build
 make help       # every target and variable
 ```
 
@@ -55,14 +56,28 @@ the development build, and `make build EDITION=lite` or `EDITION=premium` a stor
 edition has its own unit tests: `make test EDITION=lite`, and so on, one at a time. The default
 becomes `lite` before the first release.
 
+### The development build
+
+The development build is the face with three additions, none of which is in a store build
+(`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
+
+- an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
+  the face shows `DEV Lite` or `DEV Premium` under the time;
+- collectors that count, while the face is worn, what the design still has to measure on a watch:
+  whether the heart-rate calls work in a watch face and in its background service, what the system's
+  history holds, how often the face runs with the wrist down, what the storage costs;
+- a **measurements page** that shows the figures on the watch.
+
+[`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear: how to open the
+page, what to do, and what to read off after each step.
+
 ### CI
 
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
 [`.github/workflows/build.yml`](.github/workflows/build.yml): `make check` and `make help` on a bare
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
 editions for one product per screen family (`tools/ci-devices.py`), `make check-store`, and
-`make test` for each edition. `make check-store`, the check that a store edition holds nothing of the
-development build, comes with the development build (#29). The container image is private, so a pull
+`make test` for each edition. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 

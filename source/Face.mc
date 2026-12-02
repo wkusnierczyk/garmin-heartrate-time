@@ -8,7 +8,11 @@ import Toybox.Lang;
 // The scaffold's face: a black screen with the time in a system font, centred. The real
 // face (the heart rate, the plot) comes in later issues, and the real always-on scene with
 // #19, which replaces the placeholder one here.
-class View extends WatchUi.WatchFace {
+//
+// Named Face, not View: a class that extends an application class named View overflows
+// the stack in its initialiser (SDK 9.3.0), and the development build's DevView extends
+// this one.
+class Face extends WatchUi.WatchFace {
 
     // resources/drawables/checker.png, both sides even, so every tile keeps the phase.
     private const CHECKER_W = 258;

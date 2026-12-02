@@ -2,7 +2,8 @@
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
     <!-- The development build only. This is the phone's and the simulator's settings
-         screen; the entry in the on-watch menu comes with #29. -->
+         screen; on the watch the same switch is the Edition entry of DevMenu
+         (dev/source/DevMenu.mc), which getSettingsView returns. -->
     <setting propertyKey="@Properties.devPremium" title="@Strings.DevPremiumTitle">
         <settingConfig type="boolean"/>
     </setting>
