@@ -15,7 +15,7 @@ Outcome of the spike #2. Input to the retention policy (#5); it does not set tha
   An assumption the design rests on has a measurement in
   [What must be measured](#what-must-be-measured), named where the assumption is made. Two are left
   unmeasured on purpose, and say so: that the watch enforces the storage capacity its definition
-  gives (the need is 0.06% of it), and that Lite's storage does not reach Premium (it cannot be
+  gives (the need is 0.08% of it), and that Lite's storage does not reach Premium (it cannot be
   tried before Premium exists).
 
 The sibling note `design/system-heart-rate.md` (#1, PR #25) covers the system's heart-rate history in
@@ -25,22 +25,25 @@ it says so.
 ## Summary
 
 - **Storage space is not the constraint.** Everything the four periods need, at the resolution a plot
-  can show, is about **6.3 KB** in all (the week alone 3.4 KB), against a documented 32 KB per value
+  can show, is about **8.1 KB** in all (the week alone 4.7 KB), against a documented 32 KB per value
   and a capacity the device definitions put at 10 MB. What constrains the layout is memory while
   loaded, the cost of rewriting a value on every change, and the work one call may do.
 - **Store bytes, not Numbers.** A `ByteArray` costs about 1 byte per element in memory; an `Array` of
   Numbers about 5 (assumed, to be measured). The whole recommended layout loaded as `ByteArray`s is
-  about 5% of a 128 KB watch-face heap; the same data as one Number per field would be about 25%.
+  about 6% of a 128 KB watch-face heap; the same data as one Number per field would be about 25%.
 - **Store at the plot's resolution**, in three rings: minutes for the hour, 5-minute buckets for the
-  day and the last 24 hours, 30-minute buckets for the week: about one bucket a pixel on the widest
-  plot.
+  day and the last 24 hours (25 hours of them, for the day daylight saving ends), 30-minute buckets
+  for the week: about one bucket a pixel on the widest plot.
 - **Record by archiving the system's history, not by sampling.** The device definitions say the system
   keeps 6 hours of heart rate at one sample a minute on most watches. If #1's probe confirms that on
   the watch, the face (and a rare background run) copies the system's samples into its rings before
   the system forgets them. That also covers the time the face is not on screen, which sampling in
   `onUpdate` cannot.
-- **Every bucket is recomputed from the system's samples, never added to**, and each ring carries its
-  own cursor, so a run stopped at any point, or two runs at once, cannot count a minute twice.
+- **Every bucket carries a mask of the minutes it has counted**, in the same value as its figures, and
+  a run adds only minutes not in the mask. So a run stopped at any point, or two runs at once, cannot
+  count a minute twice, and two runs that each saw different minutes of a bucket add up.
+- **Every ring is archived on its own schedule**, whichever plot is shown: at least every 30 minutes
+  while the face runs.
 - **A watch face may run a background service**, at most every 5 minutes, in 64 KB (32 KB on the
   Instinct 3 Solar and Instinct E), and only while it is the selected face.
 
@@ -55,7 +58,7 @@ it says so.
 | Value types | Number, Float, Long, Double, String, Boolean, Char, **ByteArray**, Array and Dictionary of those, null | documented by the `Storage.ValueType` typedef in `Toybox/Application/Storage.html` only: the list in `Persisting_Data.html` has no `ByteArray`. M2 stores one |
 | Limit per value | **32 KB**; whether that is the payload or its serialised form is not said | documented (`Storage.setValue()`) |
 | Limit per app | "can vary between devices"; no figure in the documentation | documented |
-| Limit per app, figure | `appStorageCapacity` = **10,485,760 bytes** in the `simulator.json` of all 89 definitions that carry the key (the five without it are CIQ 1.x devices) | definitions. That it is per app is read from the key's name only, and that the watch enforces the same figure is **assumed**; neither is measured, as the need is 0.06% of it |
+| Limit per app, figure | `appStorageCapacity` = **10,485,760 bytes** in the `simulator.json` of all 89 definitions that carry the key (the five without it are CIQ 1.x devices) | definitions. That it is per app is read from the key's name only, and that the watch enforces the same figure is **assumed**; neither is measured, as the need is 0.08% of it |
 | On overflow | `Lang.StorageFullException`, and the value is not saved | documented |
 | Limit on number of keys | none stated | not documented |
 
@@ -176,7 +179,7 @@ the watch:
   for it) is filled completely the next time anything of the face runs, unless the watch restarted
   in between.
 - The day, the last 24 hours and the week need the face's own recording on every watch.
-- The overlap (the last 6 hours exist both in the system and in the face's buckets) is 840 B: 72
+- The overlap (the last 6 hours exist both in the system and in the face's buckets) is 960 B: 72
   records of `d` and 12 of `w`. Leaving it out would mean stitching two sources in every plot; not
   worth it.
 
@@ -238,10 +241,16 @@ wasted and fewer lose resolution the screen has.
 
 The week at 30 minutes is slightly finer than a 300 px plot shows (0.89 px a bucket) and exact on the
 widest. The next round length, 60 minutes, would be 168 buckets at 1.8 to 2 px each: half the
-resolution the screen has, to save 1.7 KB. So 30 minutes, and a 300 px plot merges about one bucket
+resolution the screen has, to save 2.4 KB. So 30 minutes, and a 300 px plot merges about one bucket
 in nine with its neighbour when drawing.
 
-The day and the last 24 hours are two windows on the same 24 hours of buckets, so they share a ring.
+The day and the last 24 hours are two windows on the same buckets, so they share a ring. The ring
+holds **25 hours, 300 buckets**, not 24: on the day daylight saving ends, the time since local
+midnight reaches 25 hours, and a 288-slot ring would overwrite the day's first hour before the day is
+over. (A 23-hour day needs nothing.) The day window is therefore defined as **since the last local
+midnight, and at most 25 hours back**: the only case the limit cuts is a local day made longer than
+that by travelling west across time zones, where the plot starts 25 hours back. A plot of 24 hours
+shows 288 buckets and the 25-hour day 300, which is exactly one a pixel at 300 px.
 On a smaller screen the face merges neighbours when drawing; the stored resolution stays the same on
 every device.
 
@@ -253,39 +262,41 @@ Heart rate fits a byte (0 to 255 bpm; 0 can mean "no sample").
 |---|---|---|
 | Raw value per minute | 1 B | Exact; the distribution can be derived from it for any band limits |
 | Min, mean, max | 3 B | Enough for a timeline; **cannot** give the distribution |
-| Min, mean, max, n | 4 B | n = minutes with a sample in the bucket: marks gaps (n = 0), and weights the mean when buckets merge. Also exactly one 32-bit Number |
+| Min, mean, max, n | 4 B | n = minutes with a sample in the bucket: marks gaps (n = 0). Exactly one 32-bit Number. **Cannot be added to safely**: nothing says which minutes are already in it |
+| Min, max, sum, minute mask | 5 B (5 min: sum 2 B, mask 1 B), 8 B (30 min: sum 2 B, mask 4 B) | The mask has a bit per minute of the bucket: it marks gaps, gives n (its bit count) and the mean (sum / n), and lets a run add exactly the minutes not yet counted. The sum is at most 30 × 255 = 7,650, so 2 B. Packs into one Number (5 min: 32 bits) or two (30 min: 59 bits) |
 | Minutes per heart-rate band, B bands | B × 1 B | A count is at most the bucket length (5 or 30), so a byte each. B = 6 below (under zone 1, and five zones): **assumed**, the bands are a design decision |
-| The same, bit-packed | 18 bits, so 3 B (5 min, 3 bits a band); 30 bits, so 4 B (30 min, 5 bits a band) | Saves 3 B a day bucket and 2 B a week bucket, 1.5 KB in all; not worth the code |
+| The same, bit-packed | 18 bits, so 3 B (5 min, 3 bits a band); 30 bits, so 4 B (30 min, 5 bits a band) | Saves 3 B a day bucket and 2 B a week bucket, 1.6 KB in all; not worth the code |
 | Histogram by 5 bpm, 40 bins | 40 B | Survives a change of band limits; 7 times the band counts |
 
 ### The table
 
 "Stored" is the payload. "ByteArray" and "Array of Numbers" are the size loaded (assumed costs above);
-for the Array, one Number per field, except the row marked packed. Shares are of the watch-face limit.
-The rows count records only: the recommended layout adds a 4-byte cursor to each of `d` and `w`.
+for the Array, one Number per field (the sum and the mask one each), except where marked packed.
+Shares are of the watch-face limit. The day rows count the ring's 300 buckets (25 hours). The rows
+count records only: the recommended layout adds a 4-byte cursor to each of `d` and `w`.
 
 | Period | Bucket | Samples | Encoding | Stored | ByteArray | Array of Numbers | Of 131,072 (ByteArray) | Of 65,536 (ByteArray) |
 |---|---|---|---|---|---|---|---|---|
 | Hour | 1 min | 60 | raw, 1 B | 60 B | 75 B | 315 B | 0.06% | 0.11% |
-| Day / 24 h | 5 min | 288 | min, mean, max, n: 4 B | 1,152 B | 1,167 B | 5,775 B (1,455 B packed, one Number a bucket) | 0.9% | 1.8% |
-| Day / 24 h | 5 min | 288 | 6 band counts: 6 B | 1,728 B | 1,743 B | 8,655 B | 1.3% | 2.7% |
-| **Day / 24 h** | 5 min | 288 | **both: 10 B** | **2,880 B** | 2,895 B | 14,415 B | 2.2% | 4.4% |
-| Week | 30 min | 336 | min, mean, max, n: 4 B | 1,344 B | 1,359 B | 6,735 B (1,695 B packed) | 1.0% | 2.1% |
+| Day / 24 h | 5 min | 300 | min, max, sum, mask: 5 B | 1,500 B | 1,515 B | 6,015 B (1,515 B packed, one Number a bucket) | 1.2% | 2.3% |
+| Day / 24 h | 5 min | 300 | 6 band counts: 6 B | 1,800 B | 1,815 B | 9,015 B | 1.4% | 2.8% |
+| **Day / 24 h** | 5 min | 300 | **both: 11 B** | **3,300 B** | 3,315 B | 15,015 B | 2.5% | 5.1% |
+| Week | 30 min | 336 | min, max, sum, mask: 8 B | 2,688 B | 2,703 B | 6,735 B (3,375 B packed, two Numbers a bucket) | 2.1% | 4.1% |
 | Week | 30 min | 336 | 6 band counts: 6 B | 2,016 B | 2,031 B | 10,095 B | 1.5% | 3.1% |
-| **Week** | 30 min | 336 | **both: 10 B** | **3,360 B** | 3,375 B | 16,815 B | 2.6% | 5.1% |
-| **All three rings** | | 684 | | **6,300 B** | **6,345 B** | 31,545 B | **4.8%** | **9.7%** |
+| **Week** | 30 min | 336 | **both: 14 B** | **4,704 B** | 4,719 B | 16,815 B | 3.6% | 7.2% |
+| **All three rings** | | 696 | | **8,064 B** | **8,109 B** | 32,145 B | **6.2%** | **12.4%** |
 | *For comparison:* day, raw | 1 min | 1,440 | raw, 1 B | 1,440 B | 1,455 B | 7,215 B | 1.1% | 2.2% |
 | *For comparison:* week, raw | 1 min | 10,080 | raw, 1 B | 10,080 B | 10,095 B | 50,415 B | 7.7% | 15.4% |
 | *For comparison:* week, 40-bin histogram | 30 min | 336 | 40 B | 13,440 B | 13,455 B | 67,215 B | 10.3% | 20.5% |
 
-Against the storage limits: all three rings are **0.06%** of the 10 MB capacity (definitions),
-and the largest single value, 3,360 B, is about a tenth of the 32 KB per-value limit (documented).
+Against the storage limits: all three rings are **0.08%** of the 10 MB capacity (definitions),
+and the largest single value, 4,708 B, is about a seventh of the 32 KB per-value limit (documented).
 Even a raw week (10 KB) would fit in one value.
 
 What the table says:
 
 - Storage never binds. Neither does memory, **provided the data stays in `ByteArray`s**: unpacked into
-  Numbers, the three rings are 31.5 KB, nearly half of a 64 KB face and a quarter of a 128 KB one.
+  Numbers, the three rings are 32.1 KB, nearly half of a 64 KB face and a quarter of a 128 KB one.
 - The background service is the tighter case, and has its own table below.
 - A raw week is affordable in bytes but not in work: every draw would aggregate 10,080 values into 336
   columns. Bucketing when recording is cheaper than bucketing when drawing.
@@ -297,25 +308,25 @@ What the table says:
 `setValue()` replaces a whole value, so an archiving run loads each ring it touches whole and writes
 it whole, however few buckets change. (A run changes at most 72 day buckets and 12 week buckets,
 because a read is capped at 360 samples on every watch.) The rings here are as recommended below,
-with their 4-byte cursors: `d` 2,884 B, `w` 3,364 B. Costs are the assumed ones.
+with their 4-byte cursors: `d` 3,304 B, `w` 4,708 B. Costs are the assumed ones.
 
 | Held by the service at its peak | Bytes | Of 65,536 | Of 32,768 |
 |---|---|---|---|
 | The minute buffer: up to 360 samples as one byte each | 375 | 0.6% | 1.1% |
-| `d` loaded | 2,899 | 4.4% | 8.8% |
-| `w` loaded | 3,379 | 5.2% | 10.3% |
-| **One ring at a time** (buffer, then `d` loaded, written and dropped, then `w`): buffer + `w` | **3,754** | **5.7%** | **11.5%** |
-| The same, if a write needs a second copy of the value (M4) | 7,133 | 10.9% | 21.8% |
-| Both rings loaded at once: buffer + `d` + `w` | 6,653 | 10.2% | 20.3% |
-| The same, with a second copy of `w` during its write | 10,032 | 15.3% | 30.6% |
+| `d` loaded | 3,319 | 5.1% | 10.1% |
+| `w` loaded | 4,723 | 7.2% | 14.4% |
+| **One ring at a time** (buffer, then `d` loaded, written and dropped, then `w`): buffer + `w` | **5,098** | **7.8%** | **15.6%** |
+| The same, if a write needs a second copy of the value (M4) | 9,821 | 15.0% | 30.0% |
+| Both rings loaded at once: buffer + `d` + `w` | 8,417 | 12.8% | 25.7% |
+| The same, with a second copy of `w` during its write | 13,140 | 20.1% | 40.1% |
 
 Not in the table, because nothing gives a figure before the code exists: the `(:background)` code
 itself, which counts against the same limit, and the transient objects of the iterator (a
 `SensorSample` and its `Moment` per `next()`; the sibling note lists that as a measurement). So:
 
 - The service handles **one ring at a time**: that is what the per-ring cursor allows.
-- On a 64 KB background the data is 6 to 11% of the limit. On the **32 KB** background of the MIP
-  Instincts it is 11 to 22%, leaving about 25 KB for code and iterator: plausible for one small
+- On a 64 KB background the data is 8 to 15% of the limit. On the **32 KB** background of the MIP
+  Instincts it is 16 to 30%, leaving about 23 KB for code and iterator: plausible for one small
   routine, but not shown. M7 logs the free memory inside the service; M8 repeats it on the 32 KB
   definition.
 
@@ -331,91 +342,109 @@ separate state value.**
 |---|---|---|---|---|
 | `v` | Layout version (Number) | | a few bytes | on a layout change |
 | `h` | Minutes, last hour: bpm, 0 for none. **Only if #1 finds the system history cannot serve the hour plot** | 60 × 1 | 60 B | every minute, while shown |
-| `d` | A cursor, then 5-minute buckets for the last 24 h: min, mean, max, n, then 6 band counts | 4 + 288 × 10 | 2,884 B | by every archiving run that reaches it: every 5 minutes while the face is shown |
-| `w` | A cursor, then 30-minute buckets for the last 7 days: the same record | 4 + 336 × 10 | 3,364 B | every 30 minutes while the face is shown, and by every background run |
+| `d` | A cursor, then 5-minute buckets for the last 25 h: min, max, sum (2 B), a mask of the bucket's 5 minutes (1 B), then 6 band counts | 4 + 300 × 11 | 3,304 B | every 5 minutes while a day plot is shown, every 30 minutes while the face runs otherwise, and by every background run |
+| `w` | A cursor, then 30-minute buckets for the last 7 days: the same record with a mask of 30 minutes (4 B) | 4 + 336 × 14 | 4,708 B | every 30 minutes while the face runs, and by every background run |
 
 The **cursor** is the time of the newest system sample the ring has taken in (epoch minutes, 4
 bytes). It lives inside the ring's value, so one `setValue()` writes the buckets and the cursor that
-describes them together, and whichever version of a ring is on disk is consistent with itself.
+describes them together, and whichever version of a ring is on disk is consistent with itself. The
+cursor only says how far back the next read must reach; what has been counted is said by the masks.
+
+The **mask** of a bucket has one bit per minute of it, set when that minute's sample has been counted
+into the bucket's min, max, sum and band counts. n is the number of bits set, and the mean is the sum
+over n, both worked out when drawing.
 
 Properties of this layout:
 
 - **A ring retains by construction.** The slot of a bucket is its index since the epoch modulo the ring
   length (`(epochSeconds / bucketSeconds) % slots`); advancing over a slot clears it. Nothing older
-  than the ring's span can exist, and a gap is simply slots with n = 0. #5 decides whether more than
-  that is needed.
+  than the ring's span can exist, and a gap is simply slots with an empty mask. #5 decides whether
+  more than that is needed.
 - **Buckets are aligned to UTC**, so a change of time zone or daylight saving moves nothing. Local
   midnight, for the day plot, is found when drawing. Every time zone offset is a multiple of 15
   minutes, so midnight always falls on a 5-minute bucket boundary; it can fall inside a 30-minute week
   bucket (offsets of :45), which a week plot does not show.
-- **Both `d` and `w` are computed from the samples directly**, not `d` merged into `w` later, so the
-  week does not depend on the day ring being complete, and the mean needs no weighting.
+- **Both `d` and `w` are filled from the samples directly**, not `d` merged into `w` later, so the
+  week does not depend on the day ring being complete, and each keeps exact sums.
 - **The timeline and the distribution share a record.** The alternative, a key each, halves what a
-  timeline-only face loads (1.2 KB instead of 2.9 KB) and doubles the writes. At these sizes one key
-  per ring is simpler.
+  timeline-only face loads (1.5 KB instead of 3.3 KB for the day) and doubles the writes. At these
+  sizes one key per ring is simpler.
 - **Band counts are tied to the band limits in force when recorded.** If the limits can change (a
   setting, or the user's zones changing in the profile), the stored counts go stale: #5 or the design
   must say whether they are cleared, kept as they are, or replaced by the 40-bin histogram (13 KB a
   week, still affordable on 128 KB).
-- **Between archiving runs the face holds only the selected period's ring**: 3.4 KB at most, none for
-  the hour. An archiving run of the other ring loads it, writes it and drops it: 3.4 KB more for the
-  length of one call, twice that if a write needs a second copy. So the face's peak is about 7 to
-  10 KB, not 3.4 KB, every 5 or 30 minutes.
-- **Write load** (assumed serialised sizes): `d` 288 times a day and `w` 48 times, about 1 MB written
-  a day if the face were on screen all day. Whether that matters for the flash is unknown; M3
-  measures the time per write.
+- **Between archiving runs the face holds only the selected period's ring**: 4.7 KB at most, none for
+  the hour. Every 30 minutes each ring that is not shown is loaded, written and dropped in turn: up
+  to 4.7 KB more for the length of one call, twice that if a write needs a second copy. So the
+  face's peak is about 8 to 13 KB, not 4.7 KB, every 30 minutes.
+- **Write load** (assumed serialised sizes): `d` up to 288 times a day (48 when no day plot is shown)
+  and `w` 48 times, about 1.2 MB written a day at most if the face were on screen all day. Whether
+  that matters for the flash is unknown; M3 measures the time per write.
 
 **The recorder, in order of preference:**
 
 1. **Archive the system history** (if #1's probe confirms it on the watch). One routine, shared by
    the face and the background service, run for one ring at a time:
 
-   1. Load the ring. Take its cursor, and step back to the start of the bucket the cursor is in.
-   2. Read the system's newest samples, capped by a `Number`: the minutes from that bucket start to
-      now, plus a margin, and never more than 360. Put each valid sample in a minute buffer by its
+   1. Load the ring and take its cursor.
+   2. Read the system's newest samples, capped by a `Number`: the minutes from the cursor to now,
+      plus a margin, and never more than 360. Put each valid sample in a minute buffer by its
       `when`; ignore the index, `getMin()` and `getMax()`.
-   3. For every bucket from that bucket start to now, **compute the whole record again from the
-      buffer** (min, mean, max, n, band counts), and **replace the stored record if the new n is not
-      smaller**. Clear the slots the ring advanced over.
+   3. Clear the slots the ring advanced over. Then, for every minute in the buffer that falls in the
+      ring's span: **if its bit in its bucket's mask is not set, set the bit and add the sample** to
+      the bucket's min, max, sum and band count. A minute whose bit is set is skipped.
    4. Set the cursor to the newest sample's time and write the ring with one `setValue()`.
 
-   The face runs it for the shown ring when it starts and every 5 minutes, and for `w` every 30.
+   **The schedule: each ring by its own clock, not by the plot shown.** While the face runs, at
+   start and at every 30-minute boundary it archives `d` and then `w`, whichever plot is selected;
+   while a day plot is shown it also archives `d` every 5 minutes, to keep the plot current. So a
+   face left on the hour or the week plot for a day, with no background service, still fills `d`:
+   30 minutes is far inside the system's 6 hours. The background sweep (2) does the same two rings
+   for the time the face does not run.
 
-   **Why a stopped run cannot double-count.** Nothing is ever added to a stored bucket: a record is a
-   function of the system's samples for its minutes, and the same samples give the same record.
+   **Why a stopped run cannot double-count, and why partial runs add up.** A minute's bit and its
+   contribution are in the same value and are written by the same `setValue()`. So on disk a minute
+   is either counted with its bit set, or not counted with its bit clear; a run never adds a minute
+   whose bit is set.
 
    | Stopped or raced | State left | Next run |
    |---|---|---|
-   | Before the `setValue()` of a ring | The ring as it was, with its old cursor | Starts from the old cursor and computes the same records |
-   | After `d` is written, before `w` | `d` current, `w` behind, each with its own cursor | `w` catches up from its own cursor; `d` has nothing to do |
-   | Face and service both run on the same ring | The later `setValue()` wins whole, with the cursor that belongs to it | If the winner had read less, its cursor is older: the next run repeats the difference. Nothing is counted twice, because the repeat replaces |
-   | A bucket's minutes are only partly still in the system history | The new record has a smaller n than the stored one | The stored record is kept |
+   | Before the `setValue()` of a ring | The ring as it was, with its old cursor and masks | Reads from the old cursor and adds the same minutes |
+   | After `d` is written, before `w` | `d` current, `w` behind, each with its own cursor | `w` catches up from its own cursor; in `d` every minute read again has its bit set |
+   | Face and service both run on the same ring | The later `setValue()` wins whole, with the cursor and masks that belong to it | If the winner had read less, its cursor is older: the next run reads the difference again and adds what the masks lack |
+   | Two runs each see different minutes of one bucket (a week bucket holding 00:00 to 00:09, then a run six hours later that can still read only 00:20 to 00:29) | Ten bits set, ten more readable and clear | The ten new minutes are added: the bucket holds twenty. Comparing counts could not tell these apart |
+   | A run reads a minute that is already counted | Its bit is set | Skipped |
 
-   The rule "replace if n is not smaller" is what makes the last row safe: a bucket seen whole always
-   has at least the n of the same bucket seen in part.
-
-   Two things this rests on that are not documented: that a `setValue()` is all-or-nothing (a run
+   One thing this rests on that is not documented: that a `setValue()` is all-or-nothing (a run
    stopped *inside* the write leaving half a value would be a torn ring, which the layout version
-   cannot detect; **assumed**, and a checksum byte in the ring is the remedy if M7 ever shows one),
-   and that the system returns the same samples for the same minutes on a second read (**assumed**).
+   cannot detect; **assumed**, and a checksum byte in the ring is the remedy if M7 ever shows one).
+   It no longer matters whether the system returns the same value for a minute on a second read:
+   a counted minute is not read into the bucket again.
 
    **What it costs.**
-   - *Re-reading:* each run reads again the samples of the open bucket it starts in: up to 4 for `d`
-     and up to 29 for `w`. A 5-minute run of `d` reads about 10 samples and computes 2 records; a
-     30-minute run of `w` about 60 and 2; a backfill 360 samples, 72 records of `d` and then 12 of
-     `w` (M9).
-   - *Whole-ring writes:* the cursor being in the ring means the smallest write is a ring, 2.9 or
-     3.4 KB, where a separate cursor would have been a few bytes. That is the price of consistency;
-     it does not raise the write load above, which already counted a ring per run.
+   - *Bytes:* the mask is 1 B a day bucket and 4 B a week bucket, and the sum takes 2 B where a mean
+     took 1; n is no longer stored. A day record is 11 B and a week record 14 B, where a plain
+     min, mean, max, n and six counts would be 10 B: 0.3 KB more for `d`, 1.3 KB more for `w`.
+   - *Work:* a bit test and, for a new minute, five small updates. A 5-minute run of `d` reads about
+     6 samples and a 30-minute run about 31; a backfill reads 360 and touches 72 buckets of `d` and
+     then 12 of `w` (M9). Nothing is read twice in the normal course.
+   - *Whole-ring writes:* the cursor and the masks being in the ring means the smallest write is a
+     ring, 3.3 or 4.7 KB, where a separate cursor would have been a few bytes. That is the price of
+     consistency; the write load above counts a ring per run.
    - *A 375-byte minute buffer* for the length of a run.
-   - *A limit:* a bucket can only be completed while its minutes are in the system history. A minute
-     the system has dropped (older than its depth, or before a restart of the watch) and that no run
-     had archived is gone; the bucket keeps what it had.
+   - *A limit that remains:* a minute the system has dropped (older than its depth, or before a
+     restart of the watch) and that no run had archived is gone. The bucket keeps the minutes it
+     has.
 
-   An alternative that also holds: the cursor and both rings in **one** value. It needs no "not
-   smaller" rule if `setValue()` is all-or-nothing, but every run then loads and writes 6.3 KB, the
-   face can never hold one ring only, and the 32 KB background pays for both rings at once (the last
-   rows of the background table). Recomputing costs a few re-read samples instead.
+   Two alternatives, both rejected:
+   - *Recompute each touched bucket from the system's samples and keep the record with the larger
+     n.* No mask, 10 B a record. But two runs that each saw different minutes of a bucket are not
+     merged: the later replaces the earlier or is dropped, and up to half of a bucket's observed
+     minutes are lost after an interruption close to the system's depth. The mask costs 1.6 KB to
+     avoid that.
+   - *The cursor and both rings in one value.* Every run then loads and writes 8.1 KB, the face can
+     never hold one ring only, and the 32 KB background pays for both rings at once (the last rows
+     of the background table).
 2. **A background temporal event as a sweeper**, not a sampler: registered with a `Duration` well
    under the system's depth (for 6 hours, every 2 to 3 hours), it runs the same routine for `d` and
    then `w`, so that no stretch off the face outlasts the system's memory. It writes
@@ -424,13 +453,13 @@ Properties of this layout:
    has a hole.
 3. **Sampling**, as the fallback and for the live figure. In `onUpdate`,
    `Activity.getActivityInfo().currentHeartRate` once a minute goes into `h`, which then plays the
-   part of the system history: `d` and `w` are recomputed from `h`'s 60 minutes by the same routine
-   and the same rule. It records only while the face is drawn. If #1's probe finds a hole in the
+   part of the system history: `d` and `w` are filled from `h`'s 60 minutes by the same routine
+   and the same masks. It records only while the face is drawn. If #1's probe finds a hole in the
    system history for a recorded activity, or the history unusable in a face, the background service
    becomes a sampler for that time: at best one value per 5 minutes, from
    `Activity.getActivityInfo()` or, with the `Sensor` permission, `Sensor.getInfo()`, set as a
-   minute of its own (a slot set twice holds the same minute, so this is idempotent too). A
-   5-minute bucket then has n = 1.
+   minute of its own (its bit is set with it, so a second attempt at the same minute is skipped).
+   A 5-minute bucket then has one bit set.
 
 What the face then reads from the system instead of storing: the **last hour** entirely (no `h`), and
 everything since each ring's cursor, up to the system's depth.
@@ -450,9 +479,9 @@ watch that needs an empty `GARMIN/APPS/LOGS/<prg name>.TXT` created over USB fir
 | # | Question | Procedure |
 |---|---|---|
 | M1 | Bytes per element in memory | Read `System.getSystemStats().usedMemory` before and after allocating `new [1000]b`, then an `Array` of 1,000 Numbers, then of 1,000 nulls, then of 100 two-element Arrays, then a `Dictionary` of 100 Number keys and values; divide the difference by the count and note the remainder as the header. Repeat with 100 to separate header from slope. In the simulator first (also *View > Memory*), then on the watch |
-| M2 | Bytes per element in storage; the per-value limit | `Storage.setValue` a `ByteArray` of 3,360 and an `Array` of 3,360 Numbers under separate keys; compare the size of the app's storage file before and after (simulator: its `GARMIN/APPS/DATA` folder, location to be confirmed; watch: the same folder over USB, if the firmware exposes it). Then store `ByteArray`s of 32,000, 32,768 and 33,000 bytes and note which throw |
-| M3 | Time per write and read | `System.getTimer()` around 100 `setValue` and 100 `getValue` calls for values of 75 B, 2,880 B and 3,360 B. On the watch: the simulator's file system says nothing about flash |
-| M4 | Transient memory of a write | On the watch, find the smallest free heap at which `setValue` of a 3,364 B `ByteArray` still succeeds: fill the heap with a ballast `ByteArray` until `System.getSystemStats().freeMemory` is a chosen figure, call `setValue` inside `try`, and bisect the figure between 100 B and 8 KB over successive runs (an out-of-memory error ends the app, so the probe stores the figure it is about to try before each attempt and reads on restart which one it did not survive). The transient is that figure. The same for `getValue`. The simulator's peak is not evidence for the watch |
+| M2 | Bytes per element in storage; the per-value limit | `Storage.setValue` a `ByteArray` of 4,708 and an `Array` of 4,708 Numbers under separate keys; compare the size of the app's storage file before and after (simulator: its `GARMIN/APPS/DATA` folder, location to be confirmed; watch: the same folder over USB, if the firmware exposes it). Then store `ByteArray`s of 32,000, 32,768 and 33,000 bytes and note which throw |
+| M3 | Time per write and read | `System.getTimer()` around 100 `setValue` and 100 `getValue` calls for values of 75 B, 3,304 B and 4,708 B. On the watch: the simulator's file system says nothing about flash |
+| M4 | Transient memory of a write | On the watch, find the smallest free heap at which `setValue` of a 4,708 B `ByteArray` still succeeds: fill the heap with a ballast `ByteArray` until `System.getSystemStats().freeMemory` is a chosen figure, call `setValue` inside `try`, and bisect the figure between 100 B and 10 KB over successive runs (an out-of-memory error ends the app, so the probe stores the figure it is about to try before each attempt and reads on restart which one it did not survive). The transient is that figure. The same for `getValue`. The simulator's peak is not evidence for the watch |
 | M5 | What survives | Write a counter and a timestamp; then, checking each time: restart the watch; select another face for 10 minutes and come back; side-load a rebuilt PRG with a higher version over it; uninstall and reinstall. A store update needs two uploads of the same listing: check when the second beta version replaces the first on the watch (a beta has its own app id, so the first upload shows nothing, and beta to release is a different app) |
 | M6 | Does `onUpdate` run with the display off? | Count **distinct minutes** with an `onUpdate`, not calls (after a wrist raise it runs every second, so six glances would also give 60 calls): keep the last minute counted, and add one to that hour's byte only when the minute changes, so a byte never passes 60. Beside it, count the same only for updates between `onEnterSleep()` and `onExitSleep()`. Two 24-byte arrays in storage. Wear overnight with always-on display off and sleep mode on, then a day with always-on display on. Near 60 low-power minutes an hour means it runs; a handful means it runs only when looked at |
 | M7 | The background service of a face | Register a 5-minute temporal event. In `onTemporalEvent` append to storage: the time, `System.getSystemStats().freeMemory`, whether `Activity.getActivityInfo().currentHeartRate` is non-null, the number of samples and the newest sample's time from `SensorHistory.getHeartRateHistory`, and (in a build with the `Sensor` permission) whether `Toybox has :Sensor` and `Sensor.getInfo().heartRate` is non-null. Leave it for a day that includes the display off, a recorded activity of an hour, a widget left open, and an hour on another face. Read which runs happened, and whether the face got `onStorageChanged`. Best added to #1's probe, which asks for the same line |
@@ -463,10 +492,12 @@ watch that needs an empty `GARMIN/APPS/LOGS/<prg name>.TXT` created over USB fir
 ## Recommendation
 
 1. Keep the recordings in `Application.Storage` as three `ByteArray` rings (`h` only if needed, `d`,
-   `w`) with 10-byte records, a cursor inside each ring and a layout version: about 6.3 KB stored,
-   under 10% of the smallest watch-face heap when all loaded, and about 5% of it for one ring.
-2. Record by archiving the system's heart-rate history into the rings, recomputing every touched
-   bucket, from the face and from a background sweep every few hours; sample only if #1's probe rules
+   `w`) with 11- and 14-byte records that carry a mask of the minutes counted, a cursor inside each
+   ring and a layout version; `d` holds 25 hours. About 8.1 KB stored, about 12% of the smallest
+   watch-face heap when all loaded, and about 7% of it for one ring.
+2. Record by archiving the system's heart-rate history into the rings, adding only minutes not yet
+   in a bucket's mask, each ring at least every 30 minutes while the face runs whichever plot is
+   shown, and from a background sweep every few hours; sample only if #1's probe rules
    the history out, or for the stretches it shows the history to miss.
 3. Run M1, M4, M6, M7 and M10 before the design is fixed: they can each change it (M1 and M4 the
    memory figures, M6 and M10 the recorder, M7 whether the sweeper exists and fits). The others
@@ -481,8 +512,9 @@ watch that needs an empty `GARMIN/APPS/LOGS/<prg name>.TXT` created over USB fir
    archiving and `UserProfile` if the bands are the user's zones (all shown at install; see #3), a
    second process to test, and some battery. Without it, any stretch off the face
    longer than the system's depth (6 hours on most watches) is a gap. Worth it?
-3. **The day and the last 24 hours on one ring** at 5 minutes, and the week at 30. A week at 15 minutes
-   (672 buckets, 6.7 KB) would be two buckets a pixel on every current screen: only worth it for a
+3. **The day and the last 24 hours on one ring** of 25 hours at 5 minutes, with the day cut at 25
+   hours when travel west makes a local day longer, and the week at 30. A week at 15 minutes
+   (672 buckets, 8.1 KB) would be two buckets a pixel on every current screen: only worth it for a
    zoomed or scrolled week; say if wanted.
 4. **Lite to Premium.** The history most likely cannot move between editions. Acceptable, or is it a
    reason to look for a way?
