@@ -7,7 +7,7 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
 ## What it shows
 
 - **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52
-  px high on a 416 px screen (the owner's choice on the wrist, #43). Under the heart rate, `BPM`, at
+  px high on a 416 px screen (chosen on the wrist, #43). Under the heart rate, `BPM`, at
   half size and right-aligned to it. Every text on the face, the labels included, is Saira Semi
   Condensed (#52; [Fonts](fonts.md)). The time follows the watch's own 12 or 24 hour setting; on a
   12-hour watch `AM` or `PM` stands under it, at half size, right-aligned to the minutes. Every digit
@@ -16,12 +16,13 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   100 or becomes `--` (or comes back), and when the hour gains or loses a digit (9 to 10, 12 to 1 on
   a 12-hour watch). Its widest case fits inside the screen and inside the gauge on every screen size
   the face is made for.
-- **The heart** takes the colour of the current heart rate: dim amber at 45 beats a minute and below,
+- **The heart** takes the colour of the current heart rate in the colour set (*Colours*), as the plot
+  does; in Ember, the default and Lite's only set, from dim amber at 45 beats a minute and below,
   through orange, to bright red at 175 and above (four steps on a 64-colour screen).
 - **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three
   minutes the newest value of the watch's own heart-rate history stands in first.
 - **The date** above the line, as `WED 2 DEC`, right-aligned to the minutes: a Premium setting,
-  *Date*, on by default. Lite does not show it. There are no seconds: the owner removed them to keep the line one line at a size that
+  *Date*, on by default. Lite does not show it. There are no seconds: they were removed to keep the line one line at a size that
   reads (#43).
 - **The timeline**: the heart rate as the period went by, one bar (or one point of a curve) per bucket
   at the bucket's mean, coloured as the heart. Lite shows the last 24 hours in quarter hours; Premium
@@ -72,8 +73,8 @@ The settings and their values are in the [README](../README.md#settings). The me
 watch's own (a `Menu2`, #57): each row is a setting with its value under it, a switch reading plain
 `On` or `Off`; select steps a list to its next value and turns a switch on or off. The value shown is
 the one the face draws by. In Lite, a setting Lite does not offer carries an amber star at the row's
-right and does nothing when selected; it is not dimmed, since the watch's menu cannot dim a row. The
-system lays the rows out in its own fonts and shortens what does not fit: the names and values that
+right and does nothing when selected. A face installed from the store also has its settings in the
+Connect IQ phone app; a sideloaded face has them on the watch only. The system lays the rows out in its own fonts and shortens what does not fit: the names and values that
 may be cut on a starred row are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2.
 
 ## The browser simulator

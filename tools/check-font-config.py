@@ -985,9 +985,15 @@ ok(any(re.search(rf'\b{rw}\s*[x×]\s*{rh}\b', b) and 'resolutions.json' in b for
    f"{PAGE} must name the reference resolution, {rw}x{rh}, and resolutions.json, in one paragraph")
 # The README names the typeface and links the fonts page, with no size table of its own (owner,
 # 2026-12-03, #58).
+# A table is caught by its rows, not only by the markers: any row of either of fonts.md's tables,
+# or any table row that names the typeface, fails it (#60's review).
 readme = read('README.md')
-ok(START not in readme and '](docs/fonts.md' in readme,
-   "README.md must link docs/fonts.md and carry no size table of its own")
+readme_rows = [line.strip() for line in readme.splitlines() if line.lstrip().startswith('|')]
+size_rows = {line.strip() for line in by_element + table(fonts_md, '# Font sizes by resolution')}
+copied = [r for r in readme_rows if r in size_rows or SAIRA in r]
+ok(START not in readme and not copied and '](docs/fonts.md' in readme,
+   "README.md must link docs/fonts.md and carry no size table of its own"
+   + (f" (it has {len(copied)} size-table row(s), the first: {copied[0][:60]}...)" if copied else ""))
 
 print()
 if fail:

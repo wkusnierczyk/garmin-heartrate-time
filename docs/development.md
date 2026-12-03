@@ -71,7 +71,8 @@ id, the version and the builds in it, one for each part number.
 The development build is the face with three additions, none of which is in a store build
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
-- the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch,
+- the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch
+  (*Premium edition* in the phone app, for the store beta),
   which makes the build behave as Lite or as Premium (as Lite, Premium's rows are starred,
   as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
   everything else; **Measurements**, the page below; and **Line sample** (#43;
@@ -101,7 +102,7 @@ developer key.
 ## Devices
 
 **Until production builds start, the face is built for one product, the epix Pro (Gen 2) 47 mm
-(`epix2pro47mm`)**, the owner's watch, where it is tried first by sideloading and through a store beta:
+(`epix2pro47mm`)**, the developer's watch, where it is tried first by sideloading and through a store beta:
 the three manifests list it alone, and `make build DEVICE=<another product>` is refused by the compiler
 ("not enabled in the application manifest file"). The production list, 69 products (AMOLED, and
 64-colour MIP from 260 px), is kept in
@@ -179,7 +180,7 @@ gh secret list                 # stays empty
 Who can push a `v*` tag can sign a release. The workflow's own check that the tag is on `main` guards
 against a mistake, not against intent: it lives in the tagged commit's workflow file, which whoever
 pushes the tag also writes. With one account able to push, that is enough. Two ways to harden it,
-either or both, for the owner to choose, and at the latest before adding a collaborator:
+either or both, to be chosen at the latest before adding a collaborator:
 
 - a **required reviewer** on the `release` environment (*Settings*, *Environments*, `release`): the
   `signed bundle` job then waits for an approval before it gets the key, at every release;

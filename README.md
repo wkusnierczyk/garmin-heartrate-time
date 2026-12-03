@@ -6,11 +6,10 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time, the current heart rate, and a plot of the heart rate over the last hour, the day, the last 24
 hours or the week.
 
-<!-- TODO (#21): the hero image goes here, made from the face's own captures (make graphics, make hero). -->
+<!-- TODO (#21): the hero image goes here, made from the face's own captures; the capture targets come with #21. -->
 
 Not released yet: Heartrate Time is in development, towards its first release, Lite 0.1.0. Until then
-it is built from this repository and sideloaded, or installed as the development build's store beta
-(see [Installation](#installation)). What changes between releases will be in
+it is built from this repository and sideloaded (see [Installation](#installation)). What changes between releases will be in
 [`CHANGELOG.md`](CHANGELOG.md).
 
 > **Note**  
@@ -80,19 +79,19 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | Range arc | no | a setting, not drawn yet (#56) |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked with an amber
-star (not dimmed: the watch's own menu cannot dim a row). Neither edition is released yet. The
-decisions behind the editions are in [`docs/considerations.md`](docs/considerations.md), *The
-editions*.
+star ([Settings](#settings)). Neither edition is released yet. The decisions behind the editions are
+in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
 
-<!-- TODO (#21): a capture of each layout and plot goes beside these, from make graphics. -->
+<!-- TODO (#21): a capture of each layout and plot goes beside these, from the capture targets #21 adds. -->
 
 * **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52 px
   high on a 416 px screen. `AM` or `PM` under the time on a 12-hour watch, `BPM` under the heart rate.
   Every digit has a cell of one width, so nothing shifts while the digits tick.
-* **The heart** takes the colour of the current heart rate, from dim amber at 45 bpm to bright red at
-  175; with no reading (the watch off the wrist) the rate reads `--` and the heart turns grey.
+* **The heart** takes the colour of the current heart rate in the colour set, Ember by default: from
+  dim amber at 45 bpm to bright red at 175. With no reading (the watch off the wrist) the rate reads
+  `--` and the heart turns grey.
 * **The date** above the line, as `WED 2 DEC` (Premium).
 * **The timeline**, as bars (the default) or a curve with a dim fill, on a scale from the period's
   lowest to its highest value, the period's times at its ends; with no history at all it reads
@@ -111,10 +110,11 @@ Every element in detail, with the rules for each: [The face in detail](docs/feat
 
 ## Settings
 
-Every setting can be changed on the watch, in the face's own menu (on the epix Pro: hold the middle
-left button on the face, *Watch Face*, *Customize*; the path varies between watches), and in the
-Connect IQ phone app; the two change the same settings. The menu is the watch's own: each row is a
-setting with its value under it, a switch reading plain `On` or `Off`.
+Every setting can be changed on the watch, in the watch's own settings menu for the face (on the
+epix Pro (Gen 2): hold the middle left button on the face, *Watch Face*, *Customize*; the path varies
+between watches). Each row is a setting with its value under it, a switch reading plain `On` or `Off`.
+A face installed from the store also has its settings in the Connect IQ phone app, the same settings
+as on the watch; a sideloaded face has none there.
 
 | Setting | Values | Default | Lite |
 |:--|:--|:--|:--|
@@ -131,13 +131,13 @@ setting with its value under it, a switch reading plain `On` or `Off`.
 | Range arc ends | 40 to 190, 50 to 170, Adaptive | 40 to 190 | 40 to 190 |
 | Date | On, Off | On | off |
 | Record history | On, Off | On | yes |
-| Clear history | asks *Clear history?* on the watch; a switch on the phone | | yes |
+| Clear history | asks *Clear history?* on the watch; a switch in the phone app | | yes |
 
-* **Lite** has the same menu: a setting it does not offer carries an amber star at its right and
-  shows the value Lite uses; selecting it does nothing. It is not dimmed, since the watch's menu cannot
-  dim a row. The watch shortens a name or value too long for a starred row; which ones may be cut is
-  in [`design/DESIGN.md`](design/DESIGN.md) §15.2. Lite's phone settings list its own five settings
-  only.
+* **Lite** has the same menu: a setting it does not offer is starred, not dimmed (the watch's menu
+  cannot dim a row): an amber star at its right, the value Lite uses under its name, and selecting it
+  does nothing. The watch shortens a name or value too long for a starred row; which ones may be cut
+  is in [`design/DESIGN.md`](design/DESIGN.md) §15.2. In the phone app Lite lists its own five
+  settings only.
 * **Not working yet**: the range arc and its ends (#56), and the two history rows: the face keeps no
   recording of its own until #15, so *Record history* has nothing to stop and *Clear history* nothing
   to erase. Their settings are stored, and take effect when those parts land.
@@ -145,8 +145,8 @@ setting with its value under it, a switch reading plain `On` or `Off`.
 
 ## Devices
 
-Until production builds start, the face is built for one product, the owner's **epix Pro (Gen 2)
-47 mm** (`epix2pro47mm`), where it is tried first. The production list, 69 products (AMOLED, and
+Until production builds start, the face is built for one product, the **epix Pro (Gen 2) 47 mm**
+(`epix2pro47mm`), the developer's watch, where it is tried first. The production list, 69 products (AMOLED, and
 64-colour MIP from 260 px), is provisional and kept in
 [`design/production-products.txt`](design/production-products.txt); restoring it is #42. The reasoning
 is in [`design/devices.md`](design/devices.md), and the build side in
@@ -154,16 +154,16 @@ is in [`design/devices.md`](design/devices.md), and the build side in
 
 ## Installation
 
-Heartrate Time is not in the Connect IQ store yet; its listing comes with the release (#21, #22). Until
-then:
+Heartrate Time is not in the Connect IQ store yet; its listing comes with the release (#21, #22).
+Until then, **sideload** the development build from a checkout, with the watch connected by USB:
+`make sideload` ([Development](docs/development.md)). A sideloaded face has its settings on the watch
+only.
 
-* **Sideload** the development build from a checkout, with the watch connected by USB:
-  `make sideload` ([Development](docs/development.md)).
-* **The store beta** of the development build, *Heartrate Time Dev (beta)*, for the developer's own
-  account: [The store beta](docs/beta.md).
-
-The development build is the face with a switch between Lite and Premium and a page of measurements;
-[`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear with it.
+The development build is the face with a switch between Lite and Premium (*Edition* on the watch,
+*Premium edition* in the phone app) and a page of measurements;
+[`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear with it. Its store
+beta, *Heartrate Time Dev (beta)*, is the developer's own, for seeing the settings in the phone app,
+and was uploaded on 2026-12-03 and is in store review: [The store beta](docs/beta.md).
 
 ## Fonts
 
@@ -187,7 +187,7 @@ The font development proceeded as follows:
   fonts, unchanged.
 * The fonts were converted to bitmaps as `.fnt` and `.png` pairs using
   [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp).
-* The font sizes were established on the owner's epix Pro (Gen 2) 47 mm, with its 416x416 screen.
+* The font sizes were established on the wrist, on an epix Pro (Gen 2) 47 mm, with its 416x416 screen.
 * The fonts were then scaled proportionally to the other screen sizes with
   [`garmin-font-scaler`](https://github.com/wkusnierczyk/garmin-font-scaler).
 
@@ -221,7 +221,9 @@ are in [Development](docs/development.md); the development build's store beta in
 
 The code is under the [MIT License](LICENSE). The typeface, Saira Semi Condensed, is under the
 [SIL Open Font License 1.1](resources/fonts/OFL-SairaSemiCondensed.txt), its TTFs taken unchanged
-from google/fonts ([Fonts](docs/fonts.md)).
+from google/fonts ([Fonts](docs/fonts.md)). The bitmap fonts made from them (the `.fnt` and `.png`
+pairs) are a Modified Version of the font, and are distributed under the same licence; whether they
+may carry the reserved name "Saira" is open (#50).
 
 ## More
 
@@ -229,7 +231,7 @@ from google/fonts ([Fonts](docs/fonts.md)).
 * [Fonts](docs/fonts.md): the typeface, its licence, and every font's size on every screen.
 * [Development](docs/development.md): build, editions, the store bundle, the development build, CI,
   devices and releases.
-* [The store beta](docs/beta.md): the development build in the store, and the owner's steps.
+* [The store beta](docs/beta.md): the development build in the store, and the developer's steps.
 * [Measuring on the watch](docs/measurements.md): the day of wear with the development build.
 * [Considerations and decisions](docs/considerations.md): what was considered, decided and still open.
 * [Design](design/DESIGN.md), with its behavioural reference, the

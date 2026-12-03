@@ -2,16 +2,17 @@
 
 Every text on the face is drawn in bitmap fonts of one typeface,
 [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), in two weights:
-SemiBold for the time, Medium for everything else (the owner's choice on the wrist: #43 for the line,
-#52 for the labels). It is under the SIL Open Font License 1.1 and unchanged from
+SemiBold for the time, Medium for everything else (chosen on the wrist: #43 for the line, #52 for the
+labels). It is under the SIL Open Font License 1.1 and unchanged from
 [google/fonts](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0) at
 commit `659809eda7ec80537c26fcc286990c183a71dab0`: `SairaSemiCondensed-SemiBold.ttf` and
 `SairaSemiCondensed-Medium.ttf`, from
 [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed),
 with its licence beside them,
 [`resources/fonts/OFL-SairaSemiCondensed.txt`](../resources/fonts/OFL-SairaSemiCondensed.txt). The
-licence reserves the name "Saira"; whether these bitmap conversions may carry it is open (#50,
-[`considerations.md`](considerations.md)).
+bitmap fonts made from them are a Modified Version of the font and are distributed under the same
+licence; it reserves the name "Saira", and whether these bitmap conversions may carry it is open
+(#50, [`considerations.md`](considerations.md)).
 
 ## The fonts
 
