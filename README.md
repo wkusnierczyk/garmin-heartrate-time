@@ -76,9 +76,9 @@ app; the recording follows. The design record is [`design/DESIGN.md`](design/DES
 
 Every setting can be changed on the watch, in the face's own menu (on the epix Pro: hold the middle
 left button on the face, *Watch Face*, *Customize*; the path varies between watches), and in the
-Connect IQ phone app; the two change the same settings. In the menu each row is a setting with its
-value under it: select steps a list to its next value and turns a switch on or off. The value shown
-is the one the face draws by.
+Connect IQ phone app; the two change the same settings. The menu is the watch's own: each row is a
+setting with its value under it; select steps a list to its next value and turns a switch on or
+off. The value shown is the one the face draws by.
 
 | Setting | Values | Default | Lite |
 |:--|:--|:--|:--|
@@ -97,9 +97,9 @@ is the one the face draws by.
 | Record history | On, Off | On | yes |
 | Clear history | asks *Clear history?* on the watch; a switch on the phone | | yes |
 
-- **Lite** has the same menu: a setting it does not offer is dimmed, shows the value Lite uses, and
-  carries an amber star at its right; selecting it does nothing. Lite's phone settings list its own
-  five settings only.
+- **Lite** has the same menu: a setting it does not offer carries an amber star at its right and
+  shows the value Lite uses; selecting it does nothing. (The watch's menu cannot dim a row, so it is
+  not dimmed.) Lite's phone settings list its own five settings only.
 - **Not working yet**: low / avg / high and its colours (#48), the range arc and its ends, and the two
   history rows: the face keeps no recording of its own until #15, so *Record history* has nothing to
   stop and *Clear history* nothing to erase. Their settings are stored, and take effect when those
@@ -168,10 +168,6 @@ copied here by `make fonts`; never edit it by hand.
 | Labels      | SairaSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | SairaSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
 | Gauge ends  | SairaSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
-| Menu title  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
-| Menu label  | SairaSemiCondensed medium   |                20 |                12 |                13 |                17 |                19 |                22 |                22 |                    15 |                    22 |
-| Menu focus  | SairaSemiCondensed semibold |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
-| Menu value  | SairaSemiCondensed medium   |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 <!-- fonts.md: end -->
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
@@ -247,7 +243,7 @@ The development build is the face with three additions, none of which is in a st
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
 - the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch,
-  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are dimmed and starred,
+  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are starred,
   as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
   everything else; **Measurements**, the page below; and **Line sample** (#43;
   [`docs/measurements.md`](docs/measurements.md)), which draws the widest line the watch can show in

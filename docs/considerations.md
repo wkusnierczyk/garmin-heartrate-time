@@ -64,8 +64,9 @@ Decided by the owner, 2026-12-02. Lite is built and released first.
 | Date | Off. | A setting. |
 | Range arc | No. | A setting. |
 
-Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium: an
-amber star at the right of the row, no text (owner, 2026-12-03).
+Lite keeps the whole settings menu, with the options it does not offer marked as Premium: an amber
+star at the right of the row, no text (owner, 2026-12-03). The menu is the watch's own, which cannot
+dim a row, so they are not dimmed; they do nothing when selected (owner, 2026-12-03, #57).
 
 ## Considerations
 
