@@ -581,7 +581,7 @@ class DevStatsTest {
     }
 
     // The menu: the switch, the page the second entry opens, the face's setting so far, and
-    // the line-size trial.
+    // the line trial's size, labels and sample.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
@@ -591,7 +591,19 @@ class DevStatsTest {
         Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
         // Apart from the three, whose null checks the type checker multiplies.
         var line = menu.getItem(3);
-        Test.assertMessage(line != null && menu.getItem(4) == null, "and a fourth, the last: no seconds (#43)");
+        var labels = menu.getItem(4);
+        var sample = menu.getItem(5);
+        Test.assertMessage(line != null && labels != null && sample != null && menu.getItem(6) == null,
+            "then the line trial's three, the last (#43)");
+        if (labels != null && sample != null) {
+            Test.assertMessage(DevMenu.LINE_LABELS.equals(labels.getLabel()), "the fifth is the line's labels");
+            Test.assertMessage(DevLine.labelsLabel(DevLine.labels()).equals(labels.getSubLabel()), "showing the setting");
+            Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the sixth is the line's sample");
+            Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");
+            Test.assertMessage(DevMenu.pageFor(labels.getId()) == null && DevMenu.switchKey(labels.getId()) == null
+                && DevMenu.pageFor(sample.getId()) == null && DevMenu.switchKey(sample.getId()) == null,
+                "which select steps, opening nothing");
+        }
         if (line != null) {
             Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fourth is the line-size trial (#43)");
             Test.assertMessage(DevMenu.lineLabel(DevLine.current()).equals(line.getSubLabel()),
@@ -609,15 +621,18 @@ class DevStatsTest {
             Test.assertMessage(Settings.SHOW_DATE.equals(DevMenu.switchKey(date.getId())), "the third is the date");
             Test.assertMessage(DevMenu.switchKey(edition.getId()) == null, "the edition is not one of the face's settings");
         }
-        Test.assertEqualMessage(DevMenu.lineLabel(6), "Semi 60, 416 px only", "the sub-label");
+        Test.assertEqualMessage(DevMenu.lineLabel(2), "Semi 52, 416 px only", "the sub-label");
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");
         Test.assertEqualMessage(DevMenu.toggleEdition(), before, "and back");
-        Test.assertEqualMessage(DevMenu.faceLabel(false, false), "DEV Lite", "what the face shows as Lite");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, false), "DEV Premium", "and as Premium");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, true), "DEV Premium · wide",
+        Test.assertEqualMessage(DevMenu.faceLabel(false, false, false), "DEV Lite", "what the face shows as Lite");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, false, false), "DEV Premium", "and as Premium");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, true, false), "DEV Premium · wide",
             "and a line wider than its room (#43)");
+        Test.assertEqualMessage(DevMenu.faceLabel(false, false, true), "SAMPLE Lite",
+            "and the widest line in place of the time (#43)");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, true, true), "SAMPLE Prem · wide", "and both, short");
         Properties.setValue(Edition.DEV_PREMIUM, before);
         return true;
     }
@@ -696,7 +711,7 @@ class DevStatsTest {
         var w = settings.screenWidth;
         var h = settings.screenHeight;
         var height = dc.getFontHeight(Graphics.FONT_XTINY);
-        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true, true), Graphics.FONT_XTINY);
+        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true, true, true), Graphics.FONT_XTINY);
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(w, h, layout, true);
             Test.assertMessage(height <= Geometry.len(DevMenu.LABEL_MAX, f.s),

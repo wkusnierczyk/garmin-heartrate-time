@@ -297,10 +297,11 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   function drawLine(cx, base, aod) {
     var px = 44, hp = 22, hs = Math.round(px * 0.70) / 1.5328125, now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
     var ap = state.hours === 1 ? (dateAt(now).getHours() >= 12 ? 'PM' : 'AM') : '';
-    // The time's digits never move: the group's width follows the settings and the hour's digit count, and the heart
-    // rate has a cell three digits wide. `BPM` follows the heart rate's actual width (the owner's choice), so it
-    // alone moves when the heart rate goes between two and three digits.
-    var wm = monoW(main, px, 600), wh = monoW('000', px, 500);
+    // The time's digits never move: the group is centred on what is drawn (owner, 2026-12-03, #43), the time with its
+    // hour's digit count and the heart rate's digits as drawn, so its width follows the settings and the hour's and the
+    // heart rate's digit counts, never which digits are shown. The whole group moves by half a cell when the heart rate
+    // goes between two and three digits, or the hour between one and two.
+    var wm = monoW(main, px, 600), wh = monoW(hv, px, 500);
     font(hp, 500); var wa = ap ? ctx.measureText('PM').width + 6 : 0, wb = ctx.measureText('BPM').width;
     var total = aod ? wm + wa : wa + wm + 12 + hs * 1.64 + 4 + wh + 6 + wb, x = cx - total / 2;
     if (aod) {
@@ -312,7 +313,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     mono(main, x, base, px, '#ffffff', 600); x += wm;
     x += 12; heart(x + hs * 0.82, base - hs * 0.8, hs, v === v ? css(col(v)) : '#555555'); x += hs * 1.64 + 4;
     mono(hv, x, base, px, v === v ? '#ffffff' : '#777777', 500);
-    txt('BPM', x + monoW(hv, px, 500) + 6, base, hp, DIM, 'left');
+    txt('BPM', x + wh + 6, base, hp, DIM, 'left');
   }
   function drawDate(cx, y, px) {
     if (state.date === 1) return;

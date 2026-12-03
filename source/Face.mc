@@ -113,6 +113,29 @@ class Face extends WatchUi.WatchFace {
         return Layout.cap(ascent);
     }
 
+    // Whether the line shows AM/PM (on a 12-hour watch) and BPM: always, here. The development
+    // build's line trial can hide either (#43).
+    function showsMeridiem() as Boolean {
+        return true;
+    }
+
+    function showsBpm() as Boolean {
+        return true;
+    }
+
+    // What the line shows in place of the clock and the heart rate, [time, AM or PM, heart
+    // rate], or null for the real ones: null here. The development build's line trial answers
+    // with the widest line the watch can draw (#43).
+    function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
+        return null;
+    }
+
+    // Told the line's fonts each time they are loaded, after they are measured: nothing to do
+    // here. The development build measures its sample's glyphs (#43).
+    function fontsLoaded(dc as Graphics.Dc, timeFont as Graphics.FontType, figureFont as Graphics.FontType,
+        labelFont as Graphics.FontType) as Void {
+    }
+
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
@@ -137,7 +160,12 @@ class Face extends WatchUi.WatchFace {
         var clock = System.getClockTime();
         var is24Hour = System.getDeviceSettings().is24Hour;
         var time = TimeText.hoursAndMinutes(clock.hour, clock.min, is24Hour);
-        var meridiem = is24Hour ? null : TimeText.meridiem(clock.hour);
+        var meridiem = (is24Hour || !showsMeridiem()) ? null : TimeText.meridiem(clock.hour);
+        var sample = lineSample(is24Hour);
+        if (sample != null) {
+            time = sample[0];
+            meridiem = (meridiem != null) ? sample[1] : null;
+        }
 
         if (scene == Scene.LOW_POWER) {
             // The absolute minute, so that the checkerboard swaps at every minute's end, a
@@ -149,7 +177,8 @@ class Face extends WatchUi.WatchFace {
         if (_settings.showDate) {
             drawDate(dc, frame, dateFont);
         }
-        drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem, _heartRate.read());
+        drawLine(dc, frame, widths, timeFont, figureFont, labelFont, time, meridiem,
+            (sample != null) ? sample[2] : _heartRate.read());
     }
 
     // The settings, the frame and the fonts, each made when it is first needed and again
@@ -182,6 +211,7 @@ class Face extends WatchUi.WatchFace {
             _figureFont = figureFont;
             _labelFont = labelFont;
             _widths = measure(dc, frame.timeSize, lineCap(Graphics.getFontAscent(timeFont)), timeFont, figureFont, labelFont);
+            fontsLoaded(dc, timeFont, figureFont, labelFont);
         }
         return frame;
     }
@@ -226,15 +256,16 @@ class Face extends WatchUi.WatchFace {
     }
 
     // The line, awake (§6): [AM|PM] time, the heart in the colour of the heart rate, the
-    // heart rate, BPM. meridiem is null on a 24-hour watch. No seconds: the owner removed
-    // them (#43).
+    // heart rate, BPM. meridiem is null on a 24-hour watch, or when it is hidden. No seconds:
+    // the owner removed them (#43).
     private function drawLine(
         dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths,
         timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType,
         time as String, meridiem as String?, bpm as Number?
     ) as Void {
         var rate = HeartRate.text(bpm);
-        var plan = LineLayout.awake(frame.cx, time, meridiem != null, rate, widths);
+        var showBpm = showsBpm();
+        var plan = LineLayout.awake(frame.cx, time, meridiem != null, rate, showBpm, widths);
         var base = frame.lineBase;
         var top = Layout.top(base, Graphics.getFontAscent(timeFont));
         var figureTop = Layout.top(base, Graphics.getFontAscent(figureFont));
@@ -267,8 +298,10 @@ class Face extends WatchUi.WatchFace {
 
         drawCells(dc, rate, plan.rateX, figureTop, figureFont, widths.figureCell, widths.figureDash,
             (bpm != null) ? Colours.WHITE : Colours.noRate(_mip));
-        dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(plan.bpmX, labelTop, labelFont, "BPM", Graphics.TEXT_JUSTIFY_LEFT);
+        if (showBpm) {
+            dc.setColor(dim, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(plan.bpmX, labelTop, labelFont, "BPM", Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 
     // A text in cells, one character at a time, each centred where LineLayout puts it: never

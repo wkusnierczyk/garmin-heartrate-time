@@ -7,7 +7,7 @@ import Toybox.Lang;
 // The development build's on-watch menu, what getSettingsView() returns: the edition
 // switch, the measurements page and, until the face's settings menu exists (#18), the
 // setting the face has so far (the date), so that it can be flipped on the watch, and the
-// line-size trial (#43). A plain Menu2 for
+// line trial (#43): its size, its labels and its sample. A plain Menu2 for
 // now; the real settings menu, with its dimmed rows, takes the first two entries in as its
 // last and replaces the others.
 module DevMenu {
@@ -18,9 +18,15 @@ module DevMenu {
     const SHOW_DATE = "Show date";
     const LINE_SIZE = "Line size";
     const LINE_ONLY = ", 416 px only";
+    const LINE_LABELS = "Line labels";
+    const LINE_SAMPLE = "Line sample";
     // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
-    // log says "too wide".
+    // log says "too wide for a layout".
     const TOO_WIDE = " · wide";
+    // What stands for "DEV" while the line shows its sample, with Premium shortened: "DEV
+    // Premium · wide · sample" would not fit that band (DevStatsTest).
+    const SAMPLE = "SAMPLE ";
+    const SAMPLE_PREMIUM = "Prem";
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
@@ -38,6 +44,8 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
         menu.addItem(new WatchUi.MenuItem(LINE_SIZE, lineLabel(DevLine.current()), LINE_SIZE, null));
+        menu.addItem(new WatchUi.MenuItem(LINE_LABELS, DevLine.labelsLabel(DevLine.labels()), LINE_LABELS, null));
+        menu.addItem(new WatchUi.MenuItem(LINE_SAMPLE, DevLine.sampleLabel(DevLine.sample()), LINE_SAMPLE, null));
         return menu;
     }
 
@@ -100,10 +108,13 @@ module DevMenu {
         return premium ? "Premium" : "Lite";
     }
 
-    // What the face shows of the switch while awake, and of the line-size trial when the
-    // widest line the settings can draw is wider than its room (#43).
-    function faceLabel(premium as Boolean, tooWide as Boolean) as String {
-        return "DEV " + editionLabel(premium) + (tooWide ? TOO_WIDE : "");
+    // What the face shows of the switch while awake, and of the line trial (#43): "wide" when
+    // the widest line the settings can draw is wider than its room in either layout, and
+    // SAMPLE in place of DEV when the line shows the widest line rather than the time and the
+    // heart rate.
+    function faceLabel(premium as Boolean, tooWide as Boolean, sampled as Boolean) as String {
+        var edition = (sampled && premium) ? SAMPLE_PREMIUM : editionLabel(premium);
+        return (sampled ? SAMPLE : "DEV ") + edition + (tooWide ? TOO_WIDE : "");
     }
 
     // Flips the master switch and returns what the build now is.
@@ -152,6 +163,10 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
         } else if (DevMenu.LINE_SIZE.equals(id)) {
             item.setSubLabel(DevMenu.lineLabel(DevLine.next()));
+        } else if (DevMenu.LINE_LABELS.equals(id)) {
+            item.setSubLabel(DevLine.labelsLabel(DevLine.nextLabels()));
+        } else if (DevMenu.LINE_SAMPLE.equals(id)) {
+            item.setSubLabel(DevLine.sampleLabel(DevLine.nextSample()));
         } else if (key != null) {
             DevMenu.toggleSwitch(key);
         }

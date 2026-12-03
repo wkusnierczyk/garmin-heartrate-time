@@ -155,8 +155,10 @@ The development build is the face with three additions, none of which is in a st
 - an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
   the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
   face's own settings menu exists, the menu also has the setting the face has so far, *Show date*,
-  which only Premium can change, and **Line size**, the trial of the line's typeface and size (#43,
-  for 416 px screens only; [`docs/measurements.md`](docs/measurements.md));
+  which only Premium can change, and the trial of the line (#43, for 416 px screens only;
+  [`docs/measurements.md`](docs/measurements.md)): **Line size**, the owner's three candidates for
+  its typeface and size, **Line labels**, which can hide `AM`/`PM`, `BPM` or both, and **Line
+  sample**, which draws the widest line the watch can show in place of the time and heart rate;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs;
