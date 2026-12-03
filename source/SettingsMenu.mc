@@ -15,12 +15,13 @@ import Toybox.Lang;
 //
 // The system draws the menu: its title, its rows' texts in the watch's fonts, the focus and the
 // scrolling. The face picks the kind of each row:
-//   - a list: a MenuItem, its value as the sub-label;
-//   - a switch: a ToggleMenuItem, the system's toggle showing it;
+//   - a list or a switch: a MenuItem, its value (a switch's On or Off) as the sub-label, as the
+//     menu was before #18;
 //   - Clear history: a MenuItem with no sub-label, which opens a confirmation;
 //   - in Lite, a setting Lite fixes (locked): an IconMenuItem with the amber star (StarIcon) at
-//     its right and Lite's value as the sub-label; select does nothing. A Menu2 cannot dim a row,
-//     so it is not dimmed (owner, 2026-12-03).
+//     its right (MENU_ITEM_LABEL_ALIGN_RIGHT, which sets the icon's side: the SDK's Native
+//     Controls page) and Lite's value as the sub-label; select does nothing. A Menu2 cannot dim
+//     a row, so it is not dimmed (owner, 2026-12-03).
 // The face's own drawn menu (a CustomMenu, #18) drew its rows small inside the system's larger
 // rows, under the system's focus highlight (#57); the owner chose the standard menu.
 //
@@ -60,11 +61,7 @@ module SettingsMenu {
         var name = Application.loadResource(MenuRows.nameOf(key)) as String;
         if (MenuRows.locked(key, premium)) {
             return new WatchUi.IconMenuItem(name, valueOf(key, drawn), key, new StarIcon(),
-                { :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT });
-        }
-        if (MenuRows.kindOf(key) == MenuRows.SWITCH) {
-            return new WatchUi.ToggleMenuItem(name, null, key, MenuRows.value(key, drawn) == 1,
-                { :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT });
+                { :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_RIGHT });
         }
         return new WatchUi.MenuItem(name, valueOf(key, drawn), key, null);
     }
@@ -77,16 +74,13 @@ module SettingsMenu {
         return (v >= 0 && v < labels.size()) ? Application.loadResource(labels[v]) as String : null;
     }
 
-    // Brings a row to the settings: a locked row stays an IconMenuItem and an open one keeps its
-    // kind, with the value now drawn; a row whose lock changed (the development build's edition
-    // switch) is replaced.
+    // Brings a row to the settings: the value now drawn under its name; a row whose lock changed
+    // (the development build's edition switch) is replaced, since its kind changes.
     function update(m as WatchUi.Menu2, index as Number, key as String, drawn as Settings, premium as Boolean) as Void {
         var item = m.getItem(index);
         var locked = MenuRows.locked(key, premium);
         if (item == null || (item instanceof WatchUi.IconMenuItem) != locked) {
             m.updateItem(itemFor(key, drawn, premium), index);
-        } else if (item instanceof WatchUi.ToggleMenuItem) {
-            (item as WatchUi.ToggleMenuItem).setEnabled(MenuRows.value(key, drawn) == 1);
         } else {
             item.setSubLabel(valueOf(key, drawn));
         }
@@ -103,15 +97,18 @@ module SettingsMenu {
                 new ClearHistoryDelegate()];
     }
 
+    // The key of the last row step() set out to write, before the write: a test reads it, since
+    // in Lite a write of a Premium property would fail on its own, the property being undeclared.
+    var tried as String? = null;
+
     // Select on a list or a switch: writes its next value and tells the face. A locked row, and
-    // the action, write nothing. Returns whether anything was written. A ToggleMenuItem has
-    // already flipped itself when select is called; the switch it stands for flips here with it,
-    // and refresh() holds the two together.
+    // the action, write nothing. Returns whether anything was written.
     function step(key as String) as Boolean {
         var kind = MenuRows.kindOf(key);
         if (kind == MenuRows.ACTION || MenuRows.locked(key, Edition.isPremium())) {
             return false;
         }
+        tried = key;
         var value = MenuRows.next(key, Settings.read());
         try {
             if (kind == MenuRows.SWITCH) {
@@ -209,12 +206,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             WatchUi.pushView(page[0], page[1], WatchUi.SLIDE_IMMEDIATE);
             return;
         }
-        // Nothing written (a locked row, or a write refused): a toggle that flipped itself is put
-        // back.
-        if (!SettingsMenu.step(key)) {
-            SettingsMenu.refresh();
+        if (SettingsMenu.step(key)) {
+            WatchUi.requestUpdate();
         }
-        WatchUi.requestUpdate();
     }
 
     function onBack() as Void {

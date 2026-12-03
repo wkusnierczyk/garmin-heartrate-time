@@ -159,7 +159,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     return o;
   }
   // What Lite fixes. While the edition is Lite these switches are disabled and show the value Lite uses,
-  // and their rows in the settings menu are dimmed and tagged.
+  // and their rows in the settings menu carry the amber star at the right.
   var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, colours: 1, gauge: 1, range: 1, date: 1 };
   function sync() {
     GROUPS.forEach(function (g) {
@@ -529,7 +529,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
       if (i === focus) { ctx.fillStyle = '#ffffff'; ctx.fillRect(56, top + 14, 5, 81); }
       sysTxt(r[1], 76, top + 52, 32, '#ffffff');
       if (v) sysTxt(v, 76, top + 84, 22, '#9a9a9a', 500);
-      if (locked) star(352, top + 42, 13, '#ffb020');   // Premium only: an amber star at the right, no text (owner, 2026-12-03)
+      if (locked) star(312, top + 42, 13, '#ffb020');   // Premium only: an amber star at the right (the epix's right icon box, x 282 to 342), no text (owner, 2026-12-03)
     }
   }
 

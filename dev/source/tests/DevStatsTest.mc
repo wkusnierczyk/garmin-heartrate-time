@@ -622,7 +622,7 @@ class DevStatsTest {
         return true;
     }
 
-    // A Premium setting in the menu follows the switch: as Premium it is a toggle that select
+    // A Premium setting in the menu follows the switch: as Premium it is a plain row that select
     // flips, as Lite the row is an IconMenuItem with the star, shows Lite's value and select
     // writes nothing. What was stored is put back.
     (:test)
@@ -638,10 +638,8 @@ class DevStatsTest {
         Test.assertMessage(SettingsMenu.step(Settings.SHOW_DATE), "as Premium, select writes");
         Test.assertEqualMessage(Settings.read().showDate, !date, "and flips the date");
         var row = menu.getItem(at);
-        Test.assertMessage(row instanceof WatchUi.ToggleMenuItem, "the row is a toggle");
-        if (row instanceof WatchUi.ToggleMenuItem) {
-            Test.assertEqualMessage(row.isEnabled(), !date, "which shows it at once");
-        }
+        Test.assertMessage(row != null && !(row instanceof WatchUi.IconMenuItem)
+            && (date ? "Off" : "On").equals(row.getSubLabel()), "the row is plain, and shows it at once");
         Test.assertMessage(SettingsMenu.step(Settings.SHOW_DATE), "and back");
         Test.assertEqual(Settings.read().showDate, date);
 

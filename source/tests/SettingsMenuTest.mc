@@ -124,8 +124,8 @@ class SettingsMenuTest {
     }
 
     // Each row's kind and texts in an edition: a locked row (Lite) an IconMenuItem with the star
-    // and Lite's value under its name; an open switch a ToggleMenuItem in the state drawn; Clear
-    // history a MenuItem with nothing under it; an open list a MenuItem with its value.
+    // and Lite's value under its name; an open list or switch a plain MenuItem with its value (a
+    // switch's On or Off), as before #18; Clear history a MenuItem with nothing under it.
     static function checkRows(premium as Boolean) as Void {
         var stored = SettingsTest.everythingOn();
         var drawn = Settings.derive(stored, premium);
@@ -145,11 +145,6 @@ class SettingsMenuTest {
                     Test.assertMessage(item.getIcon() instanceof StarIcon, key + "'s icon is the star");
                 }
                 Test.assertMessage(shows(item, want), key + " shows Lite's value");
-            } else if (MenuRows.kindOf(key) == MenuRows.SWITCH) {
-                Test.assertMessage(item instanceof WatchUi.ToggleMenuItem, key + " is a toggle" + edition);
-                if (item instanceof WatchUi.ToggleMenuItem) {
-                    Test.assertEqualMessage(item.isEnabled(), v == 1, key + "'s toggle is as drawn");
-                }
             } else {
                 Test.assertMessage(!(item instanceof WatchUi.IconMenuItem) && !(item instanceof WatchUi.ToggleMenuItem),
                     key + " is a plain row" + edition);
@@ -210,8 +205,8 @@ class SettingsMenuTest {
     }
 
     // Select, through the menu's delegate: on an open list it writes the next value and the row
-    // shows it; on an open switch it flips the switch and its toggle; on a locked row (Lite)
-    // nothing is written. What was stored is put back.
+    // shows it; on an open switch it flips the switch and the row reads the other way; on a
+    // locked row (Lite) no write is even tried. What was stored is put back.
     (:test)
     static function selectStepsAnOpenRowOnly(logger as Test.Logger) as Boolean {
         var theme = PropertyUtils.getChoice(Settings.THEME, 0, 2);
@@ -236,29 +231,46 @@ class SettingsMenuTest {
 
         at = menu.findItemById(Settings.RECORD_HISTORY);
         row = menu.getItem(at);
-        if (row instanceof WatchUi.ToggleMenuItem) {
-            // The system flips a toggle before onSelect; done here by hand.
-            row.setEnabled(!row.isEnabled());
+        Test.assertMessage(row != null && !(row instanceof WatchUi.ToggleMenuItem) && shows(row, record ? "On" : "Off"),
+            "Record history is a plain row reading On or Off, in every edition");
+        if (row != null) {
             delegate.onSelect(row);
             Test.assertEqualMessage(PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true), !record, "the switch flips");
-            Test.assertEqualMessage(row.isEnabled(), !record, "with its toggle");
-            row.setEnabled(!row.isEnabled());
-            delegate.onSelect(row);
+            row = menu.getItem(at);
+            Test.assertMessage(row != null && shows(row, record ? "Off" : "On"), "and its row reads the other way");
+            if (row != null) {
+                delegate.onSelect(row);
+            }
             Test.assertEqual(PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true), record);
-        } else {
-            Test.assertMessage(false, "Record history is a toggle in every edition");
         }
 
         Test.assertMessage(!SettingsMenu.step(Settings.CLEAR_HISTORY), "Clear history is never stepped");
         if (!Edition.isPremium()) {
-            row = menu.getItem(menu.findItemById(Settings.PERIOD));
-            if (row != null) {
-                delegate.onSelect(row);
+            // In Lite, Premium's properties are not declared, so a write of one would fail on its
+            // own: what is checked is that select never sets out to write a locked row.
+            var keys = MenuRows.keys();
+            for (var i = 0; i < keys.size(); i++) {
+                if (MenuRows.locked(keys[i], false)) {
+                    row = menu.getItem(menu.findItemById(keys[i]));
+                    SettingsMenu.tried = null;
+                    if (row != null) {
+                        delegate.onSelect(row);
+                    }
+                    Test.assertMessage(SettingsMenu.tried == null, keys[i] + ": a locked row tries no write");
+                    Test.assertMessage(menu.getItem(menu.findItemById(keys[i])) instanceof WatchUi.IconMenuItem,
+                        keys[i] + " stays starred");
+                }
             }
             Test.assertEqualMessage(PropertyUtils.getChoice(Settings.PERIOD, 2, 4), period, "a locked row writes nothing");
-            Test.assertMessage(menu.getItem(menu.findItemById(Settings.PERIOD)) instanceof WatchUi.IconMenuItem,
-                "and stays starred");
         }
+        SettingsMenu.tried = null;
+        row = menu.getItem(menu.findItemById(Settings.THEME));
+        if (row != null) {
+            delegate.onSelect(row);
+            delegate.onSelect(row);
+        }
+        Test.assertMessage(Settings.THEME.equals(SettingsMenu.tried), "whereas an open row does (the check can fail)");
+        Test.assertEqual(PropertyUtils.getChoice(Settings.THEME, 0, 2), theme);
         SettingsMenu.close();
         return true;
     }

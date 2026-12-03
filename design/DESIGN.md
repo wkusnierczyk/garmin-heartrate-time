@@ -961,24 +961,29 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   in the development build).
 - The value shown is the **derived** one (§2): in Lite, *Period* reads `Last 24 h` and *Layout*
   reads what the plot gives it.
-- A list is a `MenuItem` with its value as the sub-label. A switch is a `ToggleMenuItem`, whose
-  toggle shows it (*Record history* among them). *Clear history* is a `MenuItem` with no sub-label,
-  and asks before it acts (§17.2).
+- A list or a switch is a `MenuItem` with its value as the sub-label, a switch's `On` or `Off`, as
+  the menu was before #18 (no toggles: the owner approves any visible change first, 2026-12-03).
+  *Clear history* is a `MenuItem` with no sub-label, and asks before it acts (§17.2).
 - The menu covers the face, so a value is stepped blind and seen after backing out. Accepted for
   0.1.0, as Matrix Time accepted it.
 - The names of the two low/avg/high rows are `Low/avg/high` and `Low/avg/high colours`, without
   spaces round the slashes (#18). The system lays the texts out in its own fonts and shortens what
-  does not fit; the face checks no width.
+  does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a plain row's text may be
+  343 px wide and a row with an icon's 200 px (`simulator.json`, `menu2.items.stringWidths`), the
+  name in `FONT_SMALL` and the value in `FONT_TINY`. Measured in the simulator, these exceed 200 px
+  on a starred row in Lite: the names *Low/avg/high* (208), *Range arc ends* (235), *Distribution
+  range* (278) and *Low/avg/high colours* (332), and the values `Fixed, 40 to max HR` (274) and
+  *Layout*'s `Plot as a gauge` (212) or `Plot in the centre` (238), if the limit applies to the
+  value too. Every name and value fits a plain row. How the watch shortens them is **[measure]**
+  (#57's PR); nothing is renamed until the owner has seen it.
 - The values' names are the phone's: one string per value in `resources/strings/strings.xml`, shared
   by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s first reads
-  `Fixed, 40 to max HR`, and a switch reads `On` or `Off` where it is shown as text (a locked one).
+  `Fixed, 40 to max HR`, and a switch reads `On` or `Off`.
 - **As built (#18, #57)**: `source/SettingsMenu.mc` (the menu, its rows, the star icon and the
   delegates), `source/utils/MenuRows.mc` (which rows, their values, what select writes, what Lite
   locks) and `source/utils/MenuLook.mc` (the star: its size in its box, its points, its colour).
   Select on a list writes the next stored value, after the last the first; a value outside its list
-  was read as the default and steps from it. A `ToggleMenuItem` flips itself before select reaches
-  the delegate; the switch's property flips with it, and the menu is brought back to the stored
-  settings after every select, so the two cannot drift. *Record history* and *Clear history* have
+  was read as the default and steps from it; a switch flips. *Record history* and *Clear history* have
   their properties, rows and phone switches, and the confirmation, but the face records nothing yet:
   what they switch and erase comes with the recorder (#15), which takes `SettingsMenu.clearHistory()`
   over and acknowledges a clearing asked for on the phone (§17.4). Until then the phone's *Clear
@@ -1004,11 +1009,12 @@ Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `co
 `rangeArcEnds`, `showDate`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
 `clearHistory`.
 
-The star's side: the icon is passed with `:alignment => MENU_ITEM_LABEL_ALIGN_LEFT`, the label on the
-left. The SDK documents `:alignment` as the **label's** alignment only **[doc:
-`Toybox/WatchUi/IconMenuItem.html`, `MenuItem.html`]**; that the icon then stands at the right is
-**[assumed]** from the SDK's `Menu2Sample` (its items with the label left and right are named `left`
-and `right`), **[measure]** on the watch (#57's PR).
+The star's side: the icon is passed with `:alignment => MENU_ITEM_LABEL_ALIGN_RIGHT`. The constant
+sets the side of an item's icon, check or toggle **[doc: `docs/Core_Topics/Native_Controls.html`,
+"used to set the alignment of icons, checks, and toggles"]**, the API pages calling it the label's
+alignment; the epix's `simulator.json` places an icon at x 0 by default (`menu2.items.icons.icon`:
+`left`) and at x 282 on the right, and the SDK's `Menu2Sample` names its item with
+`MENU_ITEM_LABEL_ALIGN_RIGHT` `right`. On the watch itself it is **[measure]** (#57's PR).
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi
@@ -1949,7 +1955,7 @@ table says what each result decides here.
 | 11 | **Can a `setValue()` be torn?** Write a 372 B page in a loop, every byte the same counter, and force the watch off while it writes, 20 times; after each restart the page must be whole and of one value, or absent. A count of zero does not prove it cannot happen: the page's check stays. | M12 | Nothing is removed if it passes; a checksum is added if it fails in a way the two copies miss. |
 | 12 | Whether the service can read `Application.Properties`; **when a property set by the face becomes visible to the service** (at the call, or only after `onStop()`); when one set on the phone reaches the face and the service, with the face running and not. | this document | R13; `"q"` and `"w"` (§17.4). |
 | 13 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
-| 14 | Whether the amber star of a locked row stands at the row's right (`IconMenuItem` with the label left-aligned), at a size that reads, and whether a confirmation can be pushed from the menu. (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
+| 14 | Whether the amber star of a locked row stands at the row's right (`IconMenuItem` with `MENU_ITEM_LABEL_ALIGN_RIGHT`), at a size that reads, how the starred rows' long names are shortened (§15.2), and whether a confirmation can be pushed from the menu. (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
 | 15 | Whether `onHide()` or `onStop()` is called when the face is left, so that `"m"` is written and the lease released. | this document | How often a start has to rebuild (§16.7). |
 
 Not the development build's:

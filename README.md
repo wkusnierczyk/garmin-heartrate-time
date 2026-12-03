@@ -77,8 +77,8 @@ app; the recording follows. The design record is [`design/DESIGN.md`](design/DES
 Every setting can be changed on the watch, in the face's own menu (on the epix Pro: hold the middle
 left button on the face, *Watch Face*, *Customize*; the path varies between watches), and in the
 Connect IQ phone app; the two change the same settings. The menu is the watch's own: each row is a
-setting with its value under it, or a toggle for an on/off setting; select steps a list to its next
-value and turns a switch on or off. The value shown is the one the face draws by.
+setting with its value under it; select steps a list to its next value and turns a switch on or
+off. The value shown is the one the face draws by.
 
 | Setting | Values | Default | Lite |
 |:--|:--|:--|:--|
