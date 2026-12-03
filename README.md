@@ -7,7 +7,8 @@ time and date, the current heart rate, and a plot of the heart rate the face has
 last hour, the day, the last 24 hours or the week.
 
 Status: in development, not released. The face draws its line, the timeline, the distribution and the
-period's lowest, average and highest heart rate; the recording and the settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
+period's lowest, average and highest heart rate; the recording and the settings menu follow. The
+design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 ## What the face shows so far
 
@@ -50,8 +51,9 @@ period's lowest, average and highest heart rate; the recording and the settings 
   always-on, and not while the period has no reading. Lite always shows it, with the lit bar white.
   In Premium it is hidden by default (*Low / avg / high*), and a second setting colours the lit bars
   green, yellow and red (*Low / avg / high colours*); both are properties for now, and their rows on
-  the phone and the watch come with the settings menu (#18). The values are drawn a digit to a cell, so they never shift
-  as they change.
+  the phone and the watch come with the settings menu (#18). The values are drawn a digit to a
+  cell, so they never shift as they change. They come from the same data as the plot, so until the
+  face's own recording (#15) they cover only the six hours the watch's history holds.
 - **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
   hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
   those six hours. The face's own recording, which covers the whole period, comes with #15 and

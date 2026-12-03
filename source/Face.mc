@@ -323,14 +323,22 @@ class Face extends WatchUi.WatchFace {
         }
     }
 
+    // The fonts the face has loaded, in fontIds' order, or null before the first update: what
+    // drawStats draws in. A test's face, never updated, answers with fonts it loaded itself
+    // (StatsDrawnTest), so that drawStats itself runs under test.
+    function loadedFonts() as Array<Graphics.FontType>? {
+        return _fonts;
+    }
+
     // The lowest, average and highest heart rate of the plot data (§11, #48), into the plot's
     // buffer (or straight to the screen where the plot is drawn so), as Plot asks after the
     // timeline or the distribution: awake only, and only with a valid minute in the period. In
-    // the fonts this face loaded; nothing before they are.
+    // the fonts this face loaded and their measures (loadedFonts, lineWidths); nothing before
+    // they are.
     function drawStats(dc as Graphics.Dc, frame as Layout.Frame, data as PlotData, coloured as Boolean,
                        mip as Boolean) as Void {
-        var fonts = _fonts;
-        var widths = _widths;
+        var fonts = loadedFonts();
+        var widths = lineWidths();
         if (fonts == null || widths == null) {
             return;
         }

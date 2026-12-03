@@ -96,6 +96,44 @@ class PlotTest {
         return true;
     }
 
+    // A change of the settings draws the buffer again (#48): showing or hiding low / avg / high,
+    // colouring it, and any other setting, since what Face derives after a change is a new
+    // Settings (Plot.staleFor); while they stay as they were, the buffer is only copied.
+    (:test)
+    static function aChangeOfTheSettingsRedrawsTheBuffer(logger as Test.Logger) as Boolean {
+        var d = dc();
+        if (d == null) {
+            return false;
+        }
+        var stored = new Settings();
+        var s = Settings.derive(stored, true);
+        var frame = Layout.frame(120, 120, s.layout, s.showStats);
+        var plot = new Plot(new FakeSource(NOW - 100, 3), new Period.Clock());
+        tick(plot, d, frame, s, NOW, false, false);
+        Test.assertEqualMessage(plot.lastAction, Plot.REDRAW, "the first drawing");
+        tick(plot, d, frame, s, NOW, false, false);
+        Test.assertEqualMessage(plot.lastAction, Plot.COPY, "the same settings: copied");
+        var changes = ["showStats", "statColours", "theme", "colours"] as Array<String>;
+        for (var i = 0; i < changes.size(); i++) {
+            var name = changes[i];
+            if (name.equals("showStats")) {
+                stored.showStats = !stored.showStats;
+            } else if (name.equals("statColours")) {
+                stored.statColours = !stored.statColours;
+            } else if (name.equals("theme")) {
+                stored.theme = 1 - stored.theme;
+            } else {
+                stored.colours = Colours.ICE;
+            }
+            s = Settings.derive(stored, true);
+            tick(plot, d, frame, s, NOW, false, false);
+            Test.assertEqualMessage(plot.lastAction, Plot.REDRAW, name + " changed: drawn again");
+            tick(plot, d, frame, s, NOW, false, false);
+            Test.assertEqualMessage(plot.lastAction, Plot.COPY, "then copied");
+        }
+        return true;
+    }
+
     // A read that fails keeps the last good data, is not tried again before the next due minute,
     // and the buffer is drawn again from what is kept when the window moves.
     (:test)

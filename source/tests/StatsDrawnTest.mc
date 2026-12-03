@@ -231,9 +231,10 @@ class StatsDrawnTest {
     }
 
     // The hand-off: Plot asks the face for low / avg / high after the plot, awake, into the buffer
-    // and drawn directly, with the data the plot was drawn from and the derived colouring; never
-    // while hidden (Premium's default), for an empty history, while the data is being built, or in
-    // always-on.
+    // and drawn directly, on AMOLED and on MIP, and the face's own drawStats (StatsFace answers
+    // only for its fonts) draws the plot data's lowest, average and highest, in that order, with
+    // the derived colouring and the display's colours; never while hidden (Premium's default), for
+    // an empty history, while the data is being built, or in always-on.
     (:test)
     static function plotAsksForItWhenShown(logger as Test.Logger) as Boolean {
         var d = PlotTest.dc();
@@ -251,20 +252,39 @@ class StatsDrawnTest {
         for (var c = 0; c < cases.size(); c++) {
             var s = cases[c][0] as Settings;
             var calls = cases[c][1] as Number;
-            for (var direct = 0; direct < 2; direct++) {
+            var isColoured = cases[c][2] as Boolean;
+            for (var k = 0; k < 4; k++) {
+                var direct = (k % 2 == 1);
+                var mip = (k >= 2);
+                var what = "case " + c + (direct ? ", direct" : ", buffered") + (mip ? ", MIP" : "");
                 var frame = Layout.frame(120, 120, s.layout, s.showStats);
                 var face = new StatsFace();
                 var plot = new Plot(new FakeSource(NOW - 100, 3), new Period.Clock());
                 plot.setSink(face);
                 var heavy = plot.update(s, NOW, 0);
-                plot.draw(d, frame, s, false, axis, NOW, 0, false, heavy, direct == 1);
+                plot.draw(d, frame, s, mip, axis, NOW, 0, false, heavy, direct);
                 var data = plot.data();
-                Test.assertMessage(face.calls == calls, "case " + c + (direct == 1 ? ", direct" : ", buffered") + ": "
-                    + face.calls + " calls");
-                if (calls > 0) {
-                    Test.assertMessage(face.data == data && face.coloured == (cases[c][2] as Boolean) && face.frame == frame,
-                        "case " + c + ": with the plot's data, frame and colouring");
-                    Test.assertEqualMessage(face.rects.size(), 9, "and its nine bars drawn through the face");
+                Test.assertMessage(face.calls == calls, what + ": " + face.calls + " calls");
+                if (calls > 0 && data != null) {
+                    var v = face.values;
+                    Test.assertMessage(v != null && v[0] == data.lowest && v[1] == data.average() && v[2] == data.highest
+                        && data.lowest < data.average() && data.average() < data.highest,
+                        what + ": the plot data's lowest, average and highest, in that order");
+                    Test.assertMessage(face.coloured == isColoured && face.mip == mip && face.frame == frame,
+                        what + ": with the plot's frame, the derived colouring and the display");
+                    // What was drawn: nine bars, the lowest's bottom one lit in its colour, and the
+                    // values' digits in the display's value colour.
+                    Test.assertEqualMessage(face.rects.size(), 9, what + ": nine bars drawn through the face");
+                    Test.assertEqualMessage(face.rects[2].colour, Colours.statLit(Stats.LOWEST, isColoured, mip),
+                        what + ": the lowest's lit bar");
+                    Test.assertEqualMessage(face.rects[0].colour, Colours.statUnlit(mip), what + ": an unlit bar");
+                    var digits = data.lowest.format("%d") + data.average().format("%d") + data.highest.format("%d");
+                    var drawn = "";
+                    for (var i = 0; i < face.texts.size(); i++) {
+                        drawn += face.texts[i].text;
+                        Test.assertEqualMessage(face.texts[i].colour, Colours.statValue(mip), what + ": a value's colour");
+                    }
+                    Test.assertMessage(drawn.equals(digits), what + ": drew " + drawn + ", not " + digits);
                 }
                 face.calls = 0;
                 plot.drawLowPower(d, frame, s, NOW, 0, false);
@@ -295,32 +315,48 @@ class StatsDrawnTest {
 }
 
 
-// A recording face that counts Plot's calls for low / avg / high and draws them with the face's
-// own fonts, which a face that was never updated has not loaded.
+// A recording face whose fonts are the face's own, loaded here, since a face that was never
+// updated has none (Face.loadedFonts, lineWidths): so Plot's call runs the face's own drawStats.
+// What drawStats hands to drawStatsWith is kept, and then drawn as the face draws it.
 (:test)
 class StatsFace extends RecordingFace {
 
     var calls as Number = 0;
-    var data as PlotData?;
+    var values as Array<Number>?;
     var frame as Layout.Frame?;
     var coloured as Boolean = false;
+    var mip as Boolean = false;
+    private var _testFonts as Array<Graphics.FontType>?;
+    private var _testWidths as LineLayout.Widths?;
 
     function initialize() {
         RecordingFace.initialize();
-    }
-
-    function drawStats(dc as Graphics.Dc, frame as Layout.Frame, data as PlotData, coloured as Boolean,
-                       mip as Boolean) as Void {
-        calls++;
-        self.data = data;
-        self.frame = frame;
-        self.coloured = coloured;
         var m = LineDrawnTest.measuringDc();
         if (m != null) {
             var fw = StatsDrawnTest.fontsAndWidths(m);
-            drawStatsWith(dc, frame, [data.lowest, data.average(), data.highest] as Array<Number>, coloured, mip,
-                fw[0], fw[1]);
+            _testFonts = fw[0];
+            _testWidths = fw[1];
         }
+    }
+
+    function loadedFonts() as Array<Graphics.FontType>? {
+        return _testFonts;
+    }
+
+    function lineWidths() as LineLayout.Widths? {
+        return _testWidths;
+    }
+
+    function drawStatsWith(
+        dc as Graphics.Dc, frame as Layout.Frame, values as Array<Number>, coloured as Boolean, mip as Boolean,
+        fonts as Array<Graphics.FontType>, widths as LineLayout.Widths
+    ) as Void {
+        calls++;
+        self.values = values;
+        self.frame = frame;
+        self.coloured = coloured;
+        self.mip = mip;
+        Face.drawStatsWith(dc, frame, values, coloured, mip, fonts, widths);
     }
 }
 

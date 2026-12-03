@@ -718,7 +718,8 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
   at every update. Not while the plot data is being built (§13), and not in always-on.
 - **Its cost**, measured as §16.8's: the widest group (three three-digit values, coloured), drawn
   1, 2, 3, ... times in successive updates of `epix2pro47mm` until the watchdog (240,000) tripped,
-  passed 74 times in one update with the update's own work, so one drawing is ≤ 3,300 instructions:
+  fitted 74 times in one update with the update's own work (with 75, the watchdog tripped later in
+  that update, in the development build's collectors), so one drawing is ≤ 3,300 instructions:
   nine rectangles and up to nine digits, a tenth of a plot redraw, and paid only when the buffer is
   drawn again.
 - The values are Saira Semi Condensed Medium (`Values`, `Layout.VALUE_SIZE`, 20 at 416), drawn **a
@@ -2015,7 +2016,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32i | A centred band limit that would come within a pixel of the last one, measured in the axis font, is dropped, besides the design's count of boundaries; the simulator now does the same (§9.3, #17). |
 | 32j | The fullest band's duration is rounded half up to tenths of an hour, so that it never reads `10.0h`; the simulator now does the same (§9.3, #17). |
 | 32k | Low/avg/high's values are drawn a digit to a cell, so that an item's width follows its digit count and nothing moves as a digit changes (owner, mock 4: "digits never move or resize"); the simulator measures each value's own width. The symbol's middle bar stands 8 px above the baseline at 416, halfway between the others rounded down, where the simulator has 8.5 (§11, #48). |
-| 33 | Every text on the face is a bitmap font: the line's from Saira Semi Condensed (the owner's choice, #43), the rest from Barlow Condensed, the date included, as the simulator draws it; the menu uses system fonts (§6.7, §15.3). |
+| 33 | Every text on the face is a bitmap font: the line's, the gauge's bottom lines' and low/avg/high's values from Saira Semi Condensed (the owner's choice, #43; every text, #52), the rest from Barlow Condensed until #52 moves them, the date included, as the simulator draws it; the menu uses system fonts (§6.7, §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |
