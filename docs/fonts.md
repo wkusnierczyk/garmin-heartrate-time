@@ -23,20 +23,25 @@ modify the font, but a Modified Version may not use a Reserved Font Name, and th
 modification: "A change in font format normally is considered modification, and Reserved Font Names
 (RFNs) cannot be used" (FAQ 2.2; the one exception is a WOFF file whose font data is otherwise
 unchanged). A bitmap font is a rasterisation of the outlines at one size into a `.fnt` and a `.png`,
-so the face's bitmaps are a Modified Version (owner, 2026-12-03, #50).
+so the face's bitmaps are a Modified Version (owner, 2026-12-03, #50). The FAQ says the same of fonts
+built into a device's software: "If you do transform the fonts and change their formats when you
+include them in your firmware you must respect any names reserved by the font authors via the RFN
+mechanism and pick your own font name" (FAQ 1.21).
 
 So they carry another name: **`HeartrateSemiCondensed`**, after the face they are made for, with the
 typeface's width kept so that the name still says what they are, and the weight and size after it
 (`HeartrateSemiCondensed-Medium-52.fnt`). The name is in the bitmaps' file names, in the `info face=`
 line inside each `.fnt` (`face="HeartrateSemiCondensed-Medium.ttf"`, as `ttf2bmp` writes it) and in its
-`page file=` line. It follows the FAQ: no word of the reserved name is used, in whole or in part
-(FAQ 5.4), and the name neither looks nor sounds like it (FAQ 5.2), so no one is led to take the
-bitmaps for the original. The original's name stays where it identifies the original: the unchanged
+`page file=` line. It follows the FAQ: FAQ 5.4 forbids using a whole word of the reserved name and
+allows parts of one, while not recommending them; the name uses neither. It also neither looks nor
+sounds like the original (FAQ 5.2), so no one is led to take the bitmaps for the original. The original's name stays where it identifies the original: the unchanged
 TTFs, `SairaSemiCondensed-SemiBold.ttf` and `SairaSemiCondensed-Medium.ttf`, and the licence keep
 their names, and this page and the README credit the design to Saira Semi Condensed and its
 authors, which the FAQ welcomes as acknowledgement (FAQ 5.2: "The best way to
-acknowledge the source of the design is to thank the original authors"). The copyright notice and
-the licence go with the bitmaps unchanged.
+acknowledge the source of the design is to thank the original authors"). In this repository the
+copyright notice and the licence go with the bitmaps unchanged, beside them in `resources/fonts/`. The
+store build, the `.prg` a watch installs, carries neither; giving the credit where the face's users
+can see it is #66.
 
 `make fonts` makes the name, nothing renames the files afterwards: the scaler reads a bitmap's TTF
 by the bitmap's name, and `ttf2bmp` names its files and the `face=` line after the TTF it reads, so

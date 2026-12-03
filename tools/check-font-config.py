@@ -298,21 +298,39 @@ ok(not orphans, "no bitmap may be left that no fonts.xml declares" + (f" (found 
 # is a modification), and a Modified Version may not carry a Reserved Font Name (#50). The names
 # are read from the licences ('with reserved font name "Saira"'); none may be in a bitmap's file
 # name, in any line of a .fnt (its face= and its page's file=), in a fonts.xml, or in a .png's
-# chunks other than the image data.
+# chunks other than the image data, compressed text chunks inflated.
 RESERVED = sorted({n for lic in LICENCES if os.path.exists(lic)
                    for n in re.findall(r'[Rr]eserved [Ff]ont [Nn]ames? "([^"]+)"', read(lic))})
 ok(RESERVED == ['Saira'], f"the licence must declare the reserved font name Saira (found {RESERVED})")
 
 
 def png_text(path):
-    """Every chunk of a PNG but its image data, as bytes: where a name could be (tEXt, iTXt...)."""
+    """Every chunk of a PNG but its image data, as bytes: where a name could be (tEXt, iTXt...).
+    The text of a zTXt chunk, and of an iTXt chunk whose compression flag is set, is deflated,
+    so it is inflated here before it is matched; one that does not inflate is kept as it is."""
     with open(path, 'rb') as f:
         data = f.read()
     i, out = 8, b''
     while i + 8 <= len(data):
         n, kind = struct.unpack('>I4s', data[i:i + 8])
+        body = data[i + 8:i + 8 + n]
         if kind != b'IDAT':
-            out += kind + data[i + 8:i + 8 + n]
+            out += kind + body
+            try:
+                if kind == b'zTXt':
+                    # keyword, NUL, compression method (one byte), the deflated text
+                    k = body.index(b'\0')
+                    out += b' ' + zlib.decompress(body[k + 2:])
+                elif kind == b'iTXt':
+                    # keyword, NUL, compression flag, method, language tag, NUL, translated
+                    # keyword, NUL, the text (deflated when the flag is 1)
+                    k = body.index(b'\0')
+                    if body[k + 1] == 1:
+                        rest = body[k + 3:]
+                        t = rest.index(b'\0', rest.index(b'\0') + 1)
+                        out += b' ' + zlib.decompress(rest[t + 1:])
+            except (ValueError, IndexError, zlib.error):
+                pass
         i += 12 + n
     return out
 
