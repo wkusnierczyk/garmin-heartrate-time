@@ -8,5 +8,14 @@
         <font id="EndsB22" filename="BarlowSemiCondensed-Medium-22.fnt" antialias="true" />
         <font id="EndsB24" filename="BarlowSemiCondensed-Medium-24.fnt" antialias="true" />
         <font id="EndsB26" filename="BarlowSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="SairaAxis14" filename="SairaSemiCondensed-Medium-14.fnt" antialias="true" />
+        <font id="SairaAxis18" filename="SairaSemiCondensed-Medium-18.fnt" antialias="true" />
+        <font id="SairaAxis21" filename="SairaSemiCondensed-Medium-21.fnt" antialias="true" />
+        <font id="SairaAxis28" filename="SairaSemiCondensed-Medium-28.fnt" antialias="true" />
+        <font id="SairaEnds16" filename="SairaSemiCondensed-Medium-16.fnt" antialias="true" />
+        <font id="SairaEnds20" filename="SairaSemiCondensed-Medium-20.fnt" antialias="true" />
+        <font id="SairaEnds22" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="SairaEnds24" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
+        <font id="SairaEnds26" filename="SairaSemiCondensed-Medium-26.fnt" antialias="true" />
     </fonts>
 </resources>

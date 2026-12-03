@@ -75,8 +75,11 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    that the line stays inside the gauge's highest bars and inside the screen's edge.
 
    **The plots' small texts** (#52): **Legend size** (1x, 1.25x, *1.5x* the default, 2x) sizes the
-   timeline's scale values, the times at its ends in the centre layout and the empty-history text;
-   **Bottom lines size** (16, 20, *22* the default, 24, 26 px at 416) the gauge's two bottom lines.
+   timeline's scale values, the times at its ends in the centre layout, the distribution's band
+   limits, zone names and durations, and the empty-history text;
+   **Bottom lines size** (16, 20, *22* the default, 24, 26 px at 416) the gauge's two bottom lines;
+   **Label typeface** (*Barlow Semi Condensed* the default, or Saira Semi Condensed) every label
+   together: `AM`/`PM`, `BPM`, the date, the bottom lines, the axis and the distribution's labels.
    Step each with select and look: the legend in Premium with *Plot layout* on *Plot in the centre*,
    the bottom lines in Lite (the gauge), each in 12- and 24-hour time, for what reads and what still
    fits.

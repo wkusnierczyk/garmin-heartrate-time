@@ -6,7 +6,7 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
 
-Status: in development, not released. The face draws its line and the timeline; the distribution, the
+Status: in development, not released. The face draws its line, the timeline and the distribution; the
 recording and the settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 ## What the face shows so far
@@ -36,18 +36,30 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   dates), with marks between them. Where the history has nothing (the watch off the wrist, before it
   began) the plot has a gap, never a bridged line; with no history at all it reads `recording starts
   now`.
-- **Where the timeline comes from, for now**: the watch's own heart-rate history, which holds about six
-  hours, so the last six hours are drawn and the older buckets are gaps. The face's own recording,
-  which covers the whole period, comes with #15 and replaces it.
+- **The distribution**: how long the heart rate spent in each band over the period, as bars, always in
+  the centre layout, each bar as high as its share of the fullest band and coloured by the band's middle
+  value. The bands are 10 bpm wide (the default) or the wearer's own heart-rate zones from the watch's
+  user profile, labelled `<Z1` and `Z1` to `Z5`. The 10 bpm bands run from 40 to the wearer's maximum
+  heart rate rounded up to the next 10 (40 to 190 for a maximum of 185); in Premium they can instead
+  follow the period's own lowest and highest value (*Distribution range*, adaptive). A minute below the
+  first band counts in it, one above the last in the last. The band limits stand under the boundaries,
+  as far apart as their width needs (#52); on the left, the fullest band's time (`45m`, `2.5h`,
+  `11h`) at the top and `0` at the bottom.
+- **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
+  hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
+  those six hours. The face's own recording, which covers the whole period, comes with #15 and
+  replaces it.
 - **Colours** (Premium): Ember, Garmin's zone colours (from the wearer's own zones), Ice and Mono; on a
   64-colour screen each in a few palette steps.
 - Two layouts: the line near the top with the timeline under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
   Under the gauge two centred lines give the period's ends and the scale, `10:45 AM to 10:45 AM` (on a
   24-hour watch with the weekday, `TUE 10:45 to WED 10:45`) and `40 to 160`, each `to` at the screen's
-  centre. Lite uses the gauge; in Premium it is a
-  setting, *Layout*.
-- **Always-on** (AMOLED): the time in grey and the timeline as a thin grey line, through a
+  centre. In Lite the wearer chooses the plot: the
+  timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
+  layout is a setting, *Layout*; the distribution is always in the centre.
+- **Always-on** (AMOLED): the time in grey and the plot as a thin grey line (the timeline's curve, or
+  the outline of the distribution's bars as one stepped line), through a
   checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
   watch `AM` or `PM` stands under the time, as awake.
 
@@ -190,14 +202,18 @@ The development build is the face with three additions, none of which is in a st
 - an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
   the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
   face's own settings menu exists, the menu also has the settings the face has so far, *Show date*,
-  which only Premium can change, and the timeline's *Plot theme*, *Plot period*, *Plot layout* and
-  *Plot colours*, of which Lite can change the theme alone, and **Line sample** (#43;
+  which only Premium can change, and the plot's *Plot shown* (the timeline or the distribution),
+  *Plot period*, *Plot theme*, *Plot bands*, *Plot range*, *Plot layout* and *Plot colours*, of which
+  Lite can change the plot, the theme and the bands, and **Line sample** (#43;
   [`docs/measurements.md`](docs/measurements.md)), which draws the widest line the watch can show in
   place of the time and heart rate, so that its fit can be judged at any hour, and the trial of the
   plots' small texts (#52): **Legend size** (1x, 1.25x, 1.5x the default, or 2x the 14 px of the
-  timeline's scale, end times and empty-history text, the plot giving up height to them) and
+  plots' scale values, the timeline's end times, the distribution's labels and the empty-history text,
+  the plot giving up height to them),
   **Bottom lines size** (the gauge's two bottom lines at 16, 20, 22 the default, 24 or 26 px at 416),
-  both also in the phone app's settings; their fonts, under `dev/fonts`, are made for the epix Pro
+  and **Label typeface** (Barlow Semi Condensed, the default, or Saira Semi Condensed, for every label
+  together: `AM`/`PM`, `BPM`, the date, the bottom lines, the axis and the distribution's labels),
+  all also in the phone app's settings; their fonts, under `dev/fonts`, are made for the epix Pro
   (Gen 2) 47 mm's 416x416 alone;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's

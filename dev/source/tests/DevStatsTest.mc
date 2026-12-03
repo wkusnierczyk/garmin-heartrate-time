@@ -598,14 +598,17 @@ class DevStatsTest {
             && DevSizes.label(DevSizes.LEGEND_ROW).equals(legend.getSubLabel()), "then the legend's size (#52)");
         Test.assertMessage(ends != null && DevSizes.ENDS_ROW.equals(ends.getId())
             && DevSizes.label(DevSizes.ENDS_ROW).equals(ends.getSubLabel()), "and the bottom lines' (#52)");
-        // Then the timeline's four (#16), the last.
+        var face = menu.getItem(6);
+        Test.assertMessage(face != null && DevSizes.FACE_ROW.equals(face.getId())
+            && DevSizes.label(DevSizes.FACE_ROW).equals(face.getSubLabel()), "and the labels' typeface (#52)");
+        // Then the plot's seven (#16, #17), the last.
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var row = menu.getItem(6 + i);
+            var row = menu.getItem(7 + i);
             Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
                 && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
-                "the timeline's rows, each with its value");
+                "the plot's rows, each with its value");
         }
-        Test.assertMessage(menu.getItem(6 + DevPlot.ROWS.size()) == null, "the last");
+        Test.assertMessage(menu.getItem(7 + DevPlot.ROWS.size()) == null, "the last");
         if (sample != null) {
             Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the fourth is the line's sample");
             Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");

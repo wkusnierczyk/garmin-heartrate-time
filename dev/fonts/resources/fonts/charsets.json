@@ -26,5 +26,41 @@
     {
         "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
         "fontId": "EndsB26"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "SairaAxis14"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "SairaAxis18"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "SairaAxis21"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "SairaAxis28"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "SairaEnds16"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "SairaEnds20"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "SairaEnds22"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "SairaEnds24"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "SairaEnds26"
     }
 ]

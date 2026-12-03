@@ -419,10 +419,15 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 - The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
   development build only) is over; its fonts are gone, and Barlow Condensed with them (#52).
 - **The trial of the plots' small texts** (#52, development build only): *Legend size* draws the
-  axis's labels and values, the end labels and the empty-history text at 1, 1.25, 1.5 (the default:
-  the owner's choice, 2026-12-03, to be seen on the wrist) or 2 times 14 px, as the mock's `L()`;
-  the centre plot's height gives way by what the labels gained, the vertical labels' baselines drop
-  by the gain / 2.8 and the end labels' by the gain (`Layout.resize`). *Bottom lines size* draws the
+  axis's labels and values, the timeline's end labels, the distribution's band limits, zone names
+  and durations, and the empty-history text at 1, 1.25, 1.5 (the default: the owner's choice,
+  2026-12-03, to be seen on the wrist) or 2 times 14 px, as the mock's `L()`. The vertical labels'
+  baselines drop by the gain / 2.8; the labels under the baseline by the gain, as the mock's, and
+  further where a capital's top would come within a pixel of the marks along the axis (the mock's
+  2x end labels run into the quarter marks); the centre plot gives up as much height as they
+  dropped and their descent grew, so that their foot stays where it was (`Layout.resize`; §22). *Label typeface* draws every label (`AM`/`PM`, `BPM`,
+  the date, the bottom lines, the axis and the distribution's labels) in Barlow Semi Condensed (the
+  default, the store's) or Saira Semi Condensed, at the same sizes. *Bottom lines size* draws the
   gauge's two bottom lines at 16, 20, 22 (default), 24 or 26 px: the scale's line keeps its baseline
   (398 at 416) and the ends' stands round(1.2 × size) above it; at 16 both keep the store's 376 and
   398. Its fonts, `dev/fonts`, are made for 416x416 alone. The store sizes follow the owner's choice.
@@ -588,11 +593,45 @@ With nb bands, bw = w / nb and c[k] the minutes in band k, cmax the largest:
 | Bars | Band k: from x + k·bw + 1 px, bw − 2 px wide, height c[k] / cmax · h. A band with no minutes draws nothing. Colour: that of the band's middle value, (from + to) / 2 (§10); for a zone band, the middle of its two limits, with 40 as the lower limit of `<Z1` and the maximum as the upper limit of `Z5` (§22: the simulator has 70 for `<Z1` where this rule gives 66.5; the colour differs by a shade). |
 | Vertical ticks | As the timeline's five. Labels: the duration of cmax at the top, `0` at the bottom. |
 | Duration | Under an hour: whole minutes and `m` (`45m`). From an hour: hours and `h`, one decimal under ten hours (`2.5h`), none from ten (`11h`). |
-| Labels, 10 bpm | The band limits under the band boundaries, axis font, dim, baseline 19 px under the plot's baseline. With step = 1 when bw ≥ 30 px (0.072) and 2 otherwise: the last boundary is always labelled; boundary k before it is labelled when k is a multiple of step and at least step boundaries from the last, so that no label runs into the last one. The first is left-aligned to the plot's edge, the last right-aligned, the others centred. For 40 to 190: 40, 60, … 160, and 190. |
+| Labels, 10 bpm | The band limits under the band boundaries, axis font, dim, baseline 19 px under the plot's baseline. With step the fewest bands whose width holds 1.5 times the last limit's width and 6 px (0.0144), at least 1 (#52): the last boundary is always labelled; boundary k before it is labelled when k is a multiple of step and at least step boundaries from the last, so that no label runs into the last one. The first is left-aligned to the plot's edge, the last right-aligned, the others centred. For 40 to 190: 40, 60, … 160, and 190. |
 | Labels, zones | The six names centred under their bars. |
 
 A minute counts as one minute of time: the distribution's durations assume the system records one
 sample a minute **[def]**, **[measure]** (§20; R9 says what changes if not).
+
+**As built** (#17; `source/utils/Distribution.mc`, `source/DistributionDraw.mc`):
+
+- The bands are summed from the plot data's counts of minutes per heart rate (§16.7), so neither
+  scheme nor range reads anything from the store, and both are drawn from the same plot data as the
+  timeline, through the same buffer (§16.8). The maximum and the zones are the timeline's
+  (`Colours.zones`, read by `ZoneSource` at start, after a change of the settings and once an hour,
+  Garmin's default for 190 when unusable).
+- The band boundaries are those of the timeline's buckets, x + round(k·w / nb) (`Timeline.edge`), so
+  that the bands share w exactly; a bar stands from 1 px (0.0024) in from its left boundary to 1 px in
+  from its right one, and is c[k] / cmax of h high, rounded half up. **A band with minutes keeps
+  1 px** (§22, 32h); one without draws nothing. A zone band's middle is rounded half up (67.5 is 68).
+  With a first zone threshold of 40 or less, which no real profile has but `Colours.usable` admits,
+  the middle of `<Z1` falls in zone 1, and under the Zones colour set that bar takes zone 1's grey,
+  not the darker grey below it: left so, as a note (review of #51).
+- A fixed range whose maximum is 40 or less has one band, 40 to 50.
+- Labelled boundaries are step bands apart, step = max(1, ⌈nb·(1.5·widest + round(0.0144·s)) / w⌉),
+  widest the last limit's width in the axis font (`Distribution.step`, #52: the mock's `distRect`;
+  in Barlow Semi Condensed the former rule, every boundary while bands were 30 px wide, put labels
+  into each other at 416, and it scales with the legend's size); **a centred
+  label that would still come within a pixel of the last one, measured in the axis font, is dropped**
+  too (`Distribution.clearOf`; §22, 32i). The count of boundaries alone does not keep two three-digit
+  limits apart when the bands are narrow and their number even: the adaptive range 30 to 250 (22 bands
+  of 13.5 px at 416) put `230` into `250`.
+- The duration is rounded half up to tenths of an hour, so 597 minutes reads `10h`, where the
+  simulator's `toFixed` gave `10.0h` (§22, 32j; the simulator now does the same).
+- Every rectangle and text goes through the face (`Face.colourAt`, `fillRectangleAt`, `drawTextAt`),
+  which the unit tests record (`DistributionDrawnTest`).
+- `tools/check-font-config.py` holds the labels of every range that can be drawn (fixed, 40 to each
+  maximum from 50 to 260; adaptive, each lo to hi at least 40 apart from 0 to 260; the zones), with
+  and without low/avg/high, to being a pixel apart and on the screen, in every family's bitmap. The
+  narrowest gap is 1 px (at 260, 280 for the adaptive range; for Lite's fixed range, a maximum of 220
+  to 240 brings two limits within 1 px at 260, 360 and 390, and 4 px at 416); the nearest a label
+  comes to the round screen's edge is 1 px at 260, 3 px at 416.
 
 ## 10. Colours
 
@@ -770,7 +809,7 @@ checkerboard that swaps every minute; the lit share calculated):
 |---|---|
 | Time | The time alone, **filled** in `#8A8A8A` with the glyphs of the active face, at its usual size and baseline, centred on cx. In 12-hour time `AM` or `PM` stands under it at half size, filled, ending at the minutes' right edge on the labels' baseline, as awake (owner, 2026-12-03, #43). |
 | Timeline | **Always the curve**, whatever the theme: a `#8A8A8A` line through the bucket points, no fill, no colours; each run starts with its 3 × 3 px square. |
-| Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. |
+| Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. As built (#17): axis-aligned rectangles `AOD_P` thick (3 px at 416) centred on the path, at the band boundaries and at the bars' heights (§9.3, a band with minutes 1 px up), inside the plot rectangle padded by 2 px, which the mask covers. |
 | Stroke | `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of it is masked. |
 | Baseline, base arc | 1 px, `#2A2A2A`. |
 | Hidden | The date, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark and label, the gauge's bottom lines, the "now" mark, the range arc, the empty-history text (§22). |
@@ -805,7 +844,7 @@ dc.clearClip()
 where the bitmap's black pixels are those with even x + y counted from its own corner, so that the
 pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute.
 
-**As built** (issues #13, #14, #43 and #16, §22): in the centre layout the boxes are the time's,
+**As built** (issues #13, #14, #43 and #16, §22): in the centre layout, the distribution's always (#17), the boxes are the time's,
 from its left edge to its right (`AM` or `PM`, under it, within it) and from the top of the time
 font's box to the bottom of the time's or the labels' box, whichever is lower, and the plot
 rectangle with its baseline, each padded by 2 px; in the gauge layout the whole screen, once the
@@ -1501,7 +1540,9 @@ closes". The line changes every minute, and with the heart rate.
 - What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
   `fr255`, are **[measure]** (§20).
 - **As built** (#16, `source/Plot.mc`): awake on AMOLED, the buffer is drawn again when the window
-  has moved (a bucket closed), the plot data differs from what it was drawn from, the derived
+  has moved (a bucket closed), the plot data differs from what it was drawn from (its means, totals or
+  counts per heart rate: the distribution can change while the rest does not, #17; the comparison is
+  ≤ 8,000 instructions for a week of every heart rate, measured as below), the derived
   settings or the frame change, the open bucket moves (the day's "now" mark), the minute moves for
   the hour period (its end label), the watch's 12 or 24 hours, the time zone's offset or the
   wearer's zones change (compared by value), or the buffer's bitmap is not the one last drawn into
@@ -1521,7 +1562,12 @@ closes". The line changes every minute, and with the heart rate.
   ≤ 30,000; a redraw of the week with all 168 buckets filled ≤ 34,300 as bars in the gauge,
   ≤ 40,000 as the curve in the centre and ≤ 48,000 as the curve in the gauge; the always-on line
   of the week in the gauge ≤ 26,700. Every one fits 60,000 and so `fr255`'s 120,000; on the watch
-  §20, 6. **Until the recorder (#15)** the plot data comes from
+  §20, 6. **The distribution** (#17) is drawn by the same `Plot`, into the same buffer, from the same
+  plot data, and so by the same rules; measured the same way, a redraw of it, the bands summed from the
+  counts and everything drawn through the face, costs ≤ 20,000 for 10 bpm over 360 minutes, ≤ 20,000
+  over a full week (10 bpm, fixed range, and the zones alike: the sum runs over the 256 counts, not the
+  minutes), ≤ 26,700 for the adaptive range's widest case (30 to 250, 22 bands) and ≤ 13,300 for its
+  always-on outline over a week. **Until the recorder (#15)** the plot data comes from
   the system's history (`HistorySource`): its last 360 minutes are held in memory and read as
   §16.4 reads, from a cursor, `now − cursor + 2` entries newest first, 180 a step, the iterator
   kept across updates as #33's full walk keeps it; so the first read is two steps and every later
@@ -1829,7 +1875,7 @@ table says what each result decides here.
 | 3 | Whether a `Duration` period works on the watch. | check C | Nothing while the read is capped by a `Number`. |
 | 4 | Distinct minutes with an `onUpdate()` per hour, in all, and between `onEnterSleep()` and `onExitSleep()`, with always-on on and off and through a night. | check D; M6 | Whether the face records with the display off, or only the service does. |
 | 5 | Is the low-power current value live? Compare each low-power read with the history's sample of its own minute and with that of the **preceding** minute: a reading one minute stale matches the preceding minute's sample. | check E | §6.6's fallback order. |
-| 6 | Instructions per call. **Done in the simulator for a history walk**: 170 to 190 a sample, 65,000 for 360, tripping between 630 and 720 samples on `fr255` and between 1,260 and 1,350 on `epix2pro47mm` (PR #33). Still to do, in the simulator on `fr255` and on the watch: the same walk on the watch (the page's watchdog step); the recorder's own loop; **a scan into the plot data** (the count per scanned minute); **a draw of each plot** into the buffer and directly, the gauge's 168 segments above all; a full `onUpdate()` awake. | check F; M9; `devices.md` §8.5 | §16.4's single read and the update's budget; `SCAN_MINUTES` (§16.7); buffer or direct draw (§16.8); whether `fr255` stays listed. |
+| 6 | Instructions per call. **Done in the simulator for a history walk**: 170 to 190 a sample, 65,000 for 360, tripping between 630 and 720 samples on `fr255` and between 1,260 and 1,350 on `epix2pro47mm` (PR #33). Still to do, in the simulator on `fr255` and on the watch: the same walk on the watch (the page's watchdog step); the recorder's own loop; **a scan into the plot data** (the count per scanned minute); **a draw of each plot** into the buffer and directly, the gauge's 168 segments above all (both plots measured in the Connect IQ simulator, §16.8); a full `onUpdate()` awake. | check F; M9; `devices.md` §8.5 | §16.4's single read and the update's budget; `SCAN_MINUTES` (§16.7); buffer or direct draw (§16.8); whether `fr255` stays listed. |
 | 7 | Memory: bytes per element of a `ByteArray` and of an `Array` of `Number`s; the transient cost of `setValue()` and `getValue()` of a 372 B value; used and free at rest and at the peak of a run, in the face and in the service; **what a `BufferedBitmap` of the screen's size and the checker bitmap take from the face's memory**. | M1, M4, M8 | §16.3's figures; §16.8. |
 | 8 | **Whether a `ByteArray` can be stored and read back at all**, and the stored size of a 372 B page and of a `Number`. | M2 | §16.2's fallback to an `Array` of `Number`s; §16.3. |
 | 9 | Time per `setValue()` and `getValue()` of 372 B and of a lease. | M3 | R2's write interval. |
@@ -1957,6 +2003,10 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
 | 32f | The week's marks stand at local midnights strictly inside the window: a week that starts at local midnight has no mark at its start, as §8.1 says ("None at the ends"); the simulator's `tickFracs` marks it (#16). |
 | 32g | The zone of a value follows §9.2 (upper limit inclusive) on the face, one bpm off the simulator's `zoneOf` at each boundary, as item 26 says (#16). |
+| 32h | A distribution band with minutes keeps a 1 px bar however few they are, as a timeline bar at the scale's floor does (32d); the simulator draws it c / cmax of h high, which rounds to nothing for a minute in a day (§9.3, #17). |
+| 32i | A centred band limit that would come within a pixel of the last one, measured in the axis font, is dropped, besides the design's count of boundaries; the simulator now does the same (§9.3, #17). |
+| 32j | The fullest band's duration is rounded half up to tenths of an hour, so that it never reads `10.0h`; the simulator now does the same (§9.3, #17). |
+| 32k | In the trial of the plots' small texts (#52), the labels under the plot's baseline drop past the marks along the axis where the mock's `y + h + 5 + L(14)` would bring them into the quarter marks (at 2x), and the plot gives up their whole drop and descent rather than the mock's `L(14) − 14` (§6.7). |
 | 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label from Barlow Semi Condensed (#52), as the simulator draws them; the menu uses system fonts (§6.7, §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |

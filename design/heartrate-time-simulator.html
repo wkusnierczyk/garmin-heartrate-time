@@ -267,7 +267,8 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (d) p.push(d + (d === 1 ? ' day' : ' days')); if (h) p.push(h + ' h'); if (mi && !d) p.push(mi + ' min');
     return p.join(' ') || '0 min';
   }
-  function shortDur(m) { return m >= 60 ? (m / 60).toFixed(m >= 600 ? 0 : 1) + 'h' : m + 'm'; }
+  // Tenths of an hour rounded half up, so that 597 minutes reads 10h as on the face, not 10.0h (#17).
+  function shortDur(m) { if (m < 60) return m + 'm'; var t = Math.round(m / 6); return t < 100 ? (t / 10).toFixed(1) + 'h' : Math.round(m / 60) + 'h'; }
   function dateAt(m) { return new Date(T0.getTime() + m * 60000); }
   var MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   function clock(m) {
@@ -412,9 +413,19 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (aod) return;
     vTicks(x, y, h, shortDur(mx), '0');
     if (state.bands === 1) { for (k = 0; k < nb; k++) txt(B[k].name, x + k * bw + bw / 2, y + h + 19, 14, DIM); return; }
-    // The right-hand limit is always labelled; a label that would run into it is dropped.
-    var step = bw >= 30 ? 1 : 2;
-    for (k = 0; k <= nb; k++) if (k === nb || (k % step === 0 && nb - k >= step)) txt(String(k < nb ? B[k].from : B[nb - 1].to), x + k * bw, y + h + 19, 14, DIM, k === 0 ? 'left' : k === nb ? 'right' : 'center');
+    // The right-hand limit is always labelled; a label that would run into it is dropped: by the count of
+    // boundaries, and, as the face does (Distribution.clearOf, #17), a centred one that would still come
+    // within a pixel of it (three-digit limits two narrow bands before it, the adaptive range 30 to 250): kept
+    // while its right edge, rounded, ends before the last one's left edge, rounded, as Distribution.clearOf keeps it.
+    // The step keeps labels apart (#52): a step of bands that holds 1.5 times the last limit's width and 6 px.
+    var lastS = String(B[nb - 1].to), lastLeft;
+    font(14); var lastW = ctx.measureText(lastS).width, step = Math.max(1, Math.ceil((1.5 * lastW + 6) / bw));
+    lastLeft = Math.round(x + w - lastW);
+    for (k = 0; k <= nb; k++) if (k === nb || (k % step === 0 && nb - k >= step)) {
+      var lab = String(k < nb ? B[k].from : lastS);
+      if (k > 0 && k < nb) { font(14); if (Math.round(x + k * bw + ctx.measureText(lab).width / 2) >= lastLeft) continue; }
+      txt(lab, x + k * bw, y + h + 19, 14, DIM, k === 0 ? 'left' : k === nb ? 'right' : 'center');
+    }
   }
 
   // ---- the plot as a gauge: round the inside of the bezel over 270 degrees, open at the bottom;

@@ -4,8 +4,10 @@ using Toybox.System;
 import Toybox.Lang;
 
 
-// The timeline's settings in the development menu (#16), until the settings menu (#18) has
-// them: Theme, open in both editions; Period, Layout and Colours, Premium's. Each row shows the
+// The plot's settings in the development menu (#16, #17), until the settings menu (#18) has
+// them, in DESIGN.md §15.1's order: the plot, the theme and the distribution's bands, open in
+// both editions; the period, the distribution's range, the layout and the colours, Premium's.
+// Each row shows the
 // derived value (DESIGN.md §15.2) and select steps it to the next; as Lite a Premium row reads
 // what Lite draws, marked as Premium's, and select does nothing. And the plot's measurements,
 // logged from DevView: what each update did with the plot and what it cost (#16).
@@ -13,15 +15,28 @@ module DevPlot {
 
     // The rows' labels, which are their ids. Not the bare setting names: Period, Layout and
     // Colours are module names too, which a store build's symbols hold (check-dev-leak).
+    const KIND = "Plot shown";
     const THEME = "Plot theme";
     const PERIOD = "Plot period";
+    const BANDS = "Plot bands";
+    const RANGE = "Plot range";
     const LAYOUT = "Plot layout";
     const COLOURS = "Plot colours";
-    const ROWS = [THEME, PERIOD, LAYOUT, COLOURS] as Array<String>;
+    const ROWS = [KIND, PERIOD, THEME, BANDS, RANGE, LAYOUT, COLOURS] as Array<String>;
 
     // The values' names, one literal each: the strings of a literal array are not held in the
     // binary as check-dev-leak looks for them.
+    // "The timeline" and "The distribution", not the bare words: Timeline is a module name.
     function name(id as String, value as Number) as String {
+        if (KIND.equals(id)) {
+            return (value == Settings.PLOT_DISTRIBUTION) ? "The distribution" : "The timeline";
+        }
+        if (BANDS.equals(id)) {
+            return (value == Distribution.ZONES) ? "Zones" : "10 bpm";
+        }
+        if (RANGE.equals(id)) {
+            return (value == Distribution.ADAPTIVE) ? "Adaptive" : "Fixed";
+        }
         if (THEME.equals(id)) {
             return (value == 1) ? "Curve" : "Bars";
         }
@@ -48,10 +63,10 @@ module DevPlot {
 
     // How many values a row has.
     function count(id as String) as Number {
-        if (THEME.equals(id) || LAYOUT.equals(id)) {
-            return 2;
+        if (PERIOD.equals(id) || COLOURS.equals(id)) {
+            return 4;
         }
-        return 4;
+        return 2;
     }
 
     function action(a as Number) as String {
@@ -69,6 +84,15 @@ module DevPlot {
 
     // The property behind a row, or null for another row.
     function key(id as Object?) as String? {
+        if (KIND.equals(id)) {
+            return Settings.PLOT;
+        }
+        if (BANDS.equals(id)) {
+            return Settings.BANDS;
+        }
+        if (RANGE.equals(id)) {
+            return Settings.DIST_RANGE;
+        }
         if (THEME.equals(id)) {
             return Settings.THEME;
         }
@@ -84,13 +108,22 @@ module DevPlot {
         return null;
     }
 
-    // Whether Lite locks the row (§15.3): all but the theme.
+    // Whether Lite locks the row (§15.3): all but the plot, the theme and the bands.
     function locked(id as String, premium as Boolean) as Boolean {
-        return !premium && !THEME.equals(id);
+        return !premium && !THEME.equals(id) && !KIND.equals(id) && !BANDS.equals(id);
     }
 
     // The value drawn, from the derived settings.
     function value(id as String, drawn as Settings) as Number {
+        if (KIND.equals(id)) {
+            return drawn.plot;
+        }
+        if (BANDS.equals(id)) {
+            return drawn.bands;
+        }
+        if (RANGE.equals(id)) {
+            return drawn.distRange;
+        }
         if (THEME.equals(id)) {
             return drawn.theme;
         }
@@ -155,8 +188,12 @@ module DevPlot {
             + " minutes, drew " + plot.lastBuckets + " buckets";
         if (done == Plot.REDRAW || done == Plot.READ) {
             var d = plot.data();
-            line += "; " + name(PERIOD, settings.period) + ", " + name(LAYOUT, settings.layout) + ", "
-                + name(THEME, settings.theme) + ", " + name(COLOURS, settings.colours);
+            line += "; " + name(KIND, settings.plot) + ", " + name(PERIOD, settings.period) + ", "
+                + name(LAYOUT, settings.layout) + ", " + name(THEME, settings.theme) + ", "
+                + name(COLOURS, settings.colours);
+            if (settings.plot == Settings.PLOT_DISTRIBUTION) {
+                line += ", " + name(BANDS, settings.bands) + ", " + name(RANGE, settings.distRange);
+            }
             if (d == null) {
                 line += ", no data yet";
             } else {

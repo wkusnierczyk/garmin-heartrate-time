@@ -44,14 +44,19 @@ class DevView extends Face {
         return (id != null) ? id : Face.endsFontId();
     }
 
+    function labelFontIds() as [ResourceId, ResourceId] {
+        var ids = DevSizes.labelFonts();
+        return (ids != null) ? ids : Face.labelFontIds();
+    }
+
     function legendSize(frame as Layout.Frame) as Number {
         var i = DevSizes.legend();
-        return (i == 0) ? frame.axisSize : DevSizes.LEGEND[i];
+        return (i == 0 && !DevSizes.saira()) ? frame.axisSize : DevSizes.LEGEND[i];
     }
 
     function endsSize(frame as Layout.Frame) as Number {
         var i = DevSizes.ends();
-        return (i == 0) ? frame.endsSize : DevSizes.ENDS[i];
+        return (i == 0 && !DevSizes.saira()) ? frame.endsSize : DevSizes.ENDS[i];
     }
 
     function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {

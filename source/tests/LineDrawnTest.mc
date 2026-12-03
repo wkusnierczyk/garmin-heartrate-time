@@ -27,12 +27,33 @@ class DrawnText {
 }
 
 
-// The face with its two drawing calls recorded instead of drawn: everything else, drawOps,
+// One rectangle the face filled (the distribution's, #17), in the colour last set through
+// colourAt.
+(:test)
+class DrawnRect {
+    var x as Number;
+    var y as Number;
+    var w as Number;
+    var h as Number;
+    var colour as Number;
+
+    function initialize(x as Number, y as Number, w as Number, h as Number, colour as Number) {
+        self.x = x;
+        self.y = y;
+        self.w = w;
+        self.h = h;
+        self.colour = colour;
+    }
+}
+
+
+// The face with its drawing calls recorded instead of drawn: everything else, drawOps,
 // place, drawCells and drawHeart, is the face's own.
 (:test)
 class RecordingFace extends Face {
 
     var texts as Array<DrawnText> = [] as Array<DrawnText>;
+    var rects as Array<DrawnRect> = [] as Array<DrawnRect>;
     var hearts as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
     private var _colour as Number = -1;
 
@@ -42,6 +63,7 @@ class RecordingFace extends Face {
 
     function reset() as Void {
         texts = [] as Array<DrawnText>;
+        rects = [] as Array<DrawnRect>;
         hearts = [] as Array<Array<Graphics.Point2D> >;
     }
 
@@ -54,6 +76,10 @@ class RecordingFace extends Face {
 
     function colourAt(dc as Graphics.Dc, colour as Number) as Void {
         _colour = colour;
+    }
+
+    function fillRectangleAt(dc as Graphics.Dc, x as Number, y as Number, w as Number, h as Number) as Void {
+        rects.add(new DrawnRect(x, y, w, h, _colour));
     }
 
     function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {

@@ -24,5 +24,8 @@
     <string id="DevEnds2">22 px at 416</string>
     <string id="DevEnds3">24 px at 416</string>
     <string id="DevEnds4">26 px at 416</string>
+    <string id="DevFaceTitle">Label typeface</string>
+    <string id="DevFace0">Barlow Semi Condensed</string>
+    <string id="DevFace1">Saira Semi Condensed</string>
 
 </resources>

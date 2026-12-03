@@ -15,5 +15,7 @@
          for 16, 20, 22, 24 and 26 px at 416 (default 22). -->
     <property id="devLegendSize" type="number">2</property>
     <property id="devEndsSize" type="number">2</property>
+    <!-- The labels' typeface (#52): 0 Barlow Semi Condensed, 1 Saira Semi Condensed. -->
+    <property id="devLabelFace" type="number">0</property>
 
 </properties>

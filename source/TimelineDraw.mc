@@ -135,7 +135,7 @@ class TimelineDraw {
             dc.fillCircle(x + marks[i] * w, my, r);
         }
         antiAlias(dc, false);
-        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s) + f.legendExtra;
+        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s) + f.legendDrop;
         text(dc, x, ly, ends[0], Graphics.TEXT_JUSTIFY_LEFT);
         text(dc, x + w, ly, ends[1], Graphics.TEXT_JUSTIFY_RIGHT);
     }

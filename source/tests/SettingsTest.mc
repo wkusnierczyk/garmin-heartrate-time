@@ -63,7 +63,7 @@ class SettingsTest {
         Test.assertEqual(o.rangeArcEnds, 0);
         Test.assertEqual(o.period, Settings.PERIOD_LAST_24H);
         Test.assertEqual(o.colours, Colours.EMBER);
-        Test.assertEqual(o.distRange, Settings.DIST_RANGE_FIXED);
+        Test.assertEqual(o.distRange, Distribution.FIXED);
         Test.assertEqualMessage(o.theme, 1, "the timeline theme is Lite's to choose");
         Test.assertEqualMessage(o.bands, 1, "and the distribution's bands");
         Test.assertEqualMessage(o.layout, Layout.GAUGE, "Lite's timeline is the gauge");
@@ -120,12 +120,17 @@ function aChoiceOutsideItsListIsTheDefault(logger as Test.Logger) as Boolean {
 }
 
 // The timeline's theme is Lite's and Premium's; its period, layout and colours Premium's alone
-// (#16): Lite's table does not have them, and reads their defaults. The development build has
+// (#16), and so is the distribution's range (#17): Lite's table does not have them, and reads
+// their defaults. The development build has
 // Premium's resources.
 (:test)
 function everyEditionDeclaresTheTheme(logger as Test.Logger) as Boolean {
     Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.THEME, "missing") instanceof Lang.Number,
         "the theme is in every table");
+    // The plot and the distribution's bands too (#17): Lite's settings.
+    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.PLOT, "missing") instanceof Lang.Number
+        && PropertyUtils.getPropertyElseDefault(Settings.BANDS, "missing") instanceof Lang.Number,
+        "the plot and the bands are in every table");
     return true;
 }
 
@@ -148,7 +153,7 @@ function theDevelopmentBuildDeclaresPeriodLayoutAndColours(logger as Test.Logger
 class TimelineSettings {
 
     static function declared(want as Boolean) as Boolean {
-        var keys = [Settings.PERIOD, Settings.LAYOUT, Settings.COLOURS] as Array<String>;
+        var keys = [Settings.PERIOD, Settings.LAYOUT, Settings.COLOURS, Settings.DIST_RANGE] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             var declared = PropertyUtils.getPropertyElseDefault(keys[i], "missing") instanceof Lang.Number;
             Test.assertEqualMessage(declared, want, keys[i] + (want ? " must" : " must not") + " be in this edition's table");

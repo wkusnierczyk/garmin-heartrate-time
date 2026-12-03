@@ -35,5 +35,11 @@
             <listEntry value="4">@Strings.DevEnds4</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.devLabelFace" title="@Strings.DevFaceTitle">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DevFace0</listEntry>
+            <listEntry value="1">@Strings.DevFace1</listEntry>
+        </settingConfig>
+    </setting>
 
 </settings>

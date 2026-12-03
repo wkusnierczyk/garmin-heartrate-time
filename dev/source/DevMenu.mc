@@ -48,7 +48,8 @@ module DevMenu {
         // The plot-text trial (#52).
         menu.addItem(new WatchUi.MenuItem(DevSizes.LEGEND_ROW, DevSizes.label(DevSizes.LEGEND_ROW), DevSizes.LEGEND_ROW, null));
         menu.addItem(new WatchUi.MenuItem(DevSizes.ENDS_ROW, DevSizes.label(DevSizes.ENDS_ROW), DevSizes.ENDS_ROW, null));
-        // The timeline's settings (#16), until the settings menu (#18).
+        menu.addItem(new WatchUi.MenuItem(DevSizes.FACE_ROW, DevSizes.label(DevSizes.FACE_ROW), DevSizes.FACE_ROW, null));
+        // The plot's settings (#16, #17), until the settings menu (#18).
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
             var id = DevPlot.ROWS[i];
             menu.addItem(new WatchUi.MenuItem(id, DevPlot.label(id, premium), id, null));

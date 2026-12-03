@@ -109,9 +109,11 @@ module Layout {
         var dateSize as Number = 0;
         var valueSize as Number = 0;
         var axisSize as Number = 0;
-        // How much larger the plot's small texts are than the design's axisSize: 0 but in the
-        // development build's trial of their sizes (#52, resize).
+        // How much larger the plot's small texts are than the design's axisSize, and how much
+        // lower the labels under the plot's baseline stand: 0 but in the development build's
+        // trial of their sizes (#52, resize).
         var legendExtra as Number = 0;
+        var legendDrop as Number = 0;
 
         function initialize() {
         }
@@ -142,17 +144,34 @@ module Layout {
 
     // The plot's small texts at `legend` px and the gauge's bottom lines at `ends` px, in place of
     // the frame's axisSize and endsSize: the development build's trial of their sizes (owner,
-    // 2026-12-03, #52), as the mock has it. In the centre layout the plot gives up to the larger
-    // labels under it as much height as they gained; in the gauge the scale's line keeps its
-    // baseline and the ends' line stands round(1.2 ends) above it. With the frame's own sizes,
-    // as Lite and Premium pass them, it changes nothing.
+    // 2026-12-03, #52). The labels under the plot's baseline drop by what they gained, as the
+    // mock's `y + h + 5 + L(14)`, and further when that would bring a capital's top (LABEL_CAP of
+    // the size) within a pixel of the marks along the axis, which the mock's do at 2x; in the
+    // centre layout the plot gives up as much height as they dropped and their descent grew,
+    // so that their foot stays where it was. In the gauge the scale's line keeps its baseline
+    // and the ends' line stands round(1.2 ends) above it. With the frame's own sizes, as Lite
+    // and Premium pass them, it changes nothing.
+    const LABEL_CAP = 0.7;
+
     function resize(f as Frame, legend as Number, ends as Number) as Void {
         var extra = legend - f.axisSize;
-        f.axisSize = legend;
-        f.legendExtra += extra;
-        if (!f.gauge) {
-            f.plotH -= extra;
-        } else if (ends != f.endsSize) {
+        if (extra > 0) {
+            var s = f.s;
+            var drop = Geometry.len(Timeline.HLABEL_DY, s);
+            var lower = drop + extra;
+            var clear = Geometry.len(Timeline.DISK_DY, s) + Geometry.stroke(Timeline.DISK_R, s) + 2
+                + Math.round(LABEL_CAP * legend).toNumber();
+            if (clear > lower) {
+                lower = clear;
+            }
+            f.legendExtra = extra;
+            f.legendDrop = lower - drop;
+            if (!f.gauge) {
+                f.plotH -= f.legendDrop + descent(legend) - descent(f.axisSize);
+            }
+            f.axisSize = legend;
+        }
+        if (f.gauge && ends != f.endsSize) {
             f.endsSize = ends;
             f.endsBase = f.scaleBase - Math.round(ends * 1.2).toNumber();
         }
