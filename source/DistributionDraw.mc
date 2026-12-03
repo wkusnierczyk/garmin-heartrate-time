@@ -76,15 +76,14 @@ class DistributionDraw {
             rect(dc, tickX, base - PlotData.rounded(h * i, 4), tickLen, 1, tick);
         }
         var lx = x - Geometry.len(Timeline.VLABEL_DX, f.s);
-        // Lower by the labels' gain / 2.8 in the development build's trial of their size (#52).
-        var dy = Geometry.len(Timeline.VLABEL_DY, f.s) + Math.round(f.legendExtra / 2.8).toNumber();
+        var dy = Geometry.len(Timeline.VLABEL_DY, f.s);
         text(dc, lx, top + dy, Distribution.duration(most), Graphics.TEXT_JUSTIFY_RIGHT, dim);
         text(dc, lx, base + dy, "0", Graphics.TEXT_JUSTIFY_RIGHT, dim);
 
         // Under the baseline: the zones' names centred under their bands, or the band limits
         // under the boundaries, the first left-aligned to the plot's edge, the last
         // right-aligned, the others centred.
-        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s) + f.legendDrop;
+        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s);
         if (bands == Distribution.ZONES) {
             for (var k = 0; k < nb; k++) {
                 var mid = (Timeline.edge(x, w, nb, k) + Timeline.edge(x, w, nb, k + 1)) / 2;

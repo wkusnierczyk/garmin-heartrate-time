@@ -12,20 +12,4 @@
     <string id="DevSample0">Current time</string>
     <string id="DevSample1">Widest line</string>
 
-    <!-- The trial of the plots' small texts (#52), as DevSizes.label names its values. -->
-    <string id="DevLegendTitle">Legend size</string>
-    <string id="DevLegend0">1x</string>
-    <string id="DevLegend1">1.25x</string>
-    <string id="DevLegend2">1.5x</string>
-    <string id="DevLegend3">2x</string>
-    <string id="DevEndsTitle">Bottom lines size</string>
-    <string id="DevEnds0">16 px at 416</string>
-    <string id="DevEnds1">20 px at 416</string>
-    <string id="DevEnds2">22 px at 416</string>
-    <string id="DevEnds3">24 px at 416</string>
-    <string id="DevEnds4">26 px at 416</string>
-    <string id="DevFaceTitle">Label typeface</string>
-    <string id="DevFace0">Barlow Semi Condensed</string>
-    <string id="DevFace1">Saira Semi Condensed</string>
-
 </resources>

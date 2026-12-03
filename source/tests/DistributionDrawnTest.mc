@@ -117,10 +117,10 @@ class DistributionDrawnTest {
         // The texts: the two of the scale, then those under the baseline.
         var want = [] as Array<Array>;
         var lx = x - Geometry.len(Timeline.VLABEL_DX, f.s);
-        var dy = Geometry.len(Timeline.VLABEL_DY, f.s) + Math.round(f.legendExtra / 2.8).toNumber();
+        var dy = Geometry.len(Timeline.VLABEL_DY, f.s);
         want.add([Distribution.duration(most), lx, f.plotY + dy, Graphics.TEXT_JUSTIFY_RIGHT]);
         want.add(["0", lx, base + dy, Graphics.TEXT_JUSTIFY_RIGHT]);
-        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s) + f.legendDrop;
+        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s);
         if (bands == Distribution.ZONES) {
             for (var k = 0; k < nb; k++) {
                 // The middle of the band, from the design's x + round(k w / nb).
@@ -298,16 +298,17 @@ class DistributionDrawnTest {
         draw(face, dc, f, dataOf(spread(35, 200, 700, 72, 700)), Distribution.BPM_10, Distribution.FIXED,
             Colours.DEFAULT_ZONES, font, false);
         var t = face.texts;
-        Test.assertEqualMessage(t.size(), 10, "two of the scale, eight limits");
+        // At 21 px "190" is 28 wide: a step of three 19.7 px bands holds 1.5 x 28 + 6 (#52).
+        Test.assertEqualMessage(t.size(), 8, "two of the scale, six limits");
         // 70 to 80 holds 42 of the 700 spread and the 700 at 72: 742 minutes.
-        Test.assertMessage(t[0].text.equals("12h") && t[0].x == 53 && t[0].top + ascent == 172
-            && t[0].justify == Graphics.TEXT_JUSTIFY_RIGHT, "12h at the top, at 53 on 172: " + t[0].text + " " + t[0].x);
-        Test.assertMessage(t[1].text.equals("0") && t[1].x == 53 && t[1].top + ascent == 285, "0 at the bottom");
+        Test.assertMessage(t[0].text.equals("12h") && t[0].x == 53 && t[0].top + ascent == 175
+            && t[0].justify == Graphics.TEXT_JUSTIFY_RIGHT, "12h at the top, at 53 on 175: " + t[0].text + " " + t[0].x);
+        Test.assertMessage(t[1].text.equals("0") && t[1].x == 53 && t[1].top + ascent == 272, "0 at the bottom");
         Test.assertMessage(t[2].text.equals("40") && t[2].x == 62 && t[2].justify == Graphics.TEXT_JUSTIFY_LEFT
-            && t[2].top + ascent == 299, "40 from the plot's edge, on 299");
-        Test.assertMessage(t[3].text.equals("60") && t[3].x == 101 && t[3].justify == Graphics.TEXT_JUSTIFY_CENTER, "60 at 101");
-        Test.assertMessage(t[8].text.equals("160") && t[9].text.equals("190") && t[9].x == 358
-            && t[9].justify == Graphics.TEXT_JUSTIFY_RIGHT, "160, then 190 to the plot's other edge");
+            && t[2].top + ascent == 297, "40 from the plot's edge, on 297");
+        Test.assertMessage(t[3].text.equals("70") && t[3].x == 121 && t[3].justify == Graphics.TEXT_JUSTIFY_CENTER, "70 at 121");
+        Test.assertMessage(t[6].text.equals("160") && t[7].text.equals("190") && t[7].x == 358
+            && t[7].justify == Graphics.TEXT_JUSTIFY_RIGHT, "160, then 190 to the plot's other edge");
         return true;
     }
 

@@ -23,10 +23,12 @@ module Timeline {
     const TICK_LEN = 0.0096;        // 4 px: a vertical tick, ending
     const TICK_GAP = 0.0024;        //   1 px left of the plot
     const VLABEL_DX = 0.022;        // 9 px: hi and lo, right-aligned this far left of the plot,
-    const VLABEL_DY = 0.012;        //   their baselines 5 px below their ticks
+    const VLABEL_DY = 0.0192;       //   their baselines 8 px below their ticks (#52: 5 + 7 / 2.8)
     const DISK_R = 0.0048;          // 2 px: a mark along the axis
     const DISK_DY = 0.034;          // 14 px under the baseline
-    const HLABEL_DY = 0.046;        // 19 px: the end labels' baseline under the plot's baseline
+    // 33 px: the end labels' baseline under the plot's baseline, so that a capital's top (0.7 of
+    // 21) stands 2 px under the marks along the axis (DISK_DY + DISK_R) (#52).
+    const HLABEL_DY = 0.0793;
     const NOW_UP = 0.0144;          // 6 px: the day's "now" mark, above the baseline,
     const NOW_DOWN = 0.0096;        //   and 4 px below it
     // §8.2, the gauge.

@@ -33,32 +33,6 @@ class DevView extends Face {
         Face.initialize();
     }
 
-    // The plot-text trial (#52): the fonts and sizes DevSizes' rows ask for.
-    function axisFontId() as ResourceId {
-        var id = DevSizes.legendFont(DevSizes.legend());
-        return (id != null) ? id : Face.axisFontId();
-    }
-
-    function endsFontId() as ResourceId {
-        var id = DevSizes.endsFont(DevSizes.ends());
-        return (id != null) ? id : Face.endsFontId();
-    }
-
-    function labelFontIds() as [ResourceId, ResourceId] {
-        var ids = DevSizes.labelFonts();
-        return (ids != null) ? ids : Face.labelFontIds();
-    }
-
-    function legendSize(frame as Layout.Frame) as Number {
-        var i = DevSizes.legend();
-        return (i == 0 && !DevSizes.saira()) ? frame.axisSize : DevSizes.LEGEND[i];
-    }
-
-    function endsSize(frame as Layout.Frame) as Number {
-        var i = DevSizes.ends();
-        return (i == 0 && !DevSizes.saira()) ? frame.endsSize : DevSizes.ENDS[i];
-    }
-
     function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
         if (!_sampled) {
             return null;

@@ -16,9 +16,9 @@ fonts.sha256, and, where the SDK's device definitions are present, every product
 manifest.xml to a family with fonts and the production list (design/production-products.txt)
 to exactly the targets. Pure Python, no SDK, no font tools.
 
-The line the owner settled on (2026-12-03, #43) is Saira Semi Condensed: the time and the heart
-rate. Every label is Barlow Semi Condensed (owner, 2026-12-03, #52): AM/PM and BPM at half the
-line's size, the date, the plot's axis and the gauge's two bottom lines. Saira's ascender
+Every text is Saira Semi Condensed (owner, 2026-12-03, #43, #52): the time and the heart rate,
+and, Medium, AM/PM and BPM at half the line's size, the date, the plots' small texts and the
+gauge's two bottom lines. Saira's ascender
 and the digits' cap height, which the heart's height follows, are read from its TTF and held to
 Layout.ASCENDER and Layout.CAP; the cap height is measured in every bitmap of the time and the
 figures, and the em the face reads back from each line font's ascent (Layout.em) is checked.
@@ -58,13 +58,13 @@ CHARSETS = {
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H). The time and the heart rate are Saira Semi Condensed (owner,
-# 2026-12-03, #43), every label Barlow Semi Condensed (owner, 2026-12-03, #52).
-SAIRA, BARLOW = 'SairaSemiCondensed', 'BarlowSemiCondensed'
-FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{BARLOW}-Medium',
-         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium', 'GaugeEnds': f'{BARLOW}-Medium'}
+# 2026-12-03, #43), and so is every label (owner, on the wrist, 2026-12-03, #52).
+SAIRA = 'SairaSemiCondensed'
+FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{SAIRA}-Medium',
+         'Labels': f'{SAIRA}-Medium', 'Axis': f'{SAIRA}-Medium', 'GaugeEnds': f'{SAIRA}-Medium'}
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
           'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE'}
-LICENCES = [f'resources/fonts/OFL-{BARLOW}.txt', f'resources/fonts/OFL-{SAIRA}.txt']
+LICENCES = [f'resources/fonts/OFL-{SAIRA}.txt']
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
 CIQ_SHAPES = {'round', 'semiround', 'rectangle', 'semioctagon'}
@@ -368,8 +368,8 @@ for w, h, shape in targets:
         line, base, adv = fnt(path)
         if sorted(adv) != sorted(CHARSETS[fid]):
             ok(False, f"{path}: must hold exactly {CHARSETS[fid]!r}, holds {''.join(sorted(adv))!r}"); bad += 1
-        # ttf2bmp's base is the size times the typeface's ascender, rounded up: Barlow
-        # Semi Condensed's ascender is its em, so its base is its size; Saira's is ASCENDER of it.
+        # ttf2bmp's base is the size times the typeface's ascender, rounded up: Saira's is
+        # ASCENDER of it.
         # The face places a baseline at the top plus Graphics.getFontAscent, and reads a line
         # font's em back from it (Layout.em): that must give the size again.
         want = math.ceil(size * ASC - 1e-6) if stem.startswith(SAIRA) else size
@@ -485,93 +485,10 @@ bad = check_caps(store_caps, CAP)
 ok(not bad, f"the digits of every Time and Figures bitmap ({len(store_caps)}) must be round(Layout.CAP x size) high"
    + (f" (they are not: {bad[:3]})" if bad else ""))
 
-# --------------------------------------------------------------- the trial's fonts
-# The development build's plot-text trial (#52): the legend's sizes (DevSizes.LEGEND, px at 416:
-# the first is the store's Axis) and the gauge's bottom lines' (DevSizes.ENDS: the first is the
-# store's GaugeEnds). Every other size is a font of dev/fonts, made by garmin-font-scaler with
-# dev/fonts as its project directory, for 416x416 alone, in Barlow Semi Condensed Medium with the
-# store font's charset; and, for the Label typeface row, every size in Saira Semi Condensed
-# Medium, the ends' 22 and 26 also the date and AM/PM and BPM. The output is on dev.jungle's
-# resource path and on no other jungle's.
-print("\nTRIAL (the development build's plot-text trial, #52)")
-TRIAL, TRIAL_CONF = 'dev/fonts', 'dev/fonts/resources/fonts'
-TRIAL_OUT = f'{TRIAL}/resources-round-416x416/fonts'
-devsizes = read('dev/source/DevSizes.mc') if os.path.exists('dev/source/DevSizes.mc') else ''
-
-
-def ints(name):
-    m = re.search(rf'const {name} = \[([\d,\s]+)\]', devsizes)
-    return [int(x) for x in m.group(1).split(',')] if m else []
-
-
-legend, ends_px = ints('LEGEND'), ints('ENDS')
-ok(legend[:1] == [refsize.get('Axis', ('', 0))[1]] and ends_px[:1] == [refsize.get('GaugeEnds', ('', 0))[1]],
-   f"DevSizes.LEGEND and ENDS must start at the store's Axis and GaugeEnds sizes (found {legend}, {ends_px})")
-want_trial = {f'AxisL{n}': (f'{BARLOW}-Medium', n, 'Axis') for n in legend[1:]}
-want_trial.update({f'EndsB{n}': (f'{BARLOW}-Medium', n, 'GaugeEnds') for n in ends_px[1:]})
-want_trial.update({f'SairaAxis{n}': (f'{SAIRA}-Medium', n, 'Axis') for n in legend})
-want_trial.update({f'SairaEnds{n}': (f'{SAIRA}-Medium', n, 'GaugeEnds') for n in ends_px})
-ok(set(CHARSETS['Labels']) | set(CHARSETS['LineLabels']) <= set(CHARSETS['GaugeEnds'])
-   and {f'SairaEnds{n}' for n in (refsize.get('Labels', ('', 0))[1], refsize.get('LineLabels', ('', 0))[1])} <= set(want_trial),
-   "Saira's ends fonts at the date's and the line labels' sizes must be there, holding their glyphs")
-used = set(re.findall(r'Rez\.Fonts\.(\w+)', devsizes))
-ok(used == set(want_trial), "DevSizes must load exactly the trial's fonts"
-   + ("" if used == set(want_trial) else f" (differs at {sorted(used ^ set(want_trial))})"))
-conf = read(f'{TRIAL_CONF}/fonts.xml') if os.path.exists(f'{TRIAL_CONF}/fonts.xml') else ''
-got_trial = {}
-for fid, fn in FONT_RE.findall(conf):
-    m = re.match(r'(.+)-(\d+)\.fnt$', fn)
-    got_trial[fid] = (m.group(1), int(m.group(2))) if m else (fn, -1)
-ok(got_trial == {k: v[:2] for k, v in want_trial.items()},
-   f"{TRIAL_CONF}/fonts.xml must declare exactly the trial's fonts, each at its size")
-ok(not set(got_trial) & set(refsize), "no trial font may reuse a store font's id")
-tres = json.loads(read(f'{TRIAL_CONF}/resolutions.json')) if os.path.exists(f'{TRIAL_CONF}/resolutions.json') else {}
-one = {'resolution': [416, 416], 'shape': 'round'}
-ok(tres.get('reference') == one and tres.get('targets') == [one],
-   f"{TRIAL_CONF}/resolutions.json must have 416x416 round as its reference and its one target")
-tcs = ({c['fontId']: c['fontCharset'] for c in json.loads(read(f'{TRIAL_CONF}/charsets.json'))}
-       if os.path.exists(f'{TRIAL_CONF}/charsets.json') else {})
-ok({k: sorted(v) for k, v in tcs.items()} == {k: sorted(CHARSETS[v[2]]) for k, v in want_trial.items()},
-   f"{TRIAL_CONF}/charsets.json must give each trial font exactly its store font's glyphs")
-for f in (f'{BARLOW}-Medium.ttf', f'OFL-{BARLOW}.txt', f'{SAIRA}-Medium.ttf', f'OFL-{SAIRA}.txt'):
-    ok(os.path.islink(f'{TRIAL_CONF}/{f}') and os.path.realpath(f'{TRIAL_CONF}/{f}') == os.path.realpath(f'resources/fonts/{f}'),
-       f"{TRIAL_CONF}/{f} must link to the store's resources/fonts/{f}")
-outs = sorted(d for d in os.listdir(TRIAL) if d.startswith('resources-')) if os.path.isdir(TRIAL) else []
-ok(outs == ['resources-round-416x416'], f"{TRIAL} must have one output directory, resources-round-416x416 (found {outs})")
-text = read(f'{TRIAL_OUT}/fonts.xml') if os.path.exists(f'{TRIAL_OUT}/fonts.xml') else ''
-ok(scaler_shape(text) and font_elements(text) == font_elements(conf),
-   f"{TRIAL_OUT}/fonts.xml must be the scaler's output of {TRIAL_CONF}/fonts.xml")
-bad = []
-for fid, (stem, size, role) in sorted(want_trial.items()):
-    path = f'{TRIAL_OUT}/{stem}-{size}.fnt'
-    if not os.path.exists(path) or not os.path.exists(path[:-4] + '.png'):
-        bad.append(f"{path} missing")
-        continue
-    _, base, adv = fnt(path)
-    if sorted(adv) != sorted(CHARSETS[role]) or base != (math.ceil(size * ASC - 1e-6) if stem.startswith(SAIRA) else size):
-        bad.append(f"{path}: holds {''.join(sorted(adv))!r}, base {base}")
-files = set(os.listdir(TRIAL_OUT)) if os.path.isdir(TRIAL_OUT) else set()
-declared = set(dict(FONT_RE.findall(text)).values())
-extra = sorted(f for f in files if f.endswith(('.fnt', '.png')) and f not in declared | {d[:-4] + '.png' for d in declared})
-ok(not bad and not extra, "every trial bitmap is there, holds its charset, its base is ceil(size x ascender), and nothing else is there"
-   + (f" ({bad[:2]}, extra {extra[:2]})" if bad or extra else ""))
-
-
-def resource_paths(name):
-    lines = [line.split('#', 1)[0] for line in read(name).splitlines()]
-    return [p.strip() for p in ';'.join(line.split('=', 1)[1] for line in lines
-                                       if re.match(r'\s*[\w.-]*resourcePath\s*=', line)).split(';')]
-
-
-ok(f'{TRIAL}/resources-round-416x416' in resource_paths('dev.jungle'),
-   f"dev.jungle must have {TRIAL}/resources-round-416x416 on its resourcePath")
-ok(not any(p.startswith(TRIAL) for name in ('monkey.jungle', 'lite.jungle', 'premium.jungle') for p in resource_paths(name)),
-   f"no store jungle may have the trial's fonts ({TRIAL}) on its resourcePath")
-ok(not any(p.startswith(f'{TRIAL}/resources') and p != f'{TRIAL}/resources-round-416x416' for p in resource_paths('dev.jungle')),
-   f"{TRIAL_CONF}, the scaler's configuration, must be on no resourcePath")
-store_xml = read('resources/fonts/fonts.xml') + ''.join(
-    read(f'{x}/fonts/fonts.xml') for x in dirs if os.path.exists(f'{x}/fonts/fonts.xml'))
-ok(not any(f'"{fid}"' in store_xml for fid in want_trial), "no store fonts.xml may name a trial font")
+# The trials of #43 and #52 are over: no fonts of their own may come back.
+ok(not os.path.exists('dev/fonts'), "the trials' fonts (dev/fonts) must be gone: the store's fonts are the face's")
+ok(all('dev/fonts' not in read(j) for j in ('monkey.jungle', 'lite.jungle', 'premium.jungle', 'dev.jungle')),
+   "no jungle may name dev/fonts")
 
 # ------------------------------------------------------------------------ fit
 # The widest line, from each target's bitmaps, with the face's arithmetic: Monkey C's Math.round
@@ -681,15 +598,57 @@ ok(fit416 is not None and fit416 == want416,
 # rectangle), and the first line's top under the gauge's ends (the base arc at 45 and 135 degrees
 # with the marks 5 px outside it). How far the widest comes to the bezel is printed against the
 # line's DevLine.MARGIN, which these lines, low in the opening, do not keep on every screen.
-print("\nGAUGE ENDS (the widest side of each bottom line; px to spare to the screen's edge)")
+print("\nGAUGE ENDS (the widest side of each bottom line, its ink's least room to the screen's edge, px)")
 datetext = read('source/utils/DateText.mc')
 WEEKDAYS = re.findall(r'"([A-Z]{3})"', re.search(r'WEEKDAYS = \[(.*?)\]', datetext).group(1))
 MONTHS = re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', datetext).group(1))
 E = {n: const(layout, n) for n in ('GAUGE_ENDS', 'GAUGE_SCALE')}
 MARK_DR = const(read('source/utils/Timeline.mc'), 'MARK_DR')
-# The labels' cap height per em, Barlow Semi Condensed's (0.7), from its TTF.
-_upm, _, _cap = ttf_metrics(f'resources/fonts/{BARLOW}-Medium.ttf')
+# The labels' cap height per em, Saira Semi Condensed's (0.688), from its TTF, and how far below
+# the baseline their ink reaches (Layout.DESCENT).
+_upm, _, _cap = ttf_metrics(f'resources/fonts/{SAIRA}-Medium.ttf')
 LABEL_CAP = (_cap or 0) / _upm
+LABEL_DESCENT = const(layout, 'DESCENT')
+
+
+def ink(path):
+    """(base, {char: xadvance}, {char: [(dx, dy)]}) of a bitmap font: each glyph's inked pixels
+    (alpha of half or more) from the pen's x and the baseline, y down."""
+    text = read(path)
+    base = int(re.search(r'\bbase=(\d+)', text).group(1))
+    rows = png_alpha(path[:-4] + '.png')
+    adv, pix = {}, {}
+    for cid, x, y, w, h, xo, yo, xa in re.findall(
+            r'^char id=(\d+) x=(\d+) y=(\d+) width=(\d+) height=(\d+) xoffset=(-?\d+) yoffset=(-?\d+) xadvance=(-?\d+)',
+            text, re.M):
+        x, y, w, h, xo, yo = map(int, (x, y, w, h, xo, yo))
+        c = chr(int(cid))
+        adv[c] = int(xa)
+        pix[c] = [(xo + i, yo + j - base) for j in range(h) for i in range(w) if rows[y + j][x + i] >= 128]
+    return base, adv, pix
+
+
+def ink_points(text, x, base, adv, pix):
+    """The inked pixels of a text drawn left-aligned from x on a baseline."""
+    out = []
+    for c in text:
+        out += [(x + dx, base + dy) for dx, dy in pix.get(c, [])]
+        x += adv.get(c, 0)
+    return out
+
+
+def ray_clearance(cx, cy, a, r0, r1, box):
+    """The least distance from the ray at angle a, radii r0 to r1 about (cx, cy), to a box
+    (x0, y0, x1, y1); 0 when they meet."""
+    x0, y0, x1, y1 = box
+    best = 999.0
+    for i in range(101):
+        r_ = r0 + (r1 - r0) * i / 100
+        px, py = cx + r_ * math.cos(a), cy + r_ * math.sin(a)
+        dx = max(x0 - px, 0, px - x1)
+        dy = max(y0 - py, 0, py - y1)
+        best = min(best, math.hypot(dx, dy))
+    return best
 
 
 def clocks(minutes):
@@ -703,17 +662,21 @@ def clocks(minutes):
 
 
 QUARTERS24 = [c for c in clocks((0, 15, 30, 45)) if not c.endswith('M')]
-SIDES1 = ([f"{d} {c}" for d in WEEKDAYS for c in QUARTERS24] + clocks(range(60))
-          + ['00:00', '24:00', '12:00 AM'] + [f"{n} {m}" for n in range(1, 32) for m in MONTHS])
+DATES = [f"{n} {m}" for n in range(1, 32) for m in MONTHS]
+# The first line's texts on a 24-hour watch (the last 24 hours with the weekday, the hour, the
+# day's midnights, the week's dates) and on a 12-hour one (no weekday, owner 2026-12-03, #52).
+SIDES1 = {'24h': [f"{d} {c}" for d in WEEKDAYS for c in QUARTERS24] + [c for c in clocks(range(60)) if not c.endswith('M')]
+          + ['00:00', '24:00'] + DATES,
+          '12h': [c for c in clocks(range(60)) if c.endswith('M')] + DATES}
 SIDES2 = [str(v) for v in range(30, 260, 10)]
 ends_over = []
 for w, h, shape in targets:
     d = f"resources-{shape}-{w}x{h}/fonts"
     size = size_at('GaugeEnds', w, h)
     try:
-        _, _, adv = fnt(f"{d}/{refsize['GaugeEnds'][0]}-{size}.fnt")
+        _, adv, pix = ink(f"{d}/{refsize['GaugeEnds'][0]}-{size}.fnt")
         width = lambda t: sum(adv[c] for c in t)
-        side1, side2, to = max(map(width, SIDES1)), max(map(width, SIDES2)), width(' to ')
+        to = width(' to ')
     except (OSError, KeyError) as e:
         ok(False, f"{shape}-{w}x{h}: the gauge's bottom lines cannot be measured ({e})")
         continue
@@ -721,24 +684,69 @@ for w, h, shape in targets:
     cx, cy = w // 2, h // 2
     left = cx - to // 2
     cap = half_up(LABEL_CAP * size)
-    spare = 999
-    for base_frac, side in ((E['GAUGE_ENDS'], side1), (E['GAUGE_SCALE'], side2)):
-        base = (h - s_) // 2 + frac_len(base_frac, s_)
-        for y in (base - cap, base):
-            for x in (left - side, left + to + side):
-                room = (s_ / 2 - math.hypot(x - cx, y - cy)) if shape == 'round' else min(x, w - x)
-                spare = min(spare, math.floor(room))
-    gr = frac_len(L['GAUGE_R'], s_)
-    end_y = cy + (gr + frac_len(MARK_DR, s_)) * math.sin(math.pi / 4)
-    first_top = (h - s_) // 2 + frac_len(E['GAUGE_ENDS'], s_) - cap
-    margin = frac_len(MARGIN, s_)
-    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}, widest sides {side1:>3} and {side2:>2}: "
-          f"{spare:>3} px to the edge ({'within' if spare < margin else 'outside'} the line's margin of {margin}), "
-          f"{first_top - end_y:.0f} px under the gauge's ends")
-    if spare < 0 or first_top <= end_y:
-        ends_over.append(f"{shape}-{w}x{h}")
-ok(not ends_over, "the gauge's bottom lines must stay on the screen and under the gauge's ends on every family"
+
+    def room(px, py):
+        """How far a pixel's centre is inside the screen."""
+        return (s_ / 2 - math.hypot(px + 0.5 - w / 2, py + 0.5 - h / 2)) if shape == 'round' else min(px, w - 1 - px)
+
+    def spare_of(texts, base):
+        """The least room of any inked pixel of the widest texts (those within 12 px of the
+        widest), each as the part before " to " (right-aligned at left) and after it."""
+        most = max(map(width, texts))
+        least = 999
+        for t in (t for t in texts if width(t) >= most - 12):
+            for x0 in (left - width(t), left + to):
+                for px, py in ink_points(t, x0, base, adv, pix):
+                    least = min(least, room(px, py))
+        return math.floor(least), most
+
+    base1 = (h - s_) // 2 + frac_len(E['GAUGE_ENDS'], s_)
+    base2 = (h - s_) // 2 + frac_len(E['GAUGE_SCALE'], s_)
+    sp24, w24 = spare_of(SIDES1['24h'], base1)
+    sp12, w12 = spare_of(SIDES1['12h'], base1)
+    sp2, w2 = spare_of(SIDES2, base2)
+    # Clear of the gauge where it ends, at 45 and 135 degrees: its bars and base arc, from GR - GD
+    # to GR, against the box of the first line, from a capital's top to its ink's foot.
+    gr, gd = frac_len(L['GAUGE_R'], s_), frac_len(L['GAUGE_D'], s_)
+    side1 = max(w24, w12)
+    box1 = (left - side1, base1 - cap, left + to + side1, base1 + math.ceil(LABEL_DESCENT * size))
+    clear = min(ray_clearance(cx, cy, a, gr - gd, gr, box1) for a in (math.pi / 4, 3 * math.pi / 4))
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}: first line 24h {w24:>3} px wide, {sp24:>3} px to "
+          f"the edge; 12h {w12:>3}, {sp12:>3}; scale {w2:>2}, {sp2:>3}; {clear:4.1f} px clear of the gauge's ends")
+    if min(sp24, sp12, sp2) < 0 or clear < 1:
+        ends_over.append(f"{shape}-{w}x{h}" + (f" (24h by {-sp24} px)" if sp24 < 0 else "") + (f" (12h by {-sp12} px)" if sp12 < 0 else ""))
+ok(not ends_over, "the gauge's bottom lines must stay on the screen and a pixel clear of the gauge's ends on every family"
    + (f" (they do not on {ends_over})" if ends_over else ""))
+
+# ------------------------------------------------------------- the timeline's end labels
+# In the centre layout the times at the axis's ends stand under the marks along it (#52: at 21 px
+# at 416 the mock's placement ran them into the quarter marks): the highest ink of any capital,
+# digit or colon, on the end labels' baseline (Timeline.HLABEL_DY), must be a pixel under the
+# marks' foot (DISK_DY + DISK_R), on every family, with and without low / avg / high.
+print("\nEND LABELS (px between the marks along the axis and the end labels' highest ink)")
+tl = read('source/utils/Timeline.mc')
+P = {n: const(layout, n) for n in ('CENTRE_PLOT_X', 'CENTRE_PLOT_Y', 'CENTRE_PLOT_W', 'CENTRE_PLOT_H', 'CENTRE_PLOT_H_STATS')}
+TM = {n: const(tl, n) for n in ('HLABEL_DY', 'DISK_DY', 'DISK_R')}
+marks_over = []
+for w, h, shape in targets:
+    try:
+        _, _, pix = ink(f"resources-{shape}-{w}x{h}/fonts/{refsize['Axis'][0]}-{size_at('Axis', w, h)}.fnt")
+    except (OSError, KeyError) as e:
+        ok(False, f"{shape}-{w}x{h}: the end labels cannot be measured ({e})")
+        continue
+    s_ = min(w, h)
+    rise = -min(dy for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:' for _, dy in pix.get(c, [(0, 0)]))
+    gaps = []
+    for stats in (True, False):
+        top = (h - s_) // 2 + frac_len(P['CENTRE_PLOT_Y'], s_)
+        base = top + frac_len(P['CENTRE_PLOT_H_STATS' if stats else 'CENTRE_PLOT_H'], s_)
+        foot = base + frac_len(TM['DISK_DY'], s_) + max(1, frac_len(TM['DISK_R'], s_))
+        gaps.append(base + frac_len(TM['HLABEL_DY'], s_) - rise - foot)
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {min(gaps):>3}")
+    if min(gaps) < 1:
+        marks_over.append(f"{shape}-{w}x{h}")
+ok(not marks_over, "the end labels must stand a pixel under the marks along the axis on every family"
+   + (f" (they do not on {marks_over})" if marks_over else ""))
 
 # ------------------------------------------------------------- the distribution's labels
 # The distribution (#17, DESIGN.md §9.3) in the centre layout, with low / avg / high (Lite) and
@@ -754,10 +762,8 @@ ok(not ends_over, "the gauge's bottom lines must stay on the screen and under th
 # to the screen's edge.
 print("\nDISTRIBUTION LABELS (the narrowest gap between two labels; px to spare to the screen's edge)")
 dist = read('source/utils/Distribution.mc')
-tl = read('source/utils/Timeline.mc')
 D = {n: const(dist, n) for n in ('LABEL_PAD', 'FROM', 'WIDTH')}
 T = {n: const(tl, n) for n in ('VLABEL_DX', 'VLABEL_DY', 'HLABEL_DY')}
-P = {n: const(layout, n) for n in ('CENTRE_PLOT_X', 'CENTRE_PLOT_Y', 'CENTRE_PLOT_W', 'CENTRE_PLOT_H', 'CENTRE_PLOT_H_STATS')}
 ZONE_NAMES = re.findall(r'"([^"]+)"', re.search(r'ZONE_NAMES = \[(.*?)\]', dist).group(1))
 ok(None not in D.values() and None not in T.values() and None not in P.values() and len(ZONE_NAMES) == 6,
    "Distribution's, Timeline's and Layout's constants and the zones' six names must be read")
@@ -813,7 +819,7 @@ for w, h, shape in targets:
     cap = half_up(0.7 * size)
     x = (w - s_) // 2 + frac_len(P['CENTRE_PLOT_X'], s_)
     pw = frac_len(P['CENTRE_PLOT_W'], s_)
-    gap, spare = 999, 999
+    gap, spare, scale_spare = 999, 999, 999
 
     def room(px, py):
         return (s_ / 2 - math.hypot(px - cx, py - cy)) if shape == 'round' else min(px, w - px)
@@ -828,12 +834,14 @@ for w, h, shape in targets:
                     gap = min(gap, left - row[i - 1][1])
                 for y in (ly - cap, ly):
                     spare = min(spare, math.floor(room(left, y)), math.floor(room(right, y)))
+        # The scale: the fullest band's duration at the top, 0 at the bottom, right-aligned at lx.
         lx = x - frac_len(T['VLABEL_DX'], s_)
-        for y in (top + frac_len(T['VLABEL_DY'], s_), base + frac_len(T['VLABEL_DY'], s_)):
+        for y, text_w in ((top + frac_len(T['VLABEL_DY'], s_), widest), (base + frac_len(T['VLABEL_DY'], s_), width('0'))):
             for yy in (y - cap, y):
-                spare = min(spare, math.floor(room(lx - widest, yy)))
+                scale_spare = min(scale_spare, math.floor(room(lx - text_w, yy)))
     print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}, plot {pw:>3} px: narrowest gap {gap:>2} px, "
-          f"{spare:>3} px to the edge")
+          f"{spare:>3} px to the edge under the plot, {scale_spare:>3} at the scale (widest {widest})")
+    spare = min(spare, scale_spare)
     if gap < 1 or spare < 0:
         dist_over.append(f"{shape}-{w}x{h}")
 ok(not dist_over, "the distribution's labels must be a pixel apart and on the screen on every family"

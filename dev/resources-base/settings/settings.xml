@@ -16,30 +16,4 @@
         </settingConfig>
     </setting>
 
-    <!-- The trial of the plots' small texts (#52); on the watch, the Legend size and Bottom
-         lines size entries of DevMenu. -->
-    <setting propertyKey="@Properties.devLegendSize" title="@Strings.DevLegendTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.DevLegend0</listEntry>
-            <listEntry value="1">@Strings.DevLegend1</listEntry>
-            <listEntry value="2">@Strings.DevLegend2</listEntry>
-            <listEntry value="3">@Strings.DevLegend3</listEntry>
-        </settingConfig>
-    </setting>
-    <setting propertyKey="@Properties.devEndsSize" title="@Strings.DevEndsTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.DevEnds0</listEntry>
-            <listEntry value="1">@Strings.DevEnds1</listEntry>
-            <listEntry value="2">@Strings.DevEnds2</listEntry>
-            <listEntry value="3">@Strings.DevEnds3</listEntry>
-            <listEntry value="4">@Strings.DevEnds4</listEntry>
-        </settingConfig>
-    </setting>
-    <setting propertyKey="@Properties.devLabelFace" title="@Strings.DevFaceTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.DevFace0</listEntry>
-            <listEntry value="1">@Strings.DevFace1</listEntry>
-        </settingConfig>
-    </setting>
-
 </settings>

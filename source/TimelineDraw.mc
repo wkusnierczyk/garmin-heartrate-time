@@ -20,7 +20,7 @@ class TimelineDraw {
     var colours as Number = Colours.EMBER;
     var mip as Boolean = false;
     var font as Graphics.FontType?;
-    // The gauge's two bottom lines' font (Barlow Semi Condensed Medium, 16 at 416), and the
+    // The gauge's two bottom lines' font (Saira Semi Condensed Medium, 24 at 416), and the
     // face whose drawTextAt draws them and the axis's texts, when there is one.
     var endsFont as Graphics.FontType?;
     var sink as Face?;
@@ -121,8 +121,7 @@ class TimelineDraw {
             dc.fillRectangle(tickX, base - PlotData.rounded(h * i, 4), tickLen, 1);
         }
         var lx = x - Geometry.len(Timeline.VLABEL_DX, f.s);
-        // Lower by extra / 2.8 when the labels are larger (#52), as the mock's L(14) / 2.8.
-        var dy = Geometry.len(Timeline.VLABEL_DY, f.s) + Math.round(f.legendExtra / 2.8).toNumber();
+        var dy = Geometry.len(Timeline.VLABEL_DY, f.s);
         text(dc, lx, top + dy, hi.format("%d"), Graphics.TEXT_JUSTIFY_RIGHT);
         text(dc, lx, base + dy, lo.format("%d"), Graphics.TEXT_JUSTIFY_RIGHT);
 
@@ -135,7 +134,7 @@ class TimelineDraw {
             dc.fillCircle(x + marks[i] * w, my, r);
         }
         antiAlias(dc, false);
-        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s) + f.legendDrop;
+        var ly = base + Geometry.len(Timeline.HLABEL_DY, f.s);
         text(dc, x, ly, ends[0], Graphics.TEXT_JUSTIFY_LEFT);
         text(dc, x + w, ly, ends[1], Graphics.TEXT_JUSTIFY_RIGHT);
     }

@@ -22,8 +22,11 @@ module Layout {
     const CENTRE_PLOT_X = 0.149;
     const CENTRE_PLOT_Y = 0.401;
     const CENTRE_PLOT_W = 0.712;
-    const CENTRE_PLOT_H = 0.320;            // without the low/avg/high line
-    const CENTRE_PLOT_H_STATS = 0.272;      // with it
+    // The plot's height gives way to the labels under it at 1.5 times their former size (owner,
+    // 2026-12-03, #52): 117 and 97 at 416, 16 less than at 14 px, by what the end labels dropped
+    // (Timeline.HLABEL_DY, 14) and their descent grew (2), so that their foot stays where it was.
+    const CENTRE_PLOT_H = 0.2813;           // without the low/avg/high line
+    const CENTRE_PLOT_H_STATS = 0.2332;     // with it
     const CENTRE_STATS = 0.822;
 
     // §5.2, plot as a gauge: the line's block, the digits and the labels under them, centred
@@ -36,16 +39,17 @@ module Layout {
     const GAUGE_STATS = 0.668;
     const GAUGE_EMPTY = 0.769;
     // The gauge's two bottom lines (owner, 2026-12-03, #16): the period's ends and the scale,
-    // each "from to to" with its "to" centred on cx, baselines 376 and 398 at 416, in Barlow
-    // Semi Condensed Medium 16 (#52; 16/416 to five places, so that it rounds as the font
-    // scaler does on every screen). In place of the end labels and the ruler.
-    const GAUGE_ENDS = 0.9038;
+    // each "from to to" with its "to" centred on cx, in Saira Semi Condensed Medium 24 (owner, on
+    // the wrist, 2026-12-03, #52; 24/416 to five places, so that it rounds as the font scaler
+    // does on every screen, 22 at 390). The scale's baseline at 398 at 416, the ends' at
+    // 398 - round(1.2 x 24) = 369. In place of the end labels and the ruler.
+    const GAUGE_ENDS = 0.8870;
     const GAUGE_SCALE = 0.9567;
-    const ENDS_SIZE = 0.03846;
+    const ENDS_SIZE = 0.05769;
 
-    // §6.1: the time's and the heart rate's size (52 at 416), in Saira Semi Condensed (owner,
-    // 2026-12-03, #43); the half size of AM/PM and BPM (26) and the date's (22), in Barlow Semi
-    // Condensed, as every label (#52). garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
+    // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM and BPM
+    // (26) and the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
+    // garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
     // where a size falls on a half pixel (the time at 260, the labels at 360) the font is a
     // pixel under what Geometry.len gives: the line takes its em from its font (em), never
     // from these.
@@ -55,14 +59,15 @@ module Layout {
     // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
     // half size x 0.75 + 4).
     const LABEL_DROP = 0.058;
-    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14). The axis's is 14/416
-    // to four places, so that it rounds as garmin-font-scaler rounds 14 x s / 416 on every
-    // screen: 0.034 gave 10 px at 280 where the scaler makes 9 (tools/check-font-config.py).
+    // §6.7: the low/avg/high values (20 at 416) and the plots' small texts, 21, 1.5 times the
+    // former 14 (owner, 2026-12-03, #52). The axis's is 21/416 to five places, so that it
+    // rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
+    // (tools/check-font-config.py).
     const VALUE_SIZE = 0.048;
-    const AXIS_SIZE = 0.0337;
-    // Below its baseline a Barlow Semi Condensed glyph reaches at most this much of its size
-    // (the bitmaps' line height less their base: 5 of 22 at 416). The line's digits and
-    // labels reach nothing below theirs.
+    const AXIS_SIZE = 0.05048;
+    // Below its baseline a Saira Semi Condensed label's ink reaches at most this much of its
+    // size, rounded up: the g of "recording", 4 px of 21 at 416 and 3 of 13 at 260. The line's
+    // digits and labels reach nothing below theirs.
     const DESCENT = 0.21;
     // Saira Semi Condensed's metrics per em, from its TTF (tools/check-font-config.py reads
     // both and compares): its ascender, 1.135, which ttf2bmp rounds up to the font's ascent
@@ -109,11 +114,6 @@ module Layout {
         var dateSize as Number = 0;
         var valueSize as Number = 0;
         var axisSize as Number = 0;
-        // How much larger the plot's small texts are than the design's axisSize, and how much
-        // lower the labels under the plot's baseline stand: 0 but in the development build's
-        // trial of their sizes (#52, resize).
-        var legendExtra as Number = 0;
-        var legendDrop as Number = 0;
 
         function initialize() {
         }
@@ -140,41 +140,6 @@ module Layout {
     // How far a text of this size reaches below its baseline.
     function descent(size as Number) as Number {
         return Math.ceil(DESCENT * size).toNumber();
-    }
-
-    // The plot's small texts at `legend` px and the gauge's bottom lines at `ends` px, in place of
-    // the frame's axisSize and endsSize: the development build's trial of their sizes (owner,
-    // 2026-12-03, #52). The labels under the plot's baseline drop by what they gained, as the
-    // mock's `y + h + 5 + L(14)`, and further when that would bring a capital's top (LABEL_CAP of
-    // the size) within a pixel of the marks along the axis, which the mock's do at 2x; in the
-    // centre layout the plot gives up as much height as they dropped and their descent grew,
-    // so that their foot stays where it was. In the gauge the scale's line keeps its baseline
-    // and the ends' line stands round(1.2 ends) above it. With the frame's own sizes, as Lite
-    // and Premium pass them, it changes nothing.
-    const LABEL_CAP = 0.7;
-
-    function resize(f as Frame, legend as Number, ends as Number) as Void {
-        var extra = legend - f.axisSize;
-        if (extra > 0) {
-            var s = f.s;
-            var drop = Geometry.len(Timeline.HLABEL_DY, s);
-            var lower = drop + extra;
-            var clear = Geometry.len(Timeline.DISK_DY, s) + Geometry.stroke(Timeline.DISK_R, s) + 2
-                + Math.round(LABEL_CAP * legend).toNumber();
-            if (clear > lower) {
-                lower = clear;
-            }
-            f.legendExtra = extra;
-            f.legendDrop = lower - drop;
-            if (!f.gauge) {
-                f.plotH -= f.legendDrop + descent(legend) - descent(f.axisSize);
-            }
-            f.axisSize = legend;
-        }
-        if (f.gauge && ends != f.endsSize) {
-            f.endsSize = ends;
-            f.endsBase = f.scaleBase - Math.round(ends * 1.2).toNumber();
-        }
     }
 
     // The frame of a screen. layout is the *derived* setting (Settings.derive), and showStats
