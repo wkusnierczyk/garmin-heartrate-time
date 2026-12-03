@@ -13,7 +13,10 @@ settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md
 
 - **The line**: the time, a heart and the current heart rate with `BPM`. The time follows the watch's
   own 12 or 24 hour setting; on a 12-hour watch `AM` or `PM` stands before it at half height. Every
-  digit has a cell of one width, so nothing moves as the digits change.
+  digit has a cell of one width, so nothing moves while the digits tick. The line is centred on what
+  it shows, so the whole line moves by half a digit's width when the heart rate passes between 99
+  and 100 or becomes `--` (or comes back), and when the hour gains or loses a digit (9 to 10, 12 to
+  1 on a 12-hour watch).
 - **The heart** takes the colour of the current heart rate: dim amber at 45 beats a minute and below,
   through orange, to bright red at 175 and above (four steps on a 64-colour screen).
 - **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three

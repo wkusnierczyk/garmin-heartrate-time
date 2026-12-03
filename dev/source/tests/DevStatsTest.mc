@@ -698,7 +698,7 @@ class DevStatsTest {
     }
 
     // On the screen the suite runs on: the system font's label is no taller than the band is
-    // made for, and as wide as it is, it fits inside the round screen at its lowest line.
+    // made for, and the widest of its variants fits inside the round screen at its lowest line.
     (:test)
     static function theFacesLabelFitsThisScreen(logger as Test.Logger) as Boolean {
         var buffer = Graphics.createBufferedBitmap({ :width => 16, :height => 16 }).get();
@@ -711,7 +711,18 @@ class DevStatsTest {
         var w = settings.screenWidth;
         var h = settings.screenHeight;
         var height = dc.getFontHeight(Graphics.FONT_XTINY);
-        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true, true, true), Graphics.FONT_XTINY);
+        // The widest of every label the face can show: both editions, wide or not, sample or not.
+        var width = 0;
+        var widest = "";
+        var flags = [false, true] as Array<Boolean>;
+        for (var i = 0; i < 8; i++) {
+            var label = DevMenu.faceLabel(flags[i % 2], flags[(i / 2) % 2], flags[i / 4]);
+            var lw = dc.getTextWidthInPixels(label, Graphics.FONT_XTINY);
+            if (lw > width) {
+                width = lw;
+                widest = label;
+            }
+        }
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(w, h, layout, true);
             Test.assertMessage(height <= Geometry.len(DevMenu.LABEL_MAX, f.s),
@@ -722,10 +733,10 @@ class DevStatsTest {
                 var dy = DevMenu.faceLabelTop(f, height) + height - f.cy;
                 var r = f.s / 2;
                 Test.assertMessage(4 * (dy * dy) + width * width <= 4 * r * r,
-                    "the label, " + width + " px wide, fits the round screen at its lowest line");
+                    "the widest label, " + widest + ", " + width + " px wide, fits the round screen at its lowest line");
             }
         }
-        logger.debug("FONT_XTINY " + height + " px high, the label " + width + " px wide, on " + w + " x " + h);
+        logger.debug("FONT_XTINY " + height + " px high, the widest label " + widest + " " + width + " px wide, on " + w + " x " + h);
         return true;
     }
 
