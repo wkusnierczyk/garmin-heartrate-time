@@ -22,8 +22,11 @@ module Layout {
     const CENTRE_PLOT_X = 0.149;
     const CENTRE_PLOT_Y = 0.401;
     const CENTRE_PLOT_W = 0.712;
-    const CENTRE_PLOT_H = 0.320;            // without the low/avg/high line
-    const CENTRE_PLOT_H_STATS = 0.272;      // with it
+    // The plot's height gives way to the labels under it at 1.5 times their former size (owner,
+    // 2026-12-03, #52): 117 and 97 at 416, 16 less than at 14 px, by what the end labels dropped
+    // (Timeline.HLABEL_DY, 14) and their descent grew (2), so that their foot stays where it was.
+    const CENTRE_PLOT_H = 0.2813;           // without the low/avg/high line
+    const CENTRE_PLOT_H_STATS = 0.2332;     // with it
     const CENTRE_STATS = 0.822;
 
     // §5.2, plot as a gauge: the line's block, the digits and the labels under them, centred
@@ -36,16 +39,17 @@ module Layout {
     const GAUGE_STATS = 0.668;
     const GAUGE_EMPTY = 0.769;
     // The gauge's two bottom lines (owner, 2026-12-03, #16): the period's ends and the scale,
-    // each "from to to" with its "to" centred on cx, baselines 376 and 398 at 416, in Saira
-    // Semi Condensed Medium 16 (16/416 to five places, so that it rounds as the font scaler
-    // does on every screen). In place of the end labels and the ruler.
-    const GAUGE_ENDS = 0.9038;
+    // each "from to to" with its "to" centred on cx, in Saira Semi Condensed Medium 24 (owner, on
+    // the wrist, 2026-12-03, #52; 24/416 to five places, so that it rounds as the font scaler
+    // does on every screen, 22 at 390). The scale's baseline at 398 at 416, the ends' at
+    // 398 - round(1.2 x 24) = 369. In place of the end labels and the ruler.
+    const GAUGE_ENDS = 0.8870;
     const GAUGE_SCALE = 0.9567;
-    const ENDS_SIZE = 0.03846;
+    const ENDS_SIZE = 0.05769;
 
-    // §6.1: the time's and the heart rate's size (52 at 416) and the half size of AM/PM and
-    // BPM (26), in Saira Semi Condensed (owner, 2026-12-03, #43); the date's (22), in Barlow
-    // Condensed. garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
+    // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM and BPM
+    // (26) and the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
+    // garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
     // where a size falls on a half pixel (the time at 260, the labels at 360) the font is a
     // pixel under what Geometry.len gives: the line takes its em from its font (em), never
     // from these.
@@ -55,14 +59,15 @@ module Layout {
     // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
     // half size x 0.75 + 4).
     const LABEL_DROP = 0.058;
-    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14). The axis's is 14/416
-    // to four places, so that it rounds as garmin-font-scaler rounds 14 x s / 416 on every
-    // screen: 0.034 gave 10 px at 280 where the scaler makes 9 (tools/check-font-config.py).
+    // §6.7: the low/avg/high values (20 at 416) and the plots' small texts, 21, 1.5 times the
+    // former 14 (owner, 2026-12-03, #52). The axis's is 21/416 to five places, so that it
+    // rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
+    // (tools/check-font-config.py).
     const VALUE_SIZE = 0.048;
-    const AXIS_SIZE = 0.0337;
-    // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
-    // (the bitmaps' line height less their base: 5 of 22 at 416). The line's digits and
-    // labels reach nothing below theirs.
+    const AXIS_SIZE = 0.05048;
+    // Below its baseline a Saira Semi Condensed label's ink reaches at most this much of its
+    // size, rounded up: the g of "recording", 4 px of 21 at 416 and 3 of 13 at 260. The line's
+    // digits and labels reach nothing below theirs.
     const DESCENT = 0.21;
     // Saira Semi Condensed's metrics per em, from its TTF (tools/check-font-config.py reads
     // both and compares): its ascender, 1.135, which ttf2bmp rounds up to the font's ascent

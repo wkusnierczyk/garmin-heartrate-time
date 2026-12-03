@@ -23,10 +23,12 @@ module Timeline {
     const TICK_LEN = 0.0096;        // 4 px: a vertical tick, ending
     const TICK_GAP = 0.0024;        //   1 px left of the plot
     const VLABEL_DX = 0.022;        // 9 px: hi and lo, right-aligned this far left of the plot,
-    const VLABEL_DY = 0.012;        //   their baselines 5 px below their ticks
+    const VLABEL_DY = 0.0192;       //   their baselines 8 px below their ticks (#52: 5 + 7 / 2.8)
     const DISK_R = 0.0048;          // 2 px: a mark along the axis
     const DISK_DY = 0.034;          // 14 px under the baseline
-    const HLABEL_DY = 0.046;        // 19 px: the end labels' baseline under the plot's baseline
+    // 33 px: the end labels' baseline under the plot's baseline, so that a capital's top (0.7 of
+    // 21) stands 2 px under the marks along the axis (DISK_DY + DISK_R) (#52).
+    const HLABEL_DY = 0.0793;
     const NOW_UP = 0.0144;          // 6 px: the day's "now" mark, above the baseline,
     const NOW_DOWN = 0.0096;        //   and 4 px below it
     // §8.2, the gauge.
@@ -168,8 +170,9 @@ module Timeline {
     }
 
     // The texts at the axis's two ends (§8.1), [start, end]: the hour's start and the current
-    // time; the day's local midnights; the last 24 hours' weekday and start, and the weekday and
-    // time the open bucket will close; the week's first day and today, as day and month.
+    // time; the day's local midnights; the last 24 hours' start and the time the open bucket will
+    // close, the time alone on a 12- or 24-hour watch (owner, 2026-12-03, #52: a weekday made the
+    // gauge's first bottom line too wide); the week's first day and today, as day and month.
     // first is the local time of the window's start; last that of its end for the last 24
     // hours, and of the current minute for the hour and the week.
     function ends(period as Number, first as Local, last as Local, is24Hour as Boolean) as [String, String] {
@@ -182,11 +185,7 @@ module Timeline {
         if (period == Period.WEEK) {
             return [dayMonth(first), dayMonth(last)];
         }
-        return [weekday(first) + " " + clock(first, is24Hour), weekday(last) + " " + clock(last, is24Hour)];
-    }
-
-    function weekday(t as Local) as String {
-        return DateText.WEEKDAYS[DateText.wrap(t[0] - 1, 7)];
+        return [clock(first, is24Hour), clock(last, is24Hour)];
     }
 
     function dayMonth(t as Local) as String {

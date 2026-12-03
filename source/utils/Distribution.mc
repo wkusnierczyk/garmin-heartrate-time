@@ -27,10 +27,10 @@ module Distribution {
     const ZONE_NAMES = ["<Z1", "Z1", "Z2", "Z3", "Z4", "Z5"] as Array<String>;
 
     // §9.3, as fractions of s with the design's pixels at 416: a bar stands 1 px in from each
-    // side of its band; every boundary is labelled while a band is 30 px wide or more,
-    // every second one otherwise.
+    // side of its band; labelled boundaries stand at least 1.5 times the last limit's width and
+    // 6 px apart (step).
     const BAR_GAP = 0.0024;
-    const STEP_ONE = 0.072;
+    const LABEL_PAD = 0.0144;
 
     // §9.1, §9.2: the limits of the bands, from the first band's lower limit to the last
     // one's upper limit, so one more than there are bands. zones are the six thresholds of
@@ -132,10 +132,17 @@ module Distribution {
         return [left, (width < 1) ? 1 : width];
     }
 
-    // §9.3: every boundary labelled (1) while a band is 0.072 of s wide or more, every second
-    // one (2) otherwise.
-    function step(w as Number, nb as Number, s as Number) as Number {
-        return (w >= Geometry.len(STEP_ONE, s) * nb) ? 1 : 2;
+    // §9.3: every how many boundaries a limit is labelled, so that labels never meet at any
+    // size of their font (#52, the mock's distRect): the fewest bands whose width, w / nb, holds
+    // 1.5 times the last limit's width, lastWidth (the first label is left-aligned, so it takes a
+    // whole width to the next one's half), and LABEL_PAD; at least 1. The last limit is not always
+    // the widest label (in Saira at 21 px `100` is 34 px, as wide as `190`, and `200` 38): a
+    // centred label that would still meet the last is dropped (clearOf), and
+    // tools/check-font-config.py measures every range on every family.
+    function step(w as Number, nb as Number, lastWidth as Number, s as Number) as Number {
+        var need = nb * (3 * lastWidth + 2 * Geometry.len(LABEL_PAD, s));
+        var st = (need + 2 * w - 1) / (2 * w);
+        return (st < 1) ? 1 : st;
     }
 
     // §9.3: the boundaries of nb bands that carry a label, 0 to nb: the last always; one

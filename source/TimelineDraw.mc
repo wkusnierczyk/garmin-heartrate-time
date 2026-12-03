@@ -20,8 +20,8 @@ class TimelineDraw {
     var colours as Number = Colours.EMBER;
     var mip as Boolean = false;
     var font as Graphics.FontType?;
-    // The gauge's two bottom lines' font (Saira Semi Condensed Medium, 16 at 416), and the face
-    // whose drawTextAt draws them, when there is one.
+    // The gauge's two bottom lines' font (Saira Semi Condensed Medium, 24 at 416), and the
+    // face whose drawTextAt draws them and the axis's texts, when there is one.
     var endsFont as Graphics.FontType?;
     var sink as Face?;
     // The texts at the axis's ends, and the marks along it as fractions of it (§8.1).
@@ -445,14 +445,14 @@ class TimelineDraw {
             Timeline.arcDegrees(Timeline.START.toFloat()), Timeline.arcDegrees((Timeline.START + Timeline.SWEEP).toFloat()));
     }
 
-    // A text of the axis, dim, on a baseline.
+    // A text of the axis, dim, on a baseline: through the face's drawTextAt when there is a face,
+    // so that the tests see what is drawn (#52).
     private function text(dc as Graphics.Dc, x as Number, baseline as Number, s as String, justify as Number) as Void {
         var font = self.font;
         if (font == null) {
             return;
         }
-        dc.setColor(Colours.dim(mip), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, Layout.top(baseline, Graphics.getFontAscent(font)), font, s, justify as Graphics.TextJustification);
+        put(dc, x, Layout.top(baseline, Graphics.getFontAscent(font)), font, s, justify, Colours.dim(mip));
     }
 
     private function antiAlias(dc as Graphics.Dc, on as Boolean) as Void {

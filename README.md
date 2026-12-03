@@ -13,7 +13,8 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
 
 - **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52
   px high on a 416 px screen (the owner's choice on the wrist, #43). Under the heart rate, `BPM`, at
-  half size and right-aligned to it. The time follows the watch's own 12 or 24 hour setting; on a
+  half size and right-aligned to it. Every text on the face, the labels included, is Saira Semi
+  Condensed (#52). The time follows the watch's own 12 or 24 hour setting; on a
   12-hour watch `AM` or `PM` stands under it, at half size, right-aligned to the minutes. Every digit
   has a cell of one width, so nothing moves while the digits tick. The line is centred on what it
   shows, so the whole line moves by half a digit's width when the heart rate passes between 99 and
@@ -42,7 +43,7 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   heart rate rounded up to the next 10 (40 to 190 for a maximum of 185); in Premium they can instead
   follow the period's own lowest and highest value (*Distribution range*, adaptive). A minute below the
   first band counts in it, one above the last in the last. The band limits stand under the boundaries,
-  every one or every second as the width allows; on the left, the fullest band's time (`45m`, `2.5h`,
+  as far apart as their width needs (#52); on the left, the fullest band's time (`45m`, `2.5h`,
   `11h`) at the top and `0` at the bottom.
 - **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
   hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
@@ -52,8 +53,9 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   64-colour screen each in a few palette steps.
 - Two layouts: the line near the top with the timeline under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
-  Under the gauge two centred lines give the period's ends and the scale, `TUE 10:45 AM to WED 10:45
-  AM` and `40 to 160`, each `to` at the screen's centre. In Lite the wearer chooses the plot: the
+  Under the gauge two centred lines give the period's ends and the scale, `10:45 AM to 10:45 AM` (on a
+  24-hour watch `10:45 to 10:45`) and `40 to 160`, each `to` at the screen's
+  centre. In Lite the wearer chooses the plot: the
   timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
   layout is a setting, *Layout*; the distribution is always in the centre.
 - **Always-on** (AMOLED): the time in grey and the plot as a thin grey line (the timeline's curve, or
@@ -72,20 +74,17 @@ then `git lfs install`) before cloning.
 
 ## Fonts
 
-Every text on the face is a bitmap font, of two typefaces, each under the SIL Open Font License 1.1
-and each unchanged from [google/fonts](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0)
+Every text on the face is a bitmap font, of one typeface, under the SIL Open Font License 1.1 and
+unchanged from [google/fonts](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0)
 at commit `659809eda7ec80537c26fcc286990c183a71dab0`, with its licence beside it:
 
-- [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed) for the line (the
-  owner's choice, #43): `SairaSemiCondensed-SemiBold.ttf` and `SairaSemiCondensed-Medium.ttf`, from
+- [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed) for everything (the
+  owner's choice on the wrist, #43 for the line, #52 for the labels): `SairaSemiCondensed-SemiBold.ttf`
+  and `SairaSemiCondensed-Medium.ttf`, from
   [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed)
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). Its
   licence reserves the name "Saira"; whether these bitmap conversions may carry it is open (#50,
   [`docs/considerations.md`](docs/considerations.md)).
-- [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) for the rest:
-  `BarlowCondensed-Medium.ttf`, from
-  [`ofl/barlowcondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowcondensed)
-  ([`resources/fonts/OFL-BarlowCondensed.txt`](resources/fonts/OFL-BarlowCondensed.txt)).
 
 A watch draws a bitmap font at the one size it was made at, so every screen resolution has its own
 set, in `resources-<shape>-<width>x<height>/fonts/`:
@@ -94,7 +93,10 @@ set, in `resources-<shape>-<width>x<height>/fonts/`:
 - **`Figures`**, Saira Semi Condensed Medium, at the time's size: the heart rate, and the dashes of a
   missing one.
 - **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
-- **`Labels`**, Barlow Condensed Medium: the date.
+- **`Labels`**, Saira Semi Condensed Medium: the date.
+- **`Axis`**, Saira Semi Condensed Medium, 21 px at 416: the plots' scale, the timeline's times at
+  its ends, the distribution's band limits and zone names, and the empty-history text.
+- **`GaugeEnds`**, Saira Semi Condensed Medium, 24 px at 416: the gauge's two bottom lines.
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
 [`garmin-font-scaler`](https://github.com/wkusnierczyk/garmin-font-scaler) runs it once per resolution,
@@ -119,9 +121,9 @@ copied here by `make fonts`; never edit it by hand.
 | Time        | SairaSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
 | Figures     | SairaSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
 | Line labels | SairaSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
-| Labels      | BarlowCondensed medium      |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
-| Axis        | BarlowCondensed medium      |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
-| Gauge ends  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
+| Labels      | SairaSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
+| Axis        | SairaSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
+| Gauge ends  | SairaSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
 <!-- fonts.md: end -->
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
