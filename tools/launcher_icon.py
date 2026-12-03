@@ -29,7 +29,8 @@ Where Pillow cannot do what the mock's canvas does, it is matched like this:
 - `heartTop` probes the canvas path with isPointInPath at y = 0, 0.25, 0.5, ... at the bar's
   centre. Here the same probe runs on the heart's edge solved exactly: the x of each curve
   is a cubic in t, its roots give the crossings, and the first probe at or below the top
-  crossing is the answer. Checked against the browser's own isPointInPath: the same values.
+  crossing is the answer. Checked against the browser's own isPointInPath: the same values at
+  every bar's centre (at the outline's four tangent points the two can differ by one step).
 - The mock draws each size at 4 x on an anti-aliased canvas and lets the browser average it
   down. Pillow's fills are not anti-aliased, so each pixel of that 4 x image takes its
   coverage from 4 x 4 samples: the icon is drawn at 16 x and averaged down by whole blocks
@@ -64,6 +65,7 @@ HEART = (
 )
 
 # The bars, in box units: 9 from 60 px, 7 below, from LEFT across WIDTH with a gap between.
+# The outer two fall outside the heart and are clipped away, so 7 and 5 show.
 LEFT, WIDTH = 7, 86
 # How far each bar stops short of the heart's outline, in box units: a few chips, the
 # lobes kept. A bar never reaches above its top, nor below BAR_FLOOR, and the colour scale

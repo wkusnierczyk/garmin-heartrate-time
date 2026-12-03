@@ -9,8 +9,9 @@ A heart cut into the face's vertical bars, on black: each bar coloured from the 
 height, and some of them stopping short of the outline, so that the heart's top is ragged like a plot.
 It is the owner's pick on #20, candidate F of the icon mock ("a chipped heart of bars", 2026-12-03),
 drawn with the mock's numbers exactly by
-[`tools/launcher_icon.py`](../tools/launcher_icon.py): nine bars from 60 x 60, seven below, so they
-stay apart at the small sizes. Its docstring says how the drawing matches the mock's canvas (the Bezier
+[`tools/launcher_icon.py`](../tools/launcher_icon.py): seven bars show from 60 x 60 and five below,
+so they stay apart at the small sizes. The mock lays out nine bars, or seven, across the box; the
+outer two fall outside the heart and are clipped away. Its docstring says how the drawing matches the mock's canvas (the Bezier
 heart, the probe for its top, the anti-aliasing).
 
 The launcher icon's size is set per device, from 38 x 38 to 70 x 70 across the production products,
@@ -22,8 +23,10 @@ manifests name the epix Pro (Gen 2) 47 mm alone, so there is one icon, 60 x 60. 
 list returns (#42), `make icons` is all it takes to draw every size it needs and map every product.
 
 `make icons` regenerates all of it, this table included, after a change to the products or the
-drawing, and `make check-icons` checks it with no SDK (in CI too): the sizes, the mapping and this
-table, and every icon's pixels against the renderer. Both need
+drawing, and `make check-icons` checks it with no SDK (in CI too): the mapping, this table, and
+every icon's pixels against the renderer. It checks the sizes against the devices only where the
+SDK's device definitions are installed; in CI, which has none, it checks each PNG against its
+directory's size. Both need
 [`garmin-graphics-generator`](https://github.com/wkusnierczyk/garmin-graphics-generator) 0.8.1 or
 newer for `GRAPHICS_PYTHON`: `make install-garmin-graphics-generator` installs it from its tag, with
 Pillow 11.3.0, in a virtual environment of its own
