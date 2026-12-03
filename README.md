@@ -215,7 +215,7 @@ One source tree builds three apps: Lite, Premium, and the **development build**,
 face is in development, which adds a switch between Lite and Premium and a page of measurements, and
 is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
 are in [Development](docs/development.md); the development build's store beta in
-[The store beta](docs/beta.md).
+[The store beta](docs/beta.md); the launcher icon in [Graphics](docs/graphics.md).
 
 ## Licence
 
