@@ -42,27 +42,4 @@ class FaceTest {
         return true;
     }
 
-    // The date and the line's labels are one loaded Labels font, after a change of the
-    // settings too, when the fonts are loaded again (#43's review: two instances were kept).
-    (:test)
-    static function theLabelsFontIsLoadedOnce(logger as Test.Logger) as Boolean {
-        var buffer = Graphics.createBufferedBitmap({ :width => 120, :height => 100 }).get();
-        if (buffer == null) {
-            Test.assertMessage(false, "no buffered bitmap to draw into");
-            return false;
-        }
-        var dc = (buffer as Graphics.BufferedBitmap).getDc();
-        var face = new Face();
-        Face.settingsChanged();
-        face.onUpdate(dc);
-        var first = face.sharesLabels();
-        Face.settingsChanged();
-        face.onUpdate(dc);
-        Face.settingsChanged();
-        face.onUpdate(dc);
-        Test.assertMessage(first, "one Labels for the date and the line");
-        Test.assertMessage(face.sharesLabels(), "and still one after the settings changed twice");
-        return true;
-    }
-
 }

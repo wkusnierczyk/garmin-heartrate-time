@@ -24,6 +24,7 @@ day since midnight, the last 24 hours or the week.
 | Lite first. Premium is not worked on until Lite is released. | 2026-12-02 |
 | A browser mock first, no Monkey C. The face is implemented once the mock is settled (#7, #8). | 2026-12-02 |
 | **No seconds**, in either edition: the line stays one line (time, heart, heart rate, `BPM`) at a size that reads on the wrist. On the epix Pro (Gen 2) 47 mm the line at 44 px was too small, and with the seconds a larger line no longer fits inside the gauge (#43). | 2026-12-02 |
+| **The line, settled** after two trials on the wrist and a mock of the owner's idea (#43): Saira Semi Condensed, the time at 52 px at 416; `AM`/`PM` under the time, right-aligned to the minutes' right edge, and `BPM` under the heart rate, right-aligned to its right edge, both at half size and dim; the date above the time, right-aligned to the minutes' right edge. The line itself is the time, the heart and the heart rate, centred on what is drawn. Moving the labels under the line is what made room for the larger time: the widest line fits the screen and the gauge on every screen family (`design/DESIGN.md` §6.2). | 2026-12-03 |
 
 ### The face, from the mocks
 
@@ -33,8 +34,8 @@ Decided by the owner over six rounds of the browser mock (2026-12-02).
 |:--|:--|
 | Layouts | Two. **Plot in the centre** (the default): the date, then one line with the time, a heart and the current heart rate, the plot below, and the line of lowest, average and highest under it. **Plot as a gauge**: the date, the line and lowest, average, highest in the centre, and the timeline round the inside of the bezel. |
 | The gauge | For the timeline only. It covers 270 degrees and is open at the bottom, so its start (lower left, oldest) and end (lower right, newest) are plain. Higher heart rates reach further towards the centre. The start and end times stand in the opening; a small ruler at the start carries the low and the high value. |
-| The line | The time is one size in every setting and both layouts. In 12-hour time, AM or PM stands directly before the hour; `BPM` follows the heart rate, which stands against the heart. Both labels are half the height of the time, dim, on its baseline. No seconds (decided above). The heart stands on the baseline, as tall as the digits (owner, on the wrist, 2026-12-02, #43). The group is centred on what is drawn, the heart rate's digits as they are (owner, 2026-12-03, #43), and digits keep their place and size as they change: the group moves by half a cell only when the hour or the heart rate gains or loses a digit. No overrun of the screen or the gauge is acceptable (owner, 2026-12-03, #43); which labels give way, if any, is the owner's choice on the wrist. |
-| Date | Above the line and close to it, half the size of the time. |
+| The line | The time is one size in every setting and both layouts: Saira Semi Condensed at 52 px at 416 (owner, 2026-12-03, #43). The line is the time, the heart and the heart rate. In 12-hour time, AM or PM stands under the time, right-aligned to the minutes; `BPM` stands under the heart rate, right-aligned to it (owner, 2026-12-03, #43; before, AM/PM stood before the hour and `BPM` after the rate, on the line). Both labels are half the height of the time, dim. No seconds (decided above). The heart stands on the baseline, as tall as the digits (owner, on the wrist, 2026-12-02, #43). The line is centred on what is drawn, the heart rate's digits as they are (owner, 2026-12-03, #43), and digits keep their place and size as they change: the line moves by half a cell only when the hour or the heart rate gains or loses a digit. No overrun of the screen or the gauge is acceptable (owner, 2026-12-03, #43), and none remains. |
+| Date | Above the line and close to it, right-aligned to the minutes' right edge (owner, 2026-12-03, #43); in Barlow Condensed at 22 px at 416. |
 | Timeline themes | Bars and curve, a user setting; bars is the default. |
 | Timeline axes | A few ticks on each axis and little text. Vertical: the low and the high value only. Horizontal: the actual time at each end (with the weekday for the last 24 hours, dates for the week), no ticks at the ends, small disks between: at the quarter points, or at each midnight for the week. |
 | Periods | Hour, day (since midnight), last 24 hours and week. |
@@ -44,7 +45,7 @@ Decided by the owner over six rounds of the browser mock (2026-12-02).
 | Colours | Ember is the default: dim amber for low heart rates, through orange, to bright red for high ones. A setting offers the other sets: Garmin's zone colours as Garmin defines them (grey for zone 1 and below, blue, green, orange, red for zone 5), Ice and Mono. |
 | Lowest, average, highest | Symbols, not words: three horizontal bars with one lit and two dim, then the value. A setting shows or hides the line; another colours the symbols (not the values) green, yellow and red. |
 | Range arc | An optional arc in the centre layout, from a fixed low to a fixed high heart rate (40 to 190 by default, or 50 to 170, or adapted to the wearer's week): the period's span drawn bright, its average as a notch, the current heart rate as a disk. |
-| Always-on | The time as an outline and the plot as a grey line, slightly thicker than in the first mock; AM or PM at half size to the right of the time. The share of lit pixels is calculated, and the scene moves every minute so that no pixel stays lit. |
+| Always-on | The time and the plot as a grey line, slightly thicker than in the first mock. The share of lit pixels is calculated. Since 2026-12-02 (owner) the time is filled, not outlined, and a checkerboard that swaps every minute replaces the movement; since 2026-12-03 (#43) AM or PM stands under the time, right-aligned to the minutes, as awake. |
 
 ### The editions
 
@@ -210,7 +211,7 @@ The values are small, and a week of them is small too, provided they are kept as
 | Whether Lite records a week although it shows 24 hours, so that Premium's week is not empty on an upgrade (if the history can move at all). | owner | #2, #5 |
 | What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
 | The retention policy. | design | #5 |
-| If Saira Semi Condensed is chosen for the line (#43): its OFL reserves the font name "Saira", so whether the face's bitmap conversions of it are a Modified Version that may not carry the name, and how the README and the store page then name the typeface. | owner | #43 |
+| Saira Semi Condensed is the line's typeface (#43, 2026-12-03): its OFL reserves the font name "Saira", so whether the face's bitmap conversions of it are a Modified Version that may not carry the name, and how the README and the store page then name the typeface. Still open. | owner | #43 |
 
 ## To measure on the watch
 

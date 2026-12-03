@@ -1,54 +1,65 @@
+using Toybox.Graphics;
 using Toybox.Test;
 
 import Toybox.Lang;
 
 
 // The line's arithmetic with made-up font measures, so that every figure below can be
-// worked out by hand: a time cell of 21, its colon 12; a figure cell of 20, a dash 13; "PM"
-// 24 wide and "BPM" 36; and the gaps of the design's 44 px time, 6, 12 and 4, with a heart
-// box of 16, the design's before the heart grew to the digits' height (#43).
+// worked out by hand: a time cell of 27, its colon 12; a figure cell of 26, a dash 15; "PM"
+// 30 wide and "BPM" 44; and the gaps and the heart of the settled line's 52 px time (#43),
+// 14 and 5 px and a heart box of 39. LineDrawnTest measures the same operations in the real
+// fonts.
 (:test)
 class LineLayoutTest {
 
     static function widths() as LineLayout.Widths {
-        var w = LineLayout.widths(44, 31);
-        w.heartBox = 16;
-        w.timeCell = 21;
+        var w = LineLayout.widths(52, 36);
+        w.timeCell = 27;
         w.timeColon = 12;
-        w.figureCell = 20;
-        w.figureDash = 13;
-        w.meridiem = 24;
-        w.bpm = 36;
+        w.figureCell = 26;
+        w.figureDash = 15;
+        w.meridiem = 30;
+        w.bpm = 44;
         return w;
     }
 
-    static function same(a as LineLayout.Plan, b as LineLayout.Plan) as Boolean {
-        return a.left == b.left && a.width == b.width && a.meridiemX == b.meridiemX && a.timeX == b.timeX
-            && a.heartX == b.heartX && a.rateX == b.rateX && a.bpmX == b.bpmX;
+    // The operation of a role in a list, or null.
+    static function find(ops as Array<LineLayout.Op>, role as Number) as LineLayout.Op? {
+        for (var i = 0; i < ops.size(); i++) {
+            if (ops[i].role == role) {
+                return ops[i];
+            }
+        }
+        return null;
     }
 
-    // The gaps grow with the time, and the heart with the digits' height (#43): its unit hs
-    // is the cap height over Heart.HEIGHT, and its box 1.64 hs, its own width. At the design's 44 px the gaps
-    // are §6.2's 6, 12 and 4 px; the first line trial's 52, 60 and 68 px at 416 follow, and
-    // the 260 px screen's 28.
+    // Each operation's x, as one text, to compare two lists.
+    static function xs(ops as Array<LineLayout.Op>) as String {
+        var out = "";
+        for (var i = 0; i < ops.size(); i++) {
+            out += ops[i].role + "@" + ops[i].x + "/" + ops[i].base + " ";
+        }
+        return out;
+    }
+
+    // The gaps grow with the time's em, and the heart with the digits' height: its unit hs
+    // is the cap height over Heart.HEIGHT, and its box 1.64 hs, its own width. At 52 (416),
+    // 32 (260) and 58 (466).
     (:test)
     static function theGapsAndTheHeartFollowTheTime(logger as Test.Logger) as Boolean {
-        // size, cap height, then the small gap, the heart's, the rate's and the heart's box.
+        // em, cap height, then the heart's gap, the rate's and the heart's box.
         var table = [
-            [44, 31, 6, 12, 4, 33],     // 31 / 1.5328 = 20.22 hs, 1.64 hs = 33.2
-            [52, 36, 7, 14, 5, 39],     // 23.49 hs, 38.5
-            [60, 42, 8, 16, 5, 45],     // 27.40 hs, 44.9
-            [68, 48, 9, 19, 6, 51],     // 31.32 hs, 51.4
-            [28, 20, 4, 8, 3, 21]       // 13.05 hs, 21.4
+            [52, 36, 14, 5, 39],        // 36 / 1.5328 = 23.49 hs, 1.64 hs = 38.5
+            [32, 22, 9, 3, 24],         // 14.35 hs, 23.5
+            [58, 40, 16, 5, 43]         // 26.10 hs, 42.8
         ] as Array<Array<Number> >;
         for (var i = 0; i < table.size(); i++) {
             var t = table[i];
             Test.assertEqualMessage(Layout.cap(t[0]), t[1], "the cap height of a " + t[0] + " px font");
             var w = LineLayout.widths(t[0], t[1]);
-            Test.assertEqualMessage(w.gapSmall, t[2], "the small gap at " + t[0]);
-            Test.assertEqualMessage(w.gapHeart, t[3], "the heart's gap at " + t[0]);
-            Test.assertEqualMessage(w.gapRate, t[4], "the rate's gap at " + t[0]);
-            Test.assertEqualMessage(w.heartBox, t[5], "the heart's box at " + t[0]);
+            Test.assertEqualMessage(w.gapHeart, t[2], "the heart's gap at " + t[0]);
+            Test.assertEqualMessage(w.gapRate, t[3], "the rate's gap at " + t[0]);
+            Test.assertEqualMessage(w.heartBox, t[4], "the heart's box at " + t[0]);
             Test.assertEqual(w.cap, t[1]);
             Test.assertMessage(w.heartUnit > 0.0 && (w.heartUnit * Heart.HEIGHT - t[1]).abs() < 0.001,
                 "the heart's unit makes it the cap height tall at " + t[0]);
@@ -62,7 +73,6 @@ class LineLayoutTest {
     static function aDigitHasACellAndAnythingElseItsOwnWidth(logger as Test.Logger) as Boolean {
         Test.assertEqual(LineLayout.textWidth("09:05", 21, 12), 96);
         Test.assertEqual(LineLayout.textWidth("9:05", 21, 12), 75);
-        Test.assertEqual(LineLayout.textWidth(":07", 20, 11), 51);
         Test.assertEqual(LineLayout.textWidth("--", 20, 13), 26);
         Test.assertEqual(LineLayout.textWidth("", 20, 13), 0);
         var c = LineLayout.centres("09:05", 93, 21, 12);
@@ -75,135 +85,140 @@ class LineLayoutTest {
         return true;
     }
 
-    // The point of the cells: whatever the digits are, each stands where the one before it
-    // stood. Every minute of a day, in 24 and 12 hours, against the first of its length, and
-    // heart rates of two digits and of three against the first of theirs: a ticking digit
-    // moves nothing, only a change in the number of digits does.
+    // The point of the cells: whatever the digits are, nothing moves. Every minute of a day,
+    // in 24 and 12 hours, against the first of its length, with heart rates of two digits.
     (:test)
     static function aChangingDigitMovesNothing(logger as Test.Logger) as Boolean {
         var w = widths();
-        var first = LineLayout.centres("00:00", 93, w.timeCell, w.timeColon);
-        var plan = LineLayout.awake(208, "00:00", false, "60", true, w);
-        var oneDigit = LineLayout.awake(208, "1:00", true, "60", true, w);
-        var twoDigits = LineLayout.awake(208, "10:00", true, "60", true, w);
+        var plan = xs(LineLayout.awake(208, 121, 145, "00:00", null, "60", w));
+        var oneDigit = xs(LineLayout.awake(208, 121, 145, "1:00", "AM", "60", w));
+        var twoDigits = xs(LineLayout.awake(208, 121, 145, "10:00", "AM", "60", w));
         for (var minute = 0; minute < 1440; minute++) {
+            var rate = (40 + minute % 60).format("%d");
             var time = TimeText.hoursAndMinutes(minute / 60, minute % 60, true);
-            var c = LineLayout.centres(time, 93, w.timeCell, w.timeColon);
-            for (var i = 0; i < 5; i++) {
-                if (c[i] != first[i]) {
-                    Test.assertMessage(false, "character " + i + " of " + time + " moved to " + c[i]);
-                }
-            }
-            if (!same(LineLayout.awake(208, time, false, (40 + minute % 60).format("%d"), true, w), plan)) {
+            if (!xs(LineLayout.awake(208, 121, 145, time, null, rate, w)).equals(plan)) {
                 Test.assertMessage(false, "the line moved at " + time);
             }
             var twelve = TimeText.hoursAndMinutes(minute / 60, minute % 60, false);
-            var p12 = LineLayout.awake(208, twelve, true, (40 + minute % 60).format("%d"), true, w);
-            if (!same(p12, (twelve.length() == 4) ? oneDigit : twoDigits)) {
+            var p12 = xs(LineLayout.awake(208, 121, 145, twelve, TimeText.meridiem(minute / 60), rate, w));
+            if (!p12.equals((twelve.length() == 4) ? oneDigit : twoDigits)) {
                 Test.assertMessage(false, "the 12-hour line moved at " + twelve);
             }
         }
-        var three = LineLayout.awake(208, "00:00", false, "100", true, w);
+        var three = xs(LineLayout.awake(208, 121, 145, "00:00", null, "100", w));
         for (var bpm = 100; bpm < 255; bpm += 11) {
-            if (!same(LineLayout.awake(208, "23:59", false, bpm.format("%d"), true, w), three)) {
+            if (!xs(LineLayout.awake(208, 121, 145, "23:59", null, bpm.format("%d"), w)).equals(three)) {
                 Test.assertMessage(false, "the line moved at " + bpm + " bpm");
             }
         }
         return true;
     }
 
-    // The group is centred on what is drawn (owner, 2026-12-03, #43): the heart rate's digits
-    // as drawn, not three cells. A two-digit and a three-digit heart rate are each centred, and
-    // between 99 and 100 the whole group moves left by half a cell, and BPM right by half a
-    // cell; a missing heart rate is two dashes, centred too.
+    // The settled line by hand, "09:52", 72 bpm, 24 hours: the time 4 x 27 + 12 = 120, the
+    // heart's gap 14, its box 39, the rate's gap 5, the rate 52: 230 wide, from 93 to 323.
+    // BPM is right-aligned to the rate's right edge on the labels' baseline; there is no
+    // AM/PM. In 12 hours "9:52" PM: 203 wide, from 107; PM right-aligned to the minutes.
     (:test)
-    static function theGroupIsCentredOnWhatIsDrawn(logger as Test.Logger) as Boolean {
+    static function theLineByHand(logger as Test.Logger) as Boolean {
         var w = widths();
-        var two = LineLayout.awake(208, "09:05", false, "99", true, w);
-        var three = LineLayout.awake(208, "09:05", false, "100", true, w);
-        var none = LineLayout.awake(208, "09:05", false, "--", true, w);
-        var plans = [two, three, none] as Array<LineLayout.Plan>;
-        var rates = ["99", "100", "--"] as Array<String>;
-        for (var i = 0; i < plans.size(); i++) {
-            var p = plans[i];
-            Test.assertEqualMessage(p.bpmX + w.bpm, p.left + p.width, rates[i] + ": BPM ends the group");
-            Test.assertEqualMessage(p.timeX, p.left, rates[i] + ": the time starts it");
-            Test.assertMessage((2 * p.left + p.width - 2 * 208).abs() <= 1, rates[i] + ": centred on cx");
-            Test.assertEqualMessage(p.bpmX, p.rateX + LineLayout.textWidth(rates[i], w.figureCell, w.figureDash) + w.gapSmall,
-                rates[i] + ": BPM follows the digits drawn");
+        var ops = LineLayout.awake(208, 121, 145, "09:52", null, "72", w);
+        Test.assertEqual(ops.size(), 4);
+        var time = find(ops, LineLayout.TIME);
+        var heart = find(ops, LineLayout.HEART_RATE);
+        var rate = find(ops, LineLayout.RATE);
+        var bpm = find(ops, LineLayout.BPM);
+        Test.assertMessage(find(ops, LineLayout.MERIDIEM) == null, "no AM/PM in 24 hours");
+        if (time == null || heart == null || rate == null || bpm == null) {
+            Test.assertMessage(false, "the time, the heart, the rate and BPM");
+            return false;
         }
-        Test.assertEqual(three.width - two.width, w.figureCell);
-        Test.assertEqualMessage(two.left - three.left, w.figureCell / 2, "the group moves by half a cell");
-        Test.assertEqualMessage(three.bpmX - two.bpmX, w.figureCell / 2, "and BPM the other half");
-        Test.assertEqual(none.width, two.width - 2 * w.figureCell + 2 * w.figureDash);
+        Test.assertEqual(LineLayout.lineWidth("09:52", "72", w), 230);
+        Test.assertEqual(time.x, 93);
+        Test.assertEqual(time.kind, LineLayout.CELLS);
+        Test.assertEqual(time.base, 121);
+        Test.assertEqualMessage(heart.x, 93 + 120 + 14 + 19, "the heart's centre, in its box");
+        Test.assertEqual(heart.kind, LineLayout.HEART);
+        Test.assertEqual(rate.x, 93 + 120 + 14 + 39 + 5);
+        Test.assertEqual(bpm.x, 323);
+        Test.assertEqual(bpm.base, 145);
+        Test.assertEqual(bpm.justify, Graphics.TEXT_JUSTIFY_RIGHT);
+        Test.assertEqual(bpm.text, "BPM");
+        Test.assertEqual(LineLayout.extent(ops, w)[0], 93);
+        Test.assertEqual(LineLayout.extent(ops, w)[1], 323);
+
+        var twelve = LineLayout.awake(208, 121, 145, "9:52", "PM", "72", w);
+        var t12 = find(twelve, LineLayout.TIME);
+        var pm = find(twelve, LineLayout.MERIDIEM);
+        if (t12 == null || pm == null) {
+            Test.assertMessage(false, "the time and PM");
+            return false;
+        }
+        Test.assertEqual(t12.x, 208 - 203 / 2);
+        Test.assertEqualMessage(pm.x, t12.x + 93, "PM ends at the minutes' right edge");
+        Test.assertEqual(pm.justify, Graphics.TEXT_JUSTIFY_RIGHT);
+        Test.assertEqual(pm.base, 145);
+        Test.assertEqual(pm.text, "PM");
+
+        var date = LineLayout.date(208, 75, "WED 2 DEC", "9:52", "72", w);
+        Test.assertEqualMessage(date.x, t12.x + 93, "the date ends at the minutes' right edge too");
+        Test.assertEqual(date.justify, Graphics.TEXT_JUSTIFY_RIGHT);
+        Test.assertEqual(date.role, LineLayout.DATE);
+        Test.assertEqual(date.base, 75);
         return true;
     }
 
-    // Either label hidden (the development build's line trial, #43): the group is what is
-    // drawn, still centred.
+    // The line is centred on what is drawn (owner, 2026-12-03, #43): a missing, two- and
+    // three-digit heart rate, a one- and two-digit hour, each centred within a pixel; between
+    // 99 and 100 the line moves left by half a cell; the labels take no width.
     (:test)
-    static function aHiddenLabelTakesNoRoom(logger as Test.Logger) as Boolean {
+    static function theLineIsCentredOnWhatIsDrawn(logger as Test.Logger) as Boolean {
         var w = widths();
-        var both = LineLayout.awake(208, "10:05", true, "72", true, w);
-        var noBpm = LineLayout.awake(208, "10:05", true, "72", false, w);
-        var noMeridiem = LineLayout.awake(208, "10:05", false, "72", true, w);
-        var neither = LineLayout.awake(208, "10:05", false, "72", false, w);
-        Test.assertEqual(both.width, 240);
-        Test.assertEqual(noBpm.width, 240 - 6 - 36);
-        Test.assertEqual(noMeridiem.width, 240 - 24 - 6);
-        Test.assertEqual(neither.width, 240 - 30 - 42);
-        Test.assertEqualMessage(noBpm.rateX + 2 * w.figureCell, noBpm.left + noBpm.width, "the heart rate ends it");
-        Test.assertEqualMessage(noMeridiem.timeX, noMeridiem.left, "the time starts it");
-        var plans = [both, noBpm, noMeridiem, neither] as Array<LineLayout.Plan>;
-        for (var i = 0; i < plans.size(); i++) {
-            Test.assertMessage((2 * plans[i].left + plans[i].width - 2 * 208).abs() <= 1, "centred, " + i);
+        var times = ["9:52", "10:08", "09:52", "20:08"] as Array<String>;
+        var meridiems = ["AM", "PM", null, null] as Array<String?>;
+        var rates = ["--", "72", "128"] as Array<String>;
+        for (var t = 0; t < times.size(); t++) {
+            for (var r = 0; r < rates.size(); r++) {
+                var ops = LineLayout.awake(208, 121, 145, times[t], meridiems[t], rates[r], w);
+                var time = find(ops, LineLayout.TIME);
+                var rate = find(ops, LineLayout.RATE);
+                var bpm = find(ops, LineLayout.BPM);
+                if (time == null || rate == null || bpm == null) {
+                    Test.assertMessage(false, "the parts of the line");
+                    return false;
+                }
+                var right = rate.x + LineLayout.textWidth(rates[r], w.figureCell, w.figureDash);
+                var what = times[t] + " " + rates[r];
+                Test.assertMessage((time.x + right - 416).abs() <= 1, what + ": centred on cx");
+                Test.assertEqualMessage(right - time.x, LineLayout.lineWidth(times[t], rates[r], w), what + ": its width");
+                Test.assertEqualMessage(bpm.x, right, what + ": BPM ends at the rate's right edge");
+            }
+        }
+        var two = find(LineLayout.awake(208, 121, 145, "09:52", null, "99", w), LineLayout.TIME);
+        var three = find(LineLayout.awake(208, 121, 145, "09:52", null, "100", w), LineLayout.TIME);
+        if (two != null && three != null) {
+            Test.assertEqualMessage(two.x - three.x, w.figureCell / 2, "the line moves by half a cell");
         }
         return true;
     }
 
-    // The group's width follows the settings and how many digits the hour and the heart rate
-    // have.
+    // Always-on: the time alone, centred, and AM or PM under it, right-aligned to the minutes.
     (:test)
-    static function theGroupIsCentredFromTheSettingsAndTheDigitCounts(logger as Test.Logger) as Boolean {
+    static function inLowPowerTheTimeStandsAloneWithAmOrPmUnderIt(logger as Test.Logger) as Boolean {
         var w = widths();
-        // 24-hour: 96 + 12 + 16 + 4 + 40 + 6 + 36 = 210.
-        var p = LineLayout.awake(208, "09:05", false, "72", true, w);
-        Test.assertEqual(p.width, 210);
-        Test.assertEqual(p.left, 103);
-        Test.assertEqual(p.timeX, 103);
-        Test.assertEqual(p.heartX, 219);
-        Test.assertEqual(p.rateX, 231);
-        Test.assertEqual(p.bpmX, 277);
-        Test.assertEqualMessage(p.bpmX + w.bpm, p.left + p.width, "the group ends with BPM");
-
-        // 12-hour: "PM" and its gap before the time, 30, and one or two hour digits.
-        var one = LineLayout.awake(208, "9:05", true, "72", true, w);
-        Test.assertEqual(one.width, 219);
-        Test.assertEqual(one.left, 99);
-        Test.assertEqual(one.meridiemX, 99);
-        Test.assertEqual(one.timeX, 129);
-        var two = LineLayout.awake(208, "10:05", true, "72", true, w);
-        Test.assertEqual(two.width, 240);
-        Test.assertEqual(two.timeX, two.left + 30);
-        Test.assertEqual(two.left, 88);
-        Test.assertMessage((2 * (one.left - two.left) - w.timeCell).abs() <= 1,
-            "a second hour digit moves the group by half a cell, to the pixel");
-        return true;
-    }
-
-    // Always-on: the time alone, and AM or PM after it.
-    (:test)
-    static function inLowPowerTheTimeStandsAloneWithAmOrPmAfterIt(logger as Test.Logger) as Boolean {
-        var w = widths();
-        var p = LineLayout.lowPower(208, "09:05", false, w);
-        Test.assertEqual(p.width, 96);
-        Test.assertEqual(p.left, 160);
-        Test.assertEqual(p.timeX, 160);
-        var q = LineLayout.lowPower(208, "9:05", true, w);
-        Test.assertEqual(q.width, 75 + 6 + 24);
-        Test.assertEqual(q.timeX, q.left);
-        Test.assertEqual(q.meridiemX, q.left + 75 + 6);
-        Test.assertEqual(q.meridiemX + w.meridiem, q.left + q.width);
+        var p = LineLayout.lowPower(208, 121, 145, "09:05", null, w);
+        Test.assertEqual(p.size(), 1);
+        Test.assertEqual(p[0].x, 148);
+        Test.assertEqual(p[0].role, LineLayout.TIME);
+        var q = LineLayout.lowPower(208, 121, 145, "9:05", "AM", w);
+        Test.assertEqual(q.size(), 2);
+        Test.assertEqual(q[0].x, 208 - 93 / 2);
+        Test.assertEqual(q[1].role, LineLayout.MERIDIEM);
+        Test.assertEqual(q[1].x, q[0].x + 93);
+        Test.assertEqual(q[1].base, 145);
+        Test.assertEqual(q[1].justify, Graphics.TEXT_JUSTIFY_RIGHT);
+        var box = LineLayout.extent(q, w);
+        Test.assertEqual(box[0], q[0].x);
+        Test.assertEqual(box[1], q[0].x + 93);
         return true;
     }
 

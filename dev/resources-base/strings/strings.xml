@@ -7,16 +7,7 @@
     <!-- The master switch between Lite and Premium (#29). -->
     <string id="DevPremiumTitle">Premium edition</string>
 
-    <!-- The line trial (#43), as DevLine.label, labelsLabel and sampleLabel name its values. -->
-    <string id="DevLineTitle">Line size</string>
-    <string id="DevLine0">Saira 48</string>
-    <string id="DevLine1">Saira 50</string>
-    <string id="DevLine2">Semi 52</string>
-    <string id="DevLabelsTitle">Line labels</string>
-    <string id="DevLabels0">AM/PM and BPM</string>
-    <string id="DevLabels1">BPM hidden</string>
-    <string id="DevLabels2">AM/PM hidden</string>
-    <string id="DevLabels3">Both hidden</string>
+    <!-- The line's sample (#43), as DevLine.sampleLabel names its values. -->
     <string id="DevSampleTitle">Line sample</string>
     <string id="DevSample0">Current time</string>
     <string id="DevSample1">Widest line</string>

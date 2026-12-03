@@ -1,30 +1,52 @@
+using Toybox.Graphics;
 using Toybox.Math;
 
 import Toybox.Lang;
 
 
-// The line "[AM|PM] time  heart  heart rate BPM" (DESIGN.md §6.2, §6.3; the simulator's
-// drawLine, mono and monoW): strings and widths in, x positions out, with no screen.
+// The line as the owner settled it (2026-12-03, #43; DESIGN.md §6.2, §6.3; the design
+// simulator's drawLine, mono and monoW): strings and widths in, what to draw out, with no
+// screen. The face draws exactly these operations (Face.drawOps), and a test measures the
+// same operations in the real fonts (LineDrawnTest), so what is tested is what is drawn.
+//
+// The line itself is the time, the heart and the heart rate, centred on cx on what is drawn:
+// the time with as many hour digits as it has, the heart and the heart rate's digits as
+// drawn. Under it, on a baseline of their own, AM or PM (on a 12-hour watch) is right-aligned
+// to the minutes' right edge and BPM to the heart rate's; above it the date is right-aligned
+// to the minutes' too. The labels take no width of the line.
 //
 // Every digit has a cell of one width, the widest of the ten digits in its font, and is
-// drawn centred in it; a colon or a dash takes its own width. The group is centred on what
-// is drawn (owner, 2026-12-03, #43): the time with as many hour digits as it has, AM/PM if
-// shown, the heart, the heart rate's digits as drawn and BPM if shown. So its width follows
-// the settings and how many digits the hour and the heart rate have, never which digits are
-// shown: nothing moves when a digit changes, and the whole group moves by half a cell when
-// the hour or the heart rate gains or loses a digit (or the reading becomes "--").
+// drawn centred in it; a colon or a dash takes its own width. So the line's width follows
+// how many digits the hour and the heart rate have, never which digits are shown: nothing
+// moves when a digit changes, and the line moves by half a cell when the hour or the heart
+// rate gains or loses a digit (or the reading becomes "--").
 module LineLayout {
 
-    // §6.2's gaps, as fractions of the time's size, so that they grow with it (#43): at the
-    // design's 44 px at 416 they are its 6, 12 and 4 px, and on the other screens within a
-    // pixel of what its 0.014, 0.029 and 0.010 of s give.
-    const GAP_SMALL = 0.136;        // after AM/PM, and before BPM (6 px at 44)
-    const GAP_HEART = 0.273;        // between the time and the heart (12 px)
-    const GAP_RATE = 0.091;         // between the heart and the heart rate (4 px)
-    // The heart's box, in hs: its own width (Heart.HALF_WIDTH twice, 1.635 hs) and a little,
-    // where the design had 2.2 hs. The heart is as tall as the digits (Heart.unit), and the
-    // gaps around it are the line's own (#43).
+    // §6.2's gaps, as fractions of the time's em, so that they grow with it: 14 and 5 px at
+    // 52 (the mock's 0.27 and 0.091 of the size).
+    const GAP_HEART = 0.273;        // between the time and the heart
+    const GAP_RATE = 0.091;         // between the heart and the heart rate
+    // The heart's box, in hs: its own width (Heart.HALF_WIDTH twice, 1.635 hs) and a little.
+    // The heart is as tall as the digits (Heart.unit).
     const HEART_BOX = 1.64;
+
+    // What an operation draws.
+    enum {
+        CELLS,      // a text in cells, from x on (the time, the heart rate)
+        TEXT,       // a text, justified at x (AM/PM, BPM, the date)
+        HEART       // the heart, centred on x, its tip on the baseline
+    }
+
+    // What an operation is, which is also the font it is drawn in (Face.fontFor) and its
+    // colour.
+    enum {
+        TIME,       // the time's font
+        RATE,       // the figures'
+        HEART_RATE, // the heart: no font
+        MERIDIEM,   // the line's labels' font
+        BPM,        // the line's labels' font
+        DATE        // the date's font
+    }
 
     // What the fonts and the screen give: measured once, when the fonts are loaded.
     class Widths {
@@ -34,7 +56,6 @@ module LineLayout {
         var figureDash as Number = 0;
         var meridiem as Number = 0;         // the width of "AM" or "PM", the wider, in the labels' font
         var bpm as Number = 0;              // the width of "BPM" there
-        var gapSmall as Number = 0;
         var gapHeart as Number = 0;
         var gapRate as Number = 0;
         var heartBox as Number = 0;
@@ -45,27 +66,34 @@ module LineLayout {
         }
     }
 
-    // Where each part starts. A part that is not drawn has the x it would have had.
-    class Plan {
-        var left as Number = 0;         // the group's left edge
-        var width as Number = 0;        // and its width; the group is centred on cx
-        var meridiemX as Number = 0;    // AM or PM, left-aligned here
-        var timeX as Number = 0;        // the time's first cell
-        var heartX as Number = 0;       // the heart's centre
-        var rateX as Number = 0;        // the heart rate's first cell
-        var bpmX as Number = 0;         // BPM, left-aligned here
+    // One thing to draw: what, as which part (and so in which font), at x on a baseline, with
+    // a justification (Graphics.TEXT_JUSTIFY_*; a CELLS operation starts at x, a HEART is
+    // centred on it).
+    class Op {
+        var kind as Number;
+        var role as Number;
+        var text as String;
+        var x as Number;
+        var base as Number;
+        var justify as Number;
 
-        function initialize() {
+        function initialize(kind as Number, role as Number, text as String, x as Number, base as Number,
+            justify as Number) {
+            self.kind = kind;
+            self.role = role;
+            self.text = text;
+            self.x = x;
+            self.base = base;
+            self.justify = justify;
         }
     }
 
-    // The gaps and the heart for a time of timeSize pixels whose digits are cap high (the
-    // font's: Layout.cap of its ascent); the font measures are the caller's to fill in.
-    function widths(timeSize as Number, cap as Number) as Widths {
+    // The gaps and the heart for a time font of this em whose digits are cap high (Layout.em
+    // and Layout.cap of its ascent); the font measures are the caller's to fill in.
+    function widths(em as Number, cap as Number) as Widths {
         var w = new Widths();
-        w.gapSmall = Geometry.len(GAP_SMALL, timeSize);
-        w.gapHeart = Geometry.len(GAP_HEART, timeSize);
-        w.gapRate = Geometry.len(GAP_RATE, timeSize);
+        w.gapHeart = Geometry.len(GAP_HEART, em);
+        w.gapRate = Geometry.len(GAP_RATE, em);
         w.cap = cap;
         w.heartUnit = Heart.unit(cap);
         w.heartBox = Math.round(HEART_BOX * w.heartUnit).toNumber();
@@ -96,42 +124,95 @@ module LineLayout {
         return out;
     }
 
-    // The whole line, awake. time is "H:MM" or "HH:MM"; meridiem says whether AM or PM stands
-    // before it (a 12-hour watch); rate is the heart rate as drawn, digits or "--"; bpm whether
-    // BPM follows it (the store builds always; the development build's line trial can hide
-    // either label, #43). The owner removed the seconds (#43): the line is one line, and they
-    // made it too wide.
-    function awake(
-        cx as Number, time as String, meridiem as Boolean, rate as String, bpm as Boolean, w as Widths
-    ) as Plan {
-        var p = new Plan();
-        var wa = meridiem ? w.meridiem + w.gapSmall : 0;
-        var wm = textWidth(time, w.timeCell, w.timeColon);
-        var wh = textWidth(rate, w.figureCell, w.figureDash);
-        p.width = wa + wm + w.gapHeart + w.heartBox + w.gapRate + wh + (bpm ? w.gapSmall + w.bpm : 0);
-        p.left = cx - p.width / 2;
-        p.meridiemX = p.left;
-        p.timeX = p.left + wa;
-        var heartLeft = p.timeX + wm + w.gapHeart;
-        p.heartX = heartLeft + w.heartBox / 2;
-        p.rateX = heartLeft + w.heartBox + w.gapRate;
-        p.bpmX = p.rateX + wh + w.gapSmall;
-        return p;
+    // The width of the line itself: the time, the heart and the heart rate as drawn.
+    function lineWidth(time as String, rate as String, w as Widths) as Number {
+        return textWidth(time, w.timeCell, w.timeColon) + w.gapHeart + w.heartBox + w.gapRate
+            + textWidth(rate, w.figureCell, w.figureDash);
     }
 
-    // The always-on line (§14.2): the time alone, centred, and on a 12-hour watch AM or PM
-    // after it, not before.
-    function lowPower(cx as Number, time as String, meridiem as Boolean, w as Widths) as Plan {
-        var p = new Plan();
-        var wm = textWidth(time, w.timeCell, w.timeColon);
-        p.width = wm + (meridiem ? w.gapSmall + w.meridiem : 0);
-        p.left = cx - p.width / 2;
-        p.timeX = p.left;
-        p.meridiemX = p.left + wm + w.gapSmall;
-        p.heartX = p.meridiemX;
-        p.rateX = p.meridiemX;
-        p.bpmX = p.meridiemX;
-        return p;
+    // Where the time starts: the line centred on cx.
+    function timeLeft(cx as Number, time as String, rate as String, w as Widths) as Number {
+        return cx - lineWidth(time, rate, w) / 2;
+    }
+
+    // The minutes' right edge, which AM/PM and the date are right-aligned to.
+    function timeRight(cx as Number, time as String, rate as String, w as Widths) as Number {
+        return timeLeft(cx, time, rate, w) + textWidth(time, w.timeCell, w.timeColon);
+    }
+
+    // The line, awake: time is "H:MM" or "HH:MM"; meridiem "AM" or "PM", or null on a 24-hour
+    // watch; rate the heart rate as drawn, digits or "--". base is the line's baseline and
+    // labelBase that of AM/PM and BPM under it (Layout.Frame's lineBase, lineLabelBase).
+    function awake(
+        cx as Number, base as Number, labelBase as Number,
+        time as String, meridiem as String?, rate as String, w as Widths
+    ) as Array<Op> {
+        var left = timeLeft(cx, time, rate, w);
+        var right = left + textWidth(time, w.timeCell, w.timeColon);
+        var heartLeft = right + w.gapHeart;
+        var rateX = heartLeft + w.heartBox + w.gapRate;
+        var rateRight = rateX + textWidth(rate, w.figureCell, w.figureDash);
+        var ops = [
+            new Op(CELLS, TIME, time, left, base, Graphics.TEXT_JUSTIFY_LEFT),
+            new Op(HEART, HEART_RATE, "", heartLeft + w.heartBox / 2, base, Graphics.TEXT_JUSTIFY_CENTER),
+            new Op(CELLS, RATE, rate, rateX, base, Graphics.TEXT_JUSTIFY_LEFT),
+            new Op(TEXT, BPM, "BPM", rateRight, labelBase, Graphics.TEXT_JUSTIFY_RIGHT)
+        ] as Array<Op>;
+        if (meridiem != null) {
+            ops.add(new Op(TEXT, MERIDIEM, meridiem, right, labelBase, Graphics.TEXT_JUSTIFY_RIGHT));
+        }
+        return ops;
+    }
+
+    // The always-on line (§14.2): the time alone, centred on cx, and on a 12-hour watch AM
+    // or PM under it, right-aligned to the minutes, as awake.
+    function lowPower(
+        cx as Number, base as Number, labelBase as Number, time as String, meridiem as String?, w as Widths
+    ) as Array<Op> {
+        var width = textWidth(time, w.timeCell, w.timeColon);
+        var left = cx - width / 2;
+        var ops = [new Op(CELLS, TIME, time, left, base, Graphics.TEXT_JUSTIFY_LEFT)] as Array<Op>;
+        if (meridiem != null) {
+            ops.add(new Op(TEXT, MERIDIEM, meridiem, left + width, labelBase, Graphics.TEXT_JUSTIFY_RIGHT));
+        }
+        return ops;
+    }
+
+    // The date above the line, right-aligned to the minutes' right edge (owner, 2026-12-03):
+    // it follows the line when the line moves by half a cell.
+    function date(cx as Number, base as Number, text as String, time as String, rate as String, w as Widths) as Op {
+        return new Op(TEXT, DATE, text, timeRight(cx, time, rate, w), base, Graphics.TEXT_JUSTIFY_RIGHT);
+    }
+
+    // The box of the operations, [left, right], each text taken at the width the measures
+    // give it (AM or PM at the wider of the two): what the fit is worked out on.
+    function extent(ops as Array<Op>, w as Widths) as [Number, Number] {
+        var lo = 0;
+        var hi = 0;
+        for (var i = 0; i < ops.size(); i++) {
+            var op = ops[i];
+            var a;
+            var b;
+            if (op.kind == CELLS) {
+                a = op.x;
+                b = op.x + ((op.role == TIME) ? textWidth(op.text, w.timeCell, w.timeColon)
+                    : textWidth(op.text, w.figureCell, w.figureDash));
+            } else if (op.kind == HEART) {
+                a = op.x - w.heartBox / 2;
+                b = a + w.heartBox;
+            } else {
+                var width = (op.role == BPM) ? w.bpm : w.meridiem;
+                a = (op.justify == Graphics.TEXT_JUSTIFY_RIGHT) ? op.x - width : op.x;
+                b = a + width;
+            }
+            if (i == 0 || a < lo) {
+                lo = a;
+            }
+            if (i == 0 || b > hi) {
+                hi = b;
+            }
+        }
+        return [lo, hi];
     }
 
     function isDigit(c as Char) as Boolean {

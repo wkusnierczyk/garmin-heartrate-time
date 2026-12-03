@@ -7,7 +7,7 @@ import Toybox.Lang;
 // The development build's on-watch menu, what getSettingsView() returns: the edition
 // switch, the measurements page and, until the face's settings menu exists (#18), the
 // setting the face has so far (the date), so that it can be flipped on the watch, and the
-// line trial (#43): its size, its labels and its sample. A plain Menu2 for
+// line's sample (#43), the widest line in place of the time and heart rate. A plain Menu2 for
 // now; the real settings menu, with its dimmed rows, takes the first two entries in as its
 // last and replaces the others.
 module DevMenu {
@@ -16,9 +16,6 @@ module DevMenu {
     const EDITION = "Edition";
     const MEASUREMENTS = "Measurements";
     const SHOW_DATE = "Show date";
-    const LINE_SIZE = "Line size";
-    const LINE_ONLY = ", 416 px only";
-    const LINE_LABELS = "Line labels";
     const LINE_SAMPLE = "Line sample";
     // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
     // log says "too wide for a layout".
@@ -43,8 +40,6 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(EDITION, editionLabel(premium), EDITION, null));
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
-        menu.addItem(new WatchUi.MenuItem(LINE_SIZE, lineLabel(DevLine.current()), LINE_SIZE, null));
-        menu.addItem(new WatchUi.MenuItem(LINE_LABELS, DevLine.labelsLabel(DevLine.labels()), LINE_LABELS, null));
         menu.addItem(new WatchUi.MenuItem(LINE_SAMPLE, DevLine.sampleLabel(DevLine.sample()), LINE_SAMPLE, null));
         return menu;
     }
@@ -97,18 +92,11 @@ module DevMenu {
         return band[0];
     }
 
-    // The line-size entry's sub-label: the entry, and that the trial's fonts are made for
-    // 416 px screens (the epix Pro (Gen 2) 47 mm) alone, so that on another screen the sizes
-    // are not what they say (#43).
-    function lineLabel(n as Number) as String {
-        return DevLine.label(n) + LINE_ONLY;
-    }
-
     function editionLabel(premium as Boolean) as String {
         return premium ? "Premium" : "Lite";
     }
 
-    // What the face shows of the switch while awake, and of the line trial (#43): "wide" when
+    // What the face shows of the switch while awake, and of the line's fit (#43): "wide" when
     // the widest line the settings can draw is wider than its room in either layout, and
     // SAMPLE in place of DEV when the line shows the widest line rather than the time and the
     // heart rate.
@@ -161,10 +149,6 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
         }
         if (DevMenu.EDITION.equals(id)) {
             item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
-        } else if (DevMenu.LINE_SIZE.equals(id)) {
-            item.setSubLabel(DevMenu.lineLabel(DevLine.next()));
-        } else if (DevMenu.LINE_LABELS.equals(id)) {
-            item.setSubLabel(DevLine.labelsLabel(DevLine.nextLabels()));
         } else if (DevMenu.LINE_SAMPLE.equals(id)) {
             item.setSubLabel(DevLine.sampleLabel(DevLine.nextSample()));
         } else if (key != null) {
