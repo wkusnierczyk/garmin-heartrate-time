@@ -14,42 +14,57 @@ module Layout {
         GAUGE       // the timeline round the inside of the bezel, the rest in the centre
     }
 
-    // §5.1, plot in the centre.
-    const CENTRE_DATE = 0.183;
-    const CENTRE_LINE = 0.279;
+    // §5.1, plot in the centre, as the mock of the settled line has it (owner, 2026-12-03,
+    // #43) at 416: the line's baseline at 85 + its cap height (121), the date 10 above the
+    // digits' top (75), the plot from 22 under the labels' baseline (167) to where it ended.
+    const CENTRE_DATE = 0.180;
+    const CENTRE_LINE = 0.291;
     const CENTRE_PLOT_X = 0.149;
-    const CENTRE_PLOT_Y = 0.337;
+    const CENTRE_PLOT_Y = 0.401;
     const CENTRE_PLOT_W = 0.712;
-    const CENTRE_PLOT_H = 0.385;            // without the low/avg/high line
-    const CENTRE_PLOT_H_STATS = 0.337;      // with it
+    const CENTRE_PLOT_H = 0.320;            // without the low/avg/high line
+    const CENTRE_PLOT_H_STATS = 0.272;      // with it
     const CENTRE_STATS = 0.822;
 
-    // §5.2, plot as a gauge.
+    // §5.2, plot as a gauge: the line's block, the digits and the labels under them, centred
+    // on cy (the baseline at 214); the date 12 above the digits' top (166), low/avg/high 40
+    // under the labels' baseline (278), and the empty-history text 42 under that (320).
     const GAUGE_R = 0.481;
     const GAUGE_D = 0.106;
-    const GAUGE_DATE = 0.413;
+    const GAUGE_DATE = 0.399;
     const GAUGE_LINE = 0.514;
-    const GAUGE_STATS = 0.620;
-    const GAUGE_EMPTY = 0.721;
+    const GAUGE_STATS = 0.668;
+    const GAUGE_EMPTY = 0.769;
     const GAUGE_LABELS = 0.913;
     const GAUGE_LABEL_DX = 0.159;
 
-    // §6.1: the time's size, and the half size of AM/PM, BPM and the date.
-    const TIME_SIZE = 0.106;
-    const SMALL_SIZE = 0.053;
+    // §6.1: the time's and the heart rate's size (52 at 416) and the half size of AM/PM and
+    // BPM (26), in Saira Semi Condensed (owner, 2026-12-03, #43); the date's (22), in Barlow
+    // Condensed. garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
+    // where a size falls on a half pixel (the time at 260, the labels at 360) the font is a
+    // pixel under what Geometry.len gives: the line takes its em from its font (em), never
+    // from these.
+    const TIME_SIZE = 0.125;
+    const LABEL_SIZE = 0.0625;
+    const DATE_SIZE = 0.053;
+    // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
+    // half size x 0.75 + 4).
+    const LABEL_DROP = 0.058;
     // §6.7: the low/avg/high values (20 at 416) and the axis labels (14).
     const VALUE_SIZE = 0.048;
     const AXIS_SIZE = 0.034;
     // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
-    // (the bitmaps' line height less their base: 9 of 44 at 416).
+    // (the bitmaps' line height less their base: 5 of 22 at 416). The line's digits and
+    // labels reach nothing below theirs.
     const DESCENT = 0.21;
-    // The digits' cap height, the height of a flat digit's ink above the baseline, as a
-    // share of the font's size: Barlow's 700 units of 1000, in Barlow Condensed and Barlow
-    // Semi Condensed alike (their OS/2 cap height). A round digit overshoots it by a pixel
-    // at some sizes. tools/check-font-config.py measures it in every bitmap of the time and
-    // the figures. The line-size trial's Saira Semi Condensed has its own (DevLine.CAPS); the
-    // date's rise in frameFor takes Barlow's for it too, within a pixel.
-    const CAP = 0.70;
+    // Saira Semi Condensed's metrics per em, from its TTF (tools/check-font-config.py reads
+    // both and compares): its ascender, 1.135, which ttf2bmp rounds up to the font's ascent
+    // (60 at 52 px); and the digits' cap height, 0.688, the height of a flat digit's ink
+    // above the baseline (36 at 52), which the heart's height follows. A round digit
+    // overshoots it by a pixel at some sizes. tools/check-font-config.py measures it in
+    // every bitmap of the time and the figures.
+    const ASCENDER = 1.135;
+    const CAP = 0.688;
 
     // One screen's positions and sizes, in pixels. What a layout does not have is 0.
     class Frame {
@@ -63,6 +78,7 @@ module Layout {
         // Baselines.
         var dateBase as Number = 0;
         var lineBase as Number = 0;
+        var lineLabelBase as Number = 0;    // AM/PM and BPM, under the line (§6.2)
         var statsBase as Number = 0;    // low / avg / high (#16, #17)
 
         // The plot's rectangle, in the centre layout (#16, #17).
@@ -80,9 +96,9 @@ module Layout {
         var labelStartX as Number = 0;
         var labelEndX as Number = 0;
 
-        // Text sizes, the font's em in pixels.
-        var timeSize as Number = 0;
-        var smallSize as Number = 0;
+        // Text sizes, the font's em in pixels, as the design has them, for what is placed
+        // against them. The line's own are read from its fonts (em), never from the frame.
+        var dateSize as Number = 0;
         var valueSize as Number = 0;
         var axisSize as Number = 0;
 
@@ -96,9 +112,14 @@ module Layout {
         return baseline - ascent;
     }
 
-    // The digits' cap height for a font of this size, in whole pixels. A bitmap font's
-    // ascent is its size (tools/check-font-config.py), so this is also the cap height of a
-    // loaded font from Graphics.getFontAscent.
+    // The em of a line font from its ascent (Graphics.getFontAscent): ttf2bmp rounds the
+    // ascent up from em x ASCENDER, so this gives the em back for every size the line's
+    // fonts have (tools/check-font-config.py checks each).
+    function em(ascent as Number) as Number {
+        return Math.floor(ascent / ASCENDER).toNumber();
+    }
+
+    // The digits' cap height of a line font of this em, in whole pixels.
     function cap(size as Number) as Number {
         return Math.round(CAP * size).toNumber();
     }
@@ -111,16 +132,6 @@ module Layout {
     // The frame of a screen. layout is the *derived* setting (Settings.derive), and showStats
     // the derived one too: the plot's height follows it alone, never the data.
     function frame(width as Number, height as Number, layout as Number, showStats as Boolean) as Frame {
-        return frameFor(width, height, layout, showStats, TIME_SIZE);
-    }
-
-    // The same with the time at another size, a fraction of s: the development build's
-    // line-size trial (#43). AM/PM and BPM are half the time's size, and the date keeps
-    // its distance from the top of the digits, so it moves up by what the digits grow.
-    // Everything else stays where the design has it.
-    function frameFor(
-        width as Number, height as Number, layout as Number, showStats as Boolean, timeSize as Float
-    ) as Frame {
         var f = new Frame();
         var s = Geometry.side(width, height);
         f.width = width;
@@ -129,13 +140,11 @@ module Layout {
         f.cx = width / 2;
         f.cy = height / 2;
         f.gauge = (layout == GAUGE);
-        f.timeSize = Geometry.len(timeSize, s);
-        f.smallSize = Geometry.len(timeSize * SMALL_SIZE / TIME_SIZE, s);
+        f.dateSize = Geometry.len(DATE_SIZE, s);
         f.valueSize = Geometry.len(VALUE_SIZE, s);
         f.axisSize = Geometry.len(AXIS_SIZE, s);
-        var rise = cap(f.timeSize) - cap(Geometry.len(TIME_SIZE, s));
         if (f.gauge) {
-            f.dateBase = Geometry.at(GAUGE_DATE, s, height) - rise;
+            f.dateBase = Geometry.at(GAUGE_DATE, s, height);
             f.lineBase = Geometry.at(GAUGE_LINE, s, height);
             f.statsBase = Geometry.at(GAUGE_STATS, s, height);
             f.gaugeR = Geometry.len(GAUGE_R, s);
@@ -146,7 +155,7 @@ module Layout {
             f.labelStartX = f.cx - dx;
             f.labelEndX = f.cx + dx;
         } else {
-            f.dateBase = Geometry.at(CENTRE_DATE, s, height) - rise;
+            f.dateBase = Geometry.at(CENTRE_DATE, s, height);
             f.lineBase = Geometry.at(CENTRE_LINE, s, height);
             f.statsBase = Geometry.at(CENTRE_STATS, s, height);
             f.plotX = Geometry.at(CENTRE_PLOT_X, s, width);
@@ -154,6 +163,7 @@ module Layout {
             f.plotW = Geometry.len(CENTRE_PLOT_W, s);
             f.plotH = Geometry.len(showStats ? CENTRE_PLOT_H_STATS : CENTRE_PLOT_H, s);
         }
+        f.lineLabelBase = f.lineBase + Geometry.len(LABEL_DROP, s);
         return f;
     }
 

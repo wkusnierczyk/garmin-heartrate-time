@@ -65,8 +65,8 @@ class HeartTest {
     }
 
     // The heart stands on the baseline and is exactly as tall as the digits, the cap height,
-    // at every size the line can have: the store's on every screen (28 to 49 px) and the
-    // line-size trial's at 416 (44 to 68), #43.
+    // at every size the line can have, the settled line's on every screen (32 to 58 px, #43)
+    // and more.
     (:test)
     static function theHeartIsAsTallAsTheDigits(logger as Test.Logger) as Boolean {
         for (var size = 20; size <= 72; size++) {
