@@ -72,7 +72,7 @@ The development build is the face with three additions, none of which is in a st
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
 - the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch,
-  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are dimmed and starred,
+  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are starred,
   as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
   everything else; **Measurements**, the page below; and **Line sample** (#43;
   [`measurements.md`](measurements.md)), which draws the widest line the watch can show in

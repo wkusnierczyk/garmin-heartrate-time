@@ -68,9 +68,13 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
 
 ## The settings menu
 
-The settings and their values are in the [README](../README.md#settings). In the face's menu on the
-watch each row is a setting with its value under it: select steps a list to its next value and turns a
-switch on or off. The value shown is the one the face draws by.
+The settings and their values are in the [README](../README.md#settings). The menu on the watch is the
+watch's own (a `Menu2`, #57): each row is a setting with its value under it, a switch reading plain
+`On` or `Off`; select steps a list to its next value and turns a switch on or off. The value shown is
+the one the face draws by. In Lite, a setting Lite does not offer carries an amber star at the row's
+right and does nothing when selected; it is not dimmed, since the watch's menu cannot dim a row. The
+system lays the rows out in its own fonts and shortens what does not fit: the names and values that
+may be cut on a starred row are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2.
 
 ## The browser simulator
 

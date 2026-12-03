@@ -16,7 +16,8 @@ licence reserves the name "Saira"; whether these bitmap conversions may carry it
 ## The fonts
 
 A watch draws a bitmap font at the one size it was made at, so every screen resolution has its own
-set, in `resources-<shape>-<width>x<height>/fonts/`:
+set, in `resources-<shape>-<width>x<height>/fonts/`. The settings menu is the watch's own and uses
+the watch's fonts, so it has none here (#57):
 
 - **`Time`**, Saira Semi Condensed SemiBold: the time's digits and colon.
 - **`Figures`**, Saira Semi Condensed Medium, at the time's size: the heart rate, and the dashes of a
@@ -27,8 +28,6 @@ set, in `resources-<shape>-<width>x<height>/fonts/`:
   its ends, the distribution's band limits and zone names, the empty-history text, and the
   lowest, average and highest heart rate's values (#48).
 - **`GaugeEnds`**, Saira Semi Condensed Medium, 24 px at 416: the gauge's two bottom lines.
-- **`MenuTitle`**, **`MenuLabel`**, **`MenuFocus`** (SemiBold) and **`MenuValue`**, Saira Semi
-  Condensed: the settings menu's title, its rows' names, the focused row's name and the values (#18).
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which
 `make check-fonts` measures in every bitmap of the time and the figures.
@@ -67,10 +66,6 @@ resolution, and copied here by `make fonts`; never edit it by hand.
 | Labels      | SairaSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | SairaSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
 | Gauge ends  | SairaSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
-| Menu title  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
-| Menu label  | SairaSemiCondensed medium   |                20 |                12 |                13 |                17 |                19 |                22 |                22 |                    15 |                    22 |
-| Menu focus  | SairaSemiCondensed semibold |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
-| Menu value  | SairaSemiCondensed medium   |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 <!-- fonts.md: end -->
 
 ## The fit
@@ -79,5 +74,4 @@ resolution, and copied here by `make fonts`; never edit it by hand.
 watch can draw and fails if it overruns the screen or the gauge anywhere (#43); the table is in
 [`design/DESIGN.md`](../design/DESIGN.md) §6.2. It does the same for the widest lowest, average and
 highest (three three-digit values): inside the gauge or on the screen, and clear of what is above and
-below it (§11), and for the settings menu's longest names and values, clear of the Premium star and the
-screen's edge.
+below it (§11).

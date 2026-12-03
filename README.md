@@ -31,6 +31,7 @@ it is built from this repository and sideloaded, or installed as the development
 * [Installation](#installation)
 * [Fonts](#fonts)
 * [Build, test, deploy](#build-test-deploy)
+* [Licence](#licence)
 * [More](#more)
 
 ## Heart rate over time
@@ -78,9 +79,10 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | Date | no | a setting |
 | Range arc | no | a setting, not drawn yet (#56) |
 
-Lite keeps Premium's whole settings menu, with the options it does not offer dimmed and marked with an
-amber star. Neither edition is released yet. The decisions behind the editions are in
-[`docs/considerations.md`](docs/considerations.md), *The editions*.
+Lite keeps Premium's whole settings menu, with the options it does not offer marked with an amber
+star (not dimmed: the watch's own menu cannot dim a row). Neither edition is released yet. The
+decisions behind the editions are in [`docs/considerations.md`](docs/considerations.md), *The
+editions*.
 
 ## Features
 
@@ -111,7 +113,8 @@ Every element in detail, with the rules for each: [The face in detail](docs/feat
 
 Every setting can be changed on the watch, in the face's own menu (on the epix Pro: hold the middle
 left button on the face, *Watch Face*, *Customize*; the path varies between watches), and in the
-Connect IQ phone app; the two change the same settings.
+Connect IQ phone app; the two change the same settings. The menu is the watch's own: each row is a
+setting with its value under it, a switch reading plain `On` or `Off`.
 
 | Setting | Values | Default | Lite |
 |:--|:--|:--|:--|
@@ -130,9 +133,11 @@ Connect IQ phone app; the two change the same settings.
 | Record history | On, Off | On | yes |
 | Clear history | asks *Clear history?* on the watch; a switch on the phone | | yes |
 
-* **Lite** has the same menu: a setting it does not offer is dimmed, shows the value Lite uses, and
-  carries an amber star at its right; selecting it does nothing. Lite's phone settings list its own
-  five settings only.
+* **Lite** has the same menu: a setting it does not offer carries an amber star at its right and
+  shows the value Lite uses; selecting it does nothing. It is not dimmed, since the watch's menu cannot
+  dim a row. The watch shortens a name or value too long for a starred row; which ones may be cut is
+  in [`design/DESIGN.md`](design/DESIGN.md) §15.2. Lite's phone settings list its own five settings
+  only.
 * **Not working yet**: the range arc and its ends (#56), and the two history rows: the face keeps no
   recording of its own until #15, so *Record history* has nothing to stop and *Clear history* nothing
   to erase. Their settings are stored, and take effect when those parts land.
@@ -162,7 +167,8 @@ The development build is the face with a switch between Lite and Premium and a p
 
 ## Fonts
 
-The Heartrate Time watch face uses one custom typeface for every text:
+The Heartrate Time watch face draws every text in one custom typeface (the settings menu is the
+watch's own, in the watch's fonts):
 
 * [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), SemiBold for the
   time and Medium for everything else, under the SIL Open Font License 1.1
@@ -210,6 +216,12 @@ face is in development, which adds a switch between Lite and Premium and a page 
 is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
 are in [Development](docs/development.md); the development build's store beta in
 [The store beta](docs/beta.md).
+
+## Licence
+
+The code is under the [MIT License](LICENSE). The typeface, Saira Semi Condensed, is under the
+[SIL Open Font License 1.1](resources/fonts/OFL-SairaSemiCondensed.txt), its TTFs taken unchanged
+from google/fonts ([Fonts](docs/fonts.md)).
 
 ## More
 
