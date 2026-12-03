@@ -109,7 +109,7 @@ Neither edition has seconds: the owner removed them, to keep the line one line a
 on the wrist (2026-12-02, #43; §6).
 
 Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium
-(§15.3).
+by an amber star (§15.3).
 
 **One function decides what is drawn.** The stored settings and the edition go through `derive`, and
 everything else reads its result (the simulator's `derive()` is the reference):
@@ -405,6 +405,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
 | Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
 | GaugeEnds, weight 500 | Saira Semi Condensed | 24 | the gauge's two bottom lines (§8.2): the months' and AM/PM's capitals `ABCDEFGJLMNOPRSTUVY`, `0123456789: ot` (no weekday since #52) |
+| MenuTitle, weight 500; MenuLabel, 500; MenuFocus, 600; MenuValue, 500 | Saira Semi Condensed | 16, 20, 24, 14 | the settings menu (§15.3, #18): every letter, the digits and ` ,./?-` |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
@@ -424,7 +425,10 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
   chose Saira, 1.5x and 24 px on the wrist; Barlow Semi Condensed went with it.
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
-- The on-watch menu uses the system's fonts (§15.2).
+- The on-watch menu (#18) is drawn in Saira Semi Condensed too, at the sketch's sizes (§15.3): the
+  title 16 and a label 20, weight 500, the focused label 24, weight 600, a value 14, weight 500
+  (`MenuLook`'s fractions). None is the bitmap of another font at any size on any family (one id
+  per weight and size; `make check-fonts`). The four fonts are loaded only while the menu is open.
 
 ## 7. Periods, buckets and scales
 
@@ -886,8 +890,8 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `theme` | Timeline theme | number | 0 Bars, 1 Curve | 0 | Lite, Premium |
 | `bands` | Distribution bands | number | 0 10 bpm, 1 Zones | 0 | Lite, Premium |
 | `distRange` | Distribution range | number | 0 Fixed, 40 to the maximum, 1 Adaptive | 0 | Premium. Lite: 0 |
-| `showStats` | Low / avg / high | boolean | on, off | off | Premium. Lite: on |
-| `statColours` | Low / avg / high colours | boolean | on, off | off | Premium. Lite: off |
+| `showStats` | Low/avg/high | boolean | on, off | off | Premium. Lite: on |
+| `statColours` | Low/avg/high colours | boolean | on, off | off | Premium. Lite: off |
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
 | `colours` | Colours | number | 0 Ember, 1 Zones, 2 Ice, 3 Mono | 0 | Premium. Lite: 0 |
 | `rangeArc` | Range arc | boolean | on, off | off | Premium. Lite: off |
@@ -910,6 +914,9 @@ Dependencies:
   `statColours` only with `showStats` on.
 - 12 or 24 hours is the watch's own setting (§6.4) and has no entry.
 
+`tools/check-settings.py` (`make check`) holds every build's properties, the phone's screens and the
+menu's rows (`MenuRows`) to this table: keys, types, defaults, order, names and the number of values.
+
 `resources/properties/properties.xml` therefore always declares at least one property (family rule).
 A value outside its list is read as the default. The settings are read at start and in
 `onSettingsChanged()`, which runs the recorder's switch step (§16.4), brings the plot data to the
@@ -918,7 +925,7 @@ selected period (§16.7) and redraws the plot (§16.8).
 ### 15.2 On the watch
 
 Every setting is changeable on the watch, in every edition (family rule): `getSettingsView()` returns
-a menu with one row per setting, the fifteen of §15.1 in that order, the name as the label and the
+a menu with one row per setting, the fourteen of §15.1 in that order, the name as the label and the
 current value under it. *Select* steps a list to its next value and toggles a boolean; the phone and
 the watch read and write the same properties.
 
@@ -929,14 +936,35 @@ the watch read and write the same properties.
   (§17.2).
 - The menu covers the face, so a value is stepped blind and seen after backing out. Accepted for
   0.1.0, as Matrix Time accepted it.
+- The names of the two low/avg/high rows are `Low/avg/high` and `Low/avg/high colours`, without
+  spaces round the slashes: the focused `Low / avg / high colours` reached the star of its locked row
+  at 260 px (0 px to spare). `tools/check-font-config.py` holds every name and value, focused or not,
+  to at least 2 px before the star and before the screen's edge along a row in the middle, on every
+  family.
+- The values' names are the phone's: one string per value in `resources/strings/strings.xml`, shared
+  by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s first reads
+  `Fixed, 40 to max HR`, and a switch reads `On` or `Off`.
+- **As built (#18)**: `source/SettingsMenu.mc` (the menu, its rows, title and delegates),
+  `source/utils/MenuRows.mc` (which rows, their values, what select writes, what Lite locks) and
+  `source/utils/MenuLook.mc` (where and in which colours a row is drawn). Select on a list writes
+  the next stored value, after the last the first; a value outside its list was read as the
+  default and steps from it. *Record history* and *Clear history* have their properties, rows and
+  phone switches, and the confirmation, but the face records nothing yet: what they switch and erase
+  comes with the recorder (#15), which takes `SettingsMenu.clearHistory()` over and acknowledges a
+  clearing asked for on the phone (§17.4). Until then the phone's *Clear history* stays as it was
+  set. The range arc (§12) is not drawn yet either (#56): its two rows only store their values.
+  The menu's fonts and the list of its rows are let go whenever the menu is hidden (back, the
+  system, or a view over it) and taken back when it is shown again.
 
 ### 15.3 Lite: the Premium settings dimmed
 
-Lite shows the same fifteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
+Lite shows the same fourteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
 the simulator):
 
 - its label and value are drawn at 35 % of white and of the dim colour;
-- it carries the tag `PREMIUM` at its right, in Ember's amber `#FF9F1C` at 90 % (on MIP `#FFAA00`);
+- it carries an **amber star** at its right and **no text** (owner, 2026-12-03, replacing the tag
+  `PREMIUM`): five points, its inner radius 0.45 of the outer, in `#FFB020` (on MIP `#FFAA00`), as
+  the simulator draws it;
 - its value is the one Lite uses;
 - *Select* on it does nothing.
 
@@ -948,8 +976,10 @@ Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `co
 `Toybox/WatchUi/Menu2.html`]**, so the menu is a `WatchUi.CustomMenu` (API level 3.0.0, available to
 watch faces **[doc]**): it is the only menu whose rows the face draws itself, and so the only way to
 dim one. Both editions use it, so that the two look alike. That a `CustomMenu` can be returned from
-`getSettingsView()` is **[assumed]**, **[measure]**; if it cannot, the menu is a `Menu2` whose
-locked rows carry `Premium` as their value, undimmed.
+`getSettingsView()` is **[assumed]**, **[measure]** (the owner, at the next sideload: *Customize*
+opens the menu). If it cannot, `getSettingsView()` returns a plain `View` whose delegate pushes this
+same `CustomMenu`, as the SDK's `Analog` sample does for its settings menu: the rows, the dimming and
+the star, with no text, stay as they are; only the step into the menu is one more.
 
 **What the face decides and what the system does.** The face draws the inside of each row (a
 `CustomMenuItem`'s `draw(dc)`) and the title's drawable. The system lays out the title, decides how
@@ -959,7 +989,7 @@ screen is the **target look**, at 416 px, and only its first part is binding:
 | Part | Target | Whose |
 |---|---|---|
 | Label, value | Left-aligned at x 0.173 (72) of the row. Label 20 px, weight 500, white at 80 %; the value 18 px under the label's baseline, 14 px, the dim colour at 80 %. Locked: both at 35 %. | The face's: binding. |
-| `PREMIUM` tag | 11 px, weight 600, right-aligned at x 0.832 (346), 6 px under the label's baseline. | The face's: binding. |
+| Star | Outer radius 0.024 (10), centred at x 0.808 (336) on the label's baseline, so that its right point is at 0.832 (346). | The face's: binding. |
 | Focused row | A band in `#1D2220` across the row, a bar 4 × 40 px in `#FF5A1F` at x 0.130 (54); the label at 24 px, weight 600, full white. Drawn by the row when the system tells it it is focused. | The face's, **on button products only**: a touch product has no focused row, and `:focusItemHeight` is ignored there **[doc]**. |
 | Row height | 52 px (0.125): `:itemHeight`, and `:focusItemHeight` the same. | Asked for; the system may fit another number of rows than the sketch's five. |
 | Title | `Heartrate Time` or `Heartrate Time Premium`, 16 px, dim, centred. | Its drawable is the face's; its place and height are the system's. |
@@ -969,12 +999,18 @@ On a touch product a tap on a row is *select*: it steps an open setting and does
 locked one; the list scrolls by swiping. On a button product *select* acts on the focused row. The
 rule that a locked row does nothing is the same on both.
 
-The menu's text is in the system's fonts at the nearest sizes (§22).
+The menu's text is in Saira Semi Condensed, the face's typeface, at the sizes above (§6.7); the
+confirmation of *Clear history* is the system's `WatchUi.Confirmation`, in its own fonts.
 
-**On the phone**, Lite's settings screen lists Lite's five settings only. Whether `settings.xml` can
-show an entry disabled was not established, and a setting that can be changed and does nothing would
-be a defect, so the teaser is on the watch only (§22). Lite declares only its own five properties;
+**On the phone**, Lite's settings screen lists Lite's five settings only. The SDK's `resources.xsd`
+gives `settingConfig` a `readonly` attribute, and the Connect IQ documentation offers it for every
+type but `list` and `password`: Premium's settings are mostly lists, which cannot be shown read-only,
+and a read-only switch would show a value Lite does not use as if it were the wearer's. So the teaser
+is on the watch only (§22). Lite declares only its own five properties;
 Premium's `properties.xml` adds the rest (a Premium table joins Lite's, proved in Matrix Time).
+Settings files merge in the order of the resource path (seen in the compiled `*-settings.json`,
+SDK 9.3.0), so Lite's screen is a file of its own, `lite/resources-base/settings/settings.xml`, on
+Lite's resource path alone, and Premium's lists all fourteen in §15.1's order.
 
 ## 16. Recording, storage and retention
 
@@ -1799,15 +1835,16 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   shows `DEV Lite` or `DEV Premium` in its lower part while awake, clear of everything it draws in
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
-- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with four rows:
-  *Edition* and *Measurements*; the setting the face has so far, *Show date*, which select flips
-  as Premium and which reads `Off: Premium only` and does nothing as Lite; and *Line sample* (#43:
+- **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18), whose Premium rows are locked,
+  dimmed and starred while the switch says Lite, with three rows of its own after *Clear history*:
+  *Edition*, *Measurements* and *Line sample* (#43:
   the current time and heart rate, or the widest line the watch's 12/24-hour setting can draw, the
   time and heart rate whose digits' glyphs measure widest in the line's fonts; the face's label then
   reads `SAMPLE Lite` or `SAMPLE Prem`). The label adds ` · wide` when that widest line is wider than
   its room in either layout (§6.2), and the log gives its width and what it has to spare in both
-  layouts, in 24 and 12 hours. The trial's *Line size* and *Line labels* are gone with the trial. When the face's
-  settings menu exists (§15.2), the first two rows follow *Clear history* in it and the others go.
+  layouts, in 24 and 12 hours. The trial's *Line size* and *Line labels* are gone with the trial. The
+  rows the development menu had for the face's settings (*Show date* and the plot's) are gone into
+  the face's menu; *Line sample* stays, a tool of this build's.
 - **The store will be Premium's in this build, whatever the switch says**: 29 pages and a week,
   once the recorder exists (the build has none yet; its service only measures). Switching to Lite
   then changes what is drawn and offered, not what is kept, so that flipping the switch does not
@@ -1938,7 +1975,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | Always-on through a checkerboard that swaps every minute, in place of the 3 px shift, which left pixels lit all day by the mock's own check. | **Seen and accepted, 2026-12-02.** |
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
-| A menu of fifteen rows with *Record history* and *Clear history*; Lite's fixed settings dimmed and tagged. | The dimming and the tag were decided on 2026-12-02; the row *Record history* is not yet confirmed (§21). |
+| A menu of fourteen rows with *Record history* and *Clear history*; Lite's fixed settings dimmed and starred. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
 | The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. |
 
@@ -2001,7 +2038,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32i | A centred band limit that would come within a pixel of the last one, measured in the axis font, is dropped, besides the design's count of boundaries; the simulator now does the same (§9.3, #17). |
 | 32j | The fullest band's duration is rounded half up to tenths of an hour, so that it never reads `10.0h`; the simulator now does the same (§9.3, #17). |
 | 32k | The labels under the plot's baseline stand 33 px under it, past the marks along the axis, where the mock's `y + h + 5 + L(14)` (26 at 1.5x) brings them into the quarter marks; the plot gives up their whole drop and descent, 16 px, rather than the mock's `L(14) − 14`, 7 (§5.1, §8.1, #52). |
-| 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label from it too (#52), as the simulator draws them; the menu uses system fonts (§6.7, §15.3). |
+| 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label from it too (#52), as the simulator draws them; the menu is Saira Semi Condensed too (#18; §6.7, §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |

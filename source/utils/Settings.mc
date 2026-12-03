@@ -5,24 +5,30 @@ import Toybox.Lang;
 // from them (§2): the stored settings and the edition go through derive(), and everything
 // else reads its result. The simulator's derive() is the reference.
 //
-// 0.1.0 so far reads eight of them from the property table: the date, which the line needs
-// (the owner removed the seconds, #43), the timeline's theme, period, layout and colours
-// (#16), and the plot and the distribution's bands and range (#17). The rest stand at their
-// defaults until the settings menu (#18) brings their properties, and are here so that
-// derive() is whole and Lite's rules are in one place.
+// Every setting of §15.1 is a property (#18): the phone's settings screen and the watch's menu
+// (SettingsMenu) write them, and read() reads them all. Low / avg / high (#48), the range arc
+// and its ends (§12, not built yet) and the recorder's Record history (#15) are read here before
+// anything draws or records by them, so that derive() is whole and Lite's rules are in one place.
+// Clear history is an action, not a state: it is not read here (SettingsMenu, §17.2).
 class Settings {
 
-    // The property keys read so far. PLOT, THEME and BANDS are Lite's, declared in
-    // resources/properties; the others are Premium's, declared in premium/resources-base, and
-    // Lite reads their defaults.
-    static const SHOW_DATE = "showDate";
+    // The property keys. PLOT, THEME, BANDS, RECORD_HISTORY and CLEAR_HISTORY are Lite's,
+    // declared in resources/properties; the others are Premium's, declared in
+    // premium/resources-base, and Lite reads their defaults.
     static const PLOT = "plot";
+    static const PERIOD = "period";
     static const THEME = "theme";
     static const BANDS = "bands";
     static const DIST_RANGE = "distRange";
-    static const PERIOD = "period";
+    static const SHOW_STATS = "showStats";
+    static const STAT_COLOURS = "statColours";
     static const LAYOUT = "layout";
     static const COLOURS = "colours";
+    static const RANGE_ARC = "rangeArc";
+    static const RANGE_ARC_ENDS = "rangeArcEnds";
+    static const SHOW_DATE = "showDate";
+    static const RECORD_HISTORY = "recordHistory";
+    static const CLEAR_HISTORY = "clearHistory";
 
     // The values of the list settings the rules below name.
     enum {
@@ -46,6 +52,7 @@ class Settings {
     var rangeArc as Boolean = false;
     var rangeArcEnds as Number = 0;
     var showDate as Boolean = true;
+    var recordHistory as Boolean = true;
 
     function initialize() {
     }
@@ -63,13 +70,19 @@ class Settings {
         s.period = PropertyUtils.getChoice(PERIOD, s.period, 4);
         s.layout = PropertyUtils.getChoice(LAYOUT, s.layout, 2);
         s.colours = PropertyUtils.getChoice(COLOURS, s.colours, 4);
+        s.showStats = PropertyUtils.getBoolean(SHOW_STATS, s.showStats);
+        s.statColours = PropertyUtils.getBoolean(STAT_COLOURS, s.statColours);
+        s.rangeArc = PropertyUtils.getBoolean(RANGE_ARC, s.rangeArc);
+        s.rangeArcEnds = PropertyUtils.getChoice(RANGE_ARC_ENDS, s.rangeArcEnds, 3);
+        s.recordHistory = PropertyUtils.getBoolean(RECORD_HISTORY, s.recordHistory);
         return s;
     }
 
     // What is drawn: a copy of the stored settings with what the edition fixes. Lite has
-    // the last 24 hours, Ember, no date, low / avg / high always shown and uncoloured, the fixed distribution range and no range arc, and its layout follows
-    // its plot: the timeline as the gauge, the distribution in the centre. In any edition
-    // the gauge is for the timeline only.
+    // the last 24 hours, Ember, no date, low / avg / high always shown and uncoloured, the
+    // fixed distribution range and no range arc, and its layout follows its plot: the
+    // timeline as the gauge, the distribution in the centre. In any edition the gauge is for
+    // the timeline only. Record history is open in both editions.
     static function derive(stored as Settings, premium as Boolean) as Settings {
         var o = new Settings();
         o.plot = stored.plot;
@@ -84,6 +97,7 @@ class Settings {
         o.rangeArc = stored.rangeArc;
         o.rangeArcEnds = stored.rangeArcEnds;
         o.showDate = stored.showDate;
+        o.recordHistory = stored.recordHistory;
         if (!premium) {
             o.period = PERIOD_LAST_24H;
             o.colours = Colours.EMBER;

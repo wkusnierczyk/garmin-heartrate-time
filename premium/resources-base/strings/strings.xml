@@ -1,10 +1,8 @@
 <resources xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
-    <!-- Overrides resources/strings/strings.xml in the Premium build. -->
+    <!-- Overrides resources/strings/strings.xml in the Premium build. The settings' names and
+         values are there, shared: Lite's menu shows Premium's settings too. -->
     <string id="AppName">Heartrate Time Premium</string>
-
-    <!-- The settings' names on the phone (DESIGN.md §15.1). -->
-    <string id="ShowDateTitle">Date</string>
 
 </resources>

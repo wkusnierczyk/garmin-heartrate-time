@@ -54,13 +54,17 @@ class App extends Application.AppBase {
         return [ new DevView() ];
     }
 
-    // The watch's own menu for the face. Every setting is changeable on the watch; until
-    // the settings menu exists (#18) the development build has the only menu: its own two
-    // entries, and the settings the face has so far.
+    // The watch's own menu for the face: every setting is changeable on the watch, in every
+    // edition (DESIGN.md §15.2; #18). The development build's menu is the same one with its
+    // own rows after the face's.
+    (:store :typecheck(disableBackgroundCheck))
+    function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        return [ SettingsMenu.build(), new SettingsMenuDelegate() ];
+    }
+
     (:dev :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
-        var menu = DevMenu.build();
-        return [ menu, new DevMenuDelegate(menu) ];
+        return [ DevMenu.build(), new DevMenuDelegate() ];
     }
 
     (:dev)
@@ -82,11 +86,15 @@ class App extends Application.AppBase {
         }
     }
 
-    // A setting changed on the phone or in the simulator: the face reads them again. In the
-    // development build that includes its edition switch.
+    // A setting changed on the phone or in the simulator: the face reads them again, and the
+    // settings menu, if it is open, shows the new values. In the development build that
+    // includes its edition switch. Clear history set on the phone is the recorder's to carry
+    // out and acknowledge (DESIGN.md §17.2, §17.4; #15): until it exists there is nothing to
+    // erase, and the switch stays as the phone set it.
     (:store :typecheck(disableBackgroundCheck))
     function onSettingsChanged() as Void {
         Face.settingsChanged();
+        SettingsMenu.refresh();
         WatchUi.requestUpdate();
     }
 
@@ -94,6 +102,7 @@ class App extends Application.AppBase {
     function onSettingsChanged() as Void {
         if (_foreground) {
             Face.settingsChanged();
+            SettingsMenu.refresh();
             WatchUi.requestUpdate();
         }
     }
