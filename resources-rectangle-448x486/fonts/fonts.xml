@@ -7,5 +7,6 @@
         <font id="Labels" filename="BarlowCondensed-Medium-24.fnt" antialias="true" />
         <font id="Axis" filename="BarlowCondensed-Medium-15.fnt" antialias="true" />
         <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-17.fnt" antialias="true" />
+        <font id="Values" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
     </fonts>
 </resources>

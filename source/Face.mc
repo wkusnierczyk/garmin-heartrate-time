@@ -8,7 +8,8 @@ import Toybox.Lang;
 
 // The face: the date and the line "time, heart, heart rate", AM/PM and BPM under it
 // (DESIGN.md §5, §6; owner, 2026-12-03, #43), and the plot, the timeline (§8) or the
-// distribution (§9), through Plot; in always-on the time and AM/PM, and the plot's line, in
+// distribution (§9), with the lowest, average and highest heart rate of the period (§11, #48),
+// through Plot; in always-on the time and AM/PM, and the plot's line, in
 // grey under the checkerboard (§14.2). The
 // arithmetic and the decisions are pure modules under source/utils; this class reads the
 // watch and draws.
@@ -17,8 +18,6 @@ import Toybox.Lang;
 //   - the recorder (#15): a step at the top of onUpdate, before the scene is chosen, since
 //     it runs in every case, the display off included; it replaces the plot's source
 //     (Plot, PlotSource), which reads the system's history for now;
-//   - low / avg / high (#48): beside the plot, where onUpdate asks the plot to draw, from
-//     the same plot data;
 //   - the settings menu (#18): its properties join Settings.read, and settingsChanged()
 //     below is what it calls after a change made on the watch.
 //
@@ -103,10 +102,12 @@ class Face extends WatchUi.WatchFace {
     }
 
     // The fonts the face loads, in this order: the time's (Saira Semi Condensed SemiBold, 52
-    // at 416), the heart rate's (Medium, 52), AM/PM and BPM's (Medium, 26) and the date's
-    // (Barlow Condensed Medium, 22). fontFor says which an operation is drawn in.
+    // at 416), the heart rate's (Medium, 52), AM/PM and BPM's (Medium, 26), the date's
+    // (Barlow Condensed Medium, 22) and low / avg / high's values (Saira Semi Condensed Medium,
+    // 20; #48). fontFor says which an operation is drawn in.
     static function fontIds() as Array<ResourceId> {
-        return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.LineLabels, Rez.Fonts.Labels] as Array<ResourceId>;
+        return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.LineLabels, Rez.Fonts.Labels, Rez.Fonts.Values]
+            as Array<ResourceId>;
     }
 
     // The index in fontIds of the font a part of the line is drawn in (LineLayout's roles);
@@ -117,6 +118,7 @@ class Face extends WatchUi.WatchFace {
             case LineLayout.MERIDIEM: return 2;
             case LineLayout.BPM: return 2;
             case LineLayout.DATE: return 3;
+            case LineLayout.VALUE: return 4;
         }
         return 0;
     }
@@ -221,7 +223,7 @@ class Face extends WatchUi.WatchFace {
                 fonts.add(WatchUi.loadResource(ids[i]) as Graphics.FontType);
             }
             _fonts = fonts;
-            _widths = measure(dc, fonts[0], fonts[1], fonts[2]);
+            _widths = measure(dc, fonts[0], fonts[1], fonts[2], fonts[4]);
             fontsLoaded(dc, fonts);
         }
         return frame;
@@ -229,9 +231,10 @@ class Face extends WatchUi.WatchFace {
 
     // What the line's layout needs of its fonts: the time's em and cap height from its
     // ascent (Layout.em, Layout.cap), which the gaps and the heart follow, and the widths of
-    // the cells, the colon, the dash, AM/PM and BPM.
+    // the cells, the colon, the dash, AM/PM and BPM; and the cell of low / avg / high's values.
     static function measure(
-        dc as Graphics.Dc, timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType
+        dc as Graphics.Dc, timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType,
+        valueFont as Graphics.FontType
     ) as LineLayout.Widths {
         var em = Layout.em(Graphics.getFontAscent(timeFont));
         var w = LineLayout.widths(em, Layout.cap(em));
@@ -243,6 +246,7 @@ class Face extends WatchUi.WatchFace {
         var pm = dc.getTextWidthInPixels("PM", labelFont);
         w.meridiem = (am > pm) ? am : pm;
         w.bpm = dc.getTextWidthInPixels("BPM", labelFont);
+        w.valueCell = widestDigit(dc, valueFont);
         return w;
     }
 
@@ -276,9 +280,15 @@ class Face extends WatchUi.WatchFace {
         p.font = font;
         p.top = Layout.top(op.base, Graphics.getFontAscent(font));
         if (op.kind == LineLayout.CELLS) {
-            var time = op.role == LineLayout.TIME;
-            p.cell = time ? widths.timeCell : widths.figureCell;
-            p.other = time ? widths.timeColon : widths.figureDash;
+            if (op.role == LineLayout.VALUE) {
+                // Digits only (Stats).
+                p.cell = widths.valueCell;
+                p.other = widths.valueCell;
+            } else {
+                var time = op.role == LineLayout.TIME;
+                p.cell = time ? widths.timeCell : widths.figureCell;
+                p.other = time ? widths.timeColon : widths.figureDash;
+            }
         }
         return p;
     }
@@ -313,10 +323,59 @@ class Face extends WatchUi.WatchFace {
         }
     }
 
+    // The lowest, average and highest heart rate of the plot data (§11, #48), into the plot's
+    // buffer (or straight to the screen where the plot is drawn so), as Plot asks after the
+    // timeline or the distribution: awake only, and only with a valid minute in the period. In
+    // the fonts this face loaded; nothing before they are.
+    function drawStats(dc as Graphics.Dc, frame as Layout.Frame, data as PlotData, coloured as Boolean,
+                       mip as Boolean) as Void {
+        var fonts = _fonts;
+        var widths = _widths;
+        if (fonts == null || widths == null) {
+            return;
+        }
+        drawStatsWith(dc, frame, [data.lowest, data.average(), data.highest] as Array<Number>, coloured, mip, fonts, widths);
+    }
+
+    // The three items where Stats.group puts them, on the frame's statsBase: each symbol's three
+    // bars, the lit one white or (coloured) its item's colour, the others unlit, then its value in
+    // cells, in the values' font, through place and drawCells as the line's digits are. Every
+    // rectangle goes through fillRectangleAt and every digit through drawTextAt, each after its
+    // colourAt, which StatsDrawnTest's recording face sees.
+    function drawStatsWith(
+        dc as Graphics.Dc, frame as Layout.Frame, values as Array<Number>, coloured as Boolean, mip as Boolean,
+        fonts as Array<Graphics.FontType>, widths as LineLayout.Widths
+    ) as Void {
+        var s = frame.s;
+        var base = frame.statsBase;
+        var g = Stats.group(frame.cx, s, values, widths.valueCell);
+        var rises = Stats.rises(s);
+        var barH = Stats.barHeight(s);
+        var symbolW = Stats.symbolWidth(s);
+        var unlit = Colours.statUnlit(mip);
+        var valueColour = Colours.statValue(mip);
+        for (var i = 0; i < 3; i++) {
+            var lit = Stats.lit(i);
+            for (var b = 0; b < 3; b++) {
+                colourAt(dc, (b == lit) ? Colours.statLit(i, coloured, mip) : unlit);
+                fillRectangleAt(dc, g.symbolX[i], base - rises[b], symbolW, barH);
+            }
+            var op = new LineLayout.Op(LineLayout.CELLS, LineLayout.VALUE, g.texts[i], g.valueX[i], base,
+                Graphics.TEXT_JUSTIFY_LEFT);
+            var p = place(op, fonts, widths);
+            var font = p.font;
+            if (font != null) {
+                colourAt(dc, valueColour);
+                drawCells(dc, op.text, p.x, p.top, font, p.cell, p.other);
+            }
+        }
+    }
+
     // The face's one call that draws a text of the line, of the gauge's two bottom lines
-    // (TimelineDraw, #16) and of the distribution (DistributionDraw, #17); the one that fills
-    // the distribution's rectangles; and the one that sets the colour of what the plot draws
-    // through them. LineDrawnTest's and the plot tests' recording face overrides all three.
+    // (TimelineDraw, #16), of the distribution (DistributionDraw, #17) and of low / avg / high
+    // (#48); the one that fills the distribution's and low / avg / high's rectangles; and the
+    // one that sets the colour of what the plot draws through them. LineDrawnTest's and the plot
+    // tests' recording face overrides all three.
     function colourAt(dc as Graphics.Dc, colour as Number) as Void {
         dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
     }

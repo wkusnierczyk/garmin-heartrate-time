@@ -6,8 +6,8 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
 
-Status: in development, not released. The face draws its line, the timeline and the distribution; the
-recording and the settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
+Status: in development, not released. The face draws its line, the timeline, the distribution and the
+period's lowest, average and highest heart rate; the recording and the settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 ## What the face shows so far
 
@@ -44,6 +44,14 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   first band counts in it, one above the last in the last. The band limits stand under the boundaries,
   every one or every second as the width allows; on the left, the fullest band's time (`45m`, `2.5h`,
   `11h`) at the top and `0` at the bottom.
+- **Lowest, average and highest**: the period's lowest heart rate, its average and its highest, each a
+  small symbol of three stacked bars and the value after it, the lit bar (bottom, middle, top) saying
+  which is which. Under the line inside the gauge, or under the plot in the centre layout; not in
+  always-on, and not while the period has no reading. Lite always shows it, with the lit bar white.
+  In Premium it is hidden by default (*Low / avg / high*), and a second setting colours the lit bars
+  green, yellow and red (*Low / avg / high colours*); both are properties for now, and their rows on
+  the phone and the watch come with the settings menu (#18). The values are drawn a digit to a cell, so they never shift
+  as they change.
 - **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
   hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
   those six hours. The face's own recording, which covers the whole period, comes with #15 and
@@ -95,6 +103,7 @@ set, in `resources-<shape>-<width>x<height>/fonts/`:
   missing one.
 - **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
 - **`Labels`**, Barlow Condensed Medium: the date.
+- **`Values`**, Saira Semi Condensed Medium: the lowest, average and highest heart rate's digits (#48).
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
 [`garmin-font-scaler`](https://github.com/wkusnierczyk/garmin-font-scaler) runs it once per resolution,
@@ -122,11 +131,14 @@ copied here by `make fonts`; never edit it by hand.
 | Labels      | BarlowCondensed medium      |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | BarlowCondensed medium      |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 | Gauge ends  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
+| Values      | SairaSemiCondensed medium   |                20 |                12 |                13 |                17 |                19 |                22 |                22 |                    15 |                    22 |
 <!-- fonts.md: end -->
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
 watch can draw and fails if it overruns the screen or the gauge anywhere (#43); the table is in
-[`design/DESIGN.md`](design/DESIGN.md) §6.2.
+[`design/DESIGN.md`](design/DESIGN.md) §6.2. It does the same for the widest lowest, average and
+highest (three three-digit values): inside the gauge or on the screen, and clear of what is above and
+below it (§11).
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which `make check-fonts` measures in
 every bitmap of the time and the figures.

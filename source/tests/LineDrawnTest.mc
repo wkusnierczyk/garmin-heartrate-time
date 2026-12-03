@@ -292,7 +292,7 @@ class LineDrawnTest {
             return false;
         }
         var fonts = loadFonts();
-        var w = Face.measure(dc, fonts[0], fonts[1], fonts[2]);
+        var w = Face.measure(dc, fonts[0], fonts[1], fonts[2], fonts[4]);
         var face = new RecordingFace();
         var settings = System.getDeviceSettings();
         var times = ["9:52", "10:08", "12:59", "09:52", "20:08"] as Array<String>;
@@ -319,7 +319,7 @@ class LineDrawnTest {
             return false;
         }
         var fonts = loadFonts();
-        var w = Face.measure(dc, fonts[0], fonts[1], fonts[2]);
+        var w = Face.measure(dc, fonts[0], fonts[1], fonts[2], fonts[4]);
         var face = new RecordingFace();
         var settings = System.getDeviceSettings();
         var times = ["9:52", "10:08", "09:52", "20:08"] as Array<String>;

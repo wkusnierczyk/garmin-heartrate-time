@@ -54,15 +54,18 @@ CHARSETS = {
     # The gauge's two bottom lines (#16, owner 2026-12-03): the period's ends (weekdays, months,
     # times, AM and PM), the scale's values, and " to " between them.
     'GaugeEnds': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot',
+    # Low / avg / high's values (#48), digits drawn in cells.
+    'Values': '0123456789',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H). The line is Saira Semi Condensed (owner, 2026-12-03, #43), the date
 # Barlow Condensed.
 SAIRA, BARLOW = 'SairaSemiCondensed', 'BarlowCondensed'
 FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{SAIRA}-Medium',
-         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium', 'GaugeEnds': f'{SAIRA}-Medium'}
+         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium', 'GaugeEnds': f'{SAIRA}-Medium',
+         'Values': f'{SAIRA}-Medium'}
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
-          'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE'}
+          'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE', 'Values': 'VALUE_SIZE'}
 LICENCES = [f'resources/fonts/OFL-{BARLOW}.txt', f'resources/fonts/OFL-{SAIRA}.txt']
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
@@ -392,10 +395,12 @@ for text, var in measured:
         ok(set(text) <= set(CHARSETS[font_of[var]]), f"Face.mc measures {text!r} in {font_of[var]}, which must hold it")
 # Which font each part is drawn in: Face.fontIds' order, and Face.fontFor's index per role.
 ids = re.findall(r'Rez\.Fonts\.(\w+)', re.search(r'function fontIds\(\)[^{]*\{(.*?)\n    \}', face, re.S).group(1))
-ok(ids == ['Time', 'Figures', 'LineLabels', 'Labels'], f"Face.fontIds must load Time, Figures, LineLabels and Labels, in order ({ids})")
+ok(ids == ['Time', 'Figures', 'LineLabels', 'Labels', 'Values'],
+   f"Face.fontIds must load Time, Figures, LineLabels, Labels and Values, in order ({ids})")
 fontfor = dict(re.findall(r'case LineLayout\.(\w+): return (\d);', face))
-ok(fontfor == {'RATE': '1', 'MERIDIEM': '2', 'BPM': '2', 'DATE': '3'},
-   f"Face.fontFor must draw the rate in Figures, AM/PM and BPM in LineLabels, the date in Labels ({fontfor})")
+ok(fontfor == {'RATE': '1', 'MERIDIEM': '2', 'BPM': '2', 'DATE': '3', 'VALUE': '4'},
+   f"Face.fontFor must draw the rate in Figures, AM/PM and BPM in LineLabels, the date in Labels, "
+   f"low / avg / high's values in Values ({fontfor})")
 drawn = {
     'Labels': re.findall(r'"([A-Z]{3})"', read('source/utils/DateText.mc')),
     'LineLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
@@ -416,6 +421,8 @@ drawn = {
             # the scale's 0; every string literal of the two files but the format strings.
             [t for p in ('source/utils/Distribution.mc', 'source/DistributionDraw.mc')
              for t in re.findall(r'"([^"]+)"', read(p)) if not t.startswith('%')],
+    # Low / avg / high (#48): whole numbers of beats a minute, formatted "%d" (Stats.group).
+    'Values': ['0123456789'] if '.format("%d")' in read('source/utils/Stats.mc') else ['?'],
 }
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
@@ -749,6 +756,90 @@ for w, h, shape in targets:
         dist_over.append(f"{shape}-{w}x{h}")
 ok(not dist_over, "the distribution's labels must be a pixel apart and on the screen on every family"
    + (f" (they are not on {dist_over})" if dist_over else ""))
+
+# ------------------------------------------------------------------ low / avg / high
+# The three items (#48, DESIGN.md §11), with the face's arithmetic (Stats.group, Layout.frame) and
+# each family's Values bitmap: the widest group a screen can show, three three-digit values, each
+# item the symbol, the gap and a cell per digit (the widest digit's advance), the items apart by
+# ITEM_GAP, centred on cx, from the symbol's top or the digits' ink, whichever is higher, down to
+# the baseline (digits and bars reach nothing below it). In the gauge layout it must stay inside
+# the gauge's inside (GR - GD), under AM/PM and BPM (their baseline) and over the bottom lines'
+# first (its capitals' top); in the centre layout on the screen, and under the plot's end labels
+# and band limits (their baseline: none of their glyphs reaches below it). Printed: the room to
+# each, in pixels.
+print("\nLOW / AVG / HIGH (the widest group; px to spare to its room, to what is above, to what is below)")
+stats_src = read('source/utils/Stats.mc')
+S = {n: const(stats_src, n) for n in ('SYMBOL_W', 'BAR_H', 'TOP_RISE', 'GAP', 'ITEM_GAP')}
+Q = {n: const(layout, n) for n in ('GAUGE_STATS', 'CENTRE_STATS', 'GAUGE_ENDS')}
+ok(None not in S.values() and None not in Q.values(), "Stats' and Layout's constants for low / avg / high must be read")
+
+
+def ink_top(path, chars):
+    """How far above the baseline the highest of these glyphs' ink (alpha half or more) reaches."""
+    text = read(path)
+    base = int(re.search(r'\bbase=(\d+)', text).group(1))
+    rows = png_alpha(path[:-4] + '.png')
+    top = 0
+    for cid, x, y, w, h, yo in re.findall(
+            r'^char id=(\d+) x=(\d+) y=(\d+) width=(\d+) height=(\d+) xoffset=-?\d+ yoffset=(-?\d+)', text, re.M):
+        if chr(int(cid)) not in chars:
+            continue
+        x, y, w, h, yo = map(int, (x, y, w, h, yo))
+        inked = [r for r in range(h) if any(v >= 128 for v in rows[y + r][x:x + w])]
+        if inked:
+            top = max(top, base - (yo + inked[0]))
+    return top
+
+
+stats_over = []
+print(f"        {'family':22} {'size':>4} {'cell':>4} {'width':>5}   {'gauge: room':>11} {'above':>5} {'below':>5}"
+      f"   {'centre: room':>12} {'above':>5}")
+for w, h, shape in targets:
+    d = f"resources-{shape}-{w}x{h}/fonts"
+    size = size_at('Values', w, h)
+    path = f"{d}/{refsize['Values'][0]}-{size}.fnt"
+    try:
+        _, _, adv = fnt(path)
+        cell = max(adv[c] for c in '0123456789')
+        digits_top = ink_top(path, '0123456789')
+        ends_path = f"{d}/{refsize['GaugeEnds'][0]}-{size_at('GaugeEnds', w, h)}.fnt"
+        ends_top = ink_top(ends_path, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
+    except (OSError, KeyError, AttributeError) as e:
+        ok(False, f"{shape}-{w}x{h}: low / avg / high cannot be measured ({e})")
+        continue
+    s_ = min(w, h)
+    cx, cy = w // 2, h // 2
+    y0 = (h - s_) // 2
+    symbol, gap, between = frac_len(S['SYMBOL_W'], s_), frac_len(S['GAP'], s_), frac_len(S['ITEM_GAP'], s_)
+    width = 3 * (symbol + gap + 3 * cell) + 2 * between
+    left = cx - width // 2
+    right = left + width
+    rise = max(frac_len(S['TOP_RISE'], s_), digits_top)
+    row = []
+    for gauge in (True, False):
+        base = y0 + frac_len(Q['GAUGE_STATS' if gauge else 'CENTRE_STATS'], s_)
+        top = base - rise
+        corners = [(x, y) for x in (left, right) for y in (top, base)]
+        if gauge or shape == 'round':
+            r = (frac_len(L['GAUGE_R'], s_) - frac_len(L['GAUGE_D'], s_)) if gauge else s_ / 2
+            room = math.floor(r - max(math.hypot(x - cx, y - cy) for x, y in corners))
+        else:
+            room = min(left, w - right, h - base)
+        if gauge:
+            above = top - (y0 + frac_len(L['GAUGE_LINE'], s_) + frac_len(L['LABEL_DROP'], s_))
+            below = (y0 + frac_len(Q['GAUGE_ENDS'], s_) - ends_top) - base
+        else:
+            plot_base = y0 + frac_len(P['CENTRE_PLOT_Y'], s_) + frac_len(P['CENTRE_PLOT_H_STATS'], s_)
+            above = top - (plot_base + frac_len(T['HLABEL_DY'], s_))
+            below = None
+        row.append((room, above, below))
+        if room < 0 or above < 1 or (below is not None and below < 1):
+            stats_over.append(f"{shape}-{w}x{h} {'gauge' if gauge else 'centre'}")
+    g, c = row
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {size:>4} {cell:>4} {width:>5}   {g[0]:>11} {g[1]:>5} {g[2]:>5}"
+          f"   {c[0]:>12} {c[1]:>5}")
+ok(not stats_over, "low / avg / high's widest group must stay in its room and clear of what is above and below it "
+   "on every family" + (f" (it does not on {stats_over})" if stats_over else ""))
 
 # ------------------------------------------------------------------- the tables
 print("\nTABLES")

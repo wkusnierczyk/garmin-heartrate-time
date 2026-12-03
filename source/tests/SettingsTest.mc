@@ -162,3 +162,33 @@ class TimelineSettings {
     }
 
 }
+
+
+// Low / avg / high's two settings (#48) are Premium's: Lite declares neither, reads their
+// defaults, and derives the line shown and uncoloured.
+(:test :lite)
+function liteDeclaresNeitherOfLowAvgHighsSettings(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault(Settings.SHOW_STATS, "missing"), "missing",
+        "showStats is not in Lite's property table");
+    Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault(Settings.STAT_COLOURS, "missing"), "missing",
+        "statColours is not in Lite's property table");
+    var s = Settings.read();
+    Test.assertMessage(!s.showStats && !s.statColours, "so Lite reads the defaults");
+    var o = Settings.derive(s, false);
+    Test.assertMessage(o.showStats && !o.statColours, "and draws it, uncoloured");
+    return true;
+}
+
+
+// Premium declares both, as booleans, and draws what is stored.
+(:test :premium)
+function premiumDeclaresLowAvgHighsSettings(logger as Test.Logger) as Boolean {
+    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.SHOW_STATS, "missing") instanceof Lang.Boolean,
+        "showStats is a boolean in Premium's property table");
+    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.STAT_COLOURS, "missing") instanceof Lang.Boolean,
+        "and statColours");
+    var s = Settings.read();
+    var o = Settings.derive(s, true);
+    Test.assertMessage(o.showStats == s.showStats && o.statColours == s.statColours, "Premium draws them as stored");
+    return true;
+}

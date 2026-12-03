@@ -5,9 +5,10 @@ import Toybox.Lang;
 // from them (§2): the stored settings and the edition go through derive(), and everything
 // else reads its result. The simulator's derive() is the reference.
 //
-// 0.1.0 so far reads eight of them from the property table: the date, which the line needs
+// 0.1.0 so far reads ten of them from the property table: the date, which the line needs
 // (the owner removed the seconds, #43), the timeline's theme, period, layout and colours
-// (#16), and the plot and the distribution's bands and range (#17). The rest stand at their
+// (#16), the plot and the distribution's bands and range (#17), and whether low / avg / high
+// is shown and coloured (#48). The rest stand at their
 // defaults until the settings menu (#18) brings their properties, and are here so that
 // derive() is whole and Lite's rules are in one place.
 class Settings {
@@ -23,6 +24,9 @@ class Settings {
     static const PERIOD = "period";
     static const LAYOUT = "layout";
     static const COLOURS = "colours";
+    // Low / avg / high (#48): shown, and its symbols coloured. Premium's.
+    static const SHOW_STATS = "showStats";
+    static const STAT_COLOURS = "statColours";
 
     // The values of the list settings the rules below name.
     enum {
@@ -63,6 +67,8 @@ class Settings {
         s.period = PropertyUtils.getChoice(PERIOD, s.period, 4);
         s.layout = PropertyUtils.getChoice(LAYOUT, s.layout, 2);
         s.colours = PropertyUtils.getChoice(COLOURS, s.colours, 4);
+        s.showStats = PropertyUtils.getBoolean(SHOW_STATS, s.showStats);
+        s.statColours = PropertyUtils.getBoolean(STAT_COLOURS, s.statColours);
         return s;
     }
 

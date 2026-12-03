@@ -268,7 +268,10 @@ class Plot {
     }
 
     // Draws the plot awake into dc from data (null: the baseline or the base arc alone), the
-    // timeline or the distribution as the settings say, and keeps what it drew for the log.
+    // timeline or the distribution as the settings say, and keeps what it drew for the log; then
+    // the lowest, average and highest heart rate (§11, #48), from the same data, through the
+    // face: shown by the derived settings (always in Lite), and only with a valid minute in the
+    // period, so neither while the plot data is being built nor for an empty history (§13).
     private function paint(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, mip as Boolean,
                            font as Graphics.FontType, window as Period.Window, offset as Number, is24Hour as Boolean,
                            data as PlotData?) as Void {
@@ -278,13 +281,18 @@ class Plot {
             dist.awake(dc);
             lastBuckets = dist.drawn;
             lastEnds = ["", ""];
-            return;
+        } else {
+            var p = painter(frame, settings, mip, font, window, offset, is24Hour);
+            p.data = data;
+            p.awake(dc, frame.gauge);
+            lastBuckets = p.drawn;
+            lastEnds = p.ends;
         }
-        var p = painter(frame, settings, mip, font, window, offset, is24Hour);
-        p.data = data;
-        p.awake(dc, frame.gauge);
-        lastBuckets = p.drawn;
-        lastEnds = p.ends;
+        var ref = _sink;
+        var face = (ref != null) ? ref.get() as Face? : null;
+        if (settings.showStats && data != null && !data.isEmpty() && face != null) {
+            face.drawStats(dc, frame, data, settings.statColours, mip);
+        }
     }
 
     // A drawing of the distribution (§9): always in the centre layout's rectangle, with the
