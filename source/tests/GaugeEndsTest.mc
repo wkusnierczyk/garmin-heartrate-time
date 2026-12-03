@@ -31,9 +31,9 @@ class GaugeEndsTest {
         var ends = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
         var face = new RecordingFace();
         var cases = [
-            ["10:45 AM", "10:45 AM", 40, 160], ["TUE 10:00", "WED 10:00", 70, 110],
+            ["10:45 AM", "10:45 AM", 40, 160], ["10:00", "10:00", 70, 110],
             ["9:43 AM", "10:42 AM", 60, 100], ["00:00", "24:00", 100, 190], ["12:00 AM", "12:00 AM", 50, 90],
-            ["25 NOV", "2 DEC", 40, 200], ["WED 23:45", "THU 23:45", 30, 250]
+            ["25 NOV", "2 DEC", 40, 200], ["23:45", "23:45", 30, 250]
         ] as Array<Array>;
         var problems = [] as Array<String>;
         for (var i = 0; i < cases.size(); i++) {

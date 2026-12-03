@@ -388,14 +388,14 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     txt(E[0], x, y + h + AXDY, AX, DIM, 'left'); txt(E[1], x + w, y + h + AXDY, AX, DIM, 'right');
   }
   // The ends carry the actual time (dates for the week); between them, disks only. The last 24 hours' carry the
-  // weekday in 24-hour time only (owner, 2026-12-03, #52).
+  // time alone, on a 12- or 24-hour watch (owner, 2026-12-03, #52).
   function ends(se) {
     var now = Math.floor(state.now), d0 = dateAt(se.start), d1 = dateAt(now), WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     function at(m, day) { var d = dateAt(m); return (day ? WD[d.getDay()] + ' ' : '') + clock(m) + (state.hours === 1 ? (d.getHours() >= 12 ? ' PM' : ' AM') : ''); }
     if (state.period === 3) return [d0.getDate() + ' ' + MON[d0.getMonth()], d1.getDate() + ' ' + MON[d1.getMonth()]];
     if (state.period === 1) return [at(se.start), state.hours === 0 ? '24:00' : at(se.start + DAY)];
     if (state.period === 0) return [at(se.start), at(now)];
-    return [at(se.start, state.hours === 0), at(se.start + se.P, state.hours === 0)];   // the axis ends where the open bucket will close
+    return [at(se.start), at(se.start + se.P)];   // the axis ends where the open bucket will close
   }
   function tickFracs(se) {
     if (state.period !== 3) return [0.25, 0.5, 0.75];

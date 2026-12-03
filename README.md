@@ -54,7 +54,7 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
 - Two layouts: the line near the top with the timeline under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
   Under the gauge two centred lines give the period's ends and the scale, `10:45 AM to 10:45 AM` (on a
-  24-hour watch with the weekday, `TUE 10:45 to WED 10:45`) and `40 to 160`, each `to` at the screen's
+  24-hour watch `10:45 to 10:45`) and `40 to 160`, each `to` at the screen's
   centre. In Lite the wearer chooses the plot: the
   timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
   layout is a setting, *Layout*; the distribution is always in the centre.

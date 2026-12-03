@@ -76,7 +76,7 @@ class PlotTextsTest {
         var rec = new RecordingFace();
         var w = Period.window(Period.LAST_24H, NOW, 0, 0);
         var pairs = [
-            ["WED 23:45", "THU 23:45"], ["10:45 AM", "10:45 AM"], ["12:00 AM", "12:00 AM"],
+            ["23:45", "23:45"], ["10:45 AM", "10:45 AM"], ["12:59 PM", "12:59 PM"], ["12:00 AM", "12:00 AM"],
             ["00:00", "24:00"], ["25 NOV", "2 DEC"]
         ] as Array<[String, String]>;
 

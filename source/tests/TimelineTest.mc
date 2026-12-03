@@ -156,7 +156,7 @@ class TimelineTest {
         var now = [4, 2, 12, 10, 42] as Timeline.Local;
         var hourAgo = [4, 2, 12, 9, 43] as Timeline.Local;
         var nov = [4, 25, 11, 11, 0] as Timeline.Local;
-        assertEnds(Timeline.ends(Period.LAST_24H, tue, wed, true), "TUE 11:00", "WED 11:00");
+        assertEnds(Timeline.ends(Period.LAST_24H, tue, wed, true), "11:00", "11:00");
         assertEnds(Timeline.ends(Period.LAST_24H, tue, wed, false), "11:00 AM", "11:00 AM");
         assertEnds(Timeline.ends(Period.HOUR, hourAgo, now, true), "09:43", "10:42");
         assertEnds(Timeline.ends(Period.HOUR, hourAgo, now, false), "9:43 AM", "10:42 AM");

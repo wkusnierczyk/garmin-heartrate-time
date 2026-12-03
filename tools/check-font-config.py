@@ -590,17 +590,16 @@ ok(fit416 is not None and fit416 == want416,
 # ------------------------------------------------------------ the gauge's bottom lines
 # The two lines under the gauge (#16, owner 2026-12-03): the period's ends and the scale, each
 # " to " centred on cx (Timeline.toLeft), the part before ending at its left and the part after
-# starting at its right. Every text a side can be is measured in each target's bitmap: a weekday
-# and a quarter hour in 24 hours, a quarter hour alone in 12 (the last 24 hours: the weekday only
-# on a 24-hour watch, owner 2026-12-03, #52), any minute (the hour), the day's
-# midnights, a day and month (the week), and a scale's tens. The widest side must stay on the
-# screen (inside the round screen, from the digits' top to the baseline; inside the width on a
-# rectangle), and the first line's top under the gauge's ends (the base arc at 45 and 135 degrees
-# with the marks 5 px outside it). How far the widest comes to the bezel is printed against the
+# starting at its right. Every text a side can be is measured in each target's bitmap, by its
+# ink (alpha of half or more, the glyphs' own pixels, not their boxes): any minute alone in 12 and
+# in 24 hours (the last 24 hours and the hour; no weekday, owner 2026-12-03, #52), the day's
+# midnights, a day and month (the week), and a scale's tens, each before " to " and after it. The
+# ink must stay on the screen (inside the round screen; inside the width on a rectangle), and the
+# first line a pixel clear of the gauge where it ends (its bars and base arc at 45 and 135
+# degrees). How far the widest comes to the bezel is printed against the
 # line's DevLine.MARGIN, which these lines, low in the opening, do not keep on every screen.
 print("\nGAUGE ENDS (the widest side of each bottom line, its ink's least room to the screen's edge, px)")
 datetext = read('source/utils/DateText.mc')
-WEEKDAYS = re.findall(r'"([A-Z]{3})"', re.search(r'WEEKDAYS = \[(.*?)\]', datetext).group(1))
 MONTHS = re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', datetext).group(1))
 E = {n: const(layout, n) for n in ('GAUGE_ENDS', 'GAUGE_SCALE')}
 MARK_DR = const(read('source/utils/Timeline.mc'), 'MARK_DR')
@@ -661,12 +660,11 @@ def clocks(minutes):
     return out
 
 
-QUARTERS24 = [c for c in clocks((0, 15, 30, 45)) if not c.endswith('M')]
 DATES = [f"{n} {m}" for n in range(1, 32) for m in MONTHS]
-# The first line's texts on a 24-hour watch (the last 24 hours with the weekday, the hour, the
-# day's midnights, the week's dates) and on a 12-hour one (no weekday, owner 2026-12-03, #52).
-SIDES1 = {'24h': [f"{d} {c}" for d in WEEKDAYS for c in QUARTERS24] + [c for c in clocks(range(60)) if not c.endswith('M')]
-          + ['00:00', '24:00'] + DATES,
+# The first line's texts on a 24-hour watch and on a 12-hour one: the last 24 hours' and the
+# hour's times alone (owner, 2026-12-03, #52: no weekday, in either), the day's midnights, the
+# week's dates.
+SIDES1 = {'24h': [c for c in clocks(range(60)) if not c.endswith('M')] + ['00:00', '24:00'] + DATES,
           '12h': [c for c in clocks(range(60)) if c.endswith('M')] + DATES}
 SIDES2 = [str(v) for v in range(30, 260, 10)]
 ends_over = []

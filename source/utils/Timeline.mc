@@ -171,9 +171,8 @@ module Timeline {
 
     // The texts at the axis's two ends (§8.1), [start, end]: the hour's start and the current
     // time; the day's local midnights; the last 24 hours' start and the time the open bucket will
-    // close, each after its weekday on a 24-hour watch and alone on a 12-hour one (owner,
-    // 2026-12-03, #52: "TUE 10:45 AM" made the gauge's first bottom line too wide); the week's
-    // first day and today, as day and month.
+    // close, the time alone on a 12- or 24-hour watch (owner, 2026-12-03, #52: a weekday made the
+    // gauge's first bottom line too wide); the week's first day and today, as day and month.
     // first is the local time of the window's start; last that of its end for the last 24
     // hours, and of the current minute for the hour and the week.
     function ends(period as Number, first as Local, last as Local, is24Hour as Boolean) as [String, String] {
@@ -186,14 +185,7 @@ module Timeline {
         if (period == Period.WEEK) {
             return [dayMonth(first), dayMonth(last)];
         }
-        if (!is24Hour) {
-            return [clock(first, false), clock(last, false)];
-        }
-        return [weekday(first) + " " + clock(first, true), weekday(last) + " " + clock(last, true)];
-    }
-
-    function weekday(t as Local) as String {
-        return DateText.WEEKDAYS[DateText.wrap(t[0] - 1, 7)];
+        return [clock(first, is24Hour), clock(last, is24Hour)];
     }
 
     function dayMonth(t as Local) as String {

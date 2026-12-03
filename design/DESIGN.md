@@ -510,14 +510,15 @@ Y(v) = y + h − (v − lo) / (hi − lo) · h.
 | "Now" mark, day period only | A white 1 px line at the right edge of the current bucket, from 6 px above the baseline to 4 px below it, unless the current bucket is the last. |
 
 End labels, with `clock` the time as in §6.4 plus ` AM` or ` PM` in 12-hour time. The last 24 hours'
-carry the weekday in 24-hour time only (owner, 2026-12-03, #52): in 12-hour time `TUE 10:45 AM` made
-the gauge's first bottom line wider than the screen at larger sizes.
+are the time alone, in 12- and 24-hour time (owner, 2026-12-03, #52): with the weekday the gauge's
+first bottom line was wider than the screen, `TUE 10:45 AM` in 12-hour time, and at 24 px
+`MON 08:00` in 24-hour time.
 
 | Period | Start | End |
 |---|---|---|
 | Hour | `clock(start)` | `clock(now)` |
 | Day | `00:00`, or `12:00 AM` | `24:00`, or `12:00 AM` |
-| Last 24 hours | `clock(start)`, after its weekday in 24-hour time: `11:00 AM`, `TUE 11:00` | the time the open bucket will close, likewise: `11:00 AM`, `WED 11:00` |
+| Last 24 hours | `clock(start)`: `11:00 AM`, `11:00` | the time the open bucket will close: `11:00 AM`, `11:00` |
 | Week | the start's day and month: `25 NOV` | today's: `2 DEC` |
 
 ### 8.2 As the gauge
@@ -532,7 +533,7 @@ da = 270° / n (2.8125° for 96 buckets, 4.5° for 60, 1.607° for 168).
 | **Bars** | Bucket k: the ring segment between `GR` and R(mean) over its angles, narrowed by 0.17° (0.003 rad) at each side when n ≤ 96, so that neighbours do not touch. |
 | **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. The first bucket of every run is a 3 × 3 px square at its point, as in the centre. |
 | Marks along the sweep | Disks of radius 2 px, `#5F6763`, at radius GR + 5 px, at the positions of §8.1's horizontal marks. |
-| **The two bottom lines** (owner, 2026-12-03, #16) | In the opening, in Saira Semi Condensed Medium, 24 px (`GaugeEnds`): `{start} to {end}`, the texts of §8.1 (`10:45 AM to 10:45 AM`, or in 24-hour time `TUE 10:45 to WED 10:45`), on the baseline of §5.2, and under it `{lo} to {hi}` of the scale (`40 to 160`). The values white, ` to ` dim. **Each ` to ` is centred on cx**, so the two stand one above the other: the part before ends at its left, the part after starts at its right (`Timeline.toLeft`), whatever their widths. They replace the end labels and the ruler. |
+| **The two bottom lines** (owner, 2026-12-03, #16) | In the opening, in Saira Semi Condensed Medium, 24 px (`GaugeEnds`): `{start} to {end}`, the texts of §8.1 (`10:45 AM to 10:45 AM`, or in 24-hour time `10:45 to 10:45`), on the baseline of §5.2, and under it `{lo} to {hi}` of the scale (`40 to 160`). The values white, ` to ` dim. **Each ` to ` is centred on cx**, so the two stand one above the other: the part before ends at its left, the part after starts at its right (`Timeline.toLeft`), whatever their widths. They replace the end labels and the ruler. |
 | "Now" mark, day period only | A white 1 px line along the radius at the end of the current bucket, from GR + 5 px to GR − 8 px, unless the current bucket is the last. |
 
 There are no vertical ticks in the gauge: the scale's bottom line replaces them.
@@ -1989,7 +1990,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
 | 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 39 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
 | 32b | The always-on mask covers the whole screen in the gauge layout, and the time's box and the plot's rectangle in the centre layout (§14.2, #16). |
-| 32c | The gauge's end labels and ruler are replaced by two centred bottom lines, `{start} to {end}` and `{lo} to {hi}`, each ` to ` centred on cx (owner, 2026-12-03, #16; the mock `spans`). At 24 px (#52) the 12-hour first line keeps 6 to 14 px to the screen's edge on every family, but the 24-hour one's widest texts (a Monday before 09:00, `MON 08:00`) reach past the round edge by the ink of a pixel or two at 260, 280, 360 (2 px), 416 and 454 (1 px; 0.13 px of a pixel's centre at 416), which `make check-fonts` reports as a failure for the owner to decide (§8.2); the face's development label moved from under the empty-history text to above the date, inside the gauge. |
+| 32c | The gauge's end labels and ruler are replaced by two centred bottom lines, `{start} to {end}` and `{lo} to {hi}`, each ` to ` centred on cx (owner, 2026-12-03, #16; the mock `spans`). At 24 px (#52), with the time alone at the ends in 12- and 24-hour time, the widest side's ink keeps at least the margin `make check-fonts` prints to the screen's edge on every family (§8.2); the face's development label moved from under the empty-history text to above the date, inside the gauge. |
 | 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
 | 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
 | 32f | The week's marks stand at local midnights strictly inside the window: a week that starts at local midnight has no mark at its start, as §8.1 says ("None at the ends"); the simulator's `tickFracs` marks it (#16). |
