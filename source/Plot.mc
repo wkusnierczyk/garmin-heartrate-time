@@ -54,6 +54,11 @@ class Plot {
     // The texts at the axis's ends when the plot was last drawn, for the same log.
     var lastEnds as [String, String] = ["", ""];
 
+    // The gauge's bottom lines' font, and the face that draws their texts (Face.drawTextAt),
+    // both set by the face.
+    var endsFont as Graphics.FontType?;
+    var sink as Face?;
+
     // The source of the plot data. #15 replaces the system history with the recorder.
     private var _source as PlotSource;
     private var _clock as Period.Clock;
@@ -183,6 +188,7 @@ class Plot {
             var p = painter(frame, settings, mip, font, window, offset, is24Hour);
             p.awake(bdc, frame.gauge);
             lastBuckets = p.drawn;
+            lastEnds = p.ends;
             _drawnBitmap = bitmap;
             _drawnData = _data;
             _drawnFrame = frame;
@@ -268,6 +274,8 @@ class Plot {
         p.colours = settings.colours;
         p.mip = mip;
         p.font = font;
+        p.endsFont = endsFont;
+        p.sink = sink;
         p.marks = Timeline.marks(window, (window.period == Period.WEEK)
             ? Period.midnights(window.start, window.start + window.span(), _clock) : _dayMarks);
         var last = (window.period == Period.LAST_24H) ? window.start + window.span() : window.now;

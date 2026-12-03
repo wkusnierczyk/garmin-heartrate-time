@@ -18,5 +18,9 @@
     {
         "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
         "fontId": "Axis"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "GaugeEnds"
     }
 ]

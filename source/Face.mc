@@ -207,6 +207,9 @@ class Face extends WatchUi.WatchFace {
         }
         if (_axisFont == null) {
             _axisFont = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+            // The gauge's two bottom lines (#16), drawn through this face's drawTextAt.
+            _plot.endsFont = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
+            _plot.sink = self;
         }
         if (_widths == null) {
             var ids = fontIds();

@@ -20,6 +20,10 @@ class TimelineDraw {
     var colours as Number = Colours.EMBER;
     var mip as Boolean = false;
     var font as Graphics.FontType?;
+    // The gauge's two bottom lines' font (Saira Semi Condensed Medium, 16 at 416), and the face
+    // whose drawTextAt draws them, when there is one.
+    var endsFont as Graphics.FontType?;
+    var sink as Face?;
     // The texts at the axis's ends, and the marks along it as fractions of it (§8.1).
     var ends as [String, String] = ["", ""];
     var marks as Array<Float> = [] as Array<Float>;
@@ -211,29 +215,41 @@ class TimelineDraw {
             dc.fillCircle(m[0], m[1], r);
         }
 
-        // The ruler, just before the start: across the depth, with three marks on its far side
-        // from the plot, lo at the bezel end and hi at the inner end.
-        var ra = (Timeline.START - Timeline.RULER_DA).toFloat();
-        var outer = Timeline.point(cx, cy, ra, gr.toFloat());
-        var inner = Timeline.point(cx, cy, ra, (gr - gd).toFloat());
-        dc.drawLine(outer[0], outer[1], inner[0], inner[1]);
-        for (var i = 0; i <= 2; i++) {
-            var rr = (gr - gd * i / 2.0).toFloat();
-            var m0 = Timeline.point(cx, cy, ra - Timeline.RULER_TICK, rr);
-            var m1 = Timeline.point(cx, cy, ra, rr);
-            dc.drawLine(m0[0], m0[1], m1[0], m1[1]);
-        }
         antiAlias(dc, false);
-        var la = (ra - Timeline.RULER_LABEL_DA).toFloat();
-        var dy = Geometry.len(Timeline.RULER_LABEL_DY, f.s);
-        var pl = Timeline.point(cx, cy, la, (gr - Geometry.len(Timeline.RULER_LO_DR, f.s)).toFloat());
-        var ph = Timeline.point(cx, cy, la, (gr - gd + Geometry.len(Timeline.RULER_HI_DR, f.s)).toFloat());
-        text(dc, pl[0].toNumber(), pl[1].toNumber() + dy, lo.format("%d"), Graphics.TEXT_JUSTIFY_CENTER);
-        text(dc, ph[0].toNumber(), ph[1].toNumber() + dy, hi.format("%d"), Graphics.TEXT_JUSTIFY_CENTER);
 
-        // The times at the ends, in the opening.
-        text(dc, f.labelStartX, f.labelBase, ends[0], Graphics.TEXT_JUSTIFY_CENTER);
-        text(dc, f.labelEndX, f.labelBase, ends[1], Graphics.TEXT_JUSTIFY_CENTER);
+        // The period's ends and the scale, as two lines at the bottom, each "to" centred on the
+        // screen's centre (owner, 2026-12-03): in place of the end labels and the ruler.
+        spans(dc, f.endsBase, ends[0], ends[1]);
+        spans(dc, f.scaleBase, lo.format("%d"), hi.format("%d"));
+    }
+
+    // One of the gauge's bottom lines: `before`, white, ending where " to ", dim, starts; " to "
+    // centred on cx; `after`, white, starting where it ends (Timeline.toLeft). Drawn in the
+    // ends' font through the face's drawTextAt when there is a face to draw through, so that
+    // the test of the drawing sees exactly what is drawn.
+    private function spans(dc as Graphics.Dc, base as Number, before as String, after as String) as Void {
+        var font = endsFont;
+        if (font == null) {
+            return;
+        }
+        var top = Layout.top(base, Graphics.getFontAscent(font));
+        var toWidth = dc.getTextWidthInPixels(Timeline.TO, font);
+        var left = Timeline.toLeft(frame.cx, toWidth);
+        var white = Colours.WHITE;
+        put(dc, left, top, font, before, Graphics.TEXT_JUSTIFY_RIGHT, white);
+        put(dc, left, top, font, Timeline.TO, Graphics.TEXT_JUSTIFY_LEFT, Colours.dim(mip));
+        put(dc, left + toWidth, top, font, after, Graphics.TEXT_JUSTIFY_LEFT, white);
+    }
+
+    private function put(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, s as String,
+                         justify as Number, colour as Number) as Void {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        var face = sink;
+        if (face != null) {
+            face.drawTextAt(dc, x, top, font, s, justify);
+        } else {
+            dc.drawText(x, top, font, s, justify as Graphics.TextJustification);
+        }
     }
 
     // -------------------------------------------------------------- always-on

@@ -42,7 +42,9 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   64-colour screen each in a few palette steps.
 - Two layouts: the line near the top with the timeline under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
-  Lite uses the gauge; in Premium it is a setting, *Layout*.
+  Under the gauge two centred lines give the period's ends and the scale, `TUE 10:45 AM to WED 10:45
+  AM` and `40 to 160`, each `to` at the screen's centre. Lite uses the gauge; in Premium it is a
+  setting, *Layout*.
 - **Always-on** (AMOLED): the time in grey and the timeline as a thin grey line, through a
   checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
   watch `AM` or `PM` stands under the time, as awake.
@@ -107,6 +109,7 @@ copied here by `make fonts`; never edit it by hand.
 | Line labels | SairaSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
 | Labels      | BarlowCondensed medium      |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | BarlowCondensed medium      |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
+| Gauge ends  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
 <!-- fonts.md: end -->
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour

@@ -656,8 +656,8 @@ class DevStatsTest {
 
     // The face's label stands clear of what the face draws, on every screen family, box
     // against box as Layout.frame places them: the line and its labels (which reach nothing
-    // below the labels' baseline), the date, low / avg / high, and in
-    // the gauge layout the empty-history text and the start and end labels. A face text's
+    // below the labels' baseline), the date and low / avg / high; in the gauge layout, where
+    // it stands above the date inside the gauge, the gauge's inside and the date. A face text's
     // box runs from its baseline less its size to its baseline plus its descent; the
     // label's is LABEL_MAX of the screen high, the tallest it is made for.
     (:test)
@@ -673,12 +673,10 @@ class DevStatsTest {
                 var top = DevMenu.faceLabelTop(f, height);
                 var bottom = top + height;
                 var band = DevMenu.faceLabelBand(f);
-                var above = [f.dateBase + Layout.descent(f.dateSize), f.lineLabelBase,
-                             f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
-                if (f.gauge) {
-                    above.add(f.emptyBase + Layout.descent(f.axisSize));
-                }
-                var below = f.gauge ? f.labelBase - f.axisSize : (h + f.s) / 2;
+                var above = f.gauge ? [f.cy - (f.gaugeR - f.gaugeD)] as Array<Number>
+                    : [f.dateBase + Layout.descent(f.dateSize), f.lineLabelBase,
+                       f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
+                var below = f.gauge ? f.dateBase - f.dateSize : (h + f.s) / 2;
                 var ok = top >= band[0] && bottom <= band[1] && bottom <= below;
                 for (var k = 0; k < above.size(); k++) {
                     ok = ok && top > above[k];

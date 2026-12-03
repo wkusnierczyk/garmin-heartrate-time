@@ -37,12 +37,6 @@ module Timeline {
     const MARK_DR = 0.012;          // 5 px: the marks' radius beyond GR
     const NOW_OUT = 0.012;          // 5 px: the day's "now" mark from GR + 5
     const NOW_IN = 0.019;           //   to GR - 8
-    const RULER_DA = 0.03;          // the ruler, just before the start
-    const RULER_TICK = 0.025;       // its three marks' length, in radians
-    const RULER_LABEL_DA = 0.1;     // its labels, centred this much before it,
-    const RULER_LO_DR = 0.0096;     //   lo at GR - 4 px,
-    const RULER_HI_DR = 0.0048;     //   hi at GR - GD + 2 px,
-    const RULER_LABEL_DY = 0.012;   //   each baseline 5 px below its point
 
     // §7.3: the scale from the lowest and the highest minute in the window, [lo, hi]: down and
     // up to tens, at least 40 apart; 40 to 120 for an empty history.
@@ -197,6 +191,15 @@ module Timeline {
 
     function dayMonth(t as Local) as String {
         return t[1].format("%d") + " " + DateText.MONTHS[DateText.wrap(t[2] - 1, 12)];
+    }
+
+    // The middle of each of the gauge's two bottom lines, dim between the two values.
+    const TO = " to ";
+
+    // Where " to ", toWidth wide, starts so that it is centred on cx: the part before it ends
+    // there, and the part after starts at its end (owner, 2026-12-03).
+    function toLeft(cx as Number, toWidth as Number) as Number {
+        return cx - toWidth / 2;
     }
 
     // §13: what an empty history reads, in the plot's place.
