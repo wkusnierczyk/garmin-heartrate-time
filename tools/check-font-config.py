@@ -411,7 +411,11 @@ drawn = {
     'Axis': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
             re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
             re.findall(r'const EMPTY_TEXT = "([^"]*)"', read('source/utils/Timeline.mc')) +
-            re.findall(r'"([0-9: ]+(?: AM)?)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
+            re.findall(r'"([0-9: ]+(?: AM)?)"', read('source/utils/Timeline.mc')) + ['0123456789:'] +
+            # The distribution (#17): the zones' names, the durations' units and decimal point, and
+            # the scale's 0; every string literal of the two files but the format strings.
+            [t for p in ('source/utils/Distribution.mc', 'source/DistributionDraw.mc')
+             for t in re.findall(r'"([^"]+)"', read(p)) if not t.startswith('%')],
 }
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
@@ -421,6 +425,8 @@ ok(len(drawn['GaugeEnds']) == 7 + 12 + 2 + 1 + 1 and ' to ' in drawn['GaugeEnds'
 ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
    and any(t.startswith('recording') for t in drawn['Axis']),
    f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
+ok({'<Z1', 'Z5', 'm', 'h', '.', '0'} <= set(drawn['Axis']),
+   "the distribution's zone names, the durations' m, h and decimal point, and its 0 must be found in the source")
 for fid, texts in drawn.items():
     missing = sorted({c for t in texts for c in t} - set(CHARSETS[fid]))
     ok(not missing, f"{fid} must hold every character the face draws in it" + (f" (missing {missing})" if missing else ""))
@@ -645,6 +651,104 @@ for w, h, shape in targets:
         ends_over.append(f"{shape}-{w}x{h}")
 ok(not ends_over, "the gauge's bottom lines must stay on the screen and under the gauge's ends on every family"
    + (f" (they do not on {ends_over})" if ends_over else ""))
+
+# ------------------------------------------------------------- the distribution's labels
+# The distribution (#17, DESIGN.md §9.3) in the centre layout, with low / avg / high (Lite) and
+# without (Premium): the band limits under the boundaries, every one or every second as the band's
+# width allows (Distribution.step, .labelled), a centred one dropped where it would run into the
+# last (Distribution.clearOf), the first left-aligned to the plot's edge and the last
+# right-aligned; or the zones' six names centred under their bands; and the largest band's
+# duration, right-aligned left of the ticks. With the face's arithmetic (Layout.frame,
+# Timeline.edge) and each family's bitmap advances, for every range there can be: fixed, 40 to
+# every maximum from 50 to 260; adaptive (Premium), every lo to hi at least 40 apart from 0 to
+# 260; and the zones. Every label must be at least a pixel clear of the next and on the screen,
+# from its baseline to a capital's top (0.7 of the size); printed: the narrowest gap and the room
+# to the screen's edge.
+print("\nDISTRIBUTION LABELS (the narrowest gap between two labels; px to spare to the screen's edge)")
+dist = read('source/utils/Distribution.mc')
+tl = read('source/utils/Timeline.mc')
+D = {n: const(dist, n) for n in ('STEP_ONE', 'FROM', 'WIDTH')}
+T = {n: const(tl, n) for n in ('VLABEL_DX', 'VLABEL_DY', 'HLABEL_DY')}
+P = {n: const(layout, n) for n in ('CENTRE_PLOT_X', 'CENTRE_PLOT_Y', 'CENTRE_PLOT_W', 'CENTRE_PLOT_H', 'CENTRE_PLOT_H_STATS')}
+ZONE_NAMES = re.findall(r'"([^"]+)"', re.search(r'ZONE_NAMES = \[(.*?)\]', dist).group(1))
+ok(None not in D.values() and None not in T.values() and None not in P.values() and len(ZONE_NAMES) == 6,
+   "Distribution's, Timeline's and Layout's constants and the zones' six names must be read")
+DURATIONS = ([f"{m}m" for m in range(60)] + [f"{t // 10}.{t % 10}h" for t in range(10, 100)]
+             + [f"{h}h" for h in range(10, 169)])
+RANGES = ([list(range(40, to + 1, 10)) for to in range(50, 261, 10)]
+          + [list(range(lo, hi + 1, 10)) for lo in range(0, 230, 10) for hi in range(lo + 40, 261, 10)])
+dist_over = []
+
+
+def dist_labels(x, w, s_, ranges, width):
+    """[(left, right)] of the labels under the baseline, for each range and for the zones."""
+    edge = lambda n, k: x + (2 * k * w + n) // (2 * n)
+    out = []
+    for limits in ranges:
+        nb = len(limits) - 1
+        step = 1 if w >= frac_len(D['STEP_ONE'], s_) * nb else 2
+        last_w = width(str(limits[nb]))
+        last_left = x + w - last_w
+        row = []
+        for k in range(nb + 1):
+            if not (k == nb or (k % step == 0 and nb - k >= step)):
+                continue
+            lw, at = width(str(limits[k])), edge(nb, k)
+            if k == 0:
+                row.append((at, at + lw))
+            elif k == nb:
+                row.append((last_left, x + w))
+            elif at - lw // 2 + lw < last_left:
+                row.append((at - lw // 2, at - lw // 2 + lw))
+        out.append(row)
+    zrow = []
+    for k, name in enumerate(ZONE_NAMES):
+        mid, lw = (edge(6, k) + edge(6, k + 1)) // 2, width(name)
+        zrow.append((mid - lw // 2, mid - lw // 2 + lw))
+    out.append(zrow)
+    return out
+
+
+for w, h, shape in targets:
+    d = f"resources-{shape}-{w}x{h}/fonts"
+    size = size_at('Axis', w, h)
+    try:
+        _, _, adv = fnt(f"{d}/{refsize['Axis'][0]}-{size}.fnt")
+        width = lambda t: sum(adv[c] for c in t)
+        widest = max(map(width, DURATIONS))
+    except (OSError, KeyError) as e:
+        ok(False, f"{shape}-{w}x{h}: the distribution's labels cannot be measured ({e})")
+        continue
+    s_ = min(w, h)
+    cx, cy = w // 2, h // 2
+    cap = half_up(0.7 * size)
+    x = (w - s_) // 2 + frac_len(P['CENTRE_PLOT_X'], s_)
+    pw = frac_len(P['CENTRE_PLOT_W'], s_)
+    gap, spare = 999, 999
+
+    def room(px, py):
+        return (s_ / 2 - math.hypot(px - cx, py - cy)) if shape == 'round' else min(px, w - px)
+
+    for stats in (True, False):
+        top = (h - s_) // 2 + frac_len(P['CENTRE_PLOT_Y'], s_)
+        base = top + frac_len(P['CENTRE_PLOT_H_STATS' if stats else 'CENTRE_PLOT_H'], s_)
+        ly = base + frac_len(T['HLABEL_DY'], s_)
+        for row in dist_labels(x, pw, s_, RANGES, width):
+            for i, (left, right) in enumerate(row):
+                if i:
+                    gap = min(gap, left - row[i - 1][1])
+                for y in (ly - cap, ly):
+                    spare = min(spare, math.floor(room(left, y)), math.floor(room(right, y)))
+        lx = x - frac_len(T['VLABEL_DX'], s_)
+        for y in (top + frac_len(T['VLABEL_DY'], s_), base + frac_len(T['VLABEL_DY'], s_)):
+            for yy in (y - cap, y):
+                spare = min(spare, math.floor(room(lx - widest, yy)))
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}, plot {pw:>3} px: narrowest gap {gap:>2} px, "
+          f"{spare:>3} px to the edge")
+    if gap < 1 or spare < 0:
+        dist_over.append(f"{shape}-{w}x{h}")
+ok(not dist_over, "the distribution's labels must be a pixel apart and on the screen on every family"
+   + (f" (they are not on {dist_over})" if dist_over else ""))
 
 # ------------------------------------------------------------------- the tables
 print("\nTABLES")

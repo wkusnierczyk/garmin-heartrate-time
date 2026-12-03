@@ -21,4 +21,11 @@
          build's menu; the phone settings come with #18. -->
     <property id="theme" type="number">0</property>
 
+    <!-- The plot (DESIGN.md §15.1, #17): 0 the timeline, the default, 1 the distribution; and
+         the distribution's bands: 0 of 10 bpm, the default, 1 the wearer's zones. Lite's, and
+         Premium's. On the watch, until the settings menu (#18), in the development build's
+         menu; the phone settings come with #18. -->
+    <property id="plot" type="number">0</property>
+    <property id="bands" type="number">0</property>
+
 </properties>

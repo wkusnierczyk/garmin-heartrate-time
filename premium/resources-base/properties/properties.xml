@@ -4,8 +4,8 @@
     <!-- Premium's settings (DESIGN.md §15.1), which join the table in
          resources/properties/properties.xml. Lite does not declare them: it reads each one's
          default and Settings.derive then fixes it. So far the date (the owner removed the seconds,
-         #43) and the timeline's period, layout and colours (#16); the rest come with the
-         settings menu (#18). -->
+         #43), the timeline's period, layout and colours (#16) and the distribution's range
+         (#17); the rest come with the settings menu (#18). -->
     <property id="showDate" type="boolean">true</property>
 
     <!-- The timeline's period, its layout and the colours (#16): 0 hour, 1 day, 2 the last
@@ -15,5 +15,9 @@
     <property id="period" type="number">2</property>
     <property id="layout" type="number">0</property>
     <property id="colours" type="number">0</property>
+
+    <!-- The distribution's range (#17): 0 fixed, 40 to the maximum heart rate, the default; 1
+         adaptive, the timeline's scale. No effect with the zones' bands. -->
+    <property id="distRange" type="number">0</property>
 
 </properties>

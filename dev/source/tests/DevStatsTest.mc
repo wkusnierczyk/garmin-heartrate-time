@@ -592,12 +592,12 @@ class DevStatsTest {
         // Apart from the three, whose null checks the type checker multiplies.
         var sample = menu.getItem(3);
         Test.assertMessage(sample != null, "then the line's sample (#43)");
-        // Then the timeline's four (#16), the last.
+        // Then the plot's seven (#16, #17), the last.
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
             var row = menu.getItem(4 + i);
             Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
                 && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
-                "the timeline's rows, each with its value");
+                "the plot's rows, each with its value");
         }
         Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
         if (sample != null) {
