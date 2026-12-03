@@ -114,6 +114,33 @@ class PlotDataTest {
         return true;
     }
 
+    // The window swaps minutes whose bucket mean, count, sum and the period's extremes all agree
+    // (85 and 95 out, 75 and 105 in, in one quarter hour): the timeline draws the same, the
+    // distribution does not (#17, Codex on PR #51), so the plot data is not the same.
+    (:test)
+    static function plotDataDiffersWhenOnlyTheCountsDo(logger as Test.Logger) as Boolean {
+        var w = lastDay();
+        var a = new PlotBuilder(w);
+        var b = new PlotBuilder(w);
+        var va = [75, 105, 85, 95] as Array<Number>;
+        var vb = [75, 105, 75, 105] as Array<Number>;
+        for (var i = 0; i < 4; i++) {
+            a.add(NOW - 1 - i, va[i]);
+            b.add(NOW - 1 - i, vb[i]);
+        }
+        var da = a.finish();
+        var db = b.finish();
+        Test.assertMessage(da.means[w.bucketOf(NOW - 1)] == db.means[w.bucketOf(NOW - 1)] && da.minutes == db.minutes
+            && da.sum == db.sum && da.lowest == db.lowest && da.highest == db.highest,
+            "the means, the totals and the extremes agree");
+        var limits = Distribution.limits(Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, 0, 0);
+        var ma = Distribution.minutes(da.counts, Distribution.BPM_10, limits, Colours.DEFAULT_ZONES);
+        var mb = Distribution.minutes(db.counts, Distribution.BPM_10, limits, Colours.DEFAULT_ZONES);
+        Test.assertMessage(ma[4] == 1 && mb[4] == 0, "the bands do not: 85 in 80 to 90 for the one only");
+        Test.assertMessage(!da.sameAs(db), "so the plot data is not the same");
+        return true;
+    }
+
     // Minutes held as bytes give the same plot data as the same minutes added one by one.
     (:test)
     static function minutesAsBytesAreTheSameMinutes(logger as Test.Logger) as Boolean {

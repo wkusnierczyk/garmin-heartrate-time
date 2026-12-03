@@ -62,8 +62,11 @@ class PlotData {
         }
     }
 
-    // Whether another plot data would draw the same: the same window, the same means and the
-    // same totals. What the plot buffer is redrawn for when it is not (§16.8).
+    // Whether another plot data would draw the same: the same window, the same means, the same
+    // totals and the same counts per heart rate. What the plot buffer is redrawn for when it is
+    // not (§16.8). The counts too, for the distribution (#17): a window can swap minutes whose
+    // means, totals and extremes all agree (85 and 95 out, 75 and 105 in) and still move
+    // minutes between bands.
     function sameAs(other as PlotData?) as Boolean {
         if (other == null || !window.equals(other.window) || minutes != other.minutes || sum != other.sum
                 || lowest != other.lowest || highest != other.highest) {
@@ -72,6 +75,12 @@ class PlotData {
         var theirs = other.means;
         for (var k = 0; k < means.size(); k++) {
             if (means[k] != theirs[k]) {
+                return false;
+            }
+        }
+        var counted = other.counts;
+        for (var v = lowest; v <= highest; v++) {
+            if (counts[v] != counted[v]) {
                 return false;
             }
         }

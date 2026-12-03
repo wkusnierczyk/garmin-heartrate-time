@@ -1519,7 +1519,9 @@ closes". The line changes every minute, and with the heart rate.
 - What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
   `fr255`, are **[measure]** (§20).
 - **As built** (#16, `source/Plot.mc`): awake on AMOLED, the buffer is drawn again when the window
-  has moved (a bucket closed), the plot data differs from what it was drawn from, the derived
+  has moved (a bucket closed), the plot data differs from what it was drawn from (its means, totals or
+  counts per heart rate: the distribution can change while the rest does not, #17; the comparison is
+  ≤ 8,000 instructions for a week of every heart rate, measured as below), the derived
   settings or the frame change, the open bucket moves (the day's "now" mark), the minute moves for
   the hour period (its end label), the watch's 12 or 24 hours, the time zone's offset or the
   wearer's zones change (compared by value), or the buffer's bitmap is not the one last drawn into
