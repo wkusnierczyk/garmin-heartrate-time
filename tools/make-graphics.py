@@ -40,13 +40,15 @@ image model's hero, with the gallery's first five frames at full size as its inp
 full size, and lays them out on DIR/contact-sheet.png for review.
 
 --write-day writes capture/Day.mc from DAY_ANCHORS below, and captures nothing. Every run checks
-that the file is what DAY_ANCHORS makes, so the day and its description cannot drift apart.
+that the file is what DAY_ANCHORS makes, so the day and its description cannot drift apart;
+--check-day does only that (make check, with no generator and no Docker).
 
 Usage:
   tools/make-graphics.py                       regenerate the images in store/<edition>/graphics
   tools/make-graphics.py --preview DIR         the contact sheet instead, into DIR
   tools/make-graphics.py --background none     keep the transparency instead of white
   tools/make-graphics.py --write-day           write capture/Day.mc
+  tools/make-graphics.py --check-day           check capture/Day.mc, as make check does
 
 Needs Docker running, the tester image CI uses (private: docker login ghcr.io), and
 garmin-graphics-generator GENERATOR_VERSION or newer for the python3 running this.
@@ -570,6 +572,11 @@ def main():
         help=f"Write {DAY_SOURCE} from DAY_ANCHORS, and capture nothing",
     )
     parser.add_argument(
+        "--check-day",
+        action="store_true",
+        help=f"Check that {DAY_SOURCE} is what DAY_ANCHORS makes, and capture nothing",
+    )
+    parser.add_argument(
         "--background",
         default="white",
         help="Background for the gallery and hero images, or 'none' to keep them "
@@ -597,6 +604,8 @@ def main():
             print(f"Wrote {DAY_SOURCE}; the heart rate at {MOMENT:%H:%M} is {heart_rate()}.")
         return 0
     check_day()
+    if arguments.check_day:
+        return 0
 
     tools = load_generator()
     shots = list(SHOTS)

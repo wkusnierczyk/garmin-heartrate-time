@@ -41,14 +41,17 @@ INVARIANTS — these outrank every layout rule below
      two numbers with "to" between them. Between the line and those two lines, the
      three-item row described below.
    - Image 2: the line near the top. Under it a bar chart: a row of narrow vertical
-     bars standing on a thin grey baseline: the tallest at the left, in dim gold and
-     amber, then short orange to red bars towards the right; a small duration at the
+     bars standing on a thin grey baseline: at the left, in dim gold and amber, a
+     short bar, a tall one, a lower one, the tallest, then a lower one again; then
+     short orange to red bars towards the right; a small duration at the
      top left of the chart (a number and h) and 0 at its bottom left; small numbers
      under the baseline (the band limits). Under the chart, the three-item row.
    - Image 3 is the always-on state: an otherwise black screen with only the time
      10:08 and AM under it in grey, and a thin grey wavy line round the bezel in
-     the same three-quarter ring, all of it seen through a fine checkerboard (every
-     other pixel black), so it looks dim and grainy. It has no heart, no heart rate,
+     the same three-quarter ring. The digits, the letters and the line, and nothing
+     else, are drawn through a fine checkerboard (every other pixel black), so they
+     look dim and grainy; the rest of the screen is plain black, with no mesh or
+     texture. It has no heart, no heart rate,
      no BPM, no bars, no colour and no text other than 10:08 and AM; it must stay
      that way.
    - Image 4: above the line, a small dim date, THU 3 DEC, ending above the
@@ -128,7 +131,12 @@ BEFORE YOU RETURN THE IMAGE, CHECK
   flat; images 2 and 4 keep the number and the heights of their bars as in the
   input. If bars were merged, added or smoothed into a curve, restore them.
 - The always-on screen (image 3) has no heart, no heart rate, no BPM, no colour and
-  no bars: grey 10:08, grey AM and a thin grey dotted ring only.
+  no bars: grey 10:08, grey AM and the thin grey wavy line round the bezel only.
+  Everything else on that screen is pure black: the checkerboard is inside the
+  digits, the letters and the line, never a mesh, a texture or a grey tint over the
+  rest of the screen. If the screen is grey, textured or lit, make it black again.
+- On image 4, between the two times under the chart, exactly three small grey dots:
+  no more, and no other colour.
 - Each watch matches one input, each screen faithful to it, its colours kept.
 - Every watch shows real depth; none is a flat front-on picture.
 - No screen partly hidden. No watch hidden by more than 25%.

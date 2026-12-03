@@ -213,7 +213,9 @@ jobs:
       # binary holds any of the development build's strings, with the development
       # binary as the control that must hold them all. make check runs the same
       # search without building, so on the bare runner above it sees the jungles
-      # alone; this is where it sees binaries.
+      # alone; this is where it sees binaries. It then compiles make graphics'
+      # capture builds of Lite and Premium (make check-capture), which nothing else
+      # builds, so a change that breaks capture/ fails here.
       #
       # DEVICE is named rather than left to the Makefile's default, which is a
       # developer's convenience and free to change.

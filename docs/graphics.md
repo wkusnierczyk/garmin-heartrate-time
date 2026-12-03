@@ -16,8 +16,9 @@ Each edition's directory holds `<App>Capture.png`, the first frame's raw 416 x 4
 `<App>1.png` to `<App>3.png`, watch renders 200 px wide, for the store gallery and the README;
 `<App>Cover.png`, the first frame's screen centred on a 500 x 500 black square, at most 300 KB, until
 the launcher icon (#20) gives the face a drawing of its own; and `<App>Hero-draft.png`, 1440 x 720,
-with its 900 x 450 `<App>Hero-draft-small.png`. `<App>` is `HeartrateTime` for Lite and
-`HeartrateTimePremium` for Premium.
+with its 900 x 450 `<App>Hero-draft-small.png`, which are not committed (`.gitignore`): they change on
+every run, and kept beside the published hero they could be uploaded in its place. `<App>` is
+`HeartrateTime` for Lite and `HeartrateTimePremium` for Premium.
 
 ## The capture build
 
@@ -38,12 +39,17 @@ the plot a fixed, plausible day of heart rate, `capture/Day.mc`, minute by minut
 with a lunch walk and a meeting, a ride home at 17:40, and the watch off the wrist to charge from
 20:40 to 21:10, which the plot shows as a gap. Always-on, which the simulator gives only through its
 window, is forced through the sleep flag the face already reads. Everything drawn is the face's own
-code in the real simulator; only these inputs are fixed, so the captures are deterministic.
+code in the real simulator; only these inputs are fixed, so the captures are deterministic. The
+heart-rate zones are not among them: the zones distribution and the Zones colours take the
+simulator's default user profile through `source/ZoneSource.mc`, as the face does on a watch, and stay
+the same only because the tester image is pinned by digest. With that profile most of the day is under
+zone 1, so Premium's zones frame shows one tall bar.
 
 The gate is fail-closed both ways: `capture/` on any other build's path, or `(:live)` left in, stops
 the build with a redefinition in `$.Now`. No edition's jungle excludes `(:live)`, and `capture/` is on
 no other jungle's path, so nothing of it reaches Lite, Premium or the development build; `make
-check-store` builds all three.
+check-store` builds all three, and the capture builds of Lite and Premium too (`make check-capture`),
+so a change to the face that breaks `capture/` fails CI rather than the next `make graphics`.
 
 `tools/make-graphics.py` holds the inventory: the moment, the settings of each frame (written over
 the edition's `properties.xml` defaults in a copy of the tree, never in the repository), the names
