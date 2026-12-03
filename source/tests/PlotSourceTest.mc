@@ -96,6 +96,23 @@ class PlotSourceTest {
         return true;
     }
 
+    // The clock set back after a read (Codex on PR #47): what is held is dropped, and the next
+    // read asks for the full 360 again and refills the plot from what the history still has.
+    (:test)
+    static function aClockSetBackReloads(logger as Test.Logger) as Boolean {
+        var s = new FakeHistory(history(NOW, 360));
+        s.step(NOW, true);
+        s.step(NOW, false);
+        var back = NOW - 60;
+        s.samples = history(back, 360);
+        Test.assertEqualMessage(s.step(back, true), PlotSource.WORKING, "an hour back: a full read again");
+        Test.assertEqualMessage(s.opened, 360, "asked for 360, not for two");
+        s.step(back, false);
+        var d = s.plotData(Period.window(Period.LAST_24H, back, 0, 0)) as PlotData;
+        Test.assertEqualMessage(d.minutes, 360, "the plot refilled: six hours, not a minute or two");
+        return true;
+    }
+
 }
 
 

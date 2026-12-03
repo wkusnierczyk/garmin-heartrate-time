@@ -221,18 +221,21 @@ class HistorySource extends PlotSource {
         if (d == 0) {
             return;
         }
-        if (d < 0 || d >= HOLD) {
-            _values = new [HOLD]b;
-        } else {
-            var kept = _values.slice(d, null);
-            kept.addAll(new [d]b);
-            _values = kept;
-        }
         _first = first;
+        if (d < 0 || d >= HOLD) {
+            // The clock was set back, or the last read is older than what is held: nothing held
+            // is kept, and the cursor goes with it, so that the next read asks for HOLD samples
+            // and reloads whatever the system's history still has.
+            _values = new [HOLD]b;
+            _cursor = null;
+            return;
+        }
+        var kept = _values.slice(d, null);
+        kept.addAll(new [d]b);
+        _values = kept;
         var cursor = _cursor;
-        if (cursor != null && (cursor > now + 1 || cursor < first)) {
-            // The clock was set back, or the last read is older than what is held.
-            _cursor = (cursor > now + 1) ? now : null;
+        if (cursor != null && cursor < first) {
+            _cursor = null;
         }
     }
 
