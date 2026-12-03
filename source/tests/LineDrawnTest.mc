@@ -263,7 +263,8 @@ class LineDrawnTest {
     }
 
     // The fonts themselves: the line labels' at half the line's em, wholly under its baseline;
-    // the date's Barlow Condensed, its ascent its size, above the digits' top.
+    // the labels' and the date's Saira Semi Condensed (#52), their em read back from their ascent, the date above
+    // the digits' top.
     (:test)
     static function eachPartHasItsFont(logger as Test.Logger) as Boolean {
         var fonts = loadFonts();
@@ -273,12 +274,13 @@ class LineDrawnTest {
         Test.assertEqualMessage(em, LayoutTest.scalerSize(Layout.TIME_SIZE, s), "the time at the design's size here, as the scaler rounds it");
         Test.assertEqualMessage(Layout.em(Graphics.getFontAscent(fonts[1])), em, "the heart rate as large");
         var lem = Layout.em(Graphics.getFontAscent(fonts[2]));
+        Test.assertEqualMessage(lem, LayoutTest.scalerSize(Layout.LABEL_SIZE, s), "AM/PM and BPM in Saira Semi Condensed at the design's size");
         Test.assertMessage((2 * lem - em).abs() <= 1, "AM/PM and BPM at half the line's em");
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(settings.screenWidth, settings.screenHeight, layout, true);
             Test.assertMessage(f.lineLabelBase - Layout.cap(lem) > f.lineBase, "the labels under the line");
-            Test.assertEqualMessage(Graphics.getFontAscent(fonts[3]), LayoutTest.scalerSize(Layout.DATE_SIZE, s),
-                "the date in Barlow Condensed, its ascent its size");
+            Test.assertEqualMessage(Layout.em(Graphics.getFontAscent(fonts[3])), LayoutTest.scalerSize(Layout.DATE_SIZE, s),
+                "the date in Saira Semi Condensed at the design's size");
             Test.assertMessage(f.dateBase < f.lineBase - Layout.cap(em), "the date above the digits");
         }
         return true;

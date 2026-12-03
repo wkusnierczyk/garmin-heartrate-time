@@ -91,11 +91,13 @@ class DistributionDraw {
             }
             return;
         }
-        // A label that would run into the last one is dropped (Distribution.clearOf).
-        var marked = Distribution.labelled(nb, Distribution.step(w, nb, f.s));
+        // A step of boundaries wide enough for the last limit (Distribution.step); a
+        // label that would still run into the last one is dropped (Distribution.clearOf).
         var font = self.font;
         var lastText = limits[nb].format("%d");
-        var lastLeft = (font != null) ? x + w - dc.getTextWidthInPixels(lastText, font) : x + w;
+        var lastWidth = (font != null) ? dc.getTextWidthInPixels(lastText, font) : 0;
+        var marked = Distribution.labelled(nb, Distribution.step(w, nb, lastWidth, f.s));
+        var lastLeft = x + w - lastWidth;
         for (var i = 0; i < marked.size(); i++) {
             var k = marked[i];
             var label = limits[k].format("%d");

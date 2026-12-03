@@ -206,14 +206,15 @@ Premium's default; in Lite, the layout of the distribution.
 | Plot rectangle, left edge | x 0.149 | 62 |
 | Plot rectangle, top | y 0.401 | 167 |
 | Plot rectangle, width | 0.712 | 296 |
-| Plot rectangle, height, without the low/avg/high line | 0.320 | 133 |
-| Plot rectangle, height, with it | 0.272 | 113 |
+| Plot rectangle, height, without the low/avg/high line | 0.2813 | 117 |
+| Plot rectangle, height, with it | 0.2332 | 97 |
 | Low/avg/high baseline | y 0.822 | 342 |
 
 The vertical arrangement is the mock of the settled line's (owner, 2026-12-03, #43): the digits' top
 at 85, so the line's baseline at 85 plus their cap height; the date 10 px above the digits' top; the
 plot from 22 px under the labels' baseline to where it ended before (280 with low/avg/high, 300
-without), so it lost 27 px of height to the larger line.
+without), so it lost 27 px of height to the larger line; and 16 px more to its labels at 21 px
+(#52), which stand lower under it (§8.1), so that it ends at 264 and 284.
 
 The plot's height follows the *derived* `showStats` only, never the data: an empty history does not
 change it, and neither does always-on, although the line itself is not drawn there (§14.2).
@@ -232,9 +233,9 @@ timeline; in Premium, a setting, for the timeline only.
 | `AM`/`PM` and `BPM` baseline | line + 0.058 | 238 |
 | Low/avg/high baseline | y 0.668 | 278 |
 | "recording starts now" baseline, when the history is empty | y 0.769 | 320 |
-| The period's ends, `{start} to {end}`, baseline | y 0.9038 | 376 |
+| The period's ends, `{start} to {end}`, baseline | y 0.8870, 398 − round(1.2 × 24) | 369 |
 | The scale, `{lo} to {hi}`, baseline | y 0.9567 | 398 |
-| Their size (Saira Semi Condensed, weight 500) | 0.03846 | 16 |
+| Their size (Saira Semi Condensed, weight 500; owner, on the wrist, 2026-12-03, #52) | 0.05769 | 24 |
 
 The line's block, from the digits' top to the labels' baseline (178 to 238), is centred on cy, as the
 mock of the settled line has it (#43); the date stands 12 px above the digits' top, low/avg/high 40
@@ -269,7 +270,7 @@ the room kept for them on MIP.
 | Heart rate | 0.125 (52) | Saira Semi Condensed 500 | white; `--` in `#777777` when there is none |
 | `AM`, `PM`, under the time | 0.0625 (26), half the time's | Saira Semi Condensed 500 | dim |
 | `BPM`, under the heart rate | 0.0625 (26) | Saira Semi Condensed 500 | dim |
-| Date, above the time (Premium) | 0.053 (22) | Barlow Condensed 500 | dim |
+| Date, above the time (Premium) | 0.053 (22) | Saira Semi Condensed 500 | dim |
 
 The time, the heart and the heart rate stand on one baseline; `AM`/`PM` and `BPM` on a second, 0.058
 of s (24 px at 416) under it, which is the mock's half size × 0.75 + 4. **The time is this size in
@@ -361,7 +362,7 @@ change, with any typeface.
 ### 6.5 Date
 
 Premium, a setting, default on. `WED 2 DEC`: the weekday's three letters, the day without a leading
-zero, the month's three letters, upper case, in English. Barlow Condensed, size 0.053 (22), weight
+zero, the month's three letters, upper case, in English. Saira Semi Condensed, size 0.053 (22), weight
 500, dim, on the baseline of §5, **right-aligned to the minutes' right edge** (owner, 2026-12-03,
 #43).
 
@@ -385,9 +386,12 @@ zero, the month's three letters, upper case, in English. Barlow Condensed, size 
 
 ### 6.7 Fonts
 
-The line is **Saira Semi Condensed** (owner, 2026-12-03, #43), weights 600 and 500; everything else
-is Barlow Condensed, weight 500, as in the simulator. Both are under the SIL Open Font License, with
-the licences beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open, #50:
+Every text is **Saira Semi Condensed** (owner, 2026-12-03, #43; for the labels, on the wrist after
+the trial of #52, 2026-12-03): the time weight 600 and the heart rate 500; every label, everything
+that is not their digits, weight 500: `AM`/`PM`, `BPM`, the date, the gauge's two bottom lines with
+their ` to `, the axis's labels and values, the end labels, the band limits and zone names, the
+empty-history text and low/avg/high's values. It is under the SIL Open Font License, with
+the licence beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open, #50:
 `docs/considerations.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
 from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md`).
 
@@ -396,32 +400,35 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Time, weight 600 | Saira Semi Condensed | 52 | `0123456789:` |
 | Figures, weight 500 | Saira Semi Condensed | 52 | `0123456789-` |
 | LineLabels, weight 500 | Saira Semi Condensed | 26 | `ABMP`: `AM`, `PM`, `BPM` |
-| Labels, weight 500 | Barlow Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
-| Values, weight 500 | Barlow Condensed | 20 | `0123456789` |
-| Axis, weight 500 | Barlow Condensed | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
-| Axis small, weight 500 | Barlow Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
-| GaugeEnds, weight 500 | Saira Semi Condensed | 16 | the gauge's two bottom lines (§8.2): `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot` |
+| Labels, weight 500 | Saira Semi Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
+| Values, weight 500 | Saira Semi Condensed | 20 | `0123456789` |
+| Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
+| Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
+| GaugeEnds, weight 500 | Saira Semi Condensed | 24 | the gauge's two bottom lines (§8.2): the months' and AM/PM's capitals `ABCDEFGJLMNOPRSTUVY`, `0123456789: ot` (no weekday since #52) |
 | MenuTitle, weight 600; MenuLabel, 500; MenuFocus, 600; MenuValue, 500 | Saira Semi Condensed | 16, 20, 24, 14 | the settings menu (§15.3, #18): every letter, the digits and ` ,./?-` |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
   union of the glyphs.
-- **As built** (#16): the axis font is `Axis`, Barlow Condensed Medium 14 at 416, whose size on
-  each screen is `Layout.AXIS_SIZE`, 0.0337 of s (14/416 to four places, so that it rounds as
-  `garmin-font-scaler` rounds; 0.034 gave 10 px at 280 where the scaler makes 9). The gauge's two
-  bottom lines are `GaugeEnds`, Saira Semi Condensed Medium 16 (`Layout.ENDS_SIZE`); the range
-  arc's ends (12) come with the range arc.
-- The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
-  layout. The face uses the axis font, 14 px, for both.
+- **As built** (#16, #52): the axis font is `Axis`, Saira Semi Condensed Medium 21 at 416, 1.5
+  times the former 14 (the owner's choice on the wrist, 2026-12-03), whose size on each screen is
+  `Layout.AXIS_SIZE`, 0.05048 of s (21/416 to five places, so that it rounds as
+  `garmin-font-scaler` rounds). The gauge's two bottom lines are `GaugeEnds`, Saira Semi Condensed
+  Medium 24 (`Layout.ENDS_SIZE`, the owner's choice on the wrist); the range arc's ends (12) come
+  with the range arc.
+- The simulator draws the empty-history text at the axis's size, 21 px, as the face does.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
 - The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
-  development build only) is over; its fonts are gone, and Barlow Condensed SemiBold with them.
+  development build only) is over; its fonts are gone, and Barlow Condensed with them (#52). So is
+  #52's trial of the plots' small texts (*Legend size* 1x to 2x, *Bottom lines size* 16 to 26 px,
+  *Label typeface* Barlow or Saira Semi Condensed, in the development build), from which the owner
+  chose Saira, 1.5x and 24 px on the wrist; Barlow Semi Condensed went with it.
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu (#18) is drawn in Saira Semi Condensed too, at the sketch's sizes (§15.3): the
-  title 16, a label 20 and the focused label 24, a value 14 (`MenuLook`'s fractions). The title is
-  weight 600, not the sketch's 500, so that its bitmap is not `GaugeEnds`' (one id per weight and
-  size). The four fonts are loaded only while the menu is open.
+  title 16 and the focused label 24, weight 600, a label 20 and a value 14, weight 500
+  (`MenuLook`'s fractions). None is the bitmap of another font at any size on any family (one id
+  per weight and size; `make check-fonts`). The four fonts are loaded only while the menu is open.
 
 ## 7. Periods, buckets and scales
 
@@ -501,18 +508,21 @@ Y(v) = y + h − (v − lo) / (hi − lo) · h.
 | **Curve** | A line 3 px (0.0072) wide with round ends through the bucket centres (x + (k + 0.5)·bw, Y(mean)) of consecutive non-empty buckets; under each segment the area down to the baseline is filled with the segment's colour at 26 % (§10.4). The first bucket of every run of non-empty buckets is a 3 × 3 px square at its point: under the line's end where the run goes on, and all there is of a bucket with no neighbour, at a window's edge too. |
 | Segment colour | A curve segment and its fill take the colour of the bucket it ends in. |
 | Vertical ticks | Five 1 px marks, 4 px long, ending 1 px left of the plot, at 0, ¼, ½, ¾ and the full height. |
-| Vertical labels | `hi` at the top and `lo` at the bottom, axis font (14), dim, right-aligned 9 px (0.022) left of the plot, baselines 5 px below the tick. Nothing between. |
+| Vertical labels | `hi` at the top and `lo` at the bottom, axis font (21), dim, right-aligned 9 px (0.022) left of the plot, baselines 8 px (0.0192) below the tick (#52: 5 + 7 / 2.8, the mock's `L(14) / 2.8`). Nothing between. |
 | Horizontal marks | Disks of radius 2 px, `#5F6763`, 14 px (0.034) under the baseline: at ¼, ½ and ¾ of the width; for the week, at each local midnight inside the window; for the day, §7.4. None at the ends. |
-| Horizontal labels | The actual time at each end, axis font, dim, baseline 19 px (0.046) under the plot's baseline: the start left-aligned to the plot's left edge, the end right-aligned to its right edge. |
+| Horizontal labels | The actual time at each end, axis font, dim, baseline 33 px (0.0793) under the plot's baseline, so that a capital's top (0.7 of 21) stands 2 px under the marks (#52; the mock's `5 + L(14)`, 26, ran them into the quarter marks): the start left-aligned to the plot's left edge, the end right-aligned to its right edge. |
 | "Now" mark, day period only | A white 1 px line at the right edge of the current bucket, from 6 px above the baseline to 4 px below it, unless the current bucket is the last. |
 
-End labels, with `clock` the time as in §6.4 plus ` AM` or ` PM` in 12-hour time:
+End labels, with `clock` the time as in §6.4 plus ` AM` or ` PM` in 12-hour time. The last 24 hours'
+are the time alone, in 12- and 24-hour time (owner, 2026-12-03, #52): with the weekday the gauge's
+first bottom line was wider than the screen, `TUE 10:45 AM` in 12-hour time, and at 24 px
+`MON 08:00` in 24-hour time.
 
 | Period | Start | End |
 |---|---|---|
 | Hour | `clock(start)` | `clock(now)` |
 | Day | `00:00`, or `12:00 AM` | `24:00`, or `12:00 AM` |
-| Last 24 hours | weekday and `clock(start)`: `TUE 11:00` | weekday and the time the open bucket will close: `WED 11:00` |
+| Last 24 hours | `clock(start)`: `11:00 AM`, `11:00` | the time the open bucket will close: `11:00 AM`, `11:00` |
 | Week | the start's day and month: `25 NOV` | today's: `2 DEC` |
 
 ### 8.2 As the gauge
@@ -527,15 +537,15 @@ da = 270° / n (2.8125° for 96 buckets, 4.5° for 60, 1.607° for 168).
 | **Bars** | Bucket k: the ring segment between `GR` and R(mean) over its angles, narrowed by 0.17° (0.003 rad) at each side when n ≤ 96, so that neighbours do not touch. |
 | **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. The first bucket of every run is a 3 × 3 px square at its point, as in the centre. |
 | Marks along the sweep | Disks of radius 2 px, `#5F6763`, at radius GR + 5 px, at the positions of §8.1's horizontal marks. |
-| **The two bottom lines** (owner, 2026-12-03, #16) | In the opening, in Saira Semi Condensed Medium, 16 px (`GaugeEnds`): `{start} to {end}`, the texts of §8.1 (`TUE 10:45 AM to WED 10:45 AM`), on the baseline of §5.2, and under it `{lo} to {hi}` of the scale (`40 to 160`). The values white, ` to ` dim. **Each ` to ` is centred on cx**, so the two stand one above the other: the part before ends at its left, the part after starts at its right (`Timeline.toLeft`), whatever their widths. They replace the end labels and the ruler. |
+| **The two bottom lines** (owner, 2026-12-03, #16) | In the opening, in Saira Semi Condensed Medium, 24 px (`GaugeEnds`): `{start} to {end}`, the texts of §8.1 (`10:45 AM to 10:45 AM`, or in 24-hour time `10:45 to 10:45`), on the baseline of §5.2, and under it `{lo} to {hi}` of the scale (`40 to 160`). The values white, ` to ` dim. **Each ` to ` is centred on cx**, so the two stand one above the other: the part before ends at its left, the part after starts at its right (`Timeline.toLeft`), whatever their widths. They replace the end labels and the ruler. |
 | "Now" mark, day period only | A white 1 px line along the radius at the end of the current bucket, from GR + 5 px to GR − 8 px, unless the current bucket is the last. |
 
 There are no vertical ticks in the gauge: the scale's bottom line replaces them.
 
-The widest side of the first line (`MON 10:00 AM`, 105 px at 416) comes to 3 px of the round screen's
-edge at its baseline, and to the edge itself at 260, 280 and 360 px; `tools/check-font-config.py`
-holds every family to staying on the screen and under the gauge's ends, and prints the room. The
-line's own margin (10 px at 416) is not kept there: a question for the owner on the wrist (§22).
+The widest side of the first line (a 12-hour time, 98 px at 416 in Saira Semi Condensed 24) keeps
+11 px of ink to the round screen's edge, and 6 px at 260 (#52); `tools/check-font-config.py`
+measures every side's ink on every family against the screen's edge and its box against the gauge's
+ends, and prints the room.
 
 ## 9. The distribution
 
@@ -579,7 +589,7 @@ With nb bands, bw = w / nb and c[k] the minutes in band k, cmax the largest:
 | Bars | Band k: from x + k·bw + 1 px, bw − 2 px wide, height c[k] / cmax · h. A band with no minutes draws nothing. Colour: that of the band's middle value, (from + to) / 2 (§10); for a zone band, the middle of its two limits, with 40 as the lower limit of `<Z1` and the maximum as the upper limit of `Z5` (§22: the simulator has 70 for `<Z1` where this rule gives 66.5; the colour differs by a shade). |
 | Vertical ticks | As the timeline's five. Labels: the duration of cmax at the top, `0` at the bottom. |
 | Duration | Under an hour: whole minutes and `m` (`45m`). From an hour: hours and `h`, one decimal under ten hours (`2.5h`), none from ten (`11h`). |
-| Labels, 10 bpm | The band limits under the band boundaries, axis font, dim, baseline 19 px under the plot's baseline. With step = 1 when bw ≥ 30 px (0.072) and 2 otherwise: the last boundary is always labelled; boundary k before it is labelled when k is a multiple of step and at least step boundaries from the last, so that no label runs into the last one. The first is left-aligned to the plot's edge, the last right-aligned, the others centred. For 40 to 190: 40, 60, … 160, and 190. |
+| Labels, 10 bpm | The band limits under the band boundaries, axis font, dim, baseline 33 px under the plot's baseline (§8.1). With step the fewest bands whose width holds 1.5 times the last limit's width and 6 px (0.0144), at least 1 (#52): the last boundary is always labelled; boundary k before it is labelled when k is a multiple of step and at least step boundaries from the last, so that no label runs into the last one. The first is left-aligned to the plot's edge, the last right-aligned, the others centred. For 40 to 190 at 416, `190` 34 px wide and 15 bands of 19.7 px: a step of 3, so 40, 70, 100, 130, 160 and 190. |
 | Labels, zones | The six names centred under their bars. |
 
 A minute counts as one minute of time: the distribution's durations assume the system records one
@@ -600,7 +610,12 @@ sample a minute **[def]**, **[measure]** (§20; R9 says what changes if not).
   the middle of `<Z1` falls in zone 1, and under the Zones colour set that bar takes zone 1's grey,
   not the darker grey below it: left so, as a note (review of #51).
 - A fixed range whose maximum is 40 or less has one band, 40 to 50.
-- Every boundary is labelled while w ≥ round(0.072·s)·nb, every second one otherwise; **a centred
+- Labelled boundaries are step bands apart, step = max(1, ⌈nb·(1.5·last + round(0.0144·s)) / w⌉),
+  last the last limit's width in the axis font, not always the widest label (at 21 px `100` is 34 px
+  as `190` is, `200` 38): the rule below drops a label that would still meet the last one, and
+  `make check-fonts` measures every range (`Distribution.step`, #52: the mock's `distRect`;
+  the former rule, every boundary while bands were 30 px wide, put larger labels into each other);
+  **a centred
   label that would still come within a pixel of the last one, measured in the axis font, is dropped**
   too (`Distribution.clearOf`; §22, 32i). The count of boundaries alone does not keep two three-digit
   limits apart when the bands are narrow and their number even: the adaptive range 30 to 250 (22 bands
@@ -1908,7 +1923,7 @@ Not the development build's:
 |---|---|---|
 | 16 | Always-on against the burn-in protector, with the face's real fonts and the checker bitmap. | The Connect IQ simulator's *File > View Screen Heat Map* over its 24 hours, on one device per AMOLED resolution; then on the wrist, always-on on, wrist down for 10 minutes at rest, for each plot: it must not blank (`devices.md` §8.1). |
 | 17 | Whether the masked always-on scene reads well. | **The owner's eye**: at arm's length, indoors and in daylight, is the grey time read at a glance through the checkerboard, and does the plot's line read as a line? If not: a lighter grey, or a heavier line. |
-| 18 | The MIP look: Ember's four steps against black indoors and in daylight, the 14 px labels at 260 px (9 px there), a 3 px curve. | `devices.md` §8.6: the simulator on `fenix7`, then a MIP watch. |
+| 18 | The MIP look: Ember's four steps against black indoors and in daylight, the 21 px labels at 260 px (13 px there), a 3 px curve. | `devices.md` §8.6: the simulator on `fenix7`, then a MIP watch. |
 | 19 | The layout at 260, 454 and 320 × 360. | The simulator, extended to those sizes, then the Connect IQ simulator. |
 | 20 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
 | 21 | The upload form's question on collecting user data. | The developer dashboard (`user-data.md`, check 2). |
@@ -2014,7 +2029,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
 | 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 39 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
 | 32b | The always-on mask covers the whole screen in the gauge layout, and the time's box and the plot's rectangle in the centre layout (§14.2, #16). |
-| 32c | The gauge's end labels and ruler are replaced by two centred bottom lines, `{start} to {end}` and `{lo} to {hi}`, each ` to ` centred on cx (owner, 2026-12-03, #16; the mock `spans`). Their widest side comes within the line's margin of the screen's edge on every round family, and touches it at 260, 280 and 360 px (§8.2); the face's development label moved from under the empty-history text to above the date, inside the gauge. |
+| 32c | The gauge's end labels and ruler are replaced by two centred bottom lines, `{start} to {end}` and `{lo} to {hi}`, each ` to ` centred on cx (owner, 2026-12-03, #16; the mock `spans`). At 24 px (#52), with the time alone at the ends in 12- and 24-hour time, the widest side's ink keeps at least the margin `make check-fonts` prints to the screen's edge on every family (§8.2); the face's development label moved from under the empty-history text to above the date, inside the gauge. |
 | 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
 | 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
 | 32f | The week's marks stand at local midnights strictly inside the window: a week that starts at local midnight has no mark at its start, as §8.1 says ("None at the ends"); the simulator's `tickFracs` marks it (#16). |
@@ -2022,7 +2037,8 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32h | A distribution band with minutes keeps a 1 px bar however few they are, as a timeline bar at the scale's floor does (32d); the simulator draws it c / cmax of h high, which rounds to nothing for a minute in a day (§9.3, #17). |
 | 32i | A centred band limit that would come within a pixel of the last one, measured in the axis font, is dropped, besides the design's count of boundaries; the simulator now does the same (§9.3, #17). |
 | 32j | The fullest band's duration is rounded half up to tenths of an hour, so that it never reads `10.0h`; the simulator now does the same (§9.3, #17). |
-| 33 | Every text on the face is a bitmap font: the line's from Saira Semi Condensed (the owner's choice, #43), the rest from Barlow Condensed, the date included, as the simulator draws it; the menu is Saira Semi Condensed too (#18; §6.7, §15.3). |
+| 32k | The labels under the plot's baseline stand 33 px under it, past the marks along the axis, where the mock's `y + h + 5 + L(14)` (26 at 1.5x) brings them into the quarter marks; the plot gives up their whole drop and descent, 16 px, rather than the mock's `L(14) − 14`, 7 (§5.1, §8.1, #52). |
+| 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label from it too (#52), as the simulator draws them; the menu is Saira Semi Condensed too (#18; §6.7, §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |

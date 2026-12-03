@@ -42,12 +42,12 @@ class LayoutTest {
         Test.assertEqual(f.plotX, 62);
         Test.assertEqual(f.plotY, 167);
         Test.assertEqual(f.plotW, 296);
-        Test.assertEqualMessage(f.plotY + f.plotH, 300, "without low / avg / high the plot ends at 300");
+        Test.assertEqualMessage(f.plotY + f.plotH, 284, "without low / avg / high the plot ends at 284 (#52)");
         Test.assertEqual(f.statsBase, 342);
         Test.assertEqual(f.dateSize, 22);
         Test.assertEqualMessage(f.gaugeR, 0, "no gauge in this layout");
         var g = Layout.frame(416, 416, Layout.CENTRE, true);
-        Test.assertEqualMessage(g.plotY + g.plotH, 280, "with low / avg / high the plot ends at 280");
+        Test.assertEqualMessage(g.plotY + g.plotH, 264, "with low / avg / high the plot ends at 264 (#52)");
         return true;
     }
 
@@ -62,9 +62,9 @@ class LayoutTest {
         Test.assertEqual(f.lineLabelBase, 238);
         Test.assertEqual(f.statsBase, 278);
         Test.assertEqual(f.emptyBase, 320);
-        Test.assertEqual(f.endsBase, 376);
+        Test.assertEqualMessage(f.endsBase, 369, "398 - round(1.2 x 24) (#52)");
         Test.assertEqual(f.scaleBase, 398);
-        Test.assertEqual(f.endsSize, 16);
+        Test.assertEqual(f.endsSize, 24);
         Test.assertEqualMessage(f.plotW, 0, "no plot rectangle in this layout");
         return true;
     }
@@ -91,7 +91,7 @@ class LayoutTest {
         Test.assertEqual(gauge.s, 448);
         Test.assertEqualMessage(gauge.lineBase, 19 + 230, "0.514 of 448, below the 19 px margin");
         Test.assertEqualMessage(gauge.gaugeR, 215, "the gauge's radius follows the shorter side");
-        Test.assertEqualMessage(gauge.endsBase, 19 + 405, "0.9038 of 448, below the 19 px margin");
+        Test.assertEqualMessage(gauge.endsBase, 19 + 397, "0.887 of 448, below the 19 px margin");
         return true;
     }
 

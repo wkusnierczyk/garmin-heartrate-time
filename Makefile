@@ -378,8 +378,8 @@ install-garmin-font-scaler:
 	  *) echo "$(BIN_DIR) is not on PATH: add it, or make check-garmin-font-scaler will not find the scaler." ;; esac
 
 # The bitmap fonts: garmin-font-scaler writes every resources-<family>/fonts/ from
-# resources/fonts/ (fonts.xml, charsets.json, resolutions.json), and fonts.md: the line's Saira
-# Semi Condensed (owner, 2026-12-03, #43) and the date's Barlow Condensed. It does not
+# resources/fonts/ (fonts.xml, charsets.json, resolutions.json), and fonts.md: Saira Semi
+# Condensed, every text's (owner, 2026-12-03, #43, #52). It does not
 # refresh resources/fonts/'s own bitmaps, which the compiler reads for a product with no
 # directory of its own, so they are copied from the reference resolution's; the reference is
 # read from resolutions.json. The README's size table is copied from fonts.md, and the
