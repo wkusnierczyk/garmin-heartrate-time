@@ -463,23 +463,17 @@ class Face extends WatchUi.WatchFace {
         _plot.drawLowPower(dc, frame, _settings, minute, offset, heavy);
         var ops = LineLayout.lowPower(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, widths);
         drawOps(dc, ops, widths, fonts, null, true);
-        var box = LineLayout.extent(ops, widths);
-        var timeFont = fonts[fontFor(LineLayout.TIME)];
-        var labelFont = fonts[fontFor(LineLayout.MERIDIEM)];
-        var top = Layout.top(frame.lineBase, Graphics.getFontAscent(timeFont));
-        var bottom = top + dc.getFontHeight(timeFont);
-        if (meridiem != null) {
-            var below = Layout.top(frame.lineLabelBase, Graphics.getFontAscent(labelFont)) + dc.getFontHeight(labelFont);
-            if (below > bottom) {
-                bottom = below;
-            }
-        }
         var plotBox = Timeline.lowPowerBox(frame, MASK_PAD);
         if (frame.gauge) {
             mask(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
             return;
         }
-        mask(dc, box[0] - MASK_PAD, top - MASK_PAD, box[1] - box[0] + 2 * MASK_PAD, bottom - top + 2 * MASK_PAD, minute);
+        var timeFont = fonts[fontFor(LineLayout.TIME)];
+        var labelFont = fonts[fontFor(LineLayout.MERIDIEM)];
+        var box = LineLayout.lowPowerBox(ops, widths,
+            [Graphics.getFontAscent(timeFont), dc.getFontHeight(timeFont)] as [Number, Number],
+            [Graphics.getFontAscent(labelFont), dc.getFontHeight(labelFont)] as [Number, Number], MASK_PAD);
+        mask(dc, box[0], box[1], box[2], box[3], minute);
         mask(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
     }
 

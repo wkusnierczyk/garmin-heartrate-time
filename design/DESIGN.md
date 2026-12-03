@@ -877,7 +877,11 @@ rectangle with its baseline, each padded by 2 px; in the gauge layout the whole 
 timeline's line is drawn. The
 bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
 **[measure]**. A unit test draws two consecutive minutes into a recorder and asserts that no pixel
-is lit in both.
+is lit in both. The time's box is `LineLayout.lowPowerBox` (#19), and `LineDrawnTest` checks that
+every text the always-on line draws, in the real fonts, lies inside it even unpadded; the plot's
+line and the distribution's outline are checked against the plot's box by `TimelineTest` and
+`DistributionDrawnTest`. Whatever lies inside a masked box is lit one minute at most, by
+construction; a pixel outside every box would be the only way to fail the 3-minute limit.
 
 **Measured in the simulator** [mock], for this document, every minute of a simulated day from
 10:42, counting any pixel brighter than 24 of 255 in any channel, against the round screen:
@@ -897,6 +901,35 @@ Every scene is far inside the 10 % by pixel count, and so by luminance. These fi
 browser's, with its anti-aliasing; the face's bitmap font and strokes will differ a little, and the
 build is checked in the Connect IQ simulator's heat map and on the wrist (§20). **Whether the masked
 scene reads well on the wrist is the owner's to judge**: what to look at is in §20.
+
+**Measured from the face** (#19, 2026-12-03, `epix2pro47mm`): every minute of a day from 10:42, in
+12 and 24 hours, drawn from the face's own bitmap fonts at 416 and its `checker.png`, at the positions
+the face computes (its frame and the texts `Face.drawOps` draws, read from the Connect IQ simulator by
+a unit test), the plot's line and outline as `TimelineDraw` and `DistributionDraw` draw them in
+always-on (a 3 px line with a 1 px anti-aliased fringe counted as lit), the mask tiled as `Face.mask`
+tiles it. Lit is any pixel that is not black; the share is of the round screen's 135,948 pixels; the
+luminance is the scene's grey summed against a screen all white. A plausible day: 52 bpm at night,
+about 75 by day, a run to 165 at 18:00. The worst case for the line's length: buckets alternating
+between 45 and 185.
+
+| Scene | Lit, lowest to highest | Luminance | Longest any pixel stayed lit | Drawn outside the mask |
+|---|--:|--:|--:|--:|
+| Timeline as the gauge, last 24 hours (Lite) | 2.3 to 2.8 % | 1.1 % | 1 min | 0 |
+| The same, buckets alternating 45 and 185 | 6.0 to 6.5 % | 2.6 % | 1 min | 0 |
+| Distribution, 10 bpm (Lite) | 1.1 to 1.6 % | 0.8 % | 1 min | 0 |
+| Distribution, zones (Lite) | 1.1 to 1.6 % | 0.8 % | 1 min | 0 |
+| Distribution, 10 bpm, alternating | 1.3 to 1.8 % | 0.9 % | 1 min | 0 |
+| Timeline in the centre, last 24 hours (Premium) | 1.5 to 2.0 % | 0.8 % | 1 min | 0 |
+| Timeline in the centre, week (Premium) | 2.7 to 3.2 % | 1.4 % | 1 min | 0 |
+| Timeline in the centre, last 24 hours, alternating (Premium) | 9.5 to 10.0 % | 4.4 % | 1 min | 0 |
+| Timeline in the centre, week, alternating every hour (Premium) | 10.9 to 11.4 % | 5.7 % | 1 min | 0 |
+| Timeline as the gauge, week, alternating every hour (Premium) | 8.9 to 9.4 % | 3.9 % | 1 min | 0 |
+
+The same scenes without the mask keep pixels lit the whole day (the base arc, the colon), so the
+check sees what it is for. **Lite passes with room**: 2.8 % on a plausible day, 6.5 % at worst, no
+pixel lit two minutes running. Premium's timeline in the centre reaches the 10 % by pixel count only
+when every bucket swings between 45 and 185 bpm, which no wearer's day does; by luminance it stays
+under 6 %. The Connect IQ simulator's heat map and the wrist remain the checks of record (§20, 16).
 
 ### 14.3 MIP, wrist down
 
