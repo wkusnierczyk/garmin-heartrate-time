@@ -250,7 +250,13 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
 
   // ---- drawing helpers -------------------------------------------------------
   var cv = document.getElementById('face'), ctx = cv.getContext('2d', { willReadFrequently: true });
-  var BASEDIG = '"Barlow Condensed", "Arial Narrow", sans-serif', DIG = BASEDIG, DIM = '#8f9a94', TICK = '#5f6763';
+  // Every text is Saira Semi Condensed (owner, on the wrist, 2026-12-03, #43, #52): the labels Medium, the time
+  // SemiBold, the heart rate Medium (LINEFACE).
+  var BASEDIG = '"Saira Semi Condensed", "Arial Narrow", sans-serif', DIG = BASEDIG, DIM = '#8f9a94', TICK = '#5f6763';
+  // The plots' small texts at 21 px, 1.5 times the former 14, their baseline 33 px under the plot's so that they
+  // stand under the marks along the axis, and the plot 16 px shorter for them; the gauge's bottom lines at 24 px
+  // (owner, on the wrist, 2026-12-03, #52).
+  var AX = 21, AXDY = 33, ENDSPX = 24;
   function font(px, w) { ctx.font = (w || 500) + ' ' + px + 'px ' + DIG; }
   function txt(s, x, y, px, fill, align, w) { font(px, w); ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
   function heart(x, y, s, fill) {
@@ -313,6 +319,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
       // Always-on: the time alone, filled (the checkerboard already halves the light), AM/PM under it as awake.
       x = cx - wm / 2;
       mono(main, x, base, px, css(GREY), 600);
+      DIG = BASEDIG;
       if (ap) txt(ap, x + wm, lb, hp, css(GREY), 'right');
       DIG = keep; return;
     }
@@ -321,6 +328,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     mono(main, x, base, px, '#ffffff', 600); x += wm;
     x += gh; heart(x + hs * 0.82, base - hs * 0.8, hs, v === v ? css(col(v)) : '#555555'); x += hs * 1.64 + gr;
     mono(hv, x, base, px, v === v ? '#ffffff' : '#777777', 500); x += wh;
+    DIG = BASEDIG;
     if (ap) txt(ap, tx + wm, lb, hp, DIM, 'right');
     txt('BPM', x, lb, hp, DIM, 'right');
     DIG = keep;
@@ -351,13 +359,13 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   function vTicks(x, y, h, top, bottom) {
     ctx.fillStyle = TICK;
     for (var i = 0; i <= 4; i++) ctx.fillRect(x - 5, Math.round(y + h - h * i / 4), 4, 1);
-    txt(top, x - 9, y + 5, 14, DIM, 'right'); txt(bottom, x - 9, y + h + 5, 14, DIM, 'right');
+    txt(top, x - 9, y + 8, AX, DIM, 'right'); txt(bottom, x - 9, y + h + 8, AX, DIM, 'right');
   }
   function timelineRect(x, y, w, h, se, aod) {
     var n = se.n, bw = w / n, sc = se.sc, k, b, th = aod ? 1 : state.theme;
     function Y(v) { return y + h - (v - sc.lo) / (sc.hi - sc.lo) * h; }
     ctx.fillStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
-    if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, 15, DIM); return; }
+    if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, AX, DIM); return; }
     var prev = null;
     for (k = 0; k < n; k++) {
       b = se.b[k]; var bx = x + k * bw, cx = bx + bw / 2;
@@ -377,16 +385,17 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     vTicks(x, y, h, String(sc.hi), String(sc.lo));
     var E = ends(se), F = tickFracs(se);
     for (k = 0; k < F.length; k++) disk(x + F[k] * w, y + h + 14, 2, TICK);
-    txt(E[0], x, y + h + 19, 14, DIM, 'left'); txt(E[1], x + w, y + h + 19, 14, DIM, 'right');
+    txt(E[0], x, y + h + AXDY, AX, DIM, 'left'); txt(E[1], x + w, y + h + AXDY, AX, DIM, 'right');
   }
-  // The ends carry the actual time (dates for the week); between them, disks only.
+  // The ends carry the actual time (dates for the week); between them, disks only. The last 24 hours' carry the
+  // time alone, on a 12- or 24-hour watch (owner, 2026-12-03, #52).
   function ends(se) {
     var now = Math.floor(state.now), d0 = dateAt(se.start), d1 = dateAt(now), WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     function at(m, day) { var d = dateAt(m); return (day ? WD[d.getDay()] + ' ' : '') + clock(m) + (state.hours === 1 ? (d.getHours() >= 12 ? ' PM' : ' AM') : ''); }
     if (state.period === 3) return [d0.getDate() + ' ' + MON[d0.getMonth()], d1.getDate() + ' ' + MON[d1.getMonth()]];
     if (state.period === 1) return [at(se.start), state.hours === 0 ? '24:00' : at(se.start + DAY)];
     if (state.period === 0) return [at(se.start), at(now)];
-    return [at(se.start, true), at(se.start + se.P, true)];   // the axis ends where the open bucket will close
+    return [at(se.start), at(se.start + se.P)];   // the axis ends where the open bucket will close
   }
   function tickFracs(se) {
     if (state.period !== 3) return [0.25, 0.5, 0.75];
@@ -396,7 +405,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // The distribution is always bars: time spent per band, the bands' limits under the boundaries.
   function distRect(x, y, w, h, se, aod) {
     ctx.fillStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
-    if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, 15, DIM); return; }
+    if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, AX, DIM); return; }
     var B = bands(se), nb = B.length, bw = w / nb, mx = 0, k;
     for (k = 0; k < nb; k++) if (B[k].c > mx) mx = B[k].c;
     function Y(c) { return y + h - c / mx * h; }
@@ -407,17 +416,19 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     }
     if (aod) return;
     vTicks(x, y, h, shortDur(mx), '0');
-    if (state.bands === 1) { for (k = 0; k < nb; k++) txt(B[k].name, x + k * bw + bw / 2, y + h + 19, 14, DIM); return; }
+    if (state.bands === 1) { for (k = 0; k < nb; k++) txt(B[k].name, x + k * bw + bw / 2, y + h + AXDY, AX, DIM); return; }
     // The right-hand limit is always labelled; a label that would run into it is dropped: by the count of
     // boundaries, and, as the face does (Distribution.clearOf, #17), a centred one that would still come
     // within a pixel of it (three-digit limits two narrow bands before it, the adaptive range 30 to 250): kept
     // while its right edge, rounded, ends before the last one's left edge, rounded, as Distribution.clearOf keeps it.
-    var step = bw >= 30 ? 1 : 2, lastS = String(B[nb - 1].to), lastLeft;
-    font(14); lastLeft = Math.round(x + w - ctx.measureText(lastS).width);
+    // The step keeps labels apart (#52): a step of bands that holds 1.5 times the last limit's width and 6 px.
+    var lastS = String(B[nb - 1].to), lastLeft;
+    font(AX); var lastW = ctx.measureText(lastS).width, step = Math.max(1, Math.ceil((1.5 * lastW + 6) / bw));
+    lastLeft = Math.round(x + w - lastW);
     for (k = 0; k <= nb; k++) if (k === nb || (k % step === 0 && nb - k >= step)) {
       var lab = String(k < nb ? B[k].from : lastS);
-      if (k > 0 && k < nb) { font(14); if (Math.round(x + k * bw + ctx.measureText(lab).width / 2) >= lastLeft) continue; }
-      txt(lab, x + k * bw, y + h + 19, 14, DIM, k === 0 ? 'left' : k === nb ? 'right' : 'center');
+      if (k > 0 && k < nb) { font(AX); if (Math.round(x + k * bw + ctx.measureText(lab).width / 2) >= lastLeft) continue; }
+      txt(lab, x + k * bw, y + h + AXDY, AX, DIM, k === 0 ? 'left' : k === nb ? 'right' : 'center');
     }
   }
 
@@ -427,11 +438,11 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   function wedge(r0, r1, a0, a1, fill) { ctx.beginPath(); ctx.arc(C, C, r1, a0, a1); ctx.arc(C, C, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   function pol(a, r) { return [C + Math.cos(a) * r, C + Math.sin(a) * r]; }
   function baseArc(aod) { ctx.beginPath(); ctx.arc(C, C, GR, GA0, GA0 + GSW); ctx.strokeStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke(); }
-  // One of the gauge's two bottom lines (owner, 2026-12-03, #16): the parts in Saira Semi Condensed, the middle
+  // One of the gauge's two bottom lines (owner, 2026-12-03, #16): the parts in Saira Semi Condensed (#52), the middle
   // one (" to ") centred on cx, so the two lines' "to" stand one above the other at the screen's centre; the parts
   // before and after hang from it.
   function spans(cx, base, px, parts) {
-    ctx.font = '500 ' + px + 'px ' + LINEFACE; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '500 ' + px + 'px ' + BASEDIG; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     var x = cx - ctx.measureText(parts[1][0]).width / 2 - ctx.measureText(parts[0][0]).width;
     parts.forEach(function (p) { ctx.fillStyle = p[1]; ctx.fillText(p[0], x, base); x += ctx.measureText(p[0]).width; });
   }
@@ -461,8 +472,8 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     for (k = 0; k < F.length; k++) { p = pol(GA0 + F[k] * GSW, GR + 5); disk(p[0], p[1], 2, TICK); }
     // The gauge's ends and its scale as two centred lines at the bottom, the values white and "to" dim, in Saira
     // a little larger than the axis labels; in place of the end labels and the ruler (owner, 2026-12-03).
-    spans(C, 376, 16, [[E[0], '#ffffff'], [' to ', DIM], [E[1], '#ffffff']]);
-    spans(C, 398, 16, [[String(sc.lo), '#ffffff'], [' to ', DIM], [String(sc.hi), '#ffffff']]);
+    spans(C, 398 - Math.round(ENDSPX * 1.2), ENDSPX, [[E[0], '#ffffff'], [' to ', DIM], [E[1], '#ffffff']]);
+    spans(C, 398, ENDSPX, [[String(sc.lo), '#ffffff'], [' to ', DIM], [String(sc.hi), '#ffffff']]);
   }
   // ---- the range arc: an arc of 270 degrees, open at the bottom, from a low to a high heart rate ----
   function gaugeRange() {
@@ -561,14 +572,14 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
         var lcap = lineCap(), extra = labelDrop(), gb = Math.round(C + lcap / 2 - extra / 2);
         drawLine(C, gb, aod);
         if (!aod) drawDate(C, gb - lcap - 12, 22);
-        if (!aod) { drawStats(C, gb + extra + 40, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, 14, DIM); }
+        if (!aod) { drawStats(C, gb + extra + 40, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM); }
       } else {
         // The digits' top at 85 (the baseline at 121), the date 10 above it, the plot from 22 under the labels' baseline
         // (167) to where it ended before.
         var ccap = lineCap(), cb = 85 + ccap, ptop = cb + labelDrop() + 22;
         drawLine(C, cb, aod);
         if (!aod) drawDate(C, cb - ccap - 10, 22);
-        (state.plot === 0 ? timelineRect : distRect)(62, ptop, 296, ph - (ptop - 140), se, aod);
+        (state.plot === 0 ? timelineRect : distRect)(62, ptop, 296, ph - (ptop - 140) - 16, se, aod);
         if (!aod) { drawStats(C, 342, se); if (state.gauge === 1) drawGauge(se); }
       }
       if (state.mode === 0) {

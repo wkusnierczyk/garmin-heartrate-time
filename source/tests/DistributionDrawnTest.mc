@@ -129,10 +129,16 @@ class DistributionDrawnTest {
                 want.add([Distribution.ZONE_NAMES[k], (a + b) / 2, ly, Graphics.TEXT_JUSTIFY_CENTER]);
             }
         } else {
-            // Every boundary while a band is 0.072 of s wide (30 px at 416), every second else.
-            var step = (w >= Math.round(Distribution.STEP_ONE * f.s).toNumber() * nb) ? 1 : 2;
+            // Labelled boundaries a band width apart that holds 1.5 times the last limit's width
+            // and 6 px at 416 (the mock's distRect, #52).
+            var lastWidth = dc.getTextWidthInPixels(limits[nb].format("%d"), font);
+            var need = 1.5 * lastWidth + Math.round(Distribution.LABEL_PAD * f.s);
+            var step = Math.ceil(need * nb / w.toFloat()).toNumber();
+            if (step < 1) {
+                step = 1;
+            }
             // A centred label that would come within a pixel of the last one is dropped.
-            var lastLeft = x + w - dc.getTextWidthInPixels(limits[nb].format("%d"), font);
+            var lastLeft = x + w - lastWidth;
             for (var k = 0; k <= nb; k++) {
                 if (k == nb || (k % step == 0 && nb - k >= step)) {
                     var justify = (k == 0) ? Graphics.TEXT_JUSTIFY_LEFT : (k == nb) ? Graphics.TEXT_JUSTIFY_RIGHT
@@ -273,8 +279,9 @@ class DistributionDrawnTest {
     }
 
     // At 416 (the suite's epix Pro 47 mm), the design's figures (§5.1, §9.3): the plot 62, 167,
-    // 296 x 113 with low / avg / high; for 40 to 190 the labels 40 left at 62, 60 centred at 101,
-    // ... 190 right at 358, on 299; the scale's labels right-aligned at 53, on 172 and 285.
+    // 296 x 97 with low / avg / high; for 40 to 190 the labels 40 left at 62, 70 centred at 121,
+    // every third boundary to 160, then 190 right at 358, on 297; the scale's labels
+    // right-aligned at 53, on 175 and 272.
     (:test)
     static function at416TheDesignsFigures(logger as Test.Logger) as Boolean {
         var f = frame();
@@ -292,16 +299,17 @@ class DistributionDrawnTest {
         draw(face, dc, f, dataOf(spread(35, 200, 700, 72, 700)), Distribution.BPM_10, Distribution.FIXED,
             Colours.DEFAULT_ZONES, font, false);
         var t = face.texts;
-        Test.assertEqualMessage(t.size(), 10, "two of the scale, eight limits");
+        // At 21 px "190" is 34 wide: a step of three 19.7 px bands holds 1.5 x 34 + 6 (#52).
+        Test.assertEqualMessage(t.size(), 8, "two of the scale, six limits");
         // 70 to 80 holds 42 of the 700 spread and the 700 at 72: 742 minutes.
-        Test.assertMessage(t[0].text.equals("12h") && t[0].x == 53 && t[0].top + ascent == 172
-            && t[0].justify == Graphics.TEXT_JUSTIFY_RIGHT, "12h at the top, at 53 on 172: " + t[0].text + " " + t[0].x);
-        Test.assertMessage(t[1].text.equals("0") && t[1].x == 53 && t[1].top + ascent == 285, "0 at the bottom");
+        Test.assertMessage(t[0].text.equals("12h") && t[0].x == 53 && t[0].top + ascent == 175
+            && t[0].justify == Graphics.TEXT_JUSTIFY_RIGHT, "12h at the top, at 53 on 175: " + t[0].text + " " + t[0].x);
+        Test.assertMessage(t[1].text.equals("0") && t[1].x == 53 && t[1].top + ascent == 272, "0 at the bottom");
         Test.assertMessage(t[2].text.equals("40") && t[2].x == 62 && t[2].justify == Graphics.TEXT_JUSTIFY_LEFT
-            && t[2].top + ascent == 299, "40 from the plot's edge, on 299");
-        Test.assertMessage(t[3].text.equals("60") && t[3].x == 101 && t[3].justify == Graphics.TEXT_JUSTIFY_CENTER, "60 at 101");
-        Test.assertMessage(t[8].text.equals("160") && t[9].text.equals("190") && t[9].x == 358
-            && t[9].justify == Graphics.TEXT_JUSTIFY_RIGHT, "160, then 190 to the plot's other edge");
+            && t[2].top + ascent == 297, "40 from the plot's edge, on 297");
+        Test.assertMessage(t[3].text.equals("70") && t[3].x == 121 && t[3].justify == Graphics.TEXT_JUSTIFY_CENTER, "70 at 121");
+        Test.assertMessage(t[6].text.equals("160") && t[7].text.equals("190") && t[7].x == 358
+            && t[7].justify == Graphics.TEXT_JUSTIFY_RIGHT, "160, then 190 to the plot's other edge");
         return true;
     }
 

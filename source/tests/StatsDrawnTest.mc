@@ -13,8 +13,8 @@ import Toybox.Lang;
 //
 // What is expected is worked out here from the design, not from Stats: each item 14 px of symbol
 // (0.034 of s), 7 px (0.017) and its value's digits, a cell each, the cell measured here as the
-// widest digit of the values' font, loaded by its own id (Rez.Fonts.Values); 26 px (0.0625)
-// between the items; the group centred on cx on the frame's low / avg / high baseline. Every bar
+// widest digit of the values' font, loaded by its own id (Rez.Fonts.Axis, the plot's small
+// texts' font, #52); 26 px (0.0625) between the items; the group centred on cx on the frame's low / avg / high baseline. Every bar
 // at its x, its top and height, in its colour: unlit #4A4F4C, the lit one (bottom, middle, top for
 // the lowest, the average, the highest) white, or green, yellow and red when coloured; on MIP the
 // palette's. Every digit centred in its cell, in the values' font, #DFE5E1 (#FFFFFF on MIP), on
@@ -67,7 +67,7 @@ class StatsDrawnTest {
         var fw = fontsAndWidths(dc);
         var face = new RecordingFace();
         face.drawStatsWith(dc, f, values, coloured, mip, fw[0], fw[1]);
-        var font = WatchUi.loadResource(Rez.Fonts.Values) as Graphics.FontType;
+        var font = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
         var cell = Face.widestDigit(dc, font);
         var ascent = Graphics.getFontAscent(font);
         var lefts = symbolLefts(f, values, cell);
@@ -272,15 +272,17 @@ class StatsDrawnTest {
                         what + ": the plot data's lowest, average and highest, in that order");
                     Test.assertMessage(face.coloured == isColoured && face.mip == mip && face.frame == frame,
                         what + ": with the plot's frame, the derived colouring and the display");
-                    // What was drawn: nine bars, the lowest's bottom one lit in its colour, and the
+                    // What was drawn after the plot (whose own texts and rectangles go through the
+                    // face too, #52): nine bars, the lowest's bottom one lit in its colour, and the
                     // values' digits in the display's value colour.
-                    Test.assertEqualMessage(face.rects.size(), 9, what + ": nine bars drawn through the face");
-                    Test.assertEqualMessage(face.rects[2].colour, Colours.statLit(Stats.LOWEST, isColoured, mip),
+                    var r0 = face.rectsBefore;
+                    Test.assertEqualMessage(face.rects.size() - r0, 9, what + ": nine bars drawn through the face");
+                    Test.assertEqualMessage(face.rects[r0 + 2].colour, Colours.statLit(Stats.LOWEST, isColoured, mip),
                         what + ": the lowest's lit bar");
-                    Test.assertEqualMessage(face.rects[0].colour, Colours.statUnlit(mip), what + ": an unlit bar");
+                    Test.assertEqualMessage(face.rects[r0].colour, Colours.statUnlit(mip), what + ": an unlit bar");
                     var digits = data.lowest.format("%d") + data.average().format("%d") + data.highest.format("%d");
                     var drawn = "";
-                    for (var i = 0; i < face.texts.size(); i++) {
+                    for (var i = face.textsBefore; i < face.texts.size(); i++) {
                         drawn += face.texts[i].text;
                         Test.assertEqualMessage(face.texts[i].colour, Colours.statValue(mip), what + ": a value's colour");
                     }
@@ -326,6 +328,9 @@ class StatsFace extends RecordingFace {
     var frame as Layout.Frame?;
     var coloured as Boolean = false;
     var mip as Boolean = false;
+    // How many texts and rectangles the plot had drawn through the face before low / avg / high.
+    var textsBefore as Number = 0;
+    var rectsBefore as Number = 0;
     private var _testFonts as Array<Graphics.FontType>?;
     private var _testWidths as LineLayout.Widths?;
 
@@ -352,6 +357,8 @@ class StatsFace extends RecordingFace {
         fonts as Array<Graphics.FontType>, widths as LineLayout.Widths
     ) as Void {
         calls++;
+        textsBefore = texts.size();
+        rectsBefore = rects.size();
         self.values = values;
         self.frame = frame;
         self.coloured = coloured;
