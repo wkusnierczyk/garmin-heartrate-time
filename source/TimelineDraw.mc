@@ -243,11 +243,12 @@ class TimelineDraw {
 
     private function put(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, s as String,
                          justify as Number, colour as Number) as Void {
-        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         var face = sink;
         if (face != null) {
+            face.colourAt(dc, colour);
             face.drawTextAt(dc, x, top, font, s, justify);
         } else {
+            dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
             dc.drawText(x, top, font, s, justify as Graphics.TextJustification);
         }
     }

@@ -209,7 +209,7 @@ class Face extends WatchUi.WatchFace {
             _axisFont = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
             // The gauge's two bottom lines (#16), drawn through this face's drawTextAt.
             _plot.endsFont = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
-            _plot.sink = self;
+            _plot.setSink(self);
         }
         if (_widths == null) {
             var ids = fontIds();
@@ -312,7 +312,13 @@ class Face extends WatchUi.WatchFace {
         }
     }
 
-    // The face's one call that draws a text of the line.
+    // The face's one call that draws a text of the line, and of the gauge's two bottom lines
+    // (TimelineDraw, #16); and the one that sets the colour of what TimelineDraw draws through
+    // it. LineDrawnTest's and the plot tests' recording face overrides both.
+    function colourAt(dc as Graphics.Dc, colour as Number) as Void {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+    }
+
     function drawTextAt(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
         justify as Number) as Void {
         dc.drawText(x, top, font, text, justify);

@@ -678,6 +678,10 @@ class DevStatsTest {
                        f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
                 var below = f.gauge ? f.dateBase - f.dateSize : (h + f.s) / 2;
                 var ok = top >= band[0] && bottom <= band[1] && bottom <= below;
+                // In the gauge, room across inside the gauge's inner circle at the label's top and
+                // bottom for at least a quarter of the screen (DevMenu.fittedLabel shortens it to
+                // what there is; theFacesLabelFitsThisScreen checks the corners of every label).
+                ok = ok && (!f.gauge || DevMenu.faceLabelRoom(f, top, height) >= f.s / 4);
                 for (var k = 0; k < above.size(); k++) {
                     ok = ok && top > above[k];
                 }
@@ -727,6 +731,22 @@ class DevStatsTest {
                 var r = f.s / 2;
                 Test.assertMessage(4 * (dy * dy) + width * width <= 4 * r * r,
                     "the widest label, " + widest + ", " + width + " px wide, fits the round screen at its lowest line");
+            }
+            // Every label as the face draws it (fitted to its room): in the gauge layout its four
+            // corners stand inside the gauge's inner circle, clear of the bars.
+            if (f.gauge) {
+                var top = DevMenu.faceLabelTop(f, height);
+                var ri = f.gaugeR - f.gaugeD;
+                for (var i = 0; i < 8; i++) {
+                    var label = DevMenu.fittedLabel(dc, f, Graphics.FONT_XTINY, flags[i % 2], flags[(i / 2) % 2], flags[i / 4]);
+                    var half = (dc.getTextWidthInPixels(label, Graphics.FONT_XTINY) + 1) / 2;
+                    for (var y = top; y <= top + height; y += height) {
+                        var dy = y - f.cy;
+                        if (half * half + dy * dy > ri * ri) {
+                            Test.assertMessage(false, "'" + label + "' reaches into the gauge at " + w + " x " + h);
+                        }
+                    }
+                }
             }
         }
         logger.debug("FONT_XTINY " + height + " px high, the widest label " + widest + " " + width + " px wide, on " + w + " x " + h);

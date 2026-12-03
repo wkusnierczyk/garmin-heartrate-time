@@ -55,9 +55,9 @@ class Plot {
     var lastEnds as [String, String] = ["", ""];
 
     // The gauge's bottom lines' font, and the face that draws their texts (Face.drawTextAt),
-    // both set by the face.
+    // both set by the face; the face by a weak reference, since the face holds the plot.
     var endsFont as Graphics.FontType?;
-    var sink as Face?;
+    private var _sink as WeakReference?;
 
     // The source of the plot data. #15 replaces the system history with the recorder.
     private var _source as PlotSource;
@@ -94,6 +94,10 @@ class Plot {
     function initialize(source as PlotSource, clock as Period.Clock) {
         _source = source;
         _clock = clock;
+    }
+
+    function setSink(face as Face) as Void {
+        _sink = face.weak();
     }
 
     // The plot data, or null before the first read; for the development build's log.
@@ -161,6 +165,7 @@ class Plot {
             }
             p.awake(dc, frame.gauge);
             lastBuckets = p.drawn;
+            lastEnds = p.ends;
             finish(DIRECT, started);
             return;
         }
@@ -275,7 +280,8 @@ class Plot {
         p.mip = mip;
         p.font = font;
         p.endsFont = endsFont;
-        p.sink = sink;
+        var ref = _sink;
+        p.sink = (ref != null) ? ref.get() as Face? : null;
         p.marks = Timeline.marks(window, (window.period == Period.WEEK)
             ? Period.midnights(window.start, window.start + window.span(), _clock) : _dayMarks);
         var last = (window.period == Period.LAST_24H) ? window.start + window.span() : window.now;

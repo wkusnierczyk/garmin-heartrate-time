@@ -84,6 +84,11 @@ class GaugeEndsTest {
             if (!got[i].text.equals(want[i]) || got[i].font != font || got[i].top + Graphics.getFontAscent(font) != base) {
                 problems.add(before + ": '" + got[i].text + "' is not '" + want[i] + "' in the ends' font on " + base);
             }
+            var colour = (i == 1) ? Colours.dim(false) : Colours.WHITE;
+            if (got[i].colour != colour) {
+                problems.add(before + ": '" + got[i].text + "' is drawn in " + got[i].colour.format("%06X") + ", not "
+                    + colour.format("%06X"));
+            }
         }
         var tw = dc.getTextWidthInPixels(t.text, font);
         var tLeft = (t.justify == Graphics.TEXT_JUSTIFY_LEFT) ? t.x : -9999;

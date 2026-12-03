@@ -14,6 +14,8 @@ class DrawnText {
     var font as Graphics.FontType;
     var text as String;
     var justify as Number;
+    // The colour last set through the face's colourAt, -1 for none (#16's bottom lines).
+    var colour as Number = -1;
 
     function initialize(x as Number, top as Number, font as Graphics.FontType, text as String, justify as Number) {
         self.x = x;
@@ -32,6 +34,7 @@ class RecordingFace extends Face {
 
     var texts as Array<DrawnText> = [] as Array<DrawnText>;
     var hearts as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
+    private var _colour as Number = -1;
 
     function initialize() {
         Face.initialize();
@@ -44,7 +47,13 @@ class RecordingFace extends Face {
 
     function drawTextAt(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
         justify as Number) as Void {
-        texts.add(new DrawnText(x, top, font, text, justify));
+        var t = new DrawnText(x, top, font, text, justify);
+        t.colour = _colour;
+        texts.add(t);
+    }
+
+    function colourAt(dc as Graphics.Dc, colour as Number) as Void {
+        _colour = colour;
     }
 
     function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {

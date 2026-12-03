@@ -1,4 +1,6 @@
 using Toybox.Application.Properties;
+using Toybox.Graphics;
+using Toybox.Math;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
@@ -90,13 +92,52 @@ module DevMenu {
         return [top, top + Geometry.len(LABEL_MAX, frame.s)];
     }
 
-    // The top of the face's label, of the given height, for a frame.
+    // The top of the face's label, of the given height, for a frame: in the gauge layout at the
+    // foot of its band, just above the date, where the gauge's inside is widest.
     function faceLabelTop(frame as Layout.Frame, height as Number) as Number {
         var band = faceLabelBand(frame);
         if (frame.gauge) {
-            return (band[0] + band[1] - height) / 2;
+            return band[1] - height;
         }
         return band[0];
+    }
+
+    // How wide the label may be, centred on cx, standing from top, height high: in the gauge
+    // layout the chord of the gauge's inside (GR - GD, less LABEL_GAP) at the label's top and at
+    // its bottom, whichever is shorter, so that its corners stay clear of the bars; elsewhere the
+    // screen's width.
+    function faceLabelRoom(frame as Layout.Frame, top as Number, height as Number) as Number {
+        if (!frame.gauge) {
+            return frame.width;
+        }
+        var r = frame.gaugeR - frame.gaugeD - Geometry.len(LABEL_GAP, frame.s);
+        var dy = (top - frame.cy).abs();
+        var dy2 = (top + height - frame.cy).abs();
+        if (dy2 > dy) {
+            dy = dy2;
+        }
+        if (dy >= r) {
+            return 0;
+        }
+        return 2 * Math.floor(Math.sqrt(r * r - dy * dy)).toNumber();
+    }
+
+    // The label as faceLabel has it, shortened until it fits its room: without "wide", then the
+    // word alone.
+    function fittedLabel(
+        dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType,
+        premium as Boolean, tooWide as Boolean, sampled as Boolean
+    ) as String {
+        var height = dc.getFontHeight(font);
+        var room = faceLabelRoom(frame, faceLabelTop(frame, height), height);
+        var candidates = [faceLabel(premium, tooWide, sampled), faceLabel(premium, false, sampled),
+                          sampled ? "SAMPLE" : "DEV"] as Array<String>;
+        for (var i = 0; i < candidates.size() - 1; i++) {
+            if (dc.getTextWidthInPixels(candidates[i], font) <= room) {
+                return candidates[i];
+            }
+        }
+        return candidates[candidates.size() - 1];
     }
 
     function editionLabel(premium as Boolean) as String {

@@ -131,6 +131,43 @@ class PlotTest {
         return true;
     }
 
+    // The face's own hand-off (#16): Plot gives TimelineDraw the bottom lines' font and the face
+    // to draw through, so the gauge drawn by Plot.draw records the six texts of the two bottom
+    // lines in the GaugeEnds font, the values white and " to " dim, awake through the buffer and
+    // drawn directly.
+    (:test)
+    static function theGaugeDrawsItsBottomLinesThroughTheFace(logger as Test.Logger) as Boolean {
+        var d = dc();
+        if (d == null) {
+            return false;
+        }
+        var frame = Layout.frame(120, 120, Layout.GAUGE, false);
+        var s = settings(Period.LAST_24H);
+        var ends = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
+        var axis = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+        for (var direct = 0; direct < 2; direct++) {
+            var face = new RecordingFace();
+            var plot = new Plot(new FakeSource(NOW - 100, 3), new Period.Clock());
+            plot.endsFont = ends;
+            plot.setSink(face);
+            var heavy = plot.update(s, NOW, 0);
+            plot.draw(d, frame, s, false, axis, NOW, 0, false, heavy, direct == 1);
+            var drawn = [] as Array<DrawnText>;
+            for (var i = 0; i < face.texts.size(); i++) {
+                if (face.texts[i].font == ends) {
+                    drawn.add(face.texts[i]);
+                }
+            }
+            Test.assertEqualMessage(drawn.size(), 6, "the two bottom lines, three texts each, in GaugeEnds"
+                + ((direct == 1) ? ", drawn directly" : ", into the buffer"));
+            for (var i = 0; i < drawn.size(); i++) {
+                var want = (i % 3 == 1) ? Colours.dim(false) : Colours.WHITE;
+                Test.assertEqualMessage(drawn[i].colour, want, "'" + drawn[i].text + "' in its colour");
+            }
+        }
+        return true;
+    }
+
 }
 
 

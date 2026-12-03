@@ -72,7 +72,8 @@ class DevView extends Face {
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(frame.cx, DevMenu.faceLabelTop(frame, dc.getFontHeight(Graphics.FONT_XTINY)), Graphics.FONT_XTINY,
-                DevMenu.faceLabel(Edition.isPremium(), checkFit(frame), _sampled), Graphics.TEXT_JUSTIFY_CENTER);
+                DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium(), checkFit(frame), _sampled),
+                Graphics.TEXT_JUSTIFY_CENTER);
         }
         Dev.get().onUpdate(_asleep, mode);
     }
