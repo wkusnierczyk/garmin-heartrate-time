@@ -6,8 +6,8 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
 
-Status: in development, not released. The face draws its line, the timeline and the distribution; the
-recording and the settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
+Status: in development, not released. The face draws its line, the timeline and the distribution, and
+has its settings, on the watch and in the phone app; the recording follows. The design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 ## What the face shows so far
 
@@ -60,6 +60,40 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   the outline of the distribution's bars as one stepped line), through a
   checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
   watch `AM` or `PM` stands under the time, as awake.
+
+## Settings
+
+Every setting can be changed on the watch, in the face's own menu (on the epix Pro: hold the middle
+left button on the face, *Watch Face*, *Customize*; the path varies between watches), and in the
+Connect IQ phone app; the two change the same settings. In the menu each row is a setting with its
+value under it: select steps a list to its next value and turns a switch on or off. The value shown
+is the one the face draws by.
+
+| Setting | Values | Default | Lite |
+|:--|:--|:--|:--|
+| Plot | Timeline, Distribution | Timeline | yes |
+| Period | Hour, Day, Last 24 h, Week | Last 24 h | the last 24 hours |
+| Timeline theme | Bars, Curve | Bars | yes |
+| Distribution bands | 10 bpm, Zones | 10 bpm | yes |
+| Distribution range | Fixed, 40 to max HR; Adaptive | Fixed | fixed |
+| Low / avg / high | On, Off | Off | always on |
+| Low / avg / high colours | On, Off | Off | off |
+| Layout | Plot in the centre, Plot as a gauge | Plot in the centre | follows the plot |
+| Colours | Ember, Zones, Ice, Mono | Ember | Ember |
+| Range arc | On, Off | Off | off |
+| Range arc ends | 40 to 190, 50 to 170, Adaptive | 40 to 190 | 40 to 190 |
+| Date | On, Off | On | off |
+| Record history | On, Off | On | yes |
+| Clear history | asks *Clear history?* on the watch; a switch on the phone | | yes |
+
+- **Lite** has the same menu: a setting it does not offer is dimmed, shows the value Lite uses, and
+  carries an amber star at its right; selecting it does nothing. Lite's phone settings list its own
+  five settings only.
+- **Not working yet**: low / avg / high and its colours (#48), the range arc and its ends, and the two
+  history rows: the face keeps no recording of its own until #15, so *Record history* has nothing to
+  stop and *Clear history* nothing to erase. Their settings are stored, and take effect when those
+  parts land.
+- The 12 or 24 hour format is the watch's own setting, not the face's.
 
 The interactive browser mock is [`design/heartrate-time-simulator.html`](design/heartrate-time-simulator.html):
 one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
@@ -122,6 +156,10 @@ copied here by `make fonts`; never edit it by hand.
 | Labels      | BarlowCondensed medium      |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | BarlowCondensed medium      |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 | Gauge ends  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
+| Menu title  | SairaSemiCondensed semibold |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
+| Menu label  | SairaSemiCondensed medium   |                20 |                12 |                13 |                17 |                19 |                22 |                22 |                    15 |                    22 |
+| Menu focus  | SairaSemiCondensed semibold |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
+| Menu value  | SairaSemiCondensed medium   |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 <!-- fonts.md: end -->
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
@@ -194,12 +232,10 @@ id, the version and the builds in it, one for each part number.
 The development build is the face with three additions, none of which is in a store build
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
-- an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
-  the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
-  face's own settings menu exists, the menu also has the settings the face has so far, *Show date*,
-  which only Premium can change, and the plot's *Plot shown* (the timeline or the distribution),
-  *Plot period*, *Plot theme*, *Plot bands*, *Plot range*, *Plot layout* and *Plot colours*, of which
-  Lite can change the plot, the theme and the bands, and **Line sample** (#43;
+- the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch,
+  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are dimmed and starred,
+  as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
+  everything else; **Measurements**, the page below; and **Line sample** (#43;
   [`docs/measurements.md`](docs/measurements.md)), which draws the widest line the watch can show in
   place of the time and heart rate, so that its fit can be judged at any hour;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:

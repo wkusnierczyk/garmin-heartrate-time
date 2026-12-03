@@ -22,5 +22,21 @@
     {
         "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
         "fontId": "GaugeEnds"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-",
+        "fontId": "MenuTitle"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-",
+        "fontId": "MenuLabel"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-",
+        "fontId": "MenuFocus"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-",
+        "fontId": "MenuValue"
     }
 ]

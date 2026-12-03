@@ -19,8 +19,8 @@ import Toybox.Lang;
 //     (Plot, PlotSource), which reads the system's history for now;
 //   - low / avg / high (#48): beside the plot, where onUpdate asks the plot to draw, from
 //     the same plot data;
-//   - the settings menu (#18): its properties join Settings.read, and settingsChanged()
-//     below is what it calls after a change made on the watch.
+//   - the settings menu (#18, SettingsMenu) calls settingsChanged() below after a change made
+//     on the watch, as App.onSettingsChanged does after one made on the phone.
 //
 // Named Face, not View: a class that extends an application class named View overflows
 // the stack in its initialiser (SDK 9.3.0), and the development build's DevView extends

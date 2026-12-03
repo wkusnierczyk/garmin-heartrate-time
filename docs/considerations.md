@@ -63,7 +63,8 @@ Decided by the owner, 2026-12-02. Lite is built and released first.
 | Date | Off. | A setting. |
 | Range arc | No. | A setting. |
 
-Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium.
+Lite keeps the whole settings menu, with the options it does not offer dimmed and marked as Premium: an
+amber star at the right of the row, no text (owner, 2026-12-03).
 
 ## Considerations
 

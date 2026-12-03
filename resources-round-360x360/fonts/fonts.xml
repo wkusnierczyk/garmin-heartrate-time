@@ -7,5 +7,9 @@
         <font id="Labels" filename="BarlowCondensed-Medium-19.fnt" antialias="true" />
         <font id="Axis" filename="BarlowCondensed-Medium-12.fnt" antialias="true" />
         <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-14.fnt" antialias="true" />
+        <font id="MenuTitle" filename="SairaSemiCondensed-SemiBold-14.fnt" antialias="true" />
+        <font id="MenuLabel" filename="SairaSemiCondensed-Medium-17.fnt" antialias="true" />
+        <font id="MenuFocus" filename="SairaSemiCondensed-SemiBold-21.fnt" antialias="true" />
+        <font id="MenuValue" filename="SairaSemiCondensed-Medium-12.fnt" antialias="true" />
     </fonts>
 </resources>

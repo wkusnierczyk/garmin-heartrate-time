@@ -5,4 +5,49 @@
          resources-base directories; the manifests all say @Strings.AppName. -->
     <string id="AppName">Heartrate Time</string>
 
+    <!-- The settings (DESIGN.md §15.1, #18): each one's name, the phone's title and the watch
+         menu's label alike, and its values' names, the phone's listEntry texts and what the menu
+         shows under the label (MenuRows.labelsOf, in the same order). Every edition has them
+         all: Lite's menu shows Premium's settings too, locked. The menu draws them in its own
+         fonts, whose glyphs tools/check-font-config.py holds to these texts. -->
+    <string id="SettingPlot">Plot</string>
+    <string id="SettingPeriod">Period</string>
+    <string id="SettingTheme">Timeline theme</string>
+    <string id="SettingBands">Distribution bands</string>
+    <string id="SettingDistRange">Distribution range</string>
+    <string id="SettingShowStats">Low / avg / high</string>
+    <string id="SettingStatColours">Low / avg / high colours</string>
+    <string id="SettingLayout">Layout</string>
+    <string id="SettingColours">Colours</string>
+    <string id="SettingRangeArc">Range arc</string>
+    <string id="SettingRangeArcEnds">Range arc ends</string>
+    <string id="SettingShowDate">Date</string>
+    <string id="SettingRecordHistory">Record history</string>
+    <string id="SettingClearHistory">Clear history</string>
+
+    <string id="PlotTimeline">Timeline</string>
+    <string id="PlotDistribution">Distribution</string>
+    <string id="PeriodHour">Hour</string>
+    <string id="PeriodDay">Day</string>
+    <string id="PeriodLast24h">Last 24 h</string>
+    <string id="PeriodWeek">Week</string>
+    <string id="ThemeBars">Bars</string>
+    <string id="ThemeCurve">Curve</string>
+    <string id="Bands10">10 bpm</string>
+    <string id="RangeFixed">Fixed, 40 to max HR</string>
+    <string id="LayoutCentre">Plot in the centre</string>
+    <string id="LayoutGauge">Plot as a gauge</string>
+    <string id="ColoursEmber">Ember</string>
+    <string id="ColoursIce">Ice</string>
+    <string id="ColoursMono">Mono</string>
+    <string id="ArcEnds40">40 to 190</string>
+    <string id="ArcEnds50">50 to 170</string>
+    <string id="ValueZones">Zones</string>
+    <string id="ValueAdaptive">Adaptive</string>
+    <string id="ValueOff">Off</string>
+    <string id="ValueOn">On</string>
+
+    <!-- What the watch asks before it clears the history (§17.2). -->
+    <string id="ClearHistoryAsk">Clear history?</string>
+
 </resources>

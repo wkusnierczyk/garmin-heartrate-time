@@ -64,6 +64,14 @@ FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels'
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
           'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE'}
 LICENCES = [f'resources/fonts/OFL-{BARLOW}.txt', f'resources/fonts/OFL-{SAIRA}.txt']
+# The settings menu's fonts (#18): Saira Semi Condensed, each holding every letter, the digits and
+# the menu's punctuation, at the sizes of source/utils/MenuLook.mc (its constant per font, read
+# there rather than in Layout.mc). The title is SemiBold so that it is not GaugeEnds' bitmap.
+MENU_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-'
+MENU = {'MenuTitle': ('SemiBold', 'TITLE_SIZE'), 'MenuLabel': ('Medium', 'LABEL_SIZE'),
+        'MenuFocus': ('SemiBold', 'FOCUS_SIZE'), 'MenuValue': ('Medium', 'VALUE_SIZE')}
+CHARSETS.update({fid: MENU_CHARSET for fid in MENU})
+FACES.update({fid: f'{SAIRA}-{weight}' for fid, (weight, _) in MENU.items()})
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
 CIQ_SHAPES = {'round', 'semiround', 'rectangle', 'semioctagon'}
@@ -417,6 +425,24 @@ drawn = {
             [t for p in ('source/utils/Distribution.mc', 'source/DistributionDraw.mc')
              for t in re.findall(r'"([^"]+)"', read(p)) if not t.startswith('%')],
 }
+# The settings menu (#18): the settings' names and values (every string resource but the
+# application's name), the title (the three builds' names), and the development build's own rows
+# (DevMenu's labels and values, DevLine's sample names).
+_strings = re.findall(r'<string id="(\w+)">([^<]*)</string>', read('resources/strings/strings.xml'))
+_menu = ([s for i, s in _strings if i != 'AppName'] +
+         [s for p in ('resources/strings/strings.xml', 'premium/resources-base/strings/strings.xml',
+                      'dev/resources-base/strings/strings.xml') if os.path.exists(p)
+          for s in re.findall(r'<string id="AppName">([^<]*)</string>', read(p))])
+if os.path.exists('dev/source/DevMenu.mc'):
+    _devmenu = read('dev/source/DevMenu.mc')
+    _menu += re.findall(r'const (?:EDITION|MEASUREMENTS|LINE_SAMPLE) = "([^"]*)";', _devmenu)
+    _menu += re.findall(r'return "([^"]*)";', _devmenu)
+    _menu += re.findall(r'premium \? "([^"]*)" : "([^"]*)"', _devmenu)[0] if re.search(r'premium \? "', _devmenu) else []
+    _m = re.search(r'const SAMPLES = \[([^\]]*)\]', read('dev/source/DevLine.mc'))
+    _menu += re.findall(r'"([^"]*)"', _m.group(1)) if _m else []
+ok(len(_menu) >= 40 and 'Clear history?' in _menu and 'Heartrate Time Premium' in _menu,
+   f"the settings menu's texts must be found in the strings and the source ({len(_menu)} texts)")
+drawn.update({fid: _menu for fid in MENU})
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
@@ -442,15 +468,17 @@ bad = 0
 for w, h, shape in targets:
     row = []
     for fid in sorted(refsize):
-        m = re.search(rf'const {DESIGN[fid]} = ([\d.]+);', layout)
+        m = (re.search(rf'const {MENU[fid][1]} = ([\d.]+);', read('source/utils/MenuLook.mc')) if fid in MENU
+             else re.search(rf'const {DESIGN[fid]} = ([\d.]+);', layout))
         want = round(float(m.group(1)) * min(w, h)) if m else -1
         got = size_at(fid, w, h)
         row.append(f"{fid} {got}")
         if got != want:
-            ok(False, f"{w}x{h} {fid}: the font is {got}, the design's Layout.{DESIGN[fid]} gives {want}"); bad += 1
+            ok(False, f"{w}x{h} {fid}: the font is {got}, the design's "
+                      f"{'MenuLook.' + MENU[fid][1] if fid in MENU else 'Layout.' + DESIGN[fid]} gives {want}"); bad += 1
     print(f"        {w}x{h}: {', '.join(row)}")
 if not bad:
-    ok(True, "every target's sizes are the design's, Layout.TIME_SIZE, LABEL_SIZE and DATE_SIZE of min(W, H)")
+    ok(True, "every target's sizes are the design's, Layout's and MenuLook's fractions of min(W, H)")
 
 # --------------------------------------------------------- the digits' height
 # The heart is as tall as the digits (#43): the face takes their cap height as Layout.cap of the

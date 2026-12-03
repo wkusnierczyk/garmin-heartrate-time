@@ -339,42 +339,15 @@ class DevLogicTest {
 }
 
 
-// The timeline's rows in the development menu (#16): the theme is open in both editions, the
-// period, the layout and the colours are Premium's, and every value has its name.
+// The log names the plot's settings as the settings menu does (#16, #17, #18).
 (:test)
-function theTimelinesRowsAreLockedAsLiteLocksThem(logger as Test.Logger) as Boolean {
-    Test.assertMessage(!DevPlot.locked(DevPlot.THEME, false), "Lite chooses its theme");
-    Test.assertMessage(DevPlot.locked(DevPlot.PERIOD, false) && DevPlot.locked(DevPlot.LAYOUT, false)
-        && DevPlot.locked(DevPlot.COLOURS, false), "the rest is Premium's");
-    Test.assertMessage(!DevPlot.locked(DevPlot.PERIOD, true), "open as Premium");
-    Test.assertEqual(DevPlot.name(DevPlot.PERIOD, Period.LAST_24H), "Last 24 h");
-    Test.assertEqual(DevPlot.name(DevPlot.LAYOUT, Layout.GAUGE), "Plot as a gauge");
-    Test.assertEqual(DevPlot.name(DevPlot.COLOURS, Colours.MONO), "Mono");
-    Test.assertEqual(DevPlot.name(DevPlot.THEME, Timeline.CURVE), "Curve");
-    Test.assertEqual(DevPlot.count(DevPlot.PERIOD), 4);
-    Test.assertMessage(Settings.COLOURS.equals(DevPlot.key(DevPlot.COLOURS)), "the colours row writes colours");
-    Test.assertMessage(DevPlot.key("Edition") == null, "another row");
-    return true;
-}
-
-// The distribution's rows (#17): the plot and the bands are open in both editions, the range
-// is Premium's; each writes its property and has two values.
-(:test)
-function theDistributionsRowsAreLockedAsLiteLocksThem(logger as Test.Logger) as Boolean {
-    Test.assertMessage(!DevPlot.locked(DevPlot.KIND, false) && !DevPlot.locked(DevPlot.BANDS, false),
-        "Lite chooses its plot and its bands");
-    Test.assertMessage(DevPlot.locked(DevPlot.RANGE, false), "the range is Premium's");
-    Test.assertMessage(!DevPlot.locked(DevPlot.RANGE, true), "open as Premium");
-    Test.assertEqual(DevPlot.name(DevPlot.KIND, Settings.PLOT_DISTRIBUTION), "The distribution");
-    Test.assertEqual(DevPlot.name(DevPlot.BANDS, Distribution.ZONES), "Zones");
-    Test.assertEqual(DevPlot.name(DevPlot.RANGE, Distribution.FIXED), "Fixed");
-    Test.assertEqual(DevPlot.count(DevPlot.KIND), 2);
-    Test.assertEqual(DevPlot.count(DevPlot.RANGE), 2);
-    Test.assertMessage(Settings.PLOT.equals(DevPlot.key(DevPlot.KIND)) && Settings.BANDS.equals(DevPlot.key(DevPlot.BANDS))
-        && Settings.DIST_RANGE.equals(DevPlot.key(DevPlot.RANGE)), "each row writes its property");
-    // As Lite the layout row reads what the plot gives it: the distribution in the centre.
-    var s = new Settings();
-    s.plot = Settings.PLOT_DISTRIBUTION;
-    Test.assertEqual(DevPlot.value(DevPlot.LAYOUT, Settings.derive(s, false)), Layout.CENTRE);
+function theLogNamesThePlotsSettings(logger as Test.Logger) as Boolean {
+    Test.assertEqual(DevPlot.name(Settings.PERIOD, Period.LAST_24H), "Last 24 h");
+    Test.assertEqual(DevPlot.name(Settings.LAYOUT, Layout.GAUGE), "Plot as a gauge");
+    Test.assertEqual(DevPlot.name(Settings.COLOURS, Colours.MONO), "Mono");
+    Test.assertEqual(DevPlot.name(Settings.THEME, Timeline.CURVE), "Curve");
+    Test.assertEqual(DevPlot.name(Settings.PLOT, Settings.PLOT_DISTRIBUTION), "Distribution");
+    Test.assertEqual(DevPlot.name(Settings.BANDS, Distribution.ZONES), "Zones");
+    Test.assertEqual(DevPlot.name(Settings.DIST_RANGE, Distribution.FIXED), "Fixed, 40 to max HR");
     return true;
 }

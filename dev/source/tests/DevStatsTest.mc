@@ -580,42 +580,32 @@ class DevStatsTest {
         return true;
     }
 
-    // The menu: the switch, the page the second entry opens, the face's setting so far, and
-    // the line's sample (#43), the last now that the trial of size and labels is over.
+    // The menu: the face's settings menu (#18), then the switch, the page and the line's sample
+    // (#43), the last.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
-        var edition = menu.getItem(0);
-        var measurements = menu.getItem(1);
-        var date = menu.getItem(2);
-        Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
-        // Apart from the three, whose null checks the type checker multiplies.
-        var sample = menu.getItem(3);
-        Test.assertMessage(sample != null, "then the line's sample (#43)");
-        // Then the plot's seven (#16, #17), the last.
-        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var row = menu.getItem(4 + i);
-            Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
-                && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
-                "the plot's rows, each with its value");
+        var keys = MenuRows.keys();
+        var ids = DevMenu.rows();
+        for (var i = 0; i < keys.size(); i++) {
+            var row = menu.getItem(i);
+            Test.assertMessage(row != null && keys[i].equals(row.getId()), "first the face's rows, in their order");
         }
-        Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
-        if (sample != null) {
-            Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the fourth is the line's sample");
-            Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");
-            Test.assertMessage(DevMenu.pageFor(sample.getId()) == null && DevMenu.switchKey(sample.getId()) == null,
-                "which select steps, opening nothing");
+        for (var i = 0; i < ids.size(); i++) {
+            var row = menu.getItem(keys.size() + i) as SettingsMenuItem?;
+            Test.assertMessage(row != null && ids[i].equals(row.getId()) && ids[i].equals(row.label)
+                && DevMenu.valueOf(ids[i]).equals(row.value) && !row.locked,
+                "then the build's own, never locked, each with its value");
         }
-        if (edition != null && measurements != null && date != null) {
-            Test.assertMessage("Edition".equals(edition.getLabel()), "the first is the switch");
-            Test.assertMessage(DevMenu.editionLabel(Edition.isPremium()).equals(edition.getSubLabel()), "showing the edition");
-            Test.assertMessage("Measurements".equals(measurements.getLabel()), "the second is the page");
-            Test.assertMessage(DevMenu.pageFor(edition.getId()) == null, "the switch opens nothing");
-            Test.assertMessage(DevMenu.pageFor(measurements.getId()) != null, "the page opens");
-            Test.assertMessage(DevMenu.pageFor(date.getId()) == null, "a setting opens nothing");
-            Test.assertMessage(Settings.SHOW_DATE.equals(DevMenu.switchKey(date.getId())), "the third is the date");
-            Test.assertMessage(DevMenu.switchKey(edition.getId()) == null, "the edition is not one of the face's settings");
-        }
+        Test.assertMessage(menu.getItem(keys.size() + ids.size()) == null, "the last");
+        Test.assertEqualMessage(DevMenu.valueOf(DevMenu.EDITION), DevMenu.editionLabel(Edition.isPremium()),
+            "the switch shows the edition");
+        Test.assertEqualMessage(DevMenu.valueOf(DevMenu.LINE_SAMPLE), DevLine.sampleLabel(DevLine.sample()),
+            "the sample shows the setting");
+        Test.assertMessage(DevMenu.pageFor(DevMenu.EDITION) == null, "the switch opens nothing");
+        Test.assertMessage(DevMenu.pageFor(DevMenu.LINE_SAMPLE) == null, "nor the sample, which select steps");
+        Test.assertMessage(DevMenu.pageFor(DevMenu.MEASUREMENTS) != null, "the page opens");
+        Test.assertMessage(DevMenu.pageFor(Settings.SHOW_DATE) == null, "a setting of the face's opens nothing here");
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");
@@ -628,29 +618,40 @@ class DevStatsTest {
             "and the widest line in place of the time (#43)");
         Test.assertEqualMessage(DevMenu.faceLabel(true, true, true), "SAMPLE Prem · wide", "and both, short");
         Properties.setValue(Edition.DEV_PREMIUM, before);
+        SettingsMenu.close();
         return true;
     }
 
-    // A Premium setting in the menu: as Premium select flips it, as Lite it is locked, reads
-    // off and select writes nothing. What was stored is put back.
+    // A Premium setting in the menu follows the switch: as Premium select flips it, as Lite the
+    // row is locked, shows Lite's value and select writes nothing. What was stored is put back.
     (:test)
     static function aPremiumSettingIsLockedAsLite(logger as Test.Logger) as Boolean {
         var edition = Edition.isPremium();
         var date = PropertyUtils.getBoolean(Settings.SHOW_DATE, true);
+        var menu = DevMenu.build();
+        var row = menu.getItem(menu.findItemById(Settings.SHOW_DATE)) as SettingsMenuItem?;
+        Test.assertMessage(row != null, "the date's row");
 
         Properties.setValue(Edition.DEV_PREMIUM, true);
-        Test.assertEqualMessage(DevMenu.toggleSwitch(Settings.SHOW_DATE).showDate, !date, "as Premium, select flips the date");
-        Test.assertEqualMessage(DevMenu.toggleSwitch(Settings.SHOW_DATE).showDate, date, "and back");
-        Test.assertEqual(DevMenu.switchLabel(true, true), "Switched on");
-        Test.assertEqual(DevMenu.switchLabel(false, true), "Switched off");
+        Test.assertMessage(SettingsMenu.step(Settings.SHOW_DATE), "as Premium, select writes");
+        Test.assertEqualMessage(Settings.read().showDate, !date, "and flips the date");
+        if (row != null) {
+            Test.assertMessage(!row.locked && row.value.equals(date ? "Off" : "On"), "the row shows it at once, open");
+        }
+        Test.assertMessage(SettingsMenu.step(Settings.SHOW_DATE), "and back");
+        Test.assertEqual(Settings.read().showDate, date);
 
         Properties.setValue(Edition.DEV_PREMIUM, false);
-        Test.assertEqualMessage(DevMenu.toggleSwitch(Settings.SHOW_DATE).showDate, date, "as Lite, select writes nothing");
-        Test.assertEqualMessage(DevMenu.switchLabel(true, false), "Off: Premium only", "and the row reads off, whatever is stored");
-        Test.assertEqual(DevMenu.switchLabel(false, false), "Off: Premium only");
+        SettingsMenu.refresh();
+        Test.assertMessage(!SettingsMenu.step(Settings.SHOW_DATE), "as Lite, select writes nothing");
+        Test.assertEqual(Settings.read().showDate, date);
+        if (row != null) {
+            Test.assertMessage(row.locked && row.value.equals("Off"), "and the row is locked, reading Lite's off");
+        }
 
         Properties.setValue(Edition.DEV_PREMIUM, edition);
         Properties.setValue(Settings.SHOW_DATE, date);
+        SettingsMenu.close();
         return true;
     }
 

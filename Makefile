@@ -160,7 +160,7 @@ EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
-        check-store check-release test-release test-checks clean help check-help
+        check-store check-release test-release test-checks check-settings clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -531,8 +531,15 @@ test-checks:
 	@echo "Testing the id checks..."
 	@python3 tools/test-checks.py
 
-## Run the consistency checks: the manifests, the fonts, the store builds, the tests of the release and id checks, and the help
-check: check-manifests check-fonts check-dev-leak test-release test-checks check-help
+# DESIGN.md §15.1's table against the three builds' properties and phone settings, and the
+# watch's menu rows (#18). Pure Python, no SDK.
+## Check the settings' properties, phone screens and menu rows against the design's table
+check-settings:
+	@echo "Checking the settings against the design..."
+	@python3 tools/check-settings.py
+
+## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the tests of the release and id checks, and the help
+check: check-manifests check-fonts check-settings check-dev-leak test-release test-checks check-help
 
 ## Remove build output
 clean:
