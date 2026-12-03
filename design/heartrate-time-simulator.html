@@ -159,7 +159,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     return o;
   }
   // What Lite fixes. While the edition is Lite these switches are disabled and show the value Lite uses,
-  // and their rows in the settings menu are dimmed and tagged.
+  // and their rows in the settings menu carry the amber star at the right.
   var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, colours: 1, gauge: 1, range: 1, date: 1 };
   function sync() {
     GROUPS.forEach(function (g) {
@@ -505,7 +505,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // One row per face setting, in the order and with the names of the switches, then the two rows about the
   // recordings. The watch's 12 or 24 hour format is the watch's own setting, so it has no row.
   var MENU = [];
-  GROUPS.slice(0, 3).forEach(function (g) { g[1].forEach(function (r) { MENU.push([r[0], r[1]]); }); });
+  GROUPS.slice(0, 3).forEach(function (g) { g[1].forEach(function (r) { MENU.push([r[0], r[0] === 'plot' ? 'Plot' : r[1]]); }); });   // the watch names the plot's row as the phone does
   MENU.push(['record', 'Record history'], ['clear', 'Clear history']);
   // A five-pointed star of outer radius r, its inner radius 0.45 r, point up.
   function star(cx, cy, r, fill) {
@@ -513,20 +513,24 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     for (var k = 0; k < 10; k++) { var a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r; ctx.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
     ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
   }
+  // The watch's own menu (a Menu2, #57; owner, 2026-12-03), sketched as the epix Pro (Gen 2) 47 mm draws its
+  // menus: a header of 130 px with the title, rows of 109 px (the device's system_size__menu_item), the name large
+  // and white with the value under it in grey, the focused row marked only by a white bar at its left. In Lite a
+  // setting only Premium has carries the amber star at its right and is not dimmed (a Menu2 cannot dim a row). The
+  // fonts and exact places are the watch's, not the face's: this is a sketch.
+  function sysTxt(s, x, y, px, fill, w) { ctx.font = (w || 700) + ' ' + px + 'px Roboto, "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
   function drawMenu() {
-    var lite = state.edition === 1, focus = 1, first = 0, i;
-    txt('Heartrate Time' + (lite ? '' : ' Premium'), C, 56, 16, DIM);
-    for (i = first; i < first + 5; i++) {
-      var r = MENU[i], y = 112 + (i - first) * 52, on = i === focus, locked = lite && LOCKED[r[0]] === 1, a = locked ? 0.35 : on ? 1 : 0.8;
+    var lite = state.edition === 1, focus = 0, i;
+    ctx.font = '700 24px Roboto, "Helvetica Neue", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
+    ctx.fillText('Heartrate Time' + (lite ? '' : ' Premium'), C, 96);
+    for (i = 0; i < 3; i++) {
+      var r = MENU[i], top = 130 + i * 109, locked = lite && LOCKED[r[0]] === 1;
       var v = r[0] === 'record' ? 'On' : r[0] === 'clear' ? '' : optName(r[0]);
-      if (on) { ctx.fillStyle = '#1d2220'; ctx.fillRect(0, y - 32, S, 52); ctx.fillStyle = css(RAMP[0][3]); ctx.fillRect(54, y - 26, 4, 40); }
-      txt(r[1], 72, y - 4, on ? 24 : 20, 'rgba(255,255,255,' + a + ')', 'left', on ? 600 : 500);
-      txt(v, 72, y + 14, 14, 'rgba(143,154,148,' + a + ')', 'left');
-      if (locked) star(336, y - 4, 10, '#ffb020');   // Premium only: an amber star, no text (owner, 2026-12-03)
+      if (i === focus) { ctx.fillStyle = '#ffffff'; ctx.fillRect(56, top + 14, 5, 81); }
+      sysTxt(r[1], 76, top + 52, 32, '#ffffff');
+      if (v) sysTxt(v, 76, top + 84, 22, '#9a9a9a', 500);
+      if (locked) star(312, top + 42, 13, '#ffb020');   // Premium only: an amber star at the right (the epix's right icon box, x 282 to 342), no text (owner, 2026-12-03)
     }
-    // The scroll hint: more rows below, and where the focus is in the list.
-    ctx.beginPath(); ctx.moveTo(C - 9, 358); ctx.lineTo(C, 366); ctx.lineTo(C + 9, 358); ctx.strokeStyle = TICK; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
-    txt((focus + 1) + ' / ' + MENU.length, C, 388, 12, TICK);
   }
 
   // ---- always-on burn-in protection: a checkerboard over the scene that swaps every minute. A pixel of the
@@ -561,7 +565,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // ---- the face ---------------------------------------------------------------
   var CAP = {
     0: 'Active: what you see when you raise your wrist. The plot redraws when a bucket closes, not every second.',
-    2: 'Settings menu on the watch: a sketch of the list, five of its ' + MENU.length + ' rows, showing the values chosen on the right. In Lite the settings only Premium has are dimmed and tagged. Every setting is also in the phone app.'
+    2: 'Settings menu on the watch: a sketch of the watch\'s own menu, three of its ' + MENU.length + ' rows, showing the values chosen on the right. In Lite the settings only Premium has carry an amber star and do nothing. Every setting is also in the phone app.'
   };
   function draw() {
     state = derive(); sync(); TIMERIGHT = null;
