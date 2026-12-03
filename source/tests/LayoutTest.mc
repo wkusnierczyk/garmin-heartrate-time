@@ -1,9 +1,11 @@
+using Toybox.Math;
 using Toybox.Test;
 
 import Toybox.Lang;
 
 
-// The design's tables (DESIGN.md §5.1, §5.2, §6.1) give every figure at 416 px; the other
+// The design's tables (DESIGN.md §5.1, §5.2, §6.1) give every figure at 416 px, as the mock
+// of the settled line (owner, 2026-12-03, #43) places them; the other
 // screens follow from the fractions.
 (:test)
 class LayoutTest {
@@ -13,7 +15,7 @@ class LayoutTest {
         Test.assertEqual(Geometry.side(416, 416), 416);
         Test.assertEqual(Geometry.side(320, 360), 320);
         Test.assertEqual(Geometry.side(486, 448), 448);
-        Test.assertEqual(Geometry.len(0.106, 416), 44);
+        Test.assertEqual(Geometry.len(0.125, 416), 52);
         Test.assertEqual(Geometry.len(0.279, 260), 73);
         Test.assertEqualMessage(Geometry.stroke(0.0063, 416), 3, "2.6 px is a 3 px stroke");
         Test.assertEqualMessage(Geometry.stroke(0.001, 260), 1, "a stroke never goes below 1 px");
@@ -23,6 +25,9 @@ class LayoutTest {
         return true;
     }
 
+    // The settled line (owner, 2026-12-03, #43), as its mock places it: the line's baseline
+    // 85 + its cap height, AM/PM and BPM 24 under it, the date 10 above the digits' top, the
+    // plot 22 under the labels with its bottom where it was.
     (:test)
     static function thePlotInTheCentreAt416(logger as Test.Logger) as Boolean {
         var f = Layout.frame(416, 416, Layout.CENTRE, false);
@@ -30,18 +35,19 @@ class LayoutTest {
         Test.assertEqual(f.s, 416);
         Test.assertEqual(f.cx, 208);
         Test.assertEqual(f.cy, 208);
-        Test.assertEqual(f.dateBase, 76);
-        Test.assertEqual(f.lineBase, 116);
+        Test.assertEqual(f.dateBase, 75);
+        Test.assertEqual(f.lineBase, 121);
+        Test.assertEqualMessage(f.lineBase - Layout.cap(52), 85, "the digits' top");
+        Test.assertEqual(f.lineLabelBase, 145);
         Test.assertEqual(f.plotX, 62);
-        Test.assertEqual(f.plotY, 140);
+        Test.assertEqual(f.plotY, 167);
         Test.assertEqual(f.plotW, 296);
-        Test.assertEqualMessage(f.plotH, 160, "without low / avg / high the plot is 160 high");
+        Test.assertEqualMessage(f.plotY + f.plotH, 300, "without low / avg / high the plot ends at 300");
         Test.assertEqual(f.statsBase, 342);
-        Test.assertEqual(f.timeSize, 44);
-        Test.assertEqual(f.smallSize, 22);
+        Test.assertEqual(f.dateSize, 22);
         Test.assertEqualMessage(f.gaugeR, 0, "no gauge in this layout");
-        Test.assertEqualMessage(Layout.frame(416, 416, Layout.CENTRE, true).plotH, 140,
-            "with low / avg / high the plot is 140 high");
+        var g = Layout.frame(416, 416, Layout.CENTRE, true);
+        Test.assertEqualMessage(g.plotY + g.plotH, 280, "with low / avg / high the plot ends at 280");
         return true;
     }
 
@@ -51,15 +57,15 @@ class LayoutTest {
         Test.assertMessage(f.gauge, "the gauge layout");
         Test.assertEqual(f.gaugeR, 200);
         Test.assertEqual(f.gaugeD, 44);
-        Test.assertEqual(f.dateBase, 172);
+        Test.assertEqual(f.dateBase, 166);
         Test.assertEqual(f.lineBase, 214);
-        Test.assertEqual(f.statsBase, 258);
-        Test.assertEqual(f.emptyBase, 300);
+        Test.assertEqual(f.lineLabelBase, 238);
+        Test.assertEqual(f.statsBase, 278);
+        Test.assertEqual(f.emptyBase, 320);
         Test.assertEqual(f.labelBase, 380);
         Test.assertEqual(f.labelStartX, 142);
         Test.assertEqual(f.labelEndX, 274);
         Test.assertEqualMessage(f.plotW, 0, "no plot rectangle in this layout");
-        Test.assertEqualMessage(f.timeSize, 44, "the time is one size in both layouts");
         return true;
     }
 
@@ -77,9 +83,9 @@ class LayoutTest {
         Test.assertEqual(tall.plotH, square.plotH);
         Test.assertEqual(tall.dateBase, square.dateBase + 20);
         Test.assertEqual(tall.lineBase, square.lineBase + 20);
+        Test.assertEqual(tall.lineLabelBase, square.lineLabelBase + 20);
         Test.assertEqual(tall.plotY, square.plotY + 20);
         Test.assertEqual(tall.statsBase, square.statsBase + 20);
-        Test.assertEqual(tall.timeSize, 34);
 
         var gauge = Layout.frame(448, 486, Layout.GAUGE, true);
         Test.assertEqual(gauge.s, 448);
@@ -89,7 +95,10 @@ class LayoutTest {
         return true;
     }
 
-    // Every screen in the manifest: the elements stay in their order, inside the square.
+    // Every screen family of the production fonts: the elements stay in their order, inside
+    // the square; the date's top stays above the digits', AM/PM and BPM above the plot or
+    // low / avg / high; and in the gauge layout the line's block (the digits' top to the
+    // labels' baseline) stays centred on cy within 2 px, as the mock centres it.
     (:test)
     static function theElementsKeepTheirOrderOnEveryScreen(logger as Test.Logger) as Boolean {
         var screens = [[260, 260], [280, 280], [360, 360], [390, 390], [416, 416], [454, 454], [466, 466],
@@ -99,17 +108,19 @@ class LayoutTest {
             var h = screens[i][1];
             var top = (h - Geometry.side(w, h)) / 2;
             var c = Layout.frame(w, h, Layout.CENTRE, true);
-            var ok = top < c.dateBase - c.smallSize && c.dateBase < c.lineBase - c.timeSize + c.smallSize
-                && c.lineBase < c.plotY && c.plotY + c.plotH < c.statsBase && c.statsBase < h - top
+            var cap = Layout.cap(scalerSize(Layout.TIME_SIZE, Geometry.side(w, h)));
+            var ok = top < c.dateBase - c.dateSize && c.dateBase < c.lineBase - cap
+                && c.lineLabelBase < c.plotY && c.plotY + c.plotH < c.statsBase && c.statsBase < h - top
                 && c.plotX > 0 && c.plotX + c.plotW < w;
             if (!ok) {
                 Test.assertMessage(false, "the centre layout is out of order at " + w + " x " + h);
             }
             var g = Layout.frame(w, h, Layout.GAUGE, true);
-            ok = g.dateBase < g.lineBase - g.timeSize + g.smallSize && g.lineBase < g.statsBase
+            ok = g.dateBase < g.lineBase - cap && g.lineLabelBase < g.statsBase - g.valueSize
                 && g.statsBase < g.emptyBase && g.emptyBase < g.labelBase && g.labelBase < h - top
-                && g.cy - (g.gaugeR - g.gaugeD) < g.dateBase - g.smallSize
-                && g.labelStartX < g.cx && g.cx < g.labelEndX;
+                && g.cy - (g.gaugeR - g.gaugeD) < g.dateBase - g.dateSize
+                && g.labelStartX < g.cx && g.cx < g.labelEndX
+                && (g.lineBase - cap + g.lineLabelBase - 2 * g.cy).abs() <= 4;
             if (!ok) {
                 Test.assertMessage(false, "the gauge layout is out of order at " + w + " x " + h);
             }
@@ -117,51 +128,52 @@ class LayoutTest {
         return true;
     }
 
-    // The line at another size (#43): the time and its half-height labels follow it, the
-    // date rises by what the digits grow, and nothing else moves. At the design's size it is
-    // the design's frame.
+    // The line's em comes back from its font's ascent, which ttf2bmp rounds up from em x
+    // 1.135, at every size the production fonts have (tools/check-font-config.py checks the
+    // bitmaps' bases), and the cap height is 0.688 of it.
+    // A font's size as garmin-font-scaler makes it from a fraction of s: rounded half to even,
+    // as Python's round, where Geometry.len rounds half up. They differ where the size falls on
+    // a half pixel: the time at 260 (32.5, so 32) and the line's labels at 360 (22.5, so 22).
+    // The face reads its line's size from the font (Layout.em), so a test that compares a
+    // loaded font with the design takes this.
+    static function scalerSize(fraction as Float, s as Number) as Number {
+        var x = fraction * s;
+        var f = Math.floor(x).toNumber();
+        var d = x - f;
+        if ((d - 0.5).abs() < 0.0001) {
+            return (f % 2 == 0) ? f : f + 1;
+        }
+        return (d > 0.5) ? f + 1 : f;
+    }
+
     (:test)
-    static function theFrameFollowsTheTimesSize(logger as Test.Logger) as Boolean {
-        // At 416: the time's size, the labels', and how far the date rises.
-        var table = [[44, 22, 0], [52, 26, 5], [60, 30, 11], [68, 34, 17]] as Array<Array<Number> >;
-        for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
-            var design = Layout.frame(416, 416, layout, true);
-            for (var i = 0; i < table.size(); i++) {
-                var t = table[i];
-                var f = Layout.frameFor(416, 416, layout, true, t[0].toFloat() / 416);
-                Test.assertEqualMessage(f.timeSize, t[0], "the time's size");
-                Test.assertEqualMessage(f.smallSize, t[1], "AM/PM and BPM at half of it");
-                Test.assertEqualMessage(design.dateBase - f.dateBase, t[2], "the date rises with the digits");
-                Test.assertEqualMessage(f.dateBase + Layout.cap(t[0]), design.dateBase + Layout.cap(44),
-                    "and keeps its distance from their top");
-                Test.assertMessage(f.lineBase == design.lineBase && f.statsBase == design.statsBase
-                    && f.plotY == design.plotY && f.plotH == design.plotH && f.gaugeR == design.gaugeR
-                    && f.emptyBase == design.emptyBase && f.labelBase == design.labelBase,
-                    "nothing else moves at " + t[0]);
-                // The date's top, its baseline less its ascent (a Barlow font's is its size),
-                // stays inside the round screen across the widest date's half-width: the
-                // widest date is 100 px wide at 22 px, so 50, scaled with the date's size.
-                var top = f.dateBase - f.smallSize;
-                var half = 50 * f.smallSize / 22;
-                var dy = f.cy - top;
-                Test.assertMessage(top > 0 && dy * dy + half * half < 208 * 208,
-                    "the date's top (" + top + ") stays on the round screen at " + t[0]);
-            }
+    static function theScalerRoundsHalfToEven(logger as Test.Logger) as Boolean {
+        Test.assertEqualMessage(scalerSize(Layout.TIME_SIZE, 260), 32, "the time at 260: 32.5 to 32");
+        Test.assertEqualMessage(Geometry.len(Layout.TIME_SIZE, 260), 33, "where Geometry.len gives 33");
+        Test.assertEqualMessage(scalerSize(Layout.LABEL_SIZE, 360), 22, "the labels at 360: 22.5 to 22");
+        Test.assertEqualMessage(scalerSize(Layout.LABEL_SIZE, 280), 18, "the labels at 280: 17.5 to 18");
+        Test.assertEqual(scalerSize(Layout.TIME_SIZE, 416), 52);
+        Test.assertEqual(scalerSize(Layout.TIME_SIZE, 454), 57);
+        Test.assertEqual(scalerSize(Layout.DATE_SIZE, 466), 25);
+        return true;
+    }
+
+    (:test)
+    static function theEmComesBackFromTheAscent(logger as Test.Logger) as Boolean {
+        var sizes = [16, 18, 20, 22, 24, 26, 28, 29, 32, 35, 40, 45, 49, 52, 56, 57, 58] as Array<Number>;
+        for (var i = 0; i < sizes.size(); i++) {
+            var ascent = Math.ceil(sizes[i] * Layout.ASCENDER - 0.0001).toNumber();
+            Test.assertEqualMessage(Layout.em(ascent), sizes[i], "the em of an ascent of " + ascent);
         }
-        var screens = [260, 280, 360, 390, 454, 466] as Array<Number>;
-        for (var i = 0; i < screens.size(); i++) {
-            var s = screens[i];
-            var a = Layout.frame(s, s, Layout.GAUGE, true);
-            var b = Layout.frameFor(s, s, Layout.GAUGE, true, Layout.TIME_SIZE);
-            Test.assertMessage(a.timeSize == b.timeSize && a.smallSize == b.smallSize && a.dateBase == b.dateBase,
-                "frame is frameFor at the design's size, at " + s);
-        }
+        Test.assertEqual(Layout.em(60), 52);
+        Test.assertEqual(Layout.cap(52), 36);
+        Test.assertEqual(Layout.cap(32), 22);
         return true;
     }
 
     (:test)
     static function aBaselineIsTheTopPlusTheAscent(logger as Test.Logger) as Boolean {
-        Test.assertEqual(Layout.top(116, 44), 72);
+        Test.assertEqual(Layout.top(121, 60), 61);
         return true;
     }
 

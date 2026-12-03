@@ -2,7 +2,7 @@
 
 Status: Lite 0.1.0, written from the mock the owner approved on 2026-12-02 and its later revisions (§22); three parts provisional (§21); nothing measured on a watch yet (§20)  
 Version: 0.2  
-Date: 2026-12-02  
+Date: 2026-12-03  
 Owner: Wacek  
 Platform: Garmin Connect IQ watch face, Monkey C  
 Reference simulator: [`heartrate-time-simulator.html`](heartrate-time-simulator.html)
@@ -187,7 +187,7 @@ which `design/devices.md` asks for before the list is fixed: §20.
 | Element | What | Section |
 |---|---|---|
 | Date | Weekday, day and month, above the line. Premium, a setting. | §6.5 |
-| The line | Time, heart, current heart rate, `BPM`. | §6 |
+| The line | Time, heart, current heart rate; `AM`/`PM` and `BPM` under it. | §6 |
 | The plot | Timeline or distribution, over the selected period. | §7 to §9 |
 | Lowest, average, highest | Three symbols with a value each, under the line or the plot. | §11 |
 | Range arc | An optional arc in the centre layout. Premium. | §12 |
@@ -200,14 +200,20 @@ Premium's default; in Lite, the layout of the distribution.
 
 | Item | Fraction of s | At 416 |
 |---|---|---|
-| Date baseline | y 0.183 | 76 |
-| Line baseline | y 0.279 | 116 |
+| Date baseline | y 0.180 | 75 |
+| Line baseline | y 0.291 | 121 |
+| `AM`/`PM` and `BPM` baseline | line + 0.058 | 145 |
 | Plot rectangle, left edge | x 0.149 | 62 |
-| Plot rectangle, top | y 0.337 | 140 |
+| Plot rectangle, top | y 0.401 | 167 |
 | Plot rectangle, width | 0.712 | 296 |
-| Plot rectangle, height, without the low/avg/high line | 0.385 | 160 |
-| Plot rectangle, height, with it | 0.337 | 140 |
+| Plot rectangle, height, without the low/avg/high line | 0.320 | 133 |
+| Plot rectangle, height, with it | 0.272 | 113 |
 | Low/avg/high baseline | y 0.822 | 342 |
+
+The vertical arrangement is the mock of the settled line's (owner, 2026-12-03, #43): the digits' top
+at 85, so the line's baseline at 85 plus their cap height; the date 10 px above the digits' top; the
+plot from 22 px under the labels' baseline to where it ended before (280 with low/avg/high, 300
+without), so it lost 27 px of height to the larger line.
 
 The plot's height follows the *derived* `showStats` only, never the data: an empty history does not
 change it, and neither does always-on, although the line itself is not drawn there (§14.2).
@@ -221,76 +227,119 @@ timeline; in Premium, a setting, for the timeline only.
 |---|---|---|
 | Gauge base radius `GR` (the outside, where a bar starts) | 0.481 | 200 |
 | Gauge depth `GD` (how far the highest value reaches inwards) | 0.106 | 44 |
-| Date baseline | y 0.413 | 172 |
+| Date baseline | y 0.399 | 166 |
 | Line baseline | y 0.514 | 214 |
-| Low/avg/high baseline | y 0.620 | 258 |
-| "recording starts now" baseline, when the history is empty | y 0.721 | 300 |
+| `AM`/`PM` and `BPM` baseline | line + 0.058 | 238 |
+| Low/avg/high baseline | y 0.668 | 278 |
+| "recording starts now" baseline, when the history is empty | y 0.769 | 320 |
 | Start and end labels, baseline | y 0.913 | 380 |
 | Start and end labels, centres | x 0.5 ∓ 0.159 | 142 and 274 |
+
+The line's block, from the digits' top to the labels' baseline (178 to 238), is centred on cy, as the
+mock of the settled line has it (#43); the date stands 12 px above the digits' top, low/avg/high 40
+px under the labels' baseline, and the empty-history text 42 px under that.
 
 The gauge covers 270° and is open at the bottom, so its start (lower left, oldest) and end (lower
 right, newest) are plain. Higher heart rates reach further towards the centre. Details in §8.2.
 
 ## 6. The line: time and heart rate
 
-One line, in this order: `[AM|PM] time  ♥ heart rate BPM`.
+The line is the time, the heart and the current heart rate: `time  ♥ heart rate`. Under it, at half
+size, `AM` or `PM` stands under the time and `BPM` under the heart rate; above it, the date.
+
+**Settled by the owner on 2026-12-03 (#43)**, from the mock of the line (`linestyle` "Under the line",
+`bpmalign` "Right-aligned", typeface Saira Semi Condensed, time size 52) after two trials on the
+wrist: **Saira Semi Condensed, the time at 52 px at 416; `AM`/`PM` under the time, right-aligned to
+the minutes' right edge; `BPM` under the heart rate, right-aligned to its right edge; the date above
+the time, right-aligned to the minutes' right edge.** The labels moved under the line to make room
+for the larger time: no overrun of the screen or the gauge is acceptable (owner, 2026-12-03), and the
+widest line now fits both on every screen family (§6.2).
 
 **No seconds** (owner, 2026-12-02, #43): the owner removed them, in every edition, to keep the line
-one line at a size that reads on the wrist. On the epix Pro (Gen 2) 47 mm the line at 44 px was too
-small, and the seconds made a larger line too wide for the inside of the gauge (#43's trial). With
-them went the *Seconds* setting, their drawing and the room kept for them on MIP.
+one line at a size that reads on the wrist. With them went the *Seconds* setting, their drawing and
+the room kept for them on MIP.
 
 ### 6.1 Sizes and colours
 
-| Part | Size, fraction of s (at 416) | Weight | Colour |
+| Part | Size, fraction of s (at 416) | Typeface, weight | Colour |
 |---|---|---|---|
-| Time, `H:MM` or `HH:MM` | 0.106 (44) | 600 | white `#FFFFFF` |
-| `AM`, `PM` | 0.053 (22), half the time's | 500 | dim |
-| Heart | as tall as the digits' cap height, 0.70 of the time's size (31 px): half-width unit hs = cap height / 1.5328 (20.2) (#43) | | the colour of the current heart rate (§10), `#555555` when there is none |
-| Heart rate | 0.106 (44) | 500 | white; `--` in `#777777` when there is none |
-| `BPM` | 0.053 (22) | 500 | dim |
+| Time, `H:MM` or `HH:MM` | 0.125 (52) | Saira Semi Condensed 600 | white `#FFFFFF` |
+| Heart | as tall as the digits' cap height, 0.688 of the time's em (36 px): half-width unit hs = cap height / 1.5328 (23.5) | | the colour of the current heart rate (§10), `#555555` when there is none |
+| Heart rate | 0.125 (52) | Saira Semi Condensed 500 | white; `--` in `#777777` when there is none |
+| `AM`, `PM`, under the time | 0.0625 (26), half the time's | Saira Semi Condensed 500 | dim |
+| `BPM`, under the heart rate | 0.0625 (26) | Saira Semi Condensed 500 | dim |
+| Date, above the time (Premium) | 0.053 (22) | Barlow Condensed 500 | dim |
 
-All on one baseline. **The time is this size in every setting and both layouts.**
+The time, the heart and the heart rate stand on one baseline; `AM`/`PM` and `BPM` on a second, 0.058
+of s (24 px at 416) under it, which is the mock's half size × 0.75 + 4. **The time is this size in
+every setting and both layouts.**
 
-### 6.2 The group and its width
+The fonts are made at these sizes by `garmin-font-scaler`, which rounds half to even: where a size
+falls on a half pixel (the time at 260 px, 32.5; the labels at 360 px, 22.5) the font is the even
+neighbour, a pixel under what `Geometry.len` would give, so the face reads the line's em back from
+its time font's ascent (`Layout.em`: ttf2bmp makes the ascent the em × 1.135, Saira's ascender,
+rounded up) and derives the gaps and the heart from it, never from the fraction.
 
-With px the time's size, the parts and the gaps between them, left to right:
+### 6.2 The line and its width
+
+With em the time's size, the parts and the gaps between them, left to right:
 
 | Part | Width |
 |---|---|
-| `AM` or `PM`, 12-hour only | the width of the wider of `AM` and `PM` at the small size, plus 6 px (0.136 of the time's size) |
 | Time | its digit cells plus the colon |
-| Gap | 12 px (0.273 of the time's size) |
-| Heart | 1.64 hs, the heart's own width (33 px at 416, in whole pixels), centred in it; then 4 px (0.091 of the time's size). The design had 2.2 hs; narrowed with the heart's growth (#43) |
+| Gap | 0.273 of the em (14 px at 52) |
+| Heart | 1.64 hs, the heart's own width (39 px at 416, in whole pixels), centred in it; then 0.091 of the em (5 px) |
 | Heart rate | its digits as drawn, a cell each (two or three; `--` is two dashes, each its own width) |
-| Gap, `BPM` | 6 px (0.136 of the time's size), then the width of `BPM` |
 
-**The group is centred on cx on what is drawn** (owner, 2026-12-03, #43): the time with as many hour
-digits as it has, `AM`/`PM` if shown, the heart, the heart rate's digits as drawn and `BPM`. **Its
-width depends on the settings and on how many digits the hour and the heart rate have, never on
-which digits are shown** (owner, mock 4): digits never move as they tick.
+**The line is centred on cx on what is drawn** (owner, 2026-12-03, #43): the time with as many hour
+digits as it has, the heart and the heart rate's digits as drawn. The labels under it take no width
+of the line. **Its width depends on how many digits the hour and the heart rate have, never on which
+digits are shown** (owner, mock 4): digits never move as they tick.
 
-- The whole group moves by half a cell when the heart rate passes between 99 and 100, or the hour
+- **`AM` or `PM`** (12-hour watch only) ends at the minutes' right edge, on the labels' baseline.
+- **`BPM`** ends at the heart rate's right edge, on the same baseline. With `--` it is wider than the
+  dashes and reaches left under the heart.
+- **The date** (Premium) ends at the minutes' right edge too, on its own baseline (§5); it follows the
+  line when the line moves.
+- The whole line moves by half a cell when the heart rate passes between 99 and 100, or the hour
   between 9 and 10 (12 and 1) on a 12-hour watch, and when the reading becomes `--` or comes back;
-  nothing else moves it. Until #43's second round the heart rate kept three cells whatever its
-  value, so with a two-digit rate the drawn line stood half a cell left of centre (14 px at 52, seen
-  on the owner's watch).
+  the labels and the date move with it. Nothing else moves it.
 - The heart stands on the baseline: its tip is on it and the top of its lobes at the digits' cap
-  height, so its centre is 0.8 hs above the baseline (16.2 px at 416). The owner asked on the wrist for
-  the heart to be the size of the text (#43); it was 0.17 × the time's size before, 11.5 px high.
-- The gaps are fractions of the time's size, so that they grow with it: at 44 px they are the 6, 12
-  and 4 px above, and on the other screens within a pixel of the fractions of s they were before
-  (#43). A larger time and another typeface are on trial in the development build (#43); the size and
-  the typeface here stay until the owner chooses.
-- The development build's line trial (#43) can also hide `AM`/`PM`, `BPM` or both (*Line labels*), and
-  show the widest line the watch's 12/24-hour setting can draw in place of the clock and the heart
-  rate (*Line sample*); the group is then what is drawn and is centred the same way. Lite and Premium
-  keep both labels until the owner decides. No overrun of the room is acceptable (owner,
-  2026-12-03): the room is the round screen in the centre layout and the inside of the gauge in the
-  gauge layout, at the line's row farthest from the centre. The widths at the trial's three sizes
-  are in #43's second PR; none fits the widest 12-hour line (10:00 to 12:59, a three-digit heart
-  rate) with both labels in either layout.
-- In always-on the time stands alone and is centred (§14.2).
+  height, so its centre is 0.8 hs above the baseline (18.8 px at 416). The owner asked on the wrist
+  for the heart to be the size of the text (#43).
+- In always-on the time stands alone and is centred, with `AM`/`PM` under it as awake (§14.2).
+- **The face draws a list of operations** (`LineLayout.awake`, `lowPower`, `date`: what, at which x
+  and baseline, with which justification). `Face.drawOps` takes one step for each (`Face.place`: the
+  font, the x, the top of the box, the justification, the cells) and draws through two calls only,
+  `drawTextAt` and `fillPolygonAt`. A unit test (`LineDrawnTest`) runs `drawOps` itself on a face
+  whose two calls are recorded, and measures every recorded text in the font it was drawn in, so a
+  change of justification, font or x anywhere in the drawing fails it.
+
+**The fit.** No overrun is acceptable (owner, 2026-12-03). The line's box runs from its leftmost to its
+rightmost part, and from the digits' top to 0.010 of s (4 px) under the labels' baseline; its
+farthest corner must stay inside the room: in the centre layout the round screen less 0.024 of s (10
+px), in the gauge layout the inside of the gauge (`GR − GD`); on a rectangular screen the centre
+layout has the screen's width less the margin. The widest line is a two-digit hour and a three-digit
+heart rate; `AM`/`PM` stands under the time, so 12 and 24 hours are equally wide. From the bitmaps of
+every family the production fonts target (`tools/check-font-config.py`, which fails on any overrun;
+the unit test `DevLineTest` measures 416 on the simulator and agrees), the widest line and what it
+has to spare, in pixels:
+
+| Family | Time em | Widest line | Centre layout | Gauge |
+|---|--:|--:|--:|--:|
+| round 260 × 260 | 32 | 177 | 6 | 5 |
+| round 280 × 280 | 35 | 195 | 4 | 4 |
+| round 360 × 360 | 45 | 250 | 7 | 6 |
+| round 390 × 390 | 49 | 269 | 8 | 8 |
+| round 416 × 416 | 52 | 288 | 8 | 8 |
+| round 454 × 454 | 57 | 316 | 8 | 7 |
+| round 466 × 466 | 58 | 324 | 9 | 8 |
+| rectangle 320 × 360 | 40 | 223 | 40 | 5 |
+| rectangle 448 × 486 | 56 | 310 | 58 | 8 |
+
+The development build's *Line sample* draws that widest line, with the digits whose glyphs are
+widest, in place of the clock and the heart rate, so that the owner can judge the fit on the wrist at
+any hour (§19).
 
 ### 6.3 Fixed cells
 
@@ -304,15 +353,16 @@ change, with any typeface.
 - **12 or 24 hours follows the watch** (`System.getDeviceSettings().is24Hour`): it is not a setting
   of the face. The simulator's *Watch's time format* switch stands in for the watch's setting.
 - 24-hour: two hour digits, with a leading zero (`09:05`). 12-hour: 1 to 12 without a leading zero
-  (`9:05`), `AM` or `PM` directly before the hour.
+  (`9:05`), `AM` or `PM` under the time, ending at the minutes' right edge (§6.2).
 - The hour and minute come from the clock; nothing is derived from counting updates
   (`playbook/reference/defects.md`).
 
 ### 6.5 Date
 
 Premium, a setting, default on. `WED 2 DEC`: the weekday's three letters, the day without a leading
-zero, the month's three letters, upper case, in English. Size 0.053 (22), half the time's, weight
-500, dim, centred on cx, on the baseline of §5.
+zero, the month's three letters, upper case, in English. Barlow Condensed, size 0.053 (22), weight
+500, dim, on the baseline of §5, **right-aligned to the minutes' right edge** (owner, 2026-12-03,
+#43).
 
 ### 6.6 The current heart rate
 
@@ -334,18 +384,21 @@ zero, the month's three letters, upper case, in English. Size 0.053 (22), half t
 
 ### 6.7 Fonts
 
-Barlow Condensed (SIL Open Font License), weights 600 and 500, as in the simulator. On the watch:
-bitmap fonts made with `ttf2bmp` and `garmin-font-scaler` from the 416 px reference, as in the
-sibling faces (`playbook/reference/fonts.md`).
+The line is **Saira Semi Condensed** (owner, 2026-12-03, #43), weights 600 and 500; everything else
+is Barlow Condensed, weight 500, as in the simulator. Both are under the SIL Open Font License, with
+the licences beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open, #50:
+`docs/considerations.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
+from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md`).
 
-| Font | Size at 416 | Glyphs |
-|---|--:|---|
-| Time, weight 600 | 44 | `0123456789:` |
-| Figures, weight 500 | 44 | `0123456789-` (no colon since the seconds went, #43) |
-| Labels, weight 500 | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the heart is a polygon, §6.6) |
-| Values, weight 500 | 20 | `0123456789` |
-| Axis, weight 500 | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
-| Axis small, weight 500 | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789`. **Not made** (#16): the ruler's labels are in the axis font, 14 (§22) |
+| Font | Typeface | Size at 416 | Glyphs |
+|---|---|--:|---|
+| Time, weight 600 | Saira Semi Condensed | 52 | `0123456789:` |
+| Figures, weight 500 | Saira Semi Condensed | 52 | `0123456789-` |
+| LineLabels, weight 500 | Saira Semi Condensed | 26 | `ABMP`: `AM`, `PM`, `BPM` |
+| Labels, weight 500 | Barlow Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
+| Values, weight 500 | Barlow Condensed | 20 | `0123456789` |
+| Axis, weight 500 | Barlow Condensed | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
+| Axis small, weight 500 | Barlow Condensed | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789`. **Not made** (#16): the ruler's labels are in the axis font, 14 (§22) |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
@@ -359,10 +412,8 @@ sibling faces (`playbook/reference/fonts.md`).
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
-- The development build's line trial (#43) carries the owner's three candidates for the line's
-  fonts, Saira Semi Condensed with the time at 48 and 50 px and Barlow Semi Condensed at 52 px (OFL,
-  google/fonts; the labels at half, the weights as above), at 416 only, from `dev/fonts/`; Lite and
-  Premium carry none of them.
+- The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
+  development build only) is over; its fonts are gone, and Barlow Condensed SemiBold with them.
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu uses the system's fonts (§15.2).
@@ -699,7 +750,7 @@ checkerboard that swaps every minute; the lit share calculated):
 
 | Part | Rule |
 |---|---|
-| Time | The time alone, **filled** in `#8A8A8A` with the glyphs of the active face, at its usual size and baseline, the group centred on cx. In 12-hour time `AM` or `PM` follows it at half size, filled, 6 px to its right (not before the hour, as it stands when awake). |
+| Time | The time alone, **filled** in `#8A8A8A` with the glyphs of the active face, at its usual size and baseline, centred on cx. In 12-hour time `AM` or `PM` stands under it at half size, filled, ending at the minutes' right edge on the labels' baseline, as awake (owner, 2026-12-03, #43). |
 | Timeline | **Always the curve**, whatever the theme: a `#8A8A8A` line through the bucket points, no fill, no colours; each run starts with its 3 × 3 px square. |
 | Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. |
 | Stroke | `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of it is masked. |
@@ -736,10 +787,11 @@ dc.clearClip()
 where the bitmap's black pixels are those with even x + y counted from its own corner, so that the
 pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute.
 
-**As built** (issues #13, #14 and #16, §22): in the centre layout the boxes are the time's, from
-the group's left edge to its right (`AM` or `PM` included) and from the top of the time font's box
-to its bottom, and the plot rectangle with its baseline, each padded by 2 px; in the gauge layout
-the whole screen, once the timeline's line is drawn. The
+**As built** (issues #13, #14, #43 and #16, §22): in the centre layout the boxes are the time's,
+from its left edge to its right (`AM` or `PM`, under it, within it) and from the top of the time
+font's box to the bottom of the time's or the labels' box, whichever is lower, and the plot
+rectangle with its baseline, each padded by 2 px; in the gauge layout the whole screen, once the
+timeline's line is drawn. The
 bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
 **[measure]**. A unit test draws two consecutive minutes into a recorder and asserts that no pixel
 is lit in both.
@@ -793,8 +845,6 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `recordHistory` | Record history | boolean | on, off: §17.3 | on | Lite, Premium |
 | `clearHistory` | Clear history | boolean | an action: §17.2 | off | Lite, Premium |
 | `devPremium` | Edition | boolean | off Lite, on Premium | off | development build only (§19) |
-| `devLineSize` | Line size | number | 0 Saira 48, 1 Saira 50, 2 Semi 52: the line trial's fonts and sizes | 0 | development build only (#43) |
-| `devLineLabels` | Line labels | number | 0 AM/PM and BPM, 1 BPM hidden, 2 AM/PM hidden, 3 Both hidden | 0 | development build only (#43) |
 | `devLineSample` | Line sample | number | 0 Current time, 1 Widest line | 0 | development build only (#43) |
 
 There is no `showSeconds`: the owner removed the seconds (2026-12-02, #43; §6).
@@ -1691,15 +1741,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   shows `DEV Lite` or `DEV Premium` in its lower part while awake, clear of everything it draws in
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
-- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with six rows:
+- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with four rows:
   *Edition* and *Measurements*; the setting the face has so far, *Show date*, which select flips
-  as Premium and which reads `Off: Premium only` and does nothing as Lite; and the line trial of
-  #43: *Line size* (three fonts and sizes, for 416 px screens only), *Line labels* (`AM`/`PM` and
-  `BPM` shown, either hidden, or both) and *Line sample* (the current time and heart rate, or the
-  widest line the watch's 12/24-hour setting can draw, the time and heart rate whose digits'
-  glyphs measure widest in the trial's fonts; the face's label then reads `SAMPLE Lite` or
-  `SAMPLE Prem`). The label adds ` · wide` when that widest line, with the labels chosen, is wider
-  than its room in either layout, and the log gives the widths. When the face's
+  as Premium and which reads `Off: Premium only` and does nothing as Lite; and *Line sample* (#43:
+  the current time and heart rate, or the widest line the watch's 12/24-hour setting can draw, the
+  time and heart rate whose digits' glyphs measure widest in the line's fonts; the face's label then
+  reads `SAMPLE Lite` or `SAMPLE Prem`). The label adds ` · wide` when that widest line is wider than
+  its room in either layout (§6.2), and the log gives its width and what it has to spare in both
+  layouts, in 24 and 12 hours. The trial's *Line size* and *Line labels* are gone with the trial. When the face's
   settings menu exists (§15.2), the first two rows follow *Clear history* in it and the others go.
 - **The store will be Premium's in this build, whatever the switch says**: 29 pages and a week,
   once the recorder exists (the build has none yet; its service only measures). Switching to Lite
@@ -1833,6 +1882,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
 | A menu of fifteen rows with *Record history* and *Clear history*; Lite's fixed settings dimmed and tagged. | The dimming and the tag were decided on 2026-12-02; the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
+| The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. |
 
 | | Where | The record (`docs/considerations.md`) | The simulator | This document |
 |---|---|---|---|---|
@@ -1882,14 +1932,15 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 30 | The empty-history text is not drawn in always-on, and uses one font size in both layouts (§6.7, §14.2); the simulator draws it in always-on in the centre layout, at 15 px. With recording off it reads `recording is off`. |
 | 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
 | 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
-| 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 33 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
+| 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 39 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
 | 32b | The always-on mask covers the whole screen in the gauge layout, and the time's box and the plot's rectangle in the centre layout (§14.2, #16). |
 | 32c | The gauge's ruler labels are in the axis font, 14, not 13: a separate 13 would meet the axis font's size on 280 px screens, where the font scaler overwrites one bitmap with the other (§6.7, #16). |
 | 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
 | 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
 | 32f | The week's marks stand at local midnights strictly inside the window: a week that starts at local midnight has no mark at its start, as §8.1 says ("None at the ends"); the simulator's `tickFracs` marks it (#16). |
 | 32g | The zone of a value follows §9.2 (upper limit inclusive) on the face, one bpm off the simulator's `zoneOf` at each boundary, as item 26 says (#16). |
-| 33 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
+| 33 | Every text on the face is a bitmap font: the line's from Saira Semi Condensed (the owner's choice, #43), the rest from Barlow Condensed, the date included, as the simulator draws it; the menu uses system fonts (§6.7, §15.3). |
+| 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |
 | 36 | Awake, the plot is drawn into a buffered bitmap when its data or a setting changes, and copied at each update; directly where no buffer can be had (§16.8). |

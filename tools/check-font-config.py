@@ -16,12 +16,18 @@ fonts.sha256, and, where the SDK's device definitions are present, every product
 manifest.xml to a family with fonts and the production list (design/production-products.txt)
 to exactly the targets. Pure Python, no SDK, no font tools.
 
-The digits' cap height, which the heart's height follows (#43), is measured in every bitmap of
-the time and the figures and held to Layout.CAP. And the development build's line trial
-(#43) has fonts of its own, dev/fonts: its configuration (dev/fonts/resources/fonts, the
-scaler's project directory dev/fonts), its one target, 416x416, its bitmaps, its typefaces and
-their licences are checked as the store's are, against DevLine.SIZES and FACES, and so is that they are on
-the development build's resource path and on no store build's.
+The line the owner settled on (2026-12-03, #43) is Saira Semi Condensed: the time, the heart
+rate and, at half their size, AM/PM and BPM. The date keeps Barlow Condensed. Saira's ascender
+and the digits' cap height, which the heart's height follows, are read from its TTF and held to
+Layout.ASCENDER and Layout.CAP; the cap height is measured in every bitmap of the time and the
+figures, and the em the face reads back from each line font's ascent (Layout.em) is checked.
+
+Last, the fit: the widest line a 12- or a 24-hour watch can draw, worked out from every target's
+bitmaps (their advances, as Dc.getTextWidthInPixels sums them) with the face's own arithmetic
+(LineLayout, Layout.frame, DevLine.fit), against the room of the centre layout (the round
+screen less DevLine.MARGIN) and of the gauge (its inside). It prints a table per family, fails
+on any overrun (owner, 2026-12-03: none is acceptable), and checks that its figures at 416 are
+the ones the unit test measured on the simulator with the same bitmaps (DevLineTest.FIT).
 """
 import hashlib
 import json
@@ -35,22 +41,26 @@ import zlib
 FONT_RE = re.compile(r'<font\s+id="(\w+)"\s+filename="([^"]+)"')
 # The glyphs each font holds (DESIGN.md §6.7). Time is the time's digits and colon, weight 600;
 # Figures the heart rate and the dashes of a missing one, weight 500 (no colon: the owner removed
-# the seconds, #43); Labels AM, PM,
-# BPM and the date, weight 500. The heart is a polygon (source/utils/Heart.mc), not a glyph.
+# the seconds, #43); LineLabels AM, PM and BPM under the line, weight 500; Labels the date, weight
+# 500. The heart is a polygon (source/utils/Heart.mc), not a glyph.
 CHARSETS = {
     'Time': '0123456789:',
     'Figures': '0123456789-',
+    'LineLabels': 'ABMP',
     'Labels': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',
     # The plot's axis (#16): the end labels' weekdays, months and times, the scale's values, the
     # distribution's durations and zone names (#17), and the empty-history text.
     'Axis': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
-# fraction of s = min(W, H).
-FACES = {'Time': 'BarlowCondensed-SemiBold', 'Figures': 'BarlowCondensed-Medium', 'Labels': 'BarlowCondensed-Medium',
-         'Axis': 'BarlowCondensed-Medium'}
-DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'Labels': 'SMALL_SIZE', 'Axis': 'AXIS_SIZE'}
-LICENCE = 'resources/fonts/OFL-BarlowCondensed.txt'
+# fraction of s = min(W, H). The line is Saira Semi Condensed (owner, 2026-12-03, #43), the date
+# Barlow Condensed.
+SAIRA, BARLOW = 'SairaSemiCondensed', 'BarlowCondensed'
+FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{SAIRA}-Medium',
+         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium'}
+DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
+          'Axis': 'AXIS_SIZE'}
+LICENCES = [f'resources/fonts/OFL-{BARLOW}.txt', f'resources/fonts/OFL-{SAIRA}.txt']
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
 CIQ_SHAPES = {'round', 'semiround', 'rectangle', 'semioctagon'}
@@ -221,7 +231,8 @@ for shape in sorted({ref['shape']} | {s for _, _, s in targets}):
     ok(shape in CIQ_SHAPES, f"shape {shape!r} must be a Connect IQ deviceFamily shape")
 for stem in sorted({stem for stem, _ in refsize.values()}):
     ok(os.path.exists(f'resources/fonts/{stem}.ttf'), f"resources/fonts/{stem}.ttf must be there")
-ok(os.path.exists(LICENCE) and 'SIL OPEN FONT LICENSE' in read(LICENCE), f"the typefaces' licence must be beside them ({LICENCE})")
+for lic in LICENCES:
+    ok(os.path.exists(lic) and 'SIL OPEN FONT LICENSE' in read(lic), f"each typeface's licence must be beside it ({lic})")
 
 dirs = sorted(d for d in os.listdir('.') if re.match(r'resources-(round|semiround|rectangle|semioctagon)-\d+x\d+$', d))
 want_dirs = sorted(f"resources-{s}-{w}x{h}" for w, h, s in targets)
@@ -312,17 +323,9 @@ else:
 
 # The typefaces and every bitmap, by the hashes make fonts records: a changed TTF, or a bitmap
 # copied over another of the same name, passes every other check.
-# The trial's (dev/fonts) too: its own typefaces, not the links to the store's, and its bitmaps.
-TRIAL = 'dev/fonts'
-TRIAL_CONF = f'{TRIAL}/resources/fonts'
-TRIAL_OUT = f'{TRIAL}/resources-round-416x416/fonts'
 hashed = sorted([f'resources/fonts/{stem}.ttf' for stem in {s for s, _ in refsize.values()}] +
                 [f'{d}/{f}' for d in ['resources/fonts'] + [f"{x}/fonts" for x in dirs]
-                 if os.path.isdir(d) for f in os.listdir(d) if f.endswith(('.fnt', '.png'))] +
-                [f'{TRIAL_CONF}/{f}' for f in (os.listdir(TRIAL_CONF) if os.path.isdir(TRIAL_CONF) else [])
-                 if f.endswith('.ttf') and not os.path.islink(f'{TRIAL_CONF}/{f}')] +
-                [f'{TRIAL_OUT}/{f}' for f in (os.listdir(TRIAL_OUT) if os.path.isdir(TRIAL_OUT) else [])
-                 if f.endswith(('.fnt', '.png'))])
+                 if os.path.isdir(d) for f in os.listdir(d) if f.endswith(('.fnt', '.png'))])
 now = {p: sha(p) for p in hashed}
 if WRITE:
     with open(HASHES, 'w', encoding='utf-8') as f:
@@ -338,6 +341,10 @@ ok(not changed, f"the typefaces and the bitmaps ({len(hashed)} files) must match
    + (f" (differ: {changed[:4]}; make fonts records them; a Git LFS pointer not checked out differs too)" if changed else ""))
 
 # ---------------------------------------------------------------------- glyphs
+layout = read('source/utils/Layout.mc')
+_m = re.search(r'const ASCENDER = ([\d.]+);', layout), re.search(r'const CAP = ([\d.]+);', layout)
+ok(all(_m), "Layout.mc must declare ASCENDER and CAP, Saira Semi Condensed's ascender and cap height per em")
+ASC, CAP = (float(x.group(1)) if x else 1.0 for x in _m)
 print("\nGLYPHS")
 charsets = {c['fontId']: c['fontCharset'] for c in json.loads(read('resources/fonts/charsets.json'))}
 ok(set(charsets) == set(CHARSETS), f"charsets.json must have an entry for exactly {sorted(CHARSETS)} (found {sorted(charsets)}): "
@@ -357,28 +364,39 @@ for w, h, shape in targets:
         line, base, adv = fnt(path)
         if sorted(adv) != sorted(CHARSETS[fid]):
             ok(False, f"{path}: must hold exactly {CHARSETS[fid]!r}, holds {''.join(sorted(adv))!r}"); bad += 1
-        # Barlow Condensed's ascender is its em (1000 of 1000 units), so ttf2bmp's base is the
-        # size: the face places a baseline at the top plus Graphics.getFontAscent.
-        if base != size:
-            ok(False, f"{path}: base {base} must be the size {size}, the baseline the face draws to"); bad += 1
+        # ttf2bmp's base is the size times the typeface's ascender, rounded up: Barlow
+        # Condensed's ascender is its em, so its base is its size; Saira's is ASCENDER of it.
+        # The face places a baseline at the top plus Graphics.getFontAscent, and reads a line
+        # font's em back from it (Layout.em): that must give the size again.
+        want = math.ceil(size * ASC - 1e-6) if stem.startswith(SAIRA) else size
+        if base != want:
+            ok(False, f"{path}: base {base} must be {want}, the baseline the face draws to"); bad += 1
+        if stem.startswith(SAIRA) and int(base / ASC) != size:
+            ok(False, f"{path}: Layout.em gives {int(base / ASC)} back from its ascent {base}, not {size}"); bad += 1
 if not bad:
-    ok(True, "every bitmap holds exactly its charset, and its base is its size")
+    ok(True, "every bitmap holds exactly its charset, its base is ceil(size x ascender), and the em comes back from it")
 
 # Every text the face draws or measures must be in the font it is drawn in: a missing glyph is
 # drawn as nothing and measured at a fallback width, without a word (playbook, fonts.md). The
 # code's own texts are read out of the source, so one added there is checked here.
 face = read('source/Face.mc')
-font_of = {'timeFont': 'Time', 'figureFont': 'Figures', 'labelFont': 'Labels', 'dateFont': 'Labels'}
+font_of = {'timeFont': 'Time', 'figureFont': 'Figures', 'labelFont': 'LineLabels'}
 measured = re.findall(r'getTextWidthInPixels\("([^"]*)",\s*(\w+)\)', face)
 ok(len(measured) >= 5 and all(v in font_of for _, v in measured),
    f"Face.mc's getTextWidthInPixels literals must each name one of {sorted(font_of)} ({measured})")
 for text, var in measured:
     if var in font_of:
         ok(set(text) <= set(CHARSETS[font_of[var]]), f"Face.mc measures {text!r} in {font_of[var]}, which must hold it")
+# Which font each part is drawn in: Face.fontIds' order, and Face.fontFor's index per role.
+ids = re.findall(r'Rez\.Fonts\.(\w+)', re.search(r'function fontIds\(\)[^{]*\{(.*?)\n    \}', face, re.S).group(1))
+ok(ids == ['Time', 'Figures', 'LineLabels', 'Labels'], f"Face.fontIds must load Time, Figures, LineLabels and Labels, in order ({ids})")
+fontfor = dict(re.findall(r'case LineLayout\.(\w+): return (\d);', face))
+ok(fontfor == {'RATE': '1', 'MERIDIEM': '2', 'BPM': '2', 'DATE': '3'},
+   f"Face.fontFor must draw the rate in Figures, AM/PM and BPM in LineLabels, the date in Labels ({fontfor})")
 drawn = {
-    'Labels': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
-              re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
-              re.findall(r'labelFont, "([^"]+)"', face),
+    'Labels': re.findall(r'"([A-Z]{3})"', read('source/utils/DateText.mc')),
+    'LineLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
+                  re.findall(r'"(BPM)"', read('source/utils/LineLayout.mc')),
     'Figures': re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
     # The plot's axis (#16): the end labels' weekdays, months, times and AM or PM, the scale's
     # values, and the empty-history text.
@@ -387,7 +405,8 @@ drawn = {
             re.findall(r'const EMPTY_TEXT = "([^"]*)"', read('source/utils/Timeline.mc')) +
             re.findall(r'"([0-9: ]+(?: AM)?)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
 }
-ok(len(drawn['Labels']) == 7 + 12 + 2 + 1, f"the weekdays, the months, AM, PM and BPM must be found in the source ({len(drawn['Labels'])} texts)")
+ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
+ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
 ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
    and any(t.startswith('recording') for t in drawn['Axis']),
@@ -397,48 +416,47 @@ for fid, texts in drawn.items():
     ok(not missing, f"{fid} must hold every character the face draws in it" + (f" (missing {missing})" if missing else ""))
 
 # ---------------------------------------------------------------------- design
-# DESIGN.md §6.1: the time, the seconds and the heart rate are 0.106 of s = min(W, H), and AM/PM,
-# BPM and the date half that. The scaler's factor from a square reference is min(W, H) / 416 too,
-# so each size it derives must be the design's, as Layout.frame rounds it.
+# DESIGN.md §6.1: the time and the heart rate are 0.125 of s = min(W, H), AM/PM and BPM half
+# that, the date 0.053. The scaler's factor from a square reference is min(W, H) / 416 too, and
+# it rounds half to even, as Python's round does: so each size it derives must be the design's
+# fraction of s rounded so. (Geometry.len rounds half up, a pixel more at 260 for the time and at
+# 360 for the labels: the face reads the line's em from its fonts, Layout.em.)
 print("\nDESIGN")
-layout = read('source/utils/Layout.mc')
 bad = 0
 for w, h, shape in targets:
     row = []
     for fid in sorted(refsize):
         m = re.search(rf'const {DESIGN[fid]} = ([\d.]+);', layout)
-        want = int(float(m.group(1)) * min(w, h) + 0.5) if m else -1
+        want = round(float(m.group(1)) * min(w, h)) if m else -1
         got = size_at(fid, w, h)
         row.append(f"{fid} {got}")
         if got != want:
             ok(False, f"{w}x{h} {fid}: the font is {got}, the design's Layout.{DESIGN[fid]} gives {want}"); bad += 1
     print(f"        {w}x{h}: {', '.join(row)}")
 if not bad:
-    ok(True, "every target's sizes are the design's, Layout.TIME_SIZE and Layout.SMALL_SIZE of min(W, H)")
+    ok(True, "every target's sizes are the design's, Layout.TIME_SIZE, LABEL_SIZE and DATE_SIZE of min(W, H)")
 
 # --------------------------------------------------------- the digits' height
 # The heart is as tall as the digits (#43): the face takes their cap height as Layout.cap of the
-# time font's ascent, which is its size (above), so Layout.CAP must be what the bitmaps have.
+# time font's em, so Layout.CAP must be what the bitmaps have, and Layout.ASCENDER and CAP
+# Saira's own.
 print("\nCAP HEIGHT")
-m = re.search(r'const CAP = ([\d.]+);', layout)
-CAP = float(m.group(1)) if m else None
-ok(CAP is not None, "Layout.mc must declare CAP, the digits' cap height as a share of the size")
-for stem in sorted({stem for stem, _ in refsize.values()}):
+for stem in sorted({stem for stem, _ in refsize.values() if stem.startswith(SAIRA)}):
     path = f'resources/fonts/{stem}.ttf'
     if os.path.exists(path):
         upm, asc, cap = ttf_metrics(path)
-        ok(asc == upm and cap is not None and CAP is not None and abs(cap / upm - CAP) < 0.0005,
-           f"{stem}'s ascender must be its em and its cap height Layout.CAP of it (they are {asc} and {cap} of {upm})")
+        ok(abs(asc / upm - ASC) < 0.0005 and cap is not None and abs(cap / upm - CAP) < 0.0005,
+           f"{stem}'s ascender and cap height must be Layout.ASCENDER and Layout.CAP of its em "
+           f"(they are {asc / upm:.4f} and {(cap or 0) / upm:.4f})")
 
 
-def check_caps(paths, share=None):
+def check_caps(paths, share):
     bad = []
     for path, size in paths:
         if not os.path.exists(path):
             continue
         got = cap_height(path)
-        share = share if share is not None else CAP
-        want = int(share * size + 0.5) if share is not None else -1
+        want = int(share * size + 0.5)
         if got != want:
             bad.append(f"{path} {got} for {want}")
     return bad
@@ -446,156 +464,116 @@ def check_caps(paths, share=None):
 
 store_caps = [(f"resources-{shape}-{w}x{h}/fonts/{refsize[fid][0]}-{size_at(fid, w, h)}.fnt", size_at(fid, w, h))
               for w, h, shape in targets for fid in ('Time', 'Figures') if fid in refsize]
-bad = check_caps(store_caps)
+bad = check_caps(store_caps, CAP)
 ok(not bad, f"the digits of every Time and Figures bitmap ({len(store_caps)}) must be round(Layout.CAP x size) high"
    + (f" (they are not: {bad[:3]})" if bad else ""))
 
-# --------------------------------------------------------------- the trial's fonts
-# The development build's line trial (#43), its second round: DevLine's entries, each a typeface
-# (DevLine.FACES, an index into TRIAL_FACES, in DevLine.TYPEFACES' order) and the time's size
-# (DevLine.SIZES): Saira Semi Condensed at 48 and 50, Barlow Semi Condensed at 52. Every entry is
-# three fonts of dev/fonts, made by garmin-font-scaler with dev/fonts as its project directory,
-# for 416x416 alone. The store keeps Barlow Condensed until the owner's choice is final.
-print("\nTRIAL (the development build's line trial, #43)")
-TRIAL_FACES = [('Sa', 'SairaSemiCondensed'), ('S', 'BarlowSemiCondensed')]
-TRIAL_CHARSETS = {'Time': '0123456789:', 'Figures': '0123456789-', 'Labels': 'ABMP'}
-TRIAL_WEIGHT = {'Time': 'SemiBold', 'Figures': 'Medium', 'Labels': 'Medium'}
+# The trial of sizes and typefaces (#43) is over: no fonts of its own may come back.
+ok(not os.path.exists('dev/fonts'), "the line trial's fonts (dev/fonts) must be gone: the store's fonts are the line's")
+ok(all('dev/fonts' not in read(j) for j in ('monkey.jungle', 'lite.jungle', 'premium.jungle', 'dev.jungle')),
+   "no jungle may name dev/fonts")
+
+# ------------------------------------------------------------------------ fit
+# The widest line, from each target's bitmaps, with the face's arithmetic: Monkey C's Math.round
+# is half up, its integer division truncates (every value here is positive), and its Floats are
+# single precision, which moves none of these figures.
+print("\nFIT (the widest line against its room; - is to spare, + an overrun)")
+lineloc = read('source/utils/LineLayout.mc')
 devline = read('dev/source/DevLine.mc') if os.path.exists('dev/source/DevLine.mc') else ''
 
 
-def ints(name):
-    m = re.search(rf'const {name} = \[([\d,\s]+)\]', devline)
-    return [int(x) for x in m.group(1).split(',')] if m else []
+def const(text, name):
+    m = re.search(rf'const {name} = ([\d.]+);', text)
+    return float(m.group(1)) if m else None
 
 
-sizes, faces = ints('SIZES'), ints('FACES')
-m = re.search(r'const TYPEFACES = \[([^\]]*)\]', devline)
-ok(len(sizes) == len(faces) > 0 and all(0 <= f < len(TRIAL_FACES) for f in faces),
-   f"DevLine.SIZES and FACES must name one size and one of {len(TRIAL_FACES)} typefaces per entry (found {sizes}, {faces})")
-ok(m is not None and re.findall(r'"(\w+)"', m.group(1)) == ['Saira', 'Semi'],
-   "DevLine.TYPEFACES must be Saira and Semi, in TRIAL_FACES' order")
+def half_up(x):
+    return int(math.floor(x + 0.5))
 
 
-def floats(name):
-    m = re.search(rf'const {name} = \[([\d.,\s]+)\]', devline)
-    return [float(x) for x in m.group(1).split(',')] if m else []
+def frac_len(frac, s_):
+    return half_up(frac * s_)
 
 
-ascenders, caps = floats('ASCENDERS'), floats('CAPS')
-ok(len(ascenders) == len(caps) == len(TRIAL_FACES), "DevLine must declare ASCENDERS and CAPS, one per typeface")
-want_trial = {}
-for size, fi in zip(sizes, faces):
-    tag, stem = TRIAL_FACES[fi] if 0 <= fi < len(TRIAL_FACES) else ('?', '?')
-    for role in ('Time', 'Figures', 'Labels'):
-        want_trial[f'{role}{tag}{size}'] = (f'{stem}-{TRIAL_WEIGHT[role]}', size // 2 if role == 'Labels' else size, role)
-n_entries = len(sizes)
-ok(len(want_trial) == 3 * n_entries, f"the trial must be {3 * n_entries} fonts, three for each of {n_entries} entries (found {len(want_trial)})")
-# Each font of DevLine.fonts must be one of them, and each of them in DevLine.fonts.
-used = set(re.findall(r'Rez\.Fonts\.(\w+)', devline))
-ok(used == set(want_trial), f"DevLine.fonts must load exactly the trial's fonts"
-   + ("" if used == set(want_trial) else f" (differs at {sorted(used ^ set(want_trial))})"))
-# Each typeface's ascender and cap height per em, as the face takes them (DevLine.ASCENDERS and
-# CAPS), must be its TTF's: from them the face recovers the em from a font's ascent and the
-# digits' height from the em.
-for i, (tag, stem) in enumerate(TRIAL_FACES):
-    path = f'{TRIAL_CONF}/{stem}-SemiBold.ttf'
-    if os.path.exists(path) and i < len(ascenders):
-        upm, asc, cap = ttf_metrics(path)
-        ok(abs(asc / upm - ascenders[i]) < 0.0005 and cap is not None and abs(cap / upm - caps[i]) < 0.0005,
-           f"DevLine's ascender and cap height for {stem} must be its TTF's, {asc / upm} and {(cap or 0) / upm}")
+GAP_HEART, GAP_RATE, HEART_BOX = (const(lineloc, n) for n in ('GAP_HEART', 'GAP_RATE', 'HEART_BOX'))
+MARGIN, PAD = const(devline, 'MARGIN'), const(devline, 'PAD')
+L = {n: const(layout, n) for n in ('CENTRE_LINE', 'GAUGE_LINE', 'LABEL_DROP', 'GAUGE_R', 'GAUGE_D')}
+heart_m = re.search(r'const HEIGHT = ([\d.]+);', read('source/utils/Heart.mc'))
+HEART_H = float(heart_m.group(1)) if heart_m else None
+ok(None not in (GAP_HEART, GAP_RATE, HEART_BOX, MARGIN, PAD, HEART_H) and None not in L.values(),
+   "LineLayout's gaps and heart box, DevLine's MARGIN and PAD, Heart.HEIGHT and Layout's positions must be read")
 
-conf = read(f'{TRIAL_CONF}/fonts.xml') if os.path.exists(f'{TRIAL_CONF}/fonts.xml') else ''
-got_trial = {}
-for fid, fn in FONT_RE.findall(conf):
-    m = re.match(r'(.+)-(\d+)\.fnt$', fn)
-    got_trial[fid] = (m.group(1), int(m.group(2))) if m else (fn, -1)
-ok(got_trial == {k: v[:2] for k, v in want_trial.items()},
-   f"{TRIAL_CONF}/fonts.xml must declare exactly the trial's fonts, each at its size"
-   + ("" if got_trial == {k: v[:2] for k, v in want_trial.items()} else
-      f" (differs at {sorted(set(got_trial.items()) ^ {(k, v[:2]) for k, v in want_trial.items()})[:4]})"))
-ok(not set(got_trial) & set(refsize), "no trial font may reuse a store font's id")
-tres = json.loads(read(f'{TRIAL_CONF}/resolutions.json')) if os.path.exists(f'{TRIAL_CONF}/resolutions.json') else {}
-one = {'resolution': [416, 416], 'shape': 'round'}
-ok(tres.get('reference') == one and tres.get('targets') == [one],
-   f"{TRIAL_CONF}/resolutions.json must have 416x416 round as its reference and its one target")
-tcs = ({c['fontId']: c['fontCharset'] for c in json.loads(read(f'{TRIAL_CONF}/charsets.json'))}
-       if os.path.exists(f'{TRIAL_CONF}/charsets.json') else {})
-want_cs = {k: TRIAL_CHARSETS[v[2]] for k, v in want_trial.items()}
-ok({k: ''.join(sorted(v)) for k, v in tcs.items()} == {k: ''.join(sorted(v)) for k, v in want_cs.items()},
-   f"{TRIAL_CONF}/charsets.json must give each trial font exactly its role's glyphs {TRIAL_CHARSETS}")
-# What the trial draws in its labels' font is AM, PM and BPM; the date keeps the store's Labels.
-ok(set('AMPMBPM') <= set(TRIAL_CHARSETS['Labels']) and 'dateFont' in face and 'Rez.Fonts.Labels' in face,
-   "the trial's labels must hold AM, PM and BPM, and the date be drawn in the store's Labels")
-for stem in sorted({v[0] for v in want_trial.values()}):
-    ok(os.path.exists(f'{TRIAL_CONF}/{stem}.ttf'), f"{TRIAL_CONF}/{stem}.ttf must be there")
-for family in sorted({stem for _, stem in TRIAL_FACES}):
-    lic = f'{TRIAL_CONF}/OFL-{family}.txt'
-    ok(os.path.exists(lic) and 'SIL OPEN FONT LICENSE' in read(lic), f"{family}'s licence must be beside it ({lic})")
-for f in sorted(os.listdir(TRIAL_CONF)) if os.path.isdir(TRIAL_CONF) else []:
-    if os.path.islink(f'{TRIAL_CONF}/{f}'):
-        ok(os.path.realpath(f'{TRIAL_CONF}/{f}') == os.path.realpath(f'resources/fonts/{f}'),
-           f"{TRIAL_CONF}/{f} must link to the store's resources/fonts/{f}")
 
-outs = sorted(d for d in os.listdir(TRIAL) if d.startswith('resources-')) if os.path.isdir(TRIAL) else []
-ok(outs == ['resources-round-416x416'], f"{TRIAL} must have one output directory, resources-round-416x416 (found {outs})")
-text = read(f'{TRIAL_OUT}/fonts.xml') if os.path.exists(f'{TRIAL_OUT}/fonts.xml') else ''
-ok(scaler_shape(text) and font_elements(text) == font_elements(conf),
-   f"{TRIAL_OUT}/fonts.xml must be the scaler's output of {TRIAL_CONF}/fonts.xml")
-declared = set(dict(FONT_RE.findall(text)).values())
-files = set(os.listdir(TRIAL_OUT)) if os.path.isdir(TRIAL_OUT) else set()
-missing = sorted(f for fn in declared for f in (fn, fn[:-4] + '.png') if f not in files)
-extra = sorted(f for f in files if f.endswith(('.fnt', '.png')) and f not in declared | {d[:-4] + '.png' for d in declared})
-ok(not missing and not extra, f"{TRIAL_OUT} must hold every trial bitmap and nothing else"
-   + (f" (missing {missing[:3]}, extra {extra[:3]})" if missing or extra else ""))
-bad = []
-family_of = {stem: i for i, (_, stem) in enumerate(TRIAL_FACES)}
-for fid, (stem, size, role) in sorted(want_trial.items()):
-    path = f'{TRIAL_OUT}/{stem}-{size}.fnt'
-    i = family_of[stem.rsplit('-', 1)[0]]
-    if not os.path.exists(path) or i >= len(ascenders):
+def fit_of(w, h, shape):
+    """[(layout, width, over 24h, over 12h)] for a target, and its em."""
+    d = f"resources-{shape}-{w}x{h}/fonts"
+    t = fnt(f"{d}/{refsize['Time'][0]}-{size_at('Time', w, h)}.fnt")
+    f = fnt(f"{d}/{refsize['Figures'][0]}-{size_at('Figures', w, h)}.fnt")
+    lab = fnt(f"{d}/{refsize['LineLabels'][0]}-{size_at('LineLabels', w, h)}.fnt")
+    em = int(t[1] / ASC)
+    cap = half_up(CAP * em)
+    gap_heart, gap_rate = frac_len(GAP_HEART, em), frac_len(GAP_RATE, em)
+    heart_box = half_up(HEART_BOX * cap / HEART_H)
+    tcell = max(t[2][c] for c in '0123456789')
+    fcell = max(f[2][c] for c in '0123456789')
+    colon = t[2][':']
+    meridiem = max(lab[2]['A'], lab[2]['P']) + lab[2]['M']
+    bpm = lab[2]['B'] + lab[2]['P'] + lab[2]['M']
+    s_ = min(w, h)
+    cx, cy = w // 2, h // 2
+    rows = []
+    for gauge in (False, True):
+        overs = []
+        width = None
+        for is24 in (True, False):
+            base = (h - s_) // 2 + frac_len(L['GAUGE_LINE' if gauge else 'CENTRE_LINE'], s_)
+            label_base = base + frac_len(L['LABEL_DROP'], s_)
+            tw = 4 * tcell + colon
+            line = tw + gap_heart + heart_box + gap_rate + 3 * fcell
+            left = cx - line // 2
+            right = left + line
+            xs = [left, right, right - bpm]          # BPM under the rate's right end
+            if not is24:
+                xs.append(left + tw - meridiem)      # PM under the minutes
+            lo, hi = min(xs), max(xs)
+            width = hi - lo
+            margin = frac_len(MARGIN, s_)
+            if not gauge and shape != 'round':
+                over = max(cx - lo, hi - cx) - (w // 2 - margin)
+            else:
+                r = (frac_len(L['GAUGE_R'], s_) - frac_len(L['GAUGE_D'], s_)) if gauge else s_ // 2 - margin
+                ys = [base - cap, label_base + frac_len(PAD, s_)]
+                far = max(math.hypot(x - cx, y - cy) for x in (lo, hi) for y in ys)
+                over = math.ceil(far - r)
+            overs.append(over)
+        rows.append(('gauge' if gauge else 'centre', width, overs[0], overs[1]))
+    return em, rows
+
+
+over_any, fit416 = [], None
+print(f"        {'family':22} {'em':>3} {'width':>5} {'centre 24h':>10} {'12h':>4} {'gauge 24h':>9} {'12h':>4}")
+for w, h, shape in targets:
+    try:
+        em, rows = fit_of(w, h, shape)
+    except (OSError, KeyError, AttributeError) as e:
+        ok(False, f"{shape}-{w}x{h}: the fit cannot be worked out ({e})")
         continue
-    _, base, adv = fnt(path)
-    # ttf2bmp rounds the ascent up: the base is ceil(size x ascender), the size for Barlow.
-    want_base = math.ceil(size * ascenders[i] - 1e-6)
-    if sorted(adv) != sorted(TRIAL_CHARSETS[role]) or base != want_base:
-        bad.append(f"{path}: holds {''.join(sorted(adv))!r}, base {base} for {want_base}")
-    # And DevLine.capHeight's recovery of the em from that ascent is exact.
-    if int(base / ascenders[i]) != size:
-        bad.append(f"{path}: the em recovered from its ascent {base} is {int(base / ascenders[i])}, not {size}")
-ok(not bad, "every trial bitmap holds exactly its charset, its base is ceil(size x ascender), and the em "
-   "comes back from it" + (f" ({bad[:2]})" if bad else ""))
-bad = []
-for i, (_, stem) in enumerate(TRIAL_FACES):
-    if i < len(caps):
-        bad += check_caps([(f'{TRIAL_OUT}/{st}-{size}.fnt', size) for st, size, role in want_trial.values()
-                           if role != 'Labels' and st.rsplit('-', 1)[0] == stem], caps[i])
-ok(not bad, "the digits of every trial Time and Figures bitmap must be round(DevLine.CAPS x size) high"
-   + (f" (they are not: {bad[:3]})" if bad else ""))
-
-# Development only: the output on dev.jungle's resource path and on no other jungle's, the
-# configuration on none, and no trial typeface in the store's configuration. tools/check-dev-leak.py
-# and make check-store look in the built binaries for the trial's menu entries and property.
-def resource_paths(name):
-    lines = [line.split('#', 1)[0] for line in read(name).splitlines()]
-    return ';'.join(line.split('=', 1)[1] for line in lines if re.match(r'\s*[\w.-]*resourcePath\s*=', line)).split(';')
-
-
-out_dir = f'{TRIAL}/resources-round-416x416'
-ok(out_dir in [p.strip() for p in resource_paths('dev.jungle')], f"dev.jungle must have {out_dir} on its resourcePath")
-for name in ('monkey.jungle', 'lite.jungle', 'premium.jungle'):
-    ok(not any(p.strip().startswith(TRIAL) for p in resource_paths(name)),
-       f"{name} must have none of the trial's fonts ({TRIAL}) on its resourcePath: Lite and Premium carry none")
-ok(not any(p.strip().startswith(f'{TRIAL}/resources/') or p.strip() == f'{TRIAL}/resources'
-           for name in ('monkey.jungle', 'lite.jungle', 'premium.jungle', 'dev.jungle') for p in resource_paths(name)),
-   f"{TRIAL}/resources, the scaler's configuration, must be on no resourcePath")
-store_xml = read('resources/fonts/fonts.xml') + ''.join(
-    read(f'{x}/fonts/fonts.xml') for x in dirs if os.path.exists(f'{x}/fonts/fonts.xml'))
-ok(not any(stem in store_xml for _, stem in TRIAL_FACES) and not any(f'"{fid}"' in store_xml for fid in want_trial),
-   "no store fonts.xml may name a trial font, Barlow Semi Condensed or Saira Semi Condensed")
+    c, g = rows
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {em:>3} {c[1]:>5} {c[2]:>+10} {c[3]:>+4} {g[2]:>+9} {g[3]:>+4}")
+    over_any += [f"{shape}-{w}x{h} {lay} by {o} px" for lay, _, o24, o12 in rows for o in {o24, o12} if o > 0]
+    if (w, h) == (416, 416):
+        fit416 = [c[1], c[2], g[2]]
+ok(not over_any, "the widest line must fit both layouts on every family" + (f" (it overruns: {over_any})" if over_any else ""))
+m = re.search(r'const FIT = \[([-\d,\s]+)\]', read('dev/source/tests/DevLineTest.mc')) \
+    if os.path.exists('dev/source/tests/DevLineTest.mc') else None
+want416 = [int(x) for x in m.group(1).split(',')] if m else None
+ok(fit416 is not None and fit416 == want416,
+   f"the figures at 416 ({fit416}) must be DevLineTest.FIT's ({want416}), measured on the simulator")
 
 # ------------------------------------------------------------------- the tables
 print("\nTABLES")
-ROW_RE = re.compile(r'^\|\s*(\d+)\s*x\s*(\d+)\s*\|\s*(\w+)\s*\|\s*(\w+)\s*\|\s*([\w ]+?)\s*\|\s*(\d+)\s*\|$')
+# The scaler writes an id's words apart ("Line labels" for LineLabels): they are joined back.
+ROW_RE = re.compile(r'^\|\s*(\d+)\s*x\s*(\d+)\s*\|\s*(\w+)\s*\|\s*([\w ]+?)\s*\|\s*([\w ]+?)\s*\|\s*(\d+)\s*\|$')
 
 
 def table(text, heading):
@@ -614,7 +592,8 @@ got = {}
 for line in table(fonts_md, '# Font sizes by resolution'):
     m = ROW_RE.match(line.strip())
     if m:
-        got[(int(m.group(1)), int(m.group(2)), m.group(3), m.group(4))] = int(m.group(6))
+        fid = ''.join(word[:1].upper() + word[1:] for word in m.group(4).split())
+        got[(int(m.group(1)), int(m.group(2)), m.group(3), fid)] = int(m.group(6))
 want = {(w, h, s, fid): size_at(fid, w, h) for w, h, s in targets for fid in refsize}
 ok(got == want, "fonts.md must have one row per target and font, at round(reference x k)"
    + ("" if got == want else f" (differs at {sorted(set(got.items()) ^ set(want.items()))[:3]})"))

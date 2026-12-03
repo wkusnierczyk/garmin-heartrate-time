@@ -21,9 +21,7 @@ base.sourcePath = $(base.sourcePath);premium/source;dev/source
 # replaces with a (:dev) declaration of its own, as in source/App.mc.
 base.excludeAnnotations = $(base.excludeAnnotations);lite;premium;store
 
-# Premium's resources, then the development build's own: its application name, the
-# devPremium and devLineSize properties with their settings entries, and the line-size
-# trial's fonts (#43), which garmin-font-scaler makes from dev/fonts/resources/fonts at
-# 416x416 alone: on every product here, at the epix Pro (Gen 2) 47 mm's size. The later
-# directory wins, so the name is this build's.
-base.resourcePath = $(base.resourcePath);premium/resources-base;dev/resources-base;dev/fonts/resources-round-416x416
+# Premium's resources, then the development build's own: its application name, and the
+# devPremium and devLineSample properties with their settings entries. The later directory
+# wins, so the name is this build's.
+base.resourcePath = $(base.resourcePath);premium/resources-base;dev/resources-base

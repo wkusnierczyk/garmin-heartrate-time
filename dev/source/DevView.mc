@@ -16,43 +16,21 @@ class DevView extends Face {
     // The face keeps its own flag, privately; this is the same one, for the collectors.
     private var _asleep as Boolean = false;
 
-    // The line trial (#43): what the last verdict was made for, and the verdict, so that it
-    // is worked out, and logged, only when one of them changes.
+    // The fit (#43): what the last verdict was made for, and the verdict, so that it is
+    // worked out, and logged, only when one of them changes.
     private var _fitWidths as LineLayout.Widths?;
     private var _fitFrame as Layout.Frame?;
     private var _fit24 as Boolean = false;
     private var _tooWide as Boolean = false;
 
-    // The trial's labels and sample, read when the fonts are loaded, which a change of any
-    // setting makes the face do; and the widest line, measured in those fonts.
-    private var _labels as Number = 0;
+    // The Line sample, read when the fonts are loaded, which a change of any setting makes
+    // the face do; and the widest line, measured in those fonts.
     private var _sampled as Boolean = false;
-    private var _sample12 as [String, String, Number] = ["10:00", "AM", 100];
-    private var _sample24 as [String, String, Number] = ["00:00", "AM", 100];
+    private var _sample12 as [String, String, Number] = ["10:00", "PM", 100];
+    private var _sample24 as [String, String, Number] = ["00:00", "PM", 100];
 
     function initialize() {
         Face.initialize();
-    }
-
-    // The trial's fonts and size in place of the design's.
-    function lineFonts() as [ResourceId, ResourceId, ResourceId] {
-        return DevLine.fonts(DevLine.current());
-    }
-
-    function lineSize() as Float {
-        return DevLine.size(DevLine.current());
-    }
-
-    function lineCap(ascent as Number) as Number {
-        return DevLine.capHeight(DevLine.current(), ascent);
-    }
-
-    function showsMeridiem() as Boolean {
-        return DevLine.showsMeridiem(_labels);
-    }
-
-    function showsBpm() as Boolean {
-        return DevLine.showsBpm(_labels);
     }
 
     function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
@@ -62,13 +40,13 @@ class DevView extends Face {
         return is24Hour ? _sample24 : _sample12;
     }
 
-    // The settings of the trial, and its widest line in these fonts: the widest time from the
-    // widths of the time font's digits, the widest heart rate from the figures', and the wider
-    // of AM and PM.
-    function fontsLoaded(dc as Graphics.Dc, timeFont as Graphics.FontType, figureFont as Graphics.FontType,
-        labelFont as Graphics.FontType) as Void {
-        _labels = DevLine.labels();
+    // The sample, and the widest line in these fonts: the widest time from the widths of the
+    // time font's digits, the widest heart rate from the figures', and the wider of AM and PM.
+    function fontsLoaded(dc as Graphics.Dc, fonts as Array<Graphics.FontType>) as Void {
         _sampled = DevLine.sample() == 1;
+        var timeFont = fonts[Face.fontFor(LineLayout.TIME)];
+        var figureFont = fonts[Face.fontFor(LineLayout.RATE)];
+        var labelFont = fonts[Face.fontFor(LineLayout.MERIDIEM)];
         var timeDigits = new [10] as Array<Number>;
         var figureDigits = new [10] as Array<Number>;
         for (var d = 0; d < 10; d++) {
@@ -79,7 +57,7 @@ class DevView extends Face {
         var rate = DevLine.widestRate(figureDigits);
         _sample12 = [DevLine.widestTime(timeDigits, false), meridiem, rate];
         _sample24 = [DevLine.widestTime(timeDigits, true), meridiem, rate];
-        System.println("line sample: 12h " + meridiem + " " + _sample12[0] + ", 24h " + _sample24[0] + ", " + rate + " bpm"
+        System.println("line sample: 12h " + _sample12[0] + " " + meridiem + ", 24h " + _sample24[0] + ", " + rate + " bpm"
             + (_sampled ? ", shown" : ", not shown"));
     }
 
@@ -99,11 +77,10 @@ class DevView extends Face {
         Dev.get().onUpdate(_asleep, mode);
     }
 
-    // Whether the widest line the watch's 12- or 24-hour setting can draw, with the labels
-    // chosen, is wider than its room in either layout (owner, 2026-12-03: no overrun in the
-    // centre layout or the gauge). Worked out again when the fonts (and so any setting), the
-    // frame or the 12/24-hour setting change, and then logged for both layouts: the widths of
-    // the widest line in 24 and in 12 hours.
+    // Whether the widest line the watch's 12- or 24-hour setting can draw is wider than its
+    // room in either layout (owner, 2026-12-03: no overrun in the centre layout or the
+    // gauge). Worked out again when the fonts (and so any setting), the frame or the
+    // 12/24-hour setting change, and then logged for both layouts, in 24 and in 12 hours.
     private function checkFit(frame as Layout.Frame) as Boolean {
         var widths = lineWidths();
         if (widths == null) {
@@ -117,16 +94,12 @@ class DevView extends Face {
         _fitFrame = frame;
         _fit24 = is24;
         var round = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
-        var n = DevLine.current();
         var stored = drawnSettings();
-        _tooWide = !DevLine.fitsBoth(frame.width, frame.height, round, stored.showStats, n, is24, _labels, widths);
+        _tooWide = !DevLine.fitsBoth(frame.width, frame.height, round, stored.showStats, is24, widths);
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
-            var f = Layout.frameFor(frame.width, frame.height, layout, stored.showStats, DevLine.size(n));
-            System.println(DevLine.report(n, _labels, f, round, widths));
+            System.println(DevLine.report(Layout.frame(frame.width, frame.height, layout, stored.showStats), round, widths));
         }
-        System.println("line " + DevLine.label(n) + ", " + DevLine.labelsLabel(_labels) + ", drawn: "
-            + (frame.gauge ? "gauge" : "centre") + (is24 ? " 24h" : " 12h") + ", widest "
-            + DevLine.widest(frame.cx, is24, _labels, widths).width
+        System.println("line drawn: " + (frame.gauge ? "gauge" : "centre") + (is24 ? " 24h" : " 12h")
             + (_tooWide ? ", too wide for a layout" : ", fits both layouts"));
         return _tooWide;
     }

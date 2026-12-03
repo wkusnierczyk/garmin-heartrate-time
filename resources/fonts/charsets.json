@@ -8,6 +8,10 @@
         "fontId": "Figures"
     },
     {
+        "fontCharset": "ABMP",
+        "fontId": "LineLabels"
+    },
+    {
         "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ",
         "fontId": "Labels"
     },

@@ -8,25 +8,7 @@
         <settingConfig type="boolean"/>
     </setting>
 
-    <!-- The line trial (#43); on the watch, the Line size, Line labels and Line sample
-         entries of DevMenu. -->
-    <setting propertyKey="@Properties.devLineSize" title="@Strings.DevLineTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.DevLine0</listEntry>
-            <listEntry value="1">@Strings.DevLine1</listEntry>
-            <listEntry value="2">@Strings.DevLine2</listEntry>
-        </settingConfig>
-    </setting>
-
-    <setting propertyKey="@Properties.devLineLabels" title="@Strings.DevLabelsTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.DevLabels0</listEntry>
-            <listEntry value="1">@Strings.DevLabels1</listEntry>
-            <listEntry value="2">@Strings.DevLabels2</listEntry>
-            <listEntry value="3">@Strings.DevLabels3</listEntry>
-        </settingConfig>
-    </setting>
-
+    <!-- The line's sample (#43); on the watch, the Line sample entry of DevMenu. -->
     <setting propertyKey="@Properties.devLineSample" title="@Strings.DevSampleTitle">
         <settingConfig type="list">
             <listEntry value="0">@Strings.DevSample0</listEntry>

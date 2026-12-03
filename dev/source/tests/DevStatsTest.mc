@@ -581,7 +581,7 @@ class DevStatsTest {
     }
 
     // The menu: the switch, the page the second entry opens, the face's setting so far, and
-    // the line trial's size, labels and sample.
+    // the line's sample (#43), the last now that the trial of size and labels is over.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
@@ -590,33 +590,20 @@ class DevStatsTest {
         var date = menu.getItem(2);
         Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
         // Apart from the three, whose null checks the type checker multiplies.
-        var line = menu.getItem(3);
-        var labels = menu.getItem(4);
-        var sample = menu.getItem(5);
-        Test.assertMessage(line != null && labels != null && sample != null,
-            "then the line trial's three (#43)");
-        if (labels != null && sample != null) {
-            Test.assertMessage(DevMenu.LINE_LABELS.equals(labels.getLabel()), "the fifth is the line's labels");
-            Test.assertMessage(DevLine.labelsLabel(DevLine.labels()).equals(labels.getSubLabel()), "showing the setting");
-            Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the sixth is the line's sample");
-            Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");
-            Test.assertMessage(DevMenu.pageFor(labels.getId()) == null && DevMenu.switchKey(labels.getId()) == null
-                && DevMenu.pageFor(sample.getId()) == null && DevMenu.switchKey(sample.getId()) == null,
-                "which select steps, opening nothing");
-        }
+        var sample = menu.getItem(3);
+        Test.assertMessage(sample != null, "then the line's sample (#43)");
         // Then the timeline's four (#16), the last.
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var row = menu.getItem(6 + i);
+            var row = menu.getItem(4 + i);
             Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
                 && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
                 "the timeline's rows, each with its value");
         }
-        Test.assertMessage(menu.getItem(6 + DevPlot.ROWS.size()) == null, "the last");
-        if (line != null) {
-            Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fourth is the line-size trial (#43)");
-            Test.assertMessage(DevMenu.lineLabel(DevLine.current()).equals(line.getSubLabel()),
-                "showing the entry chosen, and that it is for 416 px screens");
-            Test.assertMessage(DevMenu.pageFor(line.getId()) == null && DevMenu.switchKey(line.getId()) == null,
+        Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
+        if (sample != null) {
+            Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the fourth is the line's sample");
+            Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");
+            Test.assertMessage(DevMenu.pageFor(sample.getId()) == null && DevMenu.switchKey(sample.getId()) == null,
                 "which select steps, opening nothing");
         }
         if (edition != null && measurements != null && date != null) {
@@ -629,7 +616,6 @@ class DevStatsTest {
             Test.assertMessage(Settings.SHOW_DATE.equals(DevMenu.switchKey(date.getId())), "the third is the date");
             Test.assertMessage(DevMenu.switchKey(edition.getId()) == null, "the edition is not one of the face's settings");
         }
-        Test.assertEqualMessage(DevMenu.lineLabel(2), "Semi 52, 416 px only", "the sub-label");
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");
@@ -669,7 +655,8 @@ class DevStatsTest {
     }
 
     // The face's label stands clear of what the face draws, on every screen family, box
-    // against box as Layout.frame places them: the line, the date, low / avg / high, and in
+    // against box as Layout.frame places them: the line and its labels (which reach nothing
+    // below the labels' baseline), the date, low / avg / high, and in
     // the gauge layout the empty-history text and the start and end labels. A face text's
     // box runs from its baseline less its size to its baseline plus its descent; the
     // label's is LABEL_MAX of the screen high, the tallest it is made for.
@@ -686,7 +673,7 @@ class DevStatsTest {
                 var top = DevMenu.faceLabelTop(f, height);
                 var bottom = top + height;
                 var band = DevMenu.faceLabelBand(f);
-                var above = [f.dateBase + Layout.descent(f.smallSize), f.lineBase + Layout.descent(f.timeSize),
+                var above = [f.dateBase + Layout.descent(f.dateSize), f.lineLabelBase,
                              f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
                 if (f.gauge) {
                     above.add(f.emptyBase + Layout.descent(f.axisSize));

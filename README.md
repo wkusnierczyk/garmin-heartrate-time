@@ -11,18 +11,21 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
 
 ## What the face shows so far
 
-- **The line**: the time, a heart and the current heart rate with `BPM`. The time follows the watch's
-  own 12 or 24 hour setting; on a 12-hour watch `AM` or `PM` stands before it at half height. Every
-  digit has a cell of one width, so nothing moves while the digits tick. The line is centred on what
-  it shows, so the whole line moves by half a digit's width when the heart rate passes between 99
-  and 100 or becomes `--` (or comes back), and when the hour gains or loses a digit (9 to 10, 12 to
-  1 on a 12-hour watch).
+- **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52
+  px high on a 416 px screen (the owner's choice on the wrist, #43). Under the heart rate, `BPM`, at
+  half size and right-aligned to it. The time follows the watch's own 12 or 24 hour setting; on a
+  12-hour watch `AM` or `PM` stands under it, at half size, right-aligned to the minutes. Every digit
+  has a cell of one width, so nothing moves while the digits tick. The line is centred on what it
+  shows, so the whole line moves by half a digit's width when the heart rate passes between 99 and
+  100 or becomes `--` (or comes back), and when the hour gains or loses a digit (9 to 10, 12 to 1 on
+  a 12-hour watch). Its widest case fits inside the screen and inside the gauge on every screen size
+  the face is made for.
 - **The heart** takes the colour of the current heart rate: dim amber at 45 beats a minute and below,
   through orange, to bright red at 175 and above (four steps on a 64-colour screen).
 - **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three
   minutes the newest value of the watch's own heart-rate history stands in first.
-- **The date** above the line, as `WED 2 DEC`: a Premium setting, *Date*, on by default. Lite does not
-  show it. There are no seconds: the owner removed them to keep the line one line at a size that
+- **The date** above the line, as `WED 2 DEC`, right-aligned to the minutes: a Premium setting,
+  *Date*, on by default. Lite does not show it. There are no seconds: the owner removed them to keep the line one line at a size that
   reads (#43).
 - **The timeline**: the heart rate as the period went by, one bar (or one point of a curve) per bucket
   at the bucket's mean, coloured as the heart. Lite shows the last 24 hours in quarter hours; Premium
@@ -42,7 +45,7 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   Lite uses the gauge; in Premium it is a setting, *Layout*.
 - **Always-on** (AMOLED): the time in grey and the timeline as a thin grey line, through a
   checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
-  watch `AM` or `PM` follows the time.
+  watch `AM` or `PM` stands under the time, as awake.
 
 The interactive browser mock is [`design/heartrate-time-simulator.html`](design/heartrate-time-simulator.html):
 one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
@@ -55,17 +58,29 @@ then `git lfs install`) before cloning.
 
 ## Fonts
 
-Every text on the face is a bitmap font of
-[Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed), under the SIL Open Font
-License 1.1 ([`resources/fonts/OFL-BarlowCondensed.txt`](resources/fonts/OFL-BarlowCondensed.txt)):
-`BarlowCondensed-SemiBold.ttf` and `BarlowCondensed-Medium.ttf`, unchanged, from
-[google/fonts](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowcondensed)
-at commit `659809eda7ec80537c26fcc286990c183a71dab0`. A watch draws a bitmap font at the one size it
-was made at, so every screen resolution has its own set, in `resources-<shape>-<width>x<height>/fonts/`:
+Every text on the face is a bitmap font, of two typefaces, each under the SIL Open Font License 1.1
+and each unchanged from [google/fonts](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0)
+at commit `659809eda7ec80537c26fcc286990c183a71dab0`, with its licence beside it:
 
-- **`Time`**, SemiBold: the time's digits and colon.
-- **`Figures`**, Medium, at the time's size: the heart rate, and the dashes of a missing one.
-- **`Labels`**, Medium, at half the time's size: `AM`, `PM`, `BPM` and the date.
+- [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed) for the line (the
+  owner's choice, #43): `SairaSemiCondensed-SemiBold.ttf` and `SairaSemiCondensed-Medium.ttf`, from
+  [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed)
+  ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). Its
+  licence reserves the name "Saira"; whether these bitmap conversions may carry it is open (#50,
+  [`docs/considerations.md`](docs/considerations.md)).
+- [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) for the rest:
+  `BarlowCondensed-Medium.ttf`, from
+  [`ofl/barlowcondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowcondensed)
+  ([`resources/fonts/OFL-BarlowCondensed.txt`](resources/fonts/OFL-BarlowCondensed.txt)).
+
+A watch draws a bitmap font at the one size it was made at, so every screen resolution has its own
+set, in `resources-<shape>-<width>x<height>/fonts/`:
+
+- **`Time`**, Saira Semi Condensed SemiBold: the time's digits and colon.
+- **`Figures`**, Saira Semi Condensed Medium, at the time's size: the heart rate, and the dashes of a
+  missing one.
+- **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
+- **`Labels`**, Barlow Condensed Medium: the date.
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
 [`garmin-font-scaler`](https://github.com/wkusnierczyk/garmin-font-scaler) runs it once per resolution,
@@ -85,25 +100,18 @@ configuration. The table is generated by `garmin-font-scaler --table` into [`fon
 copied here by `make fonts`; never edit it by hand.
 
 <!-- fonts.md: start -->
-| Element |           Font           | round<br/>416x416 | round<br/>260x260 | round<br/>280x280 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
-| :------ | :----------------------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
-| Time    | BarlowCondensed semibold |                44 |                28 |                30 |                38 |                41 |                48 |                49 |                    34 |                    47 |
-| Figures | BarlowCondensed medium   |                44 |                28 |                30 |                38 |                41 |                48 |                49 |                    34 |                    47 |
-| Labels  | BarlowCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
-| Axis    | BarlowCondensed medium   |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
+|   Element   |            Font             | round<br/>416x416 | round<br/>260x260 | round<br/>280x280 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
+| :---------- | :-------------------------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
+| Time        | SairaSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
+| Figures     | SairaSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
+| Line labels | SairaSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
+| Labels      | BarlowCondensed medium      |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
+| Axis        | BarlowCondensed medium      |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 <!-- fonts.md: end -->
 
-The development build alone (never Lite or Premium) has the line in other sizes and typefaces too,
-for the owner to choose on the wrist (#43): the time at 52, 60 and 68 px besides 44, in Barlow
-Condensed, [Barlow Semi Condensed](https://fonts.google.com/specimen/Barlow+Semi+Condensed) and
-[Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), each under the SIL Open
-Font License 1.1 (the licences beside them in `dev/fonts/resources/fonts/`). Their SemiBold and Medium
-cuts are static files, unchanged, from google/fonts at the same commit,
-[`ofl/barlowsemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowsemicondensed)
-and [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed).
-`garmin-font-scaler` makes them, at 416x416 only, from `dev/fonts/resources/fonts/` into
-`dev/fonts/resources-round-416x416/fonts/`, which only `dev.jungle` puts on its resource path; `make
-fonts` runs it and `make check-fonts` checks it.
+`make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
+watch can draw and fails if it overruns the screen or the gauge anywhere (#43); the table is in
+[`design/DESIGN.md`](design/DESIGN.md) §6.2.
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which `make check-fonts` measures in
 every bitmap of the time and the figures.
@@ -174,11 +182,10 @@ The development build is the face with three additions, none of which is in a st
 - an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
   the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
   face's own settings menu exists, the menu also has the settings the face has so far, *Show date*,
-  and the timeline's *Plot theme*, *Plot period*, *Plot layout* and *Plot colours*, of which Lite can
-  change the theme alone, and the trial of the line (#43, for 416 px screens only;
-  [`docs/measurements.md`](docs/measurements.md)): **Line size**, the owner's three candidates for
-  its typeface and size, **Line labels**, which can hide `AM`/`PM`, `BPM` or both, and **Line
-  sample**, which draws the widest line the watch can show in place of the time and heart rate;
+  which only Premium can change, and the timeline's *Plot theme*, *Plot period*, *Plot layout* and
+  *Plot colours*, of which Lite can change the theme alone, and **Line sample** (#43;
+  [`docs/measurements.md`](docs/measurements.md)), which draws the widest line the watch can show in
+  place of the time and heart rate, so that its fit can be judged at any hour;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs;

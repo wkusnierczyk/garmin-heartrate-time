@@ -3,10 +3,16 @@
     <!-- Sizes at the reference resolution, 416x416 (resolutions.json); garmin-font-scaler
          derives the others. See the README's Fonts section and tools/check-font-config.py.
          One id per weight and size: the scaler names a bitmap by face and size alone, so two
-         ids of one weight and size would overwrite each other without a word. -->
+         ids of one weight and size would overwrite each other without a word.
+
+         The line (owner, 2026-12-03, #43): Saira Semi Condensed, the time at 52 px (SemiBold),
+         the heart rate at 52 (Medium), and AM, PM and BPM under them at half (LineLabels,
+         Medium). The date keeps Barlow Condensed at 22 (Labels), as the design simulator
+         draws it. -->
     <fonts>
-        <font id="Time" filename="BarlowCondensed-SemiBold-44.fnt" antialias="true" />
-        <font id="Figures" filename="BarlowCondensed-Medium-44.fnt" antialias="true" />
+        <font id="Time" filename="SairaSemiCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="Figures" filename="SairaSemiCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LineLabels" filename="SairaSemiCondensed-Medium-26.fnt" antialias="true" />
         <font id="Labels" filename="BarlowCondensed-Medium-22.fnt" antialias="true" />
         <font id="Axis" filename="BarlowCondensed-Medium-14.fnt" antialias="true" />
     </fonts>
