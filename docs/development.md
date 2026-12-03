@@ -29,6 +29,8 @@ make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
 make check-store  # build the three editions and check that the store ones hold nothing of the development build
 make export EDITION=lite  # the store bundle of an edition, lite or premium
+make graphics   # the store and README images, captured in a container (needs Docker): docs/graphics.md
+make preview    # the same frames at full size, on a contact sheet
 make beta       # the development build's bundle for its store beta, under the beta's own id
 make help       # every target and variable
 ```
