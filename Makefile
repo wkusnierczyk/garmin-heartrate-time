@@ -385,15 +385,33 @@ install-garmin-font-scaler:
 # read from resolutions.json. docs/fonts.md's size table is copied from fonts.md (#58: the
 # README names the typeface and links that page, with no table), and the typefaces' and the
 # bitmaps' SHA-256 recorded in fonts.sha256; then all of it is checked.
+#
+# The bitmaps' name (owner, 2026-12-03, #50). Saira's licence, the SIL OFL, reserves the name
+# "Saira", and a conversion to another format is a Modified Version (OFL FAQ 2.2), which may not
+# carry it: so the bitmaps, and the face= line inside each .fnt, are named FONT_NAME, not
+# TYPEFACE. The scaler finds a bitmap's TTF by the bitmap's name (<name>-<size>.fnt reads
+# <name>.ttf), and ttf2bmp names its files and the face= line after the TTF it reads; so the run
+# reads the TTFs, unchanged, through links named FONT_NAME-<weight>.ttf in FONT_STAGE/fonts/,
+# beside links to fonts.xml and its two JSON files (the scaler writes each target's fonts to the
+# same subdirectory name as it reads them from, so it stays fonts/), and nothing is renamed or
+# rewritten afterwards.
+# FONT_STAGE is removed after the run, however it ends. tools/check-font-config.py holds the
+# same two names.
+FONT_NAME := HeartrateSemiCondensed
+TYPEFACE := SairaSemiCondensed
+FONT_STAGE := .fonts-stage
 ## Regenerate the bitmap fonts, fonts.md, fonts.sha256 and docs/fonts.md's size table (needs ttf2bmp and garmin-font-scaler)
 fonts:
 	$(require_ttf2bmp)
 	$(require_font_scaler)
-	@garmin-font-scaler
+	@rm -rf "$(FONT_STAGE)" && mkdir -p "$(FONT_STAGE)/fonts" && trap 'rm -rf "$(FONT_STAGE)"' EXIT && \
+	  for f in fonts.xml charsets.json resolutions.json; do ln -s "../../resources/fonts/$$f" "$(FONT_STAGE)/fonts/$$f" || exit 1; done && \
+	  for t in resources/fonts/$(TYPEFACE)-*.ttf; do \
+	    w=$${t##*/$(TYPEFACE)-}; ln -s "../../$$t" "$(FONT_STAGE)/fonts/$(FONT_NAME)-$$w" || exit 1; done && \
+	  garmin-font-scaler --resources-dir "$(FONT_STAGE)" --table fonts.md
 	@ref=$$(python3 -c 'import json; r = json.load(open("resources/fonts/resolutions.json"))["reference"]; print("resources-%s-%dx%d" % (r["shape"], *r["resolution"]))') && \
 	  for f in $$(sed -nE 's/.*filename="([^"]+)\.fnt".*/\1/p' resources/fonts/fonts.xml); do \
 	    cp "$$ref/fonts/$$f.fnt" "$$ref/fonts/$$f.png" resources/fonts/ || exit 1; done
-	@garmin-font-scaler --table fonts.md
 	@python3 tools/check-font-config.py --write
 
 # Pure Python, no SDK and no font tools, so it runs on a bare clone (with Git LFS: the
@@ -544,7 +562,7 @@ check: check-manifests check-fonts check-settings check-dev-leak test-release te
 
 ## Remove build output
 clean:
-	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/
+	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ $(FONT_STAGE)/
 	@echo "Clean complete."
 
 # The help is the "## " line above each target and ?= variable; tools/make-help.py

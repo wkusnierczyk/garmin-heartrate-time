@@ -1,11 +1,11 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <resources>
     <fonts>
-        <font id="Time" filename="SairaSemiCondensed-SemiBold-58.fnt" antialias="true" />
-        <font id="Figures" filename="SairaSemiCondensed-Medium-58.fnt" antialias="true" />
-        <font id="LineLabels" filename="SairaSemiCondensed-Medium-29.fnt" antialias="true" />
-        <font id="Labels" filename="SairaSemiCondensed-Medium-25.fnt" antialias="true" />
-        <font id="Axis" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
-        <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-27.fnt" antialias="true" />
+        <font id="Time" filename="HeartrateSemiCondensed-SemiBold-58.fnt" antialias="true" />
+        <font id="Figures" filename="HeartrateSemiCondensed-Medium-58.fnt" antialias="true" />
+        <font id="LineLabels" filename="HeartrateSemiCondensed-Medium-29.fnt" antialias="true" />
+        <font id="Labels" filename="HeartrateSemiCondensed-Medium-25.fnt" antialias="true" />
+        <font id="Axis" filename="HeartrateSemiCondensed-Medium-24.fnt" antialias="true" />
+        <font id="GaugeEnds" filename="HeartrateSemiCondensed-Medium-27.fnt" antialias="true" />
     </fonts>
 </resources>

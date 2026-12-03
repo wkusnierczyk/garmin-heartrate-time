@@ -27,3 +27,6 @@ __pycache__/
 
 # Developer key (CRITICAL: never commit this)
 developer_key*
+
+# make fonts links the typefaces under the bitmaps' name here for its run (#50), and removes it.
+.fonts-stage/

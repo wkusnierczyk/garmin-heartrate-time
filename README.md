@@ -173,7 +173,8 @@ watch's own, in the watch's fonts):
 * [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), SemiBold for the
   time and Medium for everything else, under the SIL Open Font License 1.1
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). The
-  licence reserves the name "Saira"; whether the bitmap conversions may carry it is open (#50).
+  licence reserves the name "Saira", so the face's bitmap conversions of it are named Heartrate Semi
+  Condensed ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)).
 
 > The development of Garmin watch faces motivated the implementation of two useful tools:
 > * A TTF to FNT+PNG converter ([`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp)).  
@@ -222,8 +223,9 @@ are in [Development](docs/development.md); the development build's store beta in
 The code is under the [MIT License](LICENSE). The typeface, Saira Semi Condensed, is under the
 [SIL Open Font License 1.1](resources/fonts/OFL-SairaSemiCondensed.txt), its TTFs taken unchanged
 from google/fonts ([Fonts](docs/fonts.md)). The bitmap fonts made from them (the `.fnt` and `.png`
-pairs) are a Modified Version of the font, and are distributed under the same licence; whether they
-may carry the reserved name "Saira" is open (#50).
+pairs) are a Modified Version of the font, distributed under the same licence and, since the licence
+reserves the name "Saira", named `HeartrateSemiCondensed` instead; the design is Saira Semi
+Condensed's, by The Saira Project Authors ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)).
 
 ## More
 
