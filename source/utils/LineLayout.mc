@@ -45,7 +45,8 @@ module LineLayout {
         HEART_RATE, // the heart: no font
         MERIDIEM,   // the line's labels' font
         BPM,        // the line's labels' font
-        DATE        // the date's font
+        DATE,       // the date's font
+        VALUE       // low / avg / high's values (#48, Stats): the values' font, in cells
     }
 
     // What the fonts and the screen give: measured once, when the fonts are loaded.
@@ -61,6 +62,7 @@ module LineLayout {
         var heartBox as Number = 0;
         var heartUnit as Float = 0.0;       // hs, from the digits' cap height
         var cap as Number = 0;              // the digits' cap height, the heart's height
+        var valueCell as Number = 0;        // the widest digit of low / avg / high's font (#48)
 
         function initialize() {
         }

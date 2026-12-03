@@ -6,8 +6,9 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
 
-Status: in development, not released. The face draws its line, the timeline and the distribution, and
-has its settings, on the watch and in the phone app; the recording follows. The design record is [`design/DESIGN.md`](design/DESIGN.md).
+Status: in development, not released. The face draws its line, the timeline, the distribution and the
+period's lowest, average and highest heart rate, and has its settings, on the watch and in the phone
+app; the recording follows. The design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 ## What the face shows so far
 
@@ -45,6 +46,14 @@ has its settings, on the watch and in the phone app; the recording follows. The 
   first band counts in it, one above the last in the last. The band limits stand under the boundaries,
   as far apart as their width needs (#52); on the left, the fullest band's time (`45m`, `2.5h`,
   `11h`) at the top and `0` at the bottom.
+- **Lowest, average and highest**: the period's lowest heart rate, its average and its highest, each a
+  small symbol of three stacked bars and the value after it, the lit bar (bottom, middle, top) saying
+  which is which. Under the line inside the gauge, or under the plot in the centre layout; not in
+  always-on, and not while the period has no reading. Lite always shows it, with the lit bar white.
+  In Premium it is hidden by default (*Low/avg/high*), and a second setting colours the lit bars
+  green, yellow and red (*Low/avg/high colours*), both on the watch and in the phone app. The values
+  are drawn a digit to a cell, so they never shift as they change. They come from the same data as the plot, so until the
+  face's own recording (#15) they cover only the six hours the watch's history holds.
 - **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
   hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
   those six hours. The face's own recording, which covers the whole period, comes with #15 and
@@ -129,7 +138,8 @@ set, in `resources-<shape>-<width>x<height>/fonts/`:
 - **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
 - **`Labels`**, Saira Semi Condensed Medium: the date.
 - **`Axis`**, Saira Semi Condensed Medium, 21 px at 416: the plots' scale, the timeline's times at
-  its ends, the distribution's band limits and zone names, and the empty-history text.
+  its ends, the distribution's band limits and zone names, the empty-history text, and the
+  lowest, average and highest heart rate's values (#48).
 - **`GaugeEnds`**, Saira Semi Condensed Medium, 24 px at 416: the gauge's two bottom lines.
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
@@ -166,7 +176,9 @@ copied here by `make fonts`; never edit it by hand.
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
 watch can draw and fails if it overruns the screen or the gauge anywhere (#43); the table is in
-[`design/DESIGN.md`](design/DESIGN.md) §6.2.
+[`design/DESIGN.md`](design/DESIGN.md) §6.2. It does the same for the widest lowest, average and
+highest (three three-digit values): inside the gauge or on the screen, and clear of what is above and
+below it (§11).
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which `make check-fonts` measures in
 every bitmap of the time and the figures.

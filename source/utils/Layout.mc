@@ -59,11 +59,11 @@ module Layout {
     // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
     // half size x 0.75 + 4).
     const LABEL_DROP = 0.058;
-    // §6.7: the low/avg/high values (20 at 416) and the plots' small texts, 21, 1.5 times the
-    // former 14 (owner, 2026-12-03, #52). The axis's is 21/416 to five places, so that it
-    // rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
+    // §6.7: the plots' small texts, 21, 1.5 times the former 14 (owner, 2026-12-03, #52), and
+    // low / avg / high's values, drawn in the same font (#48). The axis's is 21/416 to five
+    // places, so that it rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
     // (tools/check-font-config.py).
-    const VALUE_SIZE = 0.048;
+    const VALUE_SIZE = 0.05048;
     const AXIS_SIZE = 0.05048;
     // Below its baseline a Saira Semi Condensed label's ink reaches at most this much of its
     // size, rounded up: the g of "recording", 4 px of 21 at 416 and 3 of 13 at 260. The line's

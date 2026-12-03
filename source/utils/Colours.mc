@@ -29,6 +29,14 @@ module Colours {
     const BASELINE = 0x3A3F3C;      // the baseline and the base arc
     const BASELINE_AOD = 0x2A2A2A;  // the same, in always-on
     const LINES_MIP = 0x555555;     // all of those on MIP (§10.3)
+    // Low / avg / high (§10.2, §10.3, #48): the values, the unlit bars, and the lit bar coloured
+    // (Premium), by item: green for the lowest, yellow for the average, red for the highest.
+    // Uncoloured, the lit bar is white on both display types.
+    const STAT_VALUE = 0xDFE5E1;
+    const STAT_VALUE_MIP = 0xFFFFFF;
+    const STAT_UNLIT = 0x4A4F4C;
+    const STAT_LIT = [0x4CD964, 0xFFD60A, 0xFF3B30] as Array<Number>;
+    const STAT_LIT_MIP = [0x00AA00, 0xFFFF00, 0xFF0000] as Array<Number>;
 
     // §10.4: the curve's fill is its segment's colour at 26 %, over black, drawn opaque.
     const FILL = 0.26;
@@ -71,6 +79,23 @@ module Colours {
 
     function baseline(mip as Boolean) as Number {
         return mip ? LINES_MIP : BASELINE;
+    }
+
+    function statValue(mip as Boolean) as Number {
+        return mip ? STAT_VALUE_MIP : STAT_VALUE;
+    }
+
+    function statUnlit(mip as Boolean) as Number {
+        return mip ? LINES_MIP : STAT_UNLIT;
+    }
+
+    // The lit bar of an item (Stats.LOWEST, AVERAGE, HIGHEST): white, or its colour when the
+    // symbols are coloured (the colours are on the symbols only, never on the values).
+    function statLit(item as Number, coloured as Boolean, mip as Boolean) as Number {
+        if (!coloured) {
+            return WHITE;
+        }
+        return mip ? STAT_LIT_MIP[item] : STAT_LIT[item];
     }
 
     // The zones to colour by: the wearer's, if they are six increasing heart rates; the

@@ -113,7 +113,8 @@ class DevLineTest {
         var time = WatchUi.loadResource(ids[0]) as Graphics.FontType;
         var figures = WatchUi.loadResource(ids[1]) as Graphics.FontType;
         var labels = WatchUi.loadResource(ids[2]) as Graphics.FontType;
-        var w = Face.measure(dc, time, figures, labels);
+        var values = WatchUi.loadResource(ids[4]) as Graphics.FontType;
+        var w = Face.measure(dc, time, figures, labels, values);
         logger.debug("em " + Layout.em(Graphics.getFontAscent(time)) + ", cap " + w.cap + ", time cell " + w.timeCell
             + ", colon " + w.timeColon + ", figure cell " + w.figureCell + ", dash " + w.figureDash + ", AM/PM " + w.meridiem
             + ", BPM " + w.bpm + ", gaps " + w.gapHeart + " " + w.gapRate + ", heart box " + w.heartBox);

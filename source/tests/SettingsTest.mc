@@ -1,3 +1,4 @@
+using Toybox.Application.Properties;
 using Toybox.Test;
 
 import Toybox.Lang;
@@ -176,4 +177,68 @@ class DeclaredSettings {
         return true;
     }
 
+}
+
+
+// Low / avg / high's two settings (#48) are Premium's: Lite declares neither, reads their
+// defaults, and derives the line shown and uncoloured.
+(:test :lite)
+function liteDeclaresNeitherOfLowAvgHighsSettings(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault(Settings.SHOW_STATS, "missing"), "missing",
+        "showStats is not in Lite's property table");
+    Test.assertEqualMessage(PropertyUtils.getPropertyElseDefault(Settings.STAT_COLOURS, "missing"), "missing",
+        "statColours is not in Lite's property table");
+    var s = Settings.read();
+    Test.assertMessage(!s.showStats && !s.statColours, "so Lite reads the defaults");
+    var o = Settings.derive(s, false);
+    Test.assertMessage(o.showStats && !o.statColours, "and draws it, uncoloured");
+    return true;
+}
+
+
+// Premium declares both, as booleans, and draws what is stored.
+(:test :premium)
+function premiumDeclaresLowAvgHighsSettings(logger as Test.Logger) as Boolean {
+    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.SHOW_STATS, "missing") instanceof Lang.Boolean,
+        "showStats is a boolean in Premium's property table");
+    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.STAT_COLOURS, "missing") instanceof Lang.Boolean,
+        "and statColours");
+    var s = Settings.read();
+    var o = Settings.derive(s, true);
+    Test.assertMessage(o.showStats == s.showStats && o.statColours == s.statColours, "Premium draws them as stored");
+    return true;
+}
+
+
+// Settings.read reads low / avg / high's two properties (#48) where they are declared (Premium and
+// the development build): each set to the value that is not its default, read back, and restored.
+// Lite declares neither (liteDeclaresNeitherOfLowAvgHighsSettings).
+(:test)
+function settingsReadsLowAvgHighsTwoProperties(logger as Test.Logger) as Boolean {
+    var keys = [Settings.SHOW_STATS, Settings.STAT_COLOURS] as Array<String>;
+    var was = [] as Array<Boolean>;
+    for (var i = 0; i < keys.size(); i++) {
+        var v = PropertyUtils.getPropertyElseDefault(keys[i], "missing");
+        if (!(v instanceof Lang.Boolean)) {
+            logger.debug(keys[i] + " is not declared here (Lite): nothing to read");
+            return true;
+        }
+        was.add(v as Boolean);
+    }
+    var ok = true;
+    for (var pass = 0; pass < 2; pass++) {
+        var on = (pass == 0);
+        Properties.setValue(Settings.SHOW_STATS, on);
+        Properties.setValue(Settings.STAT_COLOURS, !on);
+        var s = Settings.read();
+        if (s.showStats != on || s.statColours != !on) {
+            ok = false;
+            logger.error("set " + on + " and " + !on + ", read " + s.showStats + " and " + s.statColours);
+        }
+    }
+    for (var i = 0; i < keys.size(); i++) {
+        Properties.setValue(keys[i], was[i]);
+    }
+    Test.assertMessage(ok, "Settings.read reads showStats and statColours as stored");
+    return true;
 }

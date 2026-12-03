@@ -401,8 +401,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Figures, weight 500 | Saira Semi Condensed | 52 | `0123456789-` |
 | LineLabels, weight 500 | Saira Semi Condensed | 26 | `ABMP`: `AM`, `PM`, `BPM` |
 | Labels, weight 500 | Saira Semi Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
-| Values, weight 500 | Saira Semi Condensed | 20 | `0123456789` |
-| Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
+| Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw`; also low/avg/high's values (§11, #48), digits only |
 | Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
 | GaugeEnds, weight 500 | Saira Semi Condensed | 24 | the gauge's two bottom lines (§8.2): the months' and AM/PM's capitals `ABCDEFGJLMNOPRSTUVY`, `0123456789: ot` (no weekday since #52) |
 | MenuTitle, weight 500; MenuLabel, 500; MenuFocus, 600; MenuValue, 500 | Saira Semi Condensed | 16, 20, 24, 14 | the settings menu (§15.3, #18): every letter, the digits and ` ,./?-` |
@@ -726,6 +725,38 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
 - An item is as wide as its symbol, the gap and its value, so the group's width follows the values'
   digit counts **[mock]**.
 - Nothing is drawn while the period has no valid minute (§13), and nothing in always-on (§14.2).
+
+**As built** (#48; `source/utils/Stats.mc`, `Face.drawStatsWith`):
+
+- The values are the plot data's (§16.7): `PlotData.lowest`, `average()` and `highest`, the first and
+  last heart rate with a count and the weighted mean rounded half up, as the timeline's scale and the
+  distribution read them. Nothing is read a second time.
+- They are drawn by the plot (`Plot.paint`), after the timeline or the distribution, into the same
+  buffer and so redrawn by the same rules (§16.8): only when the plot data or a setting changes, not
+  at every update. Not while the plot data is being built (§13), and not in always-on.
+- **Its cost**, measured as §16.8's: the widest group (three three-digit values, coloured), drawn
+  1, 2, 3, ... times in successive updates of `epix2pro47mm` until the watchdog (240,000) tripped,
+  fitted 74 times in one update with the update's own work (with 75, the watchdog tripped later in
+  that update, in the development build's collectors), so one drawing is ≤ 3,300 instructions:
+  nine rectangles and up to nine digits, a tenth of a plot redraw, and paid only when the buffer is
+  drawn again.
+- The values are Saira Semi Condensed Medium in the plot's small texts' font (`Axis`, 21 at 416,
+  #52; `Layout.VALUE_SIZE` is `AXIS_SIZE`), the same font object as the plot's, drawn **a
+  digit to a cell**, each digit centred in a cell as wide as the font's widest digit, as the line's
+  digits are (§6.3): an item's width follows its value's digit count alone, so that nothing moves as
+  a digit changes (owner, mock 4). The simulator measures each value's own width (§22, 32l).
+- The bars' tops stand 14, 8 and 3 px above the baseline at 416: the middle one halfway between the
+  others, rounded down, where the simulator has 8.5 (§22, 32l). Each bar is 0.0072 of s high, never
+  under a pixel.
+- Every rectangle and digit goes through the face (`Face.colourAt`, `fillRectangleAt`, `place` and
+  `drawTextAt`, as the line's digits), which `StatsDrawnTest` records.
+- `tools/check-font-config.py` holds the widest group, three three-digit values, to every family's
+  bitmaps: inside the gauge's inside (`GR − GD`) and clear of `AM`/`PM` and `BPM` above and of the
+  first bottom line below in the gauge layout; on the screen and clear of the plot's end labels and band
+  limits above in the centre layout. In the axis font at 21 px (#52), at 416 it is 232 px wide, with
+  20 px to spare inside the gauge, 25 under the labels and 74 over the bottom lines; in the centre, 30
+  px to the screen's edge and 30 under the plot's labels. The least room on any family is 11 px (280,
+  the gauge).
 
 ## 12. The range arc
 
@@ -2038,7 +2069,8 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32i | A centred band limit that would come within a pixel of the last one, measured in the axis font, is dropped, besides the design's count of boundaries; the simulator now does the same (§9.3, #17). |
 | 32j | The fullest band's duration is rounded half up to tenths of an hour, so that it never reads `10.0h`; the simulator now does the same (§9.3, #17). |
 | 32k | The labels under the plot's baseline stand 33 px under it, past the marks along the axis, where the mock's `y + h + 5 + L(14)` (26 at 1.5x) brings them into the quarter marks; the plot gives up their whole drop and descent, 16 px, rather than the mock's `L(14) − 14`, 7 (§5.1, §8.1, #52). |
-| 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label from it too (#52), as the simulator draws them; the menu is Saira Semi Condensed too (#18; §6.7, §15.3). |
+| 32l | Low/avg/high's values are drawn a digit to a cell, so that an item's width follows its digit count and nothing moves as a digit changes (owner, mock 4: "digits never move or resize"); the simulator measures each value's own width. The symbol's middle bar stands 8 px above the baseline at 416, halfway between the others rounded down, where the simulator has 8.5 (§11, #48). |
+| 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label and low/avg/high's values from it too (#52, #48), as the simulator draws them; the menu is Saira Semi Condensed too (#18; §6.7, §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |
