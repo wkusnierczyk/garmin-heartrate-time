@@ -410,12 +410,13 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (state.bands === 1) { for (k = 0; k < nb; k++) txt(B[k].name, x + k * bw + bw / 2, y + h + 19, 14, DIM); return; }
     // The right-hand limit is always labelled; a label that would run into it is dropped: by the count of
     // boundaries, and, as the face does (Distribution.clearOf, #17), a centred one that would still come
-    // within a pixel of it (three-digit limits two narrow bands before it, the adaptive range 30 to 250).
+    // within a pixel of it (three-digit limits two narrow bands before it, the adaptive range 30 to 250): kept
+    // while its right edge, rounded, ends before the last one's left edge, rounded, as Distribution.clearOf keeps it.
     var step = bw >= 30 ? 1 : 2, lastS = String(B[nb - 1].to), lastLeft;
-    font(14); lastLeft = x + w - ctx.measureText(lastS).width;
+    font(14); lastLeft = Math.round(x + w - ctx.measureText(lastS).width);
     for (k = 0; k <= nb; k++) if (k === nb || (k % step === 0 && nb - k >= step)) {
       var lab = String(k < nb ? B[k].from : lastS);
-      if (k > 0 && k < nb) { font(14); if (x + k * bw + ctx.measureText(lab).width / 2 >= lastLeft - 1) continue; }
+      if (k > 0 && k < nb) { font(14); if (Math.round(x + k * bw + ctx.measureText(lab).width / 2) >= lastLeft) continue; }
       txt(lab, x + k * bw, y + h + 19, 14, DIM, k === 0 ? 'left' : k === nb ? 'right' : 'center');
     }
   }

@@ -592,6 +592,9 @@ sample a minute **[def]**, **[measure]** (§20; R9 says what changes if not).
   that the bands share w exactly; a bar stands from 1 px (0.0024) in from its left boundary to 1 px in
   from its right one, and is c[k] / cmax of h high, rounded half up. **A band with minutes keeps
   1 px** (§22, 32h); one without draws nothing. A zone band's middle is rounded half up (67.5 is 68).
+  With a first zone threshold of 40 or less, which no real profile has but `Colours.usable` admits,
+  the middle of `<Z1` falls in zone 1, and under the Zones colour set that bar takes zone 1's grey,
+  not the darker grey below it: left so, as a note (review of #51).
 - A fixed range whose maximum is 40 or less has one band, 40 to 50.
 - Every boundary is labelled while w ≥ round(0.072·s)·nb, every second one otherwise; **a centred
   label that would still come within a pixel of the last one, measured in the axis font, is dropped**

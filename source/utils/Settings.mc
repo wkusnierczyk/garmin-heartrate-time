@@ -29,15 +29,16 @@ class Settings {
         PLOT_TIMELINE,
         PLOT_DISTRIBUTION
     }
+    // The distribution's bands and range are Distribution's own values (BPM_10, ZONES; FIXED,
+    // ADAPTIVE), not repeated here.
     static const PERIOD_LAST_24H = 2;
-    static const DIST_RANGE_FIXED = 0;
 
     // §15.1's defaults.
     var plot as Number = PLOT_TIMELINE;
     var period as Number = PERIOD_LAST_24H;
     var theme as Number = 0;
-    var bands as Number = 0;
-    var distRange as Number = DIST_RANGE_FIXED;
+    var bands as Number = Distribution.BPM_10;
+    var distRange as Number = Distribution.FIXED;
     var showStats as Boolean = false;
     var statColours as Boolean = false;
     var layout as Number = Layout.CENTRE;
@@ -89,7 +90,7 @@ class Settings {
             o.showDate = false;
             o.showStats = true;
             o.statColours = false;
-            o.distRange = DIST_RANGE_FIXED;
+            o.distRange = Distribution.FIXED;
             o.rangeArc = false;
             o.rangeArcEnds = 0;
             o.layout = (o.plot == PLOT_TIMELINE) ? Layout.GAUGE : Layout.CENTRE;

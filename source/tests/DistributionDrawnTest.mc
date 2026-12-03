@@ -20,8 +20,9 @@ import Toybox.Lang;
 // baseline, in the colour of the band's middle; and, measured in the font, no label running
 // into the next or off the round screen. At 416, the design's own figures. Empty: the baseline
 // and "recording starts now" only. Always-on: nothing but the dim baseline and the grey
-// outline, every piece of it a stroke (nothing filled), and all of it inside the box the
-// face's checkerboard covers (Timeline.lowPowerBox, Face.MASK_PAD).
+// outline, every piece of it a stroke (nothing filled), a step along each band's top at its
+// boundaries and its bar's height and a riser wherever the height changes, and all of it inside
+// the box the face's checkerboard covers (Timeline.lowPowerBox, Face.MASK_PAD).
 (:test)
 class DistributionDrawnTest {
 
@@ -327,6 +328,16 @@ class DistributionDrawnTest {
         return true;
     }
 
+    static function hasRect(rects as Array<DrawnRect>, x as Number, y as Number, w as Number, h as Number) as Boolean {
+        for (var i = 0; i < rects.size(); i++) {
+            var r = rects[i];
+            if (r.x == x && r.y == y && r.w == w && r.h == h) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // §14.2: the outline in always-on, for each scheme, a full and a partial history.
     (:test)
     static function inAlwaysOnTheOutlineAloneInsideTheMask(logger as Test.Logger) as Boolean {
@@ -375,9 +386,36 @@ class DistributionDrawnTest {
                     tops++;
                 }
             }
-            // One step along the top of each band, at its height (the baseline for an empty band).
-            if (tops < mins.size() - 1 || mins.size() == 0 || most == 0) {
-                problems.add("case " + c + ": " + tops + " steps for " + mins.size() + " bands");
+            // One step along the top of each band, at its height (the baseline for an empty band):
+            // from its left boundary to its right one (x + round(k w / nb), Timeline.edge), widened
+            // by half the pen at each end, centred on base - Distribution.height; and a riser at
+            // every boundary where the height changes, from the one height to the other.
+            var nb = mins.size();
+            if (tops != nb || nb == 0 || most == 0) {
+                problems.add("case " + c + ": " + tops + " steps for " + nb + " bands");
+            }
+            var half = pen / 2;
+            var x = f.plotX;
+            var w = f.plotW;
+            var prev = base;
+            for (var k = 0; k <= nb; k++) {
+                var xk = x + Math.round(k * w.toFloat() / nb).toNumber();
+                var yk = (k < nb) ? base - Distribution.height(mins[k], most, f.plotH) : base;
+                if (k < nb) {
+                    var xn = x + Math.round((k + 1) * w.toFloat() / nb).toNumber();
+                    if (!hasRect(face.rects, xk - half, yk - half, xn - xk + pen, pen)) {
+                        problems.add("case " + c + ": no step for band " + k + " at " + (xk - half) + "," + (yk - half)
+                            + " " + (xn - xk + pen) + "x" + pen);
+                    }
+                }
+                if (yk != prev) {
+                    var y0 = (yk < prev) ? yk : prev;
+                    var y1 = (yk < prev) ? prev : yk;
+                    if (!hasRect(face.rects, xk - half, y0 - half, pen, y1 - y0 + pen)) {
+                        problems.add("case " + c + ": no riser at boundary " + k + " from " + y0 + " to " + y1);
+                    }
+                }
+                prev = yk;
             }
         }
         for (var i = 0; i < problems.size(); i++) {

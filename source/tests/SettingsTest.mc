@@ -63,7 +63,7 @@ class SettingsTest {
         Test.assertEqual(o.rangeArcEnds, 0);
         Test.assertEqual(o.period, Settings.PERIOD_LAST_24H);
         Test.assertEqual(o.colours, Colours.EMBER);
-        Test.assertEqual(o.distRange, Settings.DIST_RANGE_FIXED);
+        Test.assertEqual(o.distRange, Distribution.FIXED);
         Test.assertEqualMessage(o.theme, 1, "the timeline theme is Lite's to choose");
         Test.assertEqualMessage(o.bands, 1, "and the distribution's bands");
         Test.assertEqualMessage(o.layout, Layout.GAUGE, "Lite's timeline is the gauge");
