@@ -15,8 +15,8 @@
     <string id="SettingTheme">Timeline theme</string>
     <string id="SettingBands">Distribution bands</string>
     <string id="SettingDistRange">Distribution range</string>
-    <string id="SettingShowStats">Low / avg / high</string>
-    <string id="SettingStatColours">Low / avg / high colours</string>
+    <string id="SettingShowStats">Low/avg/high</string>
+    <string id="SettingStatColours">Low/avg/high colours</string>
     <string id="SettingLayout">Layout</string>
     <string id="SettingColours">Colours</string>
     <string id="SettingRangeArc">Range arc</string>

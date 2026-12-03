@@ -875,8 +875,8 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `theme` | Timeline theme | number | 0 Bars, 1 Curve | 0 | Lite, Premium |
 | `bands` | Distribution bands | number | 0 10 bpm, 1 Zones | 0 | Lite, Premium |
 | `distRange` | Distribution range | number | 0 Fixed, 40 to the maximum, 1 Adaptive | 0 | Premium. Lite: 0 |
-| `showStats` | Low / avg / high | boolean | on, off | off | Premium. Lite: on |
-| `statColours` | Low / avg / high colours | boolean | on, off | off | Premium. Lite: off |
+| `showStats` | Low/avg/high | boolean | on, off | off | Premium. Lite: on |
+| `statColours` | Low/avg/high colours | boolean | on, off | off | Premium. Lite: off |
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
 | `colours` | Colours | number | 0 Ember, 1 Zones, 2 Ice, 3 Mono | 0 | Premium. Lite: 0 |
 | `rangeArc` | Range arc | boolean | on, off | off | Premium. Lite: off |
@@ -921,6 +921,11 @@ the watch read and write the same properties.
   (§17.2).
 - The menu covers the face, so a value is stepped blind and seen after backing out. Accepted for
   0.1.0, as Matrix Time accepted it.
+- The names of the two low/avg/high rows are `Low/avg/high` and `Low/avg/high colours`, without
+  spaces round the slashes: the focused `Low / avg / high colours` reached the star of its locked row
+  at 260 px (0 px to spare). `tools/check-font-config.py` holds every name and value, focused or not,
+  to at least 2 px before the star and before the screen's edge along a row in the middle, on every
+  family.
 - The values' names are the phone's: one string per value in `resources/strings/strings.xml`, shared
   by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s first reads
   `Fixed, 40 to max HR`, and a switch reads `On` or `Off`.
@@ -932,7 +937,9 @@ the watch read and write the same properties.
   phone switches, and the confirmation, but the face records nothing yet: what they switch and erase
   comes with the recorder (#15), which takes `SettingsMenu.clearHistory()` over and acknowledges a
   clearing asked for on the phone (§17.4). Until then the phone's *Clear history* stays as it was
-  set. The range arc (§12) is not drawn yet either: its two rows only store their values.
+  set. The range arc (§12) is not drawn yet either (#56): its two rows only store their values.
+  The menu's fonts and the list of its rows are let go whenever the menu is hidden (back, the
+  system, or a view over it) and taken back when it is shown again.
 
 ### 15.3 Lite: the Premium settings dimmed
 
@@ -954,8 +961,10 @@ Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `co
 `Toybox/WatchUi/Menu2.html`]**, so the menu is a `WatchUi.CustomMenu` (API level 3.0.0, available to
 watch faces **[doc]**): it is the only menu whose rows the face draws itself, and so the only way to
 dim one. Both editions use it, so that the two look alike. That a `CustomMenu` can be returned from
-`getSettingsView()` is **[assumed]**, **[measure]**; if it cannot, the menu is a `Menu2` whose
-locked rows carry `Premium` as their value, undimmed.
+`getSettingsView()` is **[assumed]**, **[measure]** (the owner, at the next sideload: *Customize*
+opens the menu). If it cannot, `getSettingsView()` returns a plain `View` whose delegate pushes this
+same `CustomMenu`, as the SDK's `Analog` sample does for its settings menu: the rows, the dimming and
+the star, with no text, stay as they are; only the step into the menu is one more.
 
 **What the face decides and what the system does.** The face draws the inside of each row (a
 `CustomMenuItem`'s `draw(dc)`) and the title's drawable. The system lays out the title, decides how
@@ -978,9 +987,11 @@ rule that a locked row does nothing is the same on both.
 The menu's text is in Saira Semi Condensed, the face's typeface, at the sizes above (§6.7); the
 confirmation of *Clear history* is the system's `WatchUi.Confirmation`, in its own fonts.
 
-**On the phone**, Lite's settings screen lists Lite's five settings only. Whether `settings.xml` can
-show an entry disabled was not established, and a setting that can be changed and does nothing would
-be a defect, so the teaser is on the watch only (§22). Lite declares only its own five properties;
+**On the phone**, Lite's settings screen lists Lite's five settings only. The SDK's `resources.xsd`
+gives `settingConfig` a `readonly` attribute, and the Connect IQ documentation offers it for every
+type but `list` and `password`: Premium's settings are mostly lists, which cannot be shown read-only,
+and a read-only switch would show a value Lite does not use as if it were the wearer's. So the teaser
+is on the watch only (§22). Lite declares only its own five properties;
 Premium's `properties.xml` adds the rest (a Premium table joins Lite's, proved in Matrix Time).
 Settings files merge in the order of the resource path (seen in the compiled `*-settings.json`,
 SDK 9.3.0), so Lite's screen is a file of its own, `lite/resources-base/settings/settings.xml`, on

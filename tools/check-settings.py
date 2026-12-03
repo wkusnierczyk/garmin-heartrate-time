@@ -15,7 +15,11 @@ source/utils/MenuRows.mc (#18). This holds the three to the table, per edition:
     in the table's order, each named as the table names it, a list with as many entries as the
     table has values, numbered from 0, a switch as a boolean;
   - the menu's rows are the table's settings in its order, and the ones it leaves open in Lite
-    are the ones the table gives Lite.
+    are the ones the table gives Lite; MenuRows gives each its kind and number of values, and
+    names it and its values with the phone's strings, in the phone's order;
+  - Settings.read reads every setting but the action, each list with its number of values.
+
+The resource paths are read from the jungles, as monkeyc reads them.
 
 A setting added on one side only, a default that drifted or a list that lost an entry fails
 here; the unit tests (SettingsTest, SettingsMenuTest) check the same schema from inside a build.
@@ -26,13 +30,7 @@ import re
 import sys
 
 DESIGN = 'design/DESIGN.md'
-# Each edition's resource directories in its jungles' order (monkey.jungle's resources and the
-# families', then the edition's own). Settings files merge in this order.
-PATHS = {
-    'lite': ['resources', 'lite/resources-base'],
-    'premium': ['resources', 'premium/resources-base'],
-    'dev': ['resources', 'premium/resources-base', 'dev/resources-base'],
-}
+EDITIONS = ('lite', 'premium', 'dev')
 # Not a setting: the property table's marker (playbook, reference/settings.md).
 MARKER = 'settingsSchema'
 
@@ -52,6 +50,24 @@ def read(path):
 
 def strip_comments(text):
     return re.sub(r'<!--.*?-->', '', text, flags=re.S)
+
+
+def jungle_paths(edition):
+    """The edition's resource directories, as its build reads them: monkey.jungle, then the
+    edition's jungle, each base.resourcePath line expanding $(base.resourcePath) to the value so
+    far, from monkeyc's default, resources. Settings files merge in this order. (The families'
+    resources-<family> directories hold fonts alone, and are left out.)"""
+    value = 'resources'
+    for j in ('monkey.jungle', f'{edition}.jungle'):
+        for line in read(j).splitlines():
+            m = re.match(r'\s*base\.resourcePath\s*=\s*(.*?)\s*$', line)
+            if m:
+                value = m.group(1).replace('$(base.resourcePath)', value)
+    return [d for d in value.split(';') if d]
+
+
+PATHS = {e: jungle_paths(e) for e in EDITIONS}
+phone = {}
 
 
 # ----------------------------------------------------------------------- the design's table
@@ -118,9 +134,7 @@ def string(edition, sid):
 # ----------------------------------------------------------------------- per edition
 for edition, paths in PATHS.items():
     print(f"\n{edition.upper()}")
-    jungle = read(f'{edition}.jungle')
-    for d in paths[1:]:
-        ok(d in jungle, f"{edition}.jungle must put {d} on the resource path")
+    ok(all(os.path.isdir(d) for d in paths), f"its resource path, from the jungles: {';'.join(paths)}")
     props, settings = {}, []
     for d in paths:
         for f in (f'{d}/properties/properties.xml',):
@@ -135,6 +149,7 @@ for edition, paths in PATHS.items():
             for m in re.finditer(r'<setting propertyKey="@Properties\.(\w+)" title="@Strings\.(\w+)">(.*?)</setting>',
                                  strip_comments(read(f)), re.S):
                 settings.append((m.group(1), m.group(2), m.group(3)))
+    phone[edition] = settings
     want = [r for r in rows if edition in editions_of(r)]
     declared = sorted(k for k in props if k != MARKER)
     ok(declared == sorted(r['key'] for r in want),
@@ -170,14 +185,96 @@ for edition, paths in PATHS.items():
 print("\nMENU")
 consts = dict(re.findall(r'static const (\w+) = "(\w+)";', read('source/utils/Settings.mc')))
 menurows = read('source/utils/MenuRows.mc')
+
+
+def body(name):
+    m = re.search(rf'function {name}\([^)]*\)[^{{]*\{{(.*?)\n    \}}', menurows, re.S)
+    return m.group(1) if m else ''
+
+
+def branches(name):
+    """A function of MenuRows as {key: what it returns}: each `if (key.equals(Settings.X) || ...)
+    { return E; }`, and the last return for every other key (under '*')."""
+    b = body(name)
+    got = {}
+    for m in re.finditer(r'if \((.*?)\) \{\s*return (.*?);\s*\}', b, re.S):
+        for c in re.findall(r'Settings\.(\w+)', m.group(1)):
+            got.setdefault(consts.get(c), ' '.join(m.group(2).split()))
+    tail = re.findall(r'return (.*?);', b[b.rfind('}') + 1:] if '}' in b else b, re.S)
+    got['*'] = ' '.join(tail[-1].split()) if tail else None
+    return got
+
+
+def of(table, key):
+    return table.get(key, table['*'])
+
+
 keys_m = re.search(r'function keys\(\)[^{]*\{(.*?)\n    \}', menurows, re.S)
 menu_keys = [consts.get(c) for c in re.findall(r'Settings\.(\w+)', keys_m.group(1))] if keys_m else []
-store_rows = [r['key'] for r in rows if r['edition'] and not r['edition'].startswith('development build')]
-ok(menu_keys == store_rows, f"MenuRows.keys must be §15.1's settings in its order ({menu_keys})")
+store = [r for r in rows if r['edition'] and not r['edition'].startswith('development build')]
+ok(menu_keys == [r['key'] for r in store], f"MenuRows.keys must be §15.1's settings in its order ({menu_keys})")
 locked_m = re.search(r'function locked\([^)]*\)[^{]*\{(.*?)\n    \}', menurows, re.S)
 open_in_lite = sorted(consts.get(c) for c in re.findall(r'Settings\.(\w+)', locked_m.group(1))) if locked_m else []
 want_open = sorted(r['key'] for r in rows if r['edition'].startswith('Lite'))
 ok(open_in_lite == want_open, f"MenuRows.locked must leave open in Lite exactly the table's Lite settings ({open_in_lite})")
+
+
+def kind(r):
+    if r['type'] == 'number':
+        return 'LIST'
+    return 'ACTION' if 'action' in r['values'] else 'SWITCH'
+
+
+kinds, counts = branches('kindOf'), branches('count')
+bad = [r['key'] for r in store if of(kinds, r['key']) != kind(r)]
+ok(not bad, "MenuRows.kindOf must make each number a list, each on/off a switch and the action an action"
+   + (f" (not: {bad})" if bad else ""))
+want_count = {'LIST': None, 'SWITCH': 2, 'ACTION': 0}
+
+
+def count_in_menu(key):
+    c = of(counts, key)
+    if c and re.fullmatch(r'\d+', c):
+        return int(c)
+    # The last return: (kindOf(key) == ACTION) ? 0 : 2
+    m = re.fullmatch(r'\(kindOf\(key\) == ACTION\) \? (\d+) : (\d+)', c or '')
+    return (int(m.group(1)) if of(kinds, key) == 'ACTION' else int(m.group(2))) if m else None
+
+
+bad = [f"{r['key']} {count_in_menu(r['key'])}" for r in store
+       if count_in_menu(r['key']) != (count_of(r) if kind(r) == 'LIST' else want_count[kind(r)])]
+ok(not bad, "MenuRows.count must give each list the table's number of values, a switch 2 and the action 0"
+   + (f" (not: {bad})" if bad else ""))
+
+# The names and the values' names: the menu's are the phone's, string id for string id.
+names, labels = branches('nameOf'), branches('labelsOf')
+bad = []
+for edition in EDITIONS:
+    on_phone = {k: (title, re.findall(r'<listEntry value="\d+">@Strings\.(\w+)</listEntry>', b))
+                for k, title, b in phone.get(edition, [])}
+    for r in store:
+        k = r['key']
+        if k not in on_phone:
+            continue
+        title, entries = on_phone[k]
+        if of(names, k) != f'Rez.Strings.{title}':
+            bad.append(f"{edition}: {k} is named {of(names, k)} on the watch, {title} on the phone")
+        got = re.findall(r'Rez\.Strings\.(\w+)', of(labels, k) or '')
+        want = entries if kind(r) == 'LIST' else (['ValueOff', 'ValueOn'] if kind(r) == 'SWITCH' else [])
+        if got != want:
+            bad.append(f"{edition}: {k}'s values are {got} on the watch, {want} on the phone")
+ok(not bad, "MenuRows.nameOf and labelsOf must name each setting and its values as the phone does, in order"
+   + (f" (not: {bad})" if bad else ""))
+ok([string('premium', 'ValueOff'), string('premium', 'ValueOn')] == ['Off', 'On'], "a switch's values read Off and On")
+
+# Settings.read reads every setting but the action, a list with the table's number of values.
+read_src = read('source/utils/Settings.mc')
+choices = {consts.get(c): int(n) for c, n in re.findall(r'getChoice\((\w+), s\.\w+, (\d+)\)', read_src)}
+booleans = sorted(consts.get(c) for c in re.findall(r'getBoolean\((\w+), s\.\w+\)', read_src))
+ok(choices == {r['key']: count_of(r) for r in store if kind(r) == 'LIST'},
+   f"Settings.read must read each list with the table's number of values ({choices})")
+ok(booleans == sorted(r['key'] for r in store if kind(r) == 'SWITCH'),
+   f"Settings.read must read each switch, and not the action ({booleans})")
 
 if fail:
     print(f"\n{len(fail)} check(s) failed.")

@@ -1,6 +1,7 @@
 using Toybox.Application;
 using Toybox.Application.Properties;
 using Toybox.Graphics;
+using Toybox.Math;
 using Toybox.Test;
 using Toybox.WatchUi;
 
@@ -101,7 +102,7 @@ class SettingsMenuTest {
                 Test.assertEqual(Application.loadResource(labels[1]) as String, "On");
             }
         }
-        Test.assertEqual(Application.loadResource(MenuRows.nameOf(Settings.SHOW_STATS)) as String, "Low / avg / high");
+        Test.assertEqual(Application.loadResource(MenuRows.nameOf(Settings.SHOW_STATS)) as String, "Low/avg/high");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.PERIOD)[2]) as String, "Last 24 h");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.COLOURS)[1]) as String, "Zones");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.RANGE_ARC_ENDS)[2]) as String, "Adaptive");
@@ -221,9 +222,30 @@ class SettingsMenuTest {
         Test.assertMessage(p.textColours[0] == dimmed[0] && p.textColours[1] == dimmed[1], "both dimmed");
         Test.assertMessage(dimmed[0] != MenuLook.textColours(false, false, mip)[0] || mip, "dimmer than an open row's");
         Test.assertEqualMessage(p.polygons.size(), 1, "one star");
-        Test.assertEqualMessage(p.polygonColours[0], MenuLook.star(mip), "amber");
+        // The design's figures as literals (§15.3; the simulator's drawMenu), not the code's
+        // constants: the star amber #FFB020 (#FFAA00 on MIP), its right point at x 346 of 416
+        // (0.832), its top point 10 above the label's baseline at 28 (0.0673); a locked label
+        // white at 35 % and its value the dim colour at 35 %.
+        Test.assertEqualMessage(MenuLook.star(false), 0xFFB020, "the star is #FFB020");
+        Test.assertEqualMessage(MenuLook.star(true), 0xFFAA00, "and #FFAA00 on MIP");
+        Test.assertEqualMessage(p.polygonColours[0], mip ? 0xFFAA00 : 0xFFB020, "drawn so");
+        var lockedColours = MenuLook.textColours(true, false, false);
+        Test.assertMessage(lockedColours[0] == 0x595959 && lockedColours[1] == 0x323634, "dimmed to 35 %");
         var star = p.polygons[0];
         Test.assertEqualMessage(star.size(), 10, "five points");
+        var right = -1;
+        var top = 100000;
+        for (var i = 0; i < star.size(); i++) {
+            if (star[i][0] > right) {
+                right = star[i][0].toNumber();
+            }
+            if (star[i][1] < top) {
+                top = star[i][1].toNumber();
+            }
+        }
+        Test.assertEqualMessage(right, Math.round(0.832 * s).toNumber(), "its right point at 0.832 of s");
+        Test.assertEqualMessage(top, Math.round(28.0 / 416 * s).toNumber() - Math.round(10.0 / 416 * s).toNumber(),
+            "its top point 10 above the label's baseline at 28");
         var cx = Geometry.len(MenuLook.STAR_X, s);
         var r = Geometry.len(MenuLook.STAR_R, s);
         for (var i = 0; i < star.size(); i++) {

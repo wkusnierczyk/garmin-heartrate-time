@@ -27,6 +27,8 @@ module SettingsMenu {
     var items as Array<SettingsMenuItem> = [] as Array<SettingsMenuItem>;
     // A 64-colour MIP screen, told as Face tells it (§10.3).
     var mip as Boolean = false;
+    // s of the screen, read once per menu rather than for every row it draws.
+    var _side as Number = 0;
 
     function fontIds() as Array<ResourceId> {
         return [Rez.Fonts.MenuTitle, Rez.Fonts.MenuLabel, Rez.Fonts.MenuFocus, Rez.Fonts.MenuValue] as Array<ResourceId>;
@@ -34,19 +36,20 @@ module SettingsMenu {
 
     // s of the screen (§4): every length of a row is a fraction of it.
     function side() as Number {
-        var d = System.getDeviceSettings();
-        return Geometry.side(d.screenWidth, d.screenHeight);
+        if (_side <= 0) {
+            var d = System.getDeviceSettings();
+            _side = Geometry.side(d.screenWidth, d.screenHeight);
+        }
+        return _side;
     }
 
     // The menu with the face's rows, their texts up to date.
     function build() as WatchUi.CustomMenu {
         mip = !(System has :getDisplayMode);
+        _side = 0;
         loadFonts();
         var h = Geometry.len(MenuLook.HEIGHT, side());
-        var menu = new WatchUi.CustomMenu(h, Graphics.COLOR_BLACK, {
-            :focusItemHeight => h,
-            :title => new SettingsMenuTitle()
-        });
+        var menu = new SettingsMenuView(h);
         items = [] as Array<SettingsMenuItem>;
         var keys = MenuRows.keys();
         for (var i = 0; i < keys.size(); i++) {
@@ -74,7 +77,22 @@ module SettingsMenu {
         return f;
     }
 
-    // The menu closed: its rows and fonts are let go.
+    // The menu shown again (first, or back from the confirmation or a page of the development
+    // build): its rows are the ones to keep up to date, with the settings as they are now.
+    function attach(menu as WatchUi.CustomMenu) as Void {
+        items = [] as Array<SettingsMenuItem>;
+        for (var i = 0; ; i++) {
+            var item = menu.getItem(i);
+            if (item == null) {
+                break;
+            }
+            items.add(item as SettingsMenuItem);
+        }
+        refresh();
+    }
+
+    // The menu hidden, by back, by the system or under another view: its rows and fonts are let
+    // go. A row drawn again loads the fonts again (loadFonts), and attach takes the rows back.
     function close() as Void {
         items = [] as Array<SettingsMenuItem>;
         fonts = null;
@@ -172,6 +190,30 @@ module SettingsMenu {
             _painter = p;
         }
         return p;
+    }
+
+}
+
+
+// The menu itself: a CustomMenu that lets its resources go whenever it is hidden, however it
+// was dismissed (back, a timeout, the system), and takes its rows back when shown again.
+class SettingsMenuView extends WatchUi.CustomMenu {
+
+    function initialize(rowHeight as Number) {
+        CustomMenu.initialize(rowHeight, Graphics.COLOR_BLACK, {
+            :focusItemHeight => rowHeight,
+            :title => new SettingsMenuTitle()
+        });
+    }
+
+    function onShow() as Void {
+        CustomMenu.onShow();
+        SettingsMenu.attach(self);
+    }
+
+    function onHide() as Void {
+        CustomMenu.onHide();
+        SettingsMenu.close();
     }
 
 }

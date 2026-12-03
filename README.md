@@ -76,8 +76,8 @@ is the one the face draws by.
 | Timeline theme | Bars, Curve | Bars | yes |
 | Distribution bands | 10 bpm, Zones | 10 bpm | yes |
 | Distribution range | Fixed, 40 to max HR; Adaptive | Fixed | fixed |
-| Low / avg / high | On, Off | Off | always on |
-| Low / avg / high colours | On, Off | Off | off |
+| Low/avg/high | On, Off | Off | always on |
+| Low/avg/high colours | On, Off | Off | off |
 | Layout | Plot in the centre, Plot as a gauge | Plot in the centre | follows the plot |
 | Colours | Ember, Zones, Ice, Mono | Ember | Ember |
 | Range arc | On, Off | Off | off |
