@@ -7,105 +7,88 @@ using Toybox.WatchUi;
 import Toybox.Lang;
 
 
-// The face's settings on the watch (DESIGN.md §15.2, §15.3; #18), what getSettingsView()
-// returns in every edition: one row per setting, the fourteen of §15.1 in that order (MenuRows),
-// the name and under it the value the face draws by. Select steps a list, flips a switch, and on
-// Clear history asks first. The phone and the watch read and write the same properties.
+// The face's settings on the watch (DESIGN.md §15.2, §15.3; #18, #57), what getSettingsView()
+// returns in every edition: the watch's own menu, a WatchUi.Menu2, with one row per setting, the
+// fourteen of §15.1 in that order (MenuRows), the name and under it the value the face draws by.
+// Select steps a list, flips a switch, and on Clear history asks first. The phone and the watch
+// read and write the same properties.
 //
-// A WatchUi.CustomMenu, not a Menu2, because a Menu2 cannot dim a row (§15.3), and Lite shows
-// Premium's rows dimmed, with an amber star at their right and no text (owner, 2026-12-03). The
-// face draws the inside of each row and the title, in Saira Semi Condensed as every other text
-// of the face; the system lays the rows out, scrolls and says which one is focused.
+// The system draws the menu: its title, its rows' texts in the watch's fonts, the focus and the
+// scrolling. The face picks the kind of each row:
+//   - a list: a MenuItem, its value as the sub-label;
+//   - a switch: a ToggleMenuItem, the system's toggle showing it;
+//   - Clear history: a MenuItem with no sub-label, which opens a confirmation;
+//   - in Lite, a setting Lite fixes (locked): an IconMenuItem with the amber star (StarIcon) at
+//     its right and Lite's value as the sub-label; select does nothing. A Menu2 cannot dim a row,
+//     so it is not dimmed (owner, 2026-12-03).
+// The face's own drawn menu (a CustomMenu, #18) drew its rows small inside the system's larger
+// rows, under the system's focus highlight (#57); the owner chose the standard menu.
 //
 // The development build's menu (DevMenu) is this one with its own rows after Clear history.
 module SettingsMenu {
 
-    // The menu's fonts while it is open, in this order: the title's, a label's, the focused
-    // label's and a value's (MenuLook's sizes).
-    var fonts as Array<Graphics.FontType>? = null;
-    // The rows of the menu now open, so that a change shows at once.
-    var items as Array<SettingsMenuItem> = [] as Array<SettingsMenuItem>;
-    // A 64-colour MIP screen, told as Face tells it (§10.3).
+    // The menu now open, or just built, so that a change shows at once; null once it is hidden.
+    var menu as SettingsMenuView? = null;
+    // A 64-colour MIP screen, told as Face tells it (§10.3): the star's colour.
     var mip as Boolean = false;
-    // s of the screen, read once per menu rather than for every row it draws.
-    var _side as Number = 0;
 
-    function fontIds() as Array<ResourceId> {
-        return [Rez.Fonts.MenuTitle, Rez.Fonts.MenuLabel, Rez.Fonts.MenuFocus, Rez.Fonts.MenuValue] as Array<ResourceId>;
+    // The menu with the face's rows, their values up to date.
+    function build() as SettingsMenuView {
+        var m = new SettingsMenuView();
+        menu = m;
+        return m;
     }
 
-    // s of the screen (§4): every length of a row is a fraction of it.
-    function side() as Number {
-        if (_side <= 0) {
-            var d = System.getDeviceSettings();
-            _side = Geometry.side(d.screenWidth, d.screenHeight);
-        }
-        return _side;
-    }
-
-    // The menu with the face's rows, their texts up to date.
-    function build() as WatchUi.CustomMenu {
-        mip = !(System has :getDisplayMode);
-        _side = 0;
-        loadFonts();
-        var h = Geometry.len(MenuLook.HEIGHT, side());
-        var menu = new SettingsMenuView(h);
-        items = [] as Array<SettingsMenuItem>;
-        var keys = MenuRows.keys();
-        for (var i = 0; i < keys.size(); i++) {
-            add(menu, new SettingsMenuItem(keys[i], Application.loadResource(MenuRows.nameOf(keys[i])) as String));
-        }
-        refresh();
-        return menu;
-    }
-
-    function add(menu as WatchUi.CustomMenu, item as SettingsMenuItem) as Void {
-        menu.addItem(item);
-        items.add(item);
-    }
-
-    function loadFonts() as Array<Graphics.FontType> {
-        var f = fonts;
-        if (f == null) {
-            var ids = fontIds();
-            f = [] as Array<Graphics.FontType>;
-            for (var i = 0; i < ids.size(); i++) {
-                f.add(WatchUi.loadResource(ids[i]) as Graphics.FontType);
-            }
-            fonts = f;
-        }
-        return f;
-    }
-
-    // The menu shown again (first, or back from the confirmation or a page of the development
-    // build): its rows are the ones to keep up to date, with the settings as they are now.
-    function attach(menu as WatchUi.CustomMenu) as Void {
-        items = [] as Array<SettingsMenuItem>;
-        for (var i = 0; ; i++) {
-            var item = menu.getItem(i);
-            if (item == null) {
-                break;
-            }
-            items.add(item as SettingsMenuItem);
-        }
-        refresh();
-    }
-
-    // The menu hidden, by back, by the system or under another view: its rows and fonts are let
-    // go. A row drawn again loads the fonts again (loadFonts), and attach takes the rows back.
+    // The menu hidden, by back, by the system or under another view: it is let go. Shown again,
+    // it is taken back (SettingsMenuView.onShow).
     function close() as Void {
-        items = [] as Array<SettingsMenuItem>;
-        fonts = null;
+        menu = null;
     }
 
-    // Every row's texts again, from the settings as they are now stored: after a step here, a
-    // change on the phone while the menu is open, or the development build's edition switch.
+    // Every row again, from the settings as they are now stored: after a step here, a change on
+    // the phone while the menu is open, or the development build's edition switch.
     function refresh() as Void {
-        var stored = Settings.read();
-        var premium = Edition.isPremium();
-        var drawn = Settings.derive(stored, premium);
-        for (var i = 0; i < items.size(); i++) {
-            items[i].update(stored, drawn, premium);
+        var m = menu;
+        if (m != null) {
+            m.refresh();
+        }
+    }
+
+    // The row for a setting: its kind (above), name and value; drawn is the settings as the face
+    // draws by (Settings.derive).
+    function itemFor(key as String, drawn as Settings, premium as Boolean) as WatchUi.MenuItem {
+        var name = Application.loadResource(MenuRows.nameOf(key)) as String;
+        if (MenuRows.locked(key, premium)) {
+            return new WatchUi.IconMenuItem(name, valueOf(key, drawn), key, new StarIcon(),
+                { :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT });
+        }
+        if (MenuRows.kindOf(key) == MenuRows.SWITCH) {
+            return new WatchUi.ToggleMenuItem(name, null, key, MenuRows.value(key, drawn) == 1,
+                { :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT });
+        }
+        return new WatchUi.MenuItem(name, valueOf(key, drawn), key, null);
+    }
+
+    // What a row shows under its name: the name of the value the face draws by, or null for the
+    // action, which has none.
+    function valueOf(key as String, drawn as Settings) as String? {
+        var v = MenuRows.value(key, drawn);
+        var labels = MenuRows.labelsOf(key);
+        return (v >= 0 && v < labels.size()) ? Application.loadResource(labels[v]) as String : null;
+    }
+
+    // Brings a row to the settings: a locked row stays an IconMenuItem and an open one keeps its
+    // kind, with the value now drawn; a row whose lock changed (the development build's edition
+    // switch) is replaced.
+    function update(m as WatchUi.Menu2, index as Number, key as String, drawn as Settings, premium as Boolean) as Void {
+        var item = m.getItem(index);
+        var locked = MenuRows.locked(key, premium);
+        if (item == null || (item instanceof WatchUi.IconMenuItem) != locked) {
+            m.updateItem(itemFor(key, drawn, premium), index);
+        } else if (item instanceof WatchUi.ToggleMenuItem) {
+            (item as WatchUi.ToggleMenuItem).setEnabled(MenuRows.value(key, drawn) == 1);
+        } else {
+            item.setSubLabel(valueOf(key, drawn));
         }
     }
 
@@ -121,7 +104,9 @@ module SettingsMenu {
     }
 
     // Select on a list or a switch: writes its next value and tells the face. A locked row, and
-    // the action, write nothing. Returns whether anything was written.
+    // the action, write nothing. Returns whether anything was written. A ToggleMenuItem has
+    // already flipped itself when select is called; the switch it stands for flips here with it,
+    // and refresh() holds the two together.
     function step(key as String) as Boolean {
         var kind = MenuRows.kindOf(key);
         if (kind == MenuRows.ACTION || MenuRows.locked(key, Edition.isPremium())) {
@@ -150,146 +135,62 @@ module SettingsMenu {
         Face.settingsChanged();
     }
 
-    // One row, drawn into its own Dc through a painter: the band and the bar when focused, the
-    // label and the value, and the star on a locked row. The texts stand on their baselines
-    // (MenuLook).
-    function drawRow(dc as Graphics.Dc, p as MenuPainter, label as String, value as String, locked as Boolean,
-        focused as Boolean) as Void {
-        var f = loadFonts();
-        var s = side();
-        p.fill(dc, 0, 0, dc.getWidth(), dc.getHeight(), Graphics.COLOR_BLACK);
-        if (focused) {
-            var band = MenuLook.band(mip);
-            if (band >= 0) {
-                p.fill(dc, 0, 0, dc.getWidth(), dc.getHeight(), band);
-            }
-            p.fill(dc, Geometry.len(MenuLook.BAR_X, s), Geometry.len(MenuLook.BAR_TOP, s),
-                Geometry.stroke(MenuLook.BAR_W, s), Geometry.len(MenuLook.BAR_H, s), MenuLook.bar(mip));
-        }
-        var colours = MenuLook.textColours(locked, focused, mip);
-        var x = Geometry.len(MenuLook.TEXT_X, s);
-        var labelFont = focused ? f[2] : f[1];
-        var labelBase = Geometry.len(MenuLook.LABEL_BASE, s);
-        p.text(dc, x, labelBase - Graphics.getFontAscent(labelFont), labelFont, label, colours[0]);
-        if (value.length() > 0) {
-            p.text(dc, x, Geometry.len(MenuLook.VALUE_BASE, s) - Graphics.getFontAscent(f[3]), f[3], value, colours[1]);
-        }
-        if (locked) {
-            p.polygon(dc, MenuLook.starPoints(Geometry.len(MenuLook.STAR_X, s), labelBase,
-                Geometry.len(MenuLook.STAR_R, s)), MenuLook.star(mip));
-        }
-    }
-
-    // The painter the rows draw through; a test records through its own.
-    var _painter as MenuPainter? = null;
-
-    function painter() as MenuPainter {
-        var p = _painter;
-        if (p == null) {
-            p = new MenuPainter();
-            _painter = p;
-        }
-        return p;
-    }
-
 }
 
 
-// The menu itself: a CustomMenu that lets its resources go whenever it is hidden, however it
-// was dismissed (back, a timeout, the system), and takes its rows back when shown again.
-class SettingsMenuView extends WatchUi.CustomMenu {
+// The menu itself: the application's name as its title (Heartrate Time, Heartrate Time Premium),
+// and the face's rows. It is let go whenever it is hidden, however it was dismissed (back, a
+// timeout, the system), and taken back when shown again.
+class SettingsMenuView extends WatchUi.Menu2 {
 
-    function initialize(rowHeight as Number) {
-        CustomMenu.initialize(rowHeight, Graphics.COLOR_BLACK, {
-            :focusItemHeight => rowHeight,
-            :title => new SettingsMenuTitle()
-        });
+    function initialize() {
+        Menu2.initialize({ :title => Application.loadResource(Rez.Strings.AppName) as String });
+        SettingsMenu.mip = !(System has :getDisplayMode);
+        var premium = Edition.isPremium();
+        var drawn = Settings.derive(Settings.read(), premium);
+        var keys = MenuRows.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            addItem(SettingsMenu.itemFor(keys[i], drawn, premium));
+        }
+    }
+
+    // The face's rows, the first fourteen, as the settings are now.
+    function refresh() as Void {
+        var premium = Edition.isPremium();
+        var drawn = Settings.derive(Settings.read(), premium);
+        var keys = MenuRows.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            SettingsMenu.update(self, i, keys[i], drawn, premium);
+        }
     }
 
     function onShow() as Void {
-        CustomMenu.onShow();
-        SettingsMenu.attach(self);
+        Menu2.onShow();
+        SettingsMenu.menu = self;
+        refresh();
     }
 
     function onHide() as Void {
-        CustomMenu.onHide();
+        Menu2.onHide();
         SettingsMenu.close();
     }
 
 }
 
 
-// What a row is drawn with: three calls on the Dc, which a test replaces to record them.
-class MenuPainter {
-
-    function initialize() {
-    }
-
-    function fill(dc as Graphics.Dc, x as Number, y as Number, w as Number, h as Number, colour as Number) as Void {
-        dc.setColor(colour, colour);
-        dc.fillRectangle(x, y, w, h);
-    }
-
-    function text(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
-        colour as Number) as Void {
-        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, top, font, text, Graphics.TEXT_JUSTIFY_LEFT);
-    }
-
-    function polygon(dc as Graphics.Dc, points as Array<Graphics.Point2D>, colour as Number) as Void {
-        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(points);
-    }
-
-}
-
-
-// A row of the menu: a setting, by its property's key. What it shows is set by update().
-class SettingsMenuItem extends WatchUi.CustomMenuItem {
-
-    var label as String;
-    var value as String = "";
-    var locked as Boolean = false;
-
-    function initialize(id as String, label as String) {
-        CustomMenuItem.initialize(id, {});
-        self.label = label;
-    }
-
-    // The value the face draws by, which in Lite is Lite's for a locked row (§15.2, §15.3).
-    function update(stored as Settings, drawn as Settings, premium as Boolean) as Void {
-        var key = getId() as String;
-        locked = MenuRows.locked(key, premium);
-        var v = MenuRows.value(key, drawn);
-        var labels = MenuRows.labelsOf(key);
-        value = (v >= 0 && v < labels.size()) ? Application.loadResource(labels[v]) as String : "";
-    }
-
-    function draw(dc as Graphics.Dc) as Void {
-        SettingsMenu.drawRow(dc, SettingsMenu.painter(), label, value, locked, isFocused());
-    }
-
-}
-
-
-// The menu's title: the application's name, Heartrate Time or Heartrate Time Premium, dim and
-// centred in the place the system gives it.
-class SettingsMenuTitle extends WatchUi.Drawable {
-
-    private var _title as String;
+// The amber star of a row Lite locks (owner, 2026-12-03): centred in the icon's box, which the
+// system sizes and places.
+class StarIcon extends WatchUi.Drawable {
 
     function initialize() {
         Drawable.initialize({});
-        _title = Application.loadResource(Rez.Strings.AppName) as String;
     }
 
     function draw(dc as Graphics.Dc) as Void {
-        var font = SettingsMenu.loadFonts()[0];
-        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
-        dc.clear();
-        dc.setColor(Colours.dim(SettingsMenu.mip), Graphics.COLOR_TRANSPARENT);
-        dc.drawText(dc.getWidth() / 2, (dc.getHeight() - dc.getFontHeight(font)) / 2, font, _title,
-            Graphics.TEXT_JUSTIFY_CENTER);
+        var w = dc.getWidth();
+        var h = dc.getHeight();
+        dc.setColor(MenuLook.star(SettingsMenu.mip), Graphics.COLOR_TRANSPARENT);
+        dc.fillPolygon(MenuLook.starPoints(w / 2, h / 2, MenuLook.starRadius(w, h)));
     }
 
 }
@@ -308,9 +209,12 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             WatchUi.pushView(page[0], page[1], WatchUi.SLIDE_IMMEDIATE);
             return;
         }
-        if (SettingsMenu.step(key)) {
-            WatchUi.requestUpdate();
+        // Nothing written (a locked row, or a write refused): a toggle that flipped itself is put
+        // back.
+        if (!SettingsMenu.step(key)) {
+            SettingsMenu.refresh();
         }
+        WatchUi.requestUpdate();
     }
 
     function onBack() as Void {
