@@ -262,16 +262,19 @@ With px the time's size, the parts and the gaps between them, left to right:
 | Time | its digit cells plus the colon |
 | Gap | 12 px (0.273 of the time's size) |
 | Heart | 1.64 hs, the heart's own width (33 px at 416, in whole pixels), centred in it; then 4 px (0.091 of the time's size). The design had 2.2 hs; narrowed with the heart's growth (#43) |
-| Heart rate | **three digit cells, always** |
+| Heart rate | its digits as drawn, a cell each (two or three; `--` is two dashes, each its own width) |
 | Gap, `BPM` | 6 px (0.136 of the time's size), then the width of `BPM` |
 
-The group is centred on cx. **Its width depends on the settings and on how many digits the hour
-has, never on which digits are shown** (owner, mock 4): the heart rate reserves three cells whatever
-its value.
+**The group is centred on cx on what is drawn** (owner, 2026-12-03, #43): the time with as many hour
+digits as it has, `AM`/`PM` if shown, the heart, the heart rate's digits as drawn and `BPM`. **Its
+width depends on the settings and on how many digits the hour and the heart rate have, never on
+which digits are shown** (owner, mock 4): digits never move as they tick.
 
-- The heart rate is left-aligned in its three cells, so it stands against the heart, and `BPM`
-  follows the digits actually drawn: it moves by one cell when the heart rate passes between 99 and
-  100, and nothing else moves **[mock]**.
+- The whole group moves by half a cell when the heart rate passes between 99 and 100, or the hour
+  between 9 and 10 (12 and 1) on a 12-hour watch, and when the reading becomes `--` or comes back;
+  nothing else moves it. Until #43's second round the heart rate kept three cells whatever its
+  value, so with a two-digit rate the drawn line stood half a cell left of centre (14 px at 52, seen
+  on the owner's watch).
 - The heart stands on the baseline: its tip is on it and the top of its lobes at the digits' cap
   height, so its centre is 0.8 hs above the baseline (16.2 px at 416). The owner asked on the wrist for
   the heart to be the size of the text (#43); it was 0.17 × the time's size before, 11.5 px high.
@@ -279,6 +282,14 @@ its value.
   and 4 px above, and on the other screens within a pixel of the fractions of s they were before
   (#43). A larger time and another typeface are on trial in the development build (#43); the size and
   the typeface here stay until the owner chooses.
+- The development build's line trial (#43) can also hide `AM`/`PM`, `BPM` or both (*Line labels*), and
+  show the widest line the watch's 12/24-hour setting can draw in place of the clock and the heart
+  rate (*Line sample*); the group is then what is drawn and is centred the same way. Lite and Premium
+  keep both labels until the owner decides. No overrun of the room is acceptable (owner,
+  2026-12-03): the room is the round screen in the centre layout and the inside of the gauge in the
+  gauge layout, at the line's row farthest from the centre. The widths at the trial's three sizes
+  are in #43's second PR; none fits the widest 12-hour line (10:00 to 12:59, a three-digit heart
+  rate) with both labels in either layout.
 - In always-on the time stands alone and is centred (§14.2).
 
 ### 6.3 Fixed cells
@@ -342,9 +353,10 @@ sibling faces (`playbook/reference/fonts.md`).
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
-- The development build's line-size trial (#43) carries the line's fonts at 52, 60 and 68 px too,
-  and in Barlow Semi Condensed and Saira Semi Condensed (OFL, google/fonts), at 416 only, from
-  `dev/fonts/`; Lite and Premium carry none of them.
+- The development build's line trial (#43) carries the owner's three candidates for the line's
+  fonts, Saira Semi Condensed with the time at 48 and 50 px and Barlow Semi Condensed at 52 px (OFL,
+  google/fonts; the labels at half, the weights as above), at 416 only, from `dev/fonts/`; Lite and
+  Premium carry none of them.
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu uses the system's fonts (§15.2).
@@ -775,7 +787,9 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `recordHistory` | Record history | boolean | on, off: §17.3 | on | Lite, Premium |
 | `clearHistory` | Clear history | boolean | an action: §17.2 | off | Lite, Premium |
 | `devPremium` | Edition | boolean | off Lite, on Premium | off | development build only (§19) |
-| `devLineSize` | Line size | number | 0 to 11: the line-size trial's twelve fonts and sizes | 0 | development build only (#43) |
+| `devLineSize` | Line size | number | 0 Saira 48, 1 Saira 50, 2 Semi 52: the line trial's fonts and sizes | 0 | development build only (#43) |
+| `devLineLabels` | Line labels | number | 0 AM/PM and BPM, 1 BPM hidden, 2 AM/PM hidden, 3 Both hidden | 0 | development build only (#43) |
+| `devLineSample` | Line sample | number | 0 Current time, 1 Widest line | 0 | development build only (#43) |
 
 There is no `showSeconds`: the owner removed the seconds (2026-12-02, #43; §6).
 
@@ -1637,10 +1651,15 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   shows `DEV Lite` or `DEV Premium` in its lower part while awake, clear of everything it draws in
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
-- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with four rows:
+- **The menu** is, for now, a plain `Menu2` (`DevMenu`) from `getSettingsView()` with six rows:
   *Edition* and *Measurements*; the setting the face has so far, *Show date*, which select flips
-  as Premium and which reads `Off: Premium only` and does nothing as Lite; and *Line size*, the
-  line-size trial of #43 (twelve fonts and sizes, for 416 px screens only). When the face's
+  as Premium and which reads `Off: Premium only` and does nothing as Lite; and the line trial of
+  #43: *Line size* (three fonts and sizes, for 416 px screens only), *Line labels* (`AM`/`PM` and
+  `BPM` shown, either hidden, or both) and *Line sample* (the current time and heart rate, or the
+  widest line the watch's 12/24-hour setting can draw, the time and heart rate whose digits'
+  glyphs measure widest in the trial's fonts; the face's label then reads `SAMPLE Lite` or
+  `SAMPLE Prem`). The label adds ` · wide` when that widest line, with the labels chosen, is wider
+  than its room in either layout, and the log gives the widths. When the face's
   settings menu exists (§15.2), the first two rows follow *Clear history* in it and the others go.
 - **The store will be Premium's in this build, whatever the switch says**: 29 pages and a week,
   once the recorder exists (the build has none yet; its service only measures). Switching to Lite

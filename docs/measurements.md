@@ -51,21 +51,38 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    *Heartrate Time Dev*, and choose the entry that customises it (**Customize** on the epix Pro; the
    name differs between watches and software versions).
 2. The menu has two entries for the measurements (and, below them, the face's settings so far,
-   *Show date*, which only the Premium edition can change, and the line-size trial, *Line size*,
-   below):
+   *Show date*, which only the Premium edition can change, and the line trial's three, *Line size*,
+   *Line labels* and *Line sample*, below):
    - **Edition**: *Lite* or *Premium*. Select flips it. The face shows `DEV Lite` or `DEV Premium`
      in its lower part while awake, so back out and look.
    - **Measurements**: opens the page.
-   - **Line size** (#43): the line's typeface and size, shown as for example `Semi 60, 416 px only`
+   - **Line size** (#43): the line's typeface and size, shown as for example `Saira 50, 416 px only`
      (the trial's fonts are made for the epix Pro (Gen 2) 47 mm's 416 px screen alone). Select steps
-     through twelve: Barlow Condensed (`Cond`, the design's), Barlow Semi Condensed (`Semi`) and
-     Saira Semi Condensed (`Saira`), each with the time at 44 (the design's), 52, 60 and 68 px, and
-     `AM`/`PM` and `BPM` at half that. The time, the heart rate, the labels and the always-on time
-     follow; the date keeps its size. When the widest line the watch's 12- or 24-hour setting can
-     draw (a two-digit hour, a three-digit heart rate) does not fit inside the gauge (Lite) or the
-     round screen (Premium), it is drawn anyway and the face's label says so: `DEV Premium · wide`.
-     The device log has every width, in 24 and 12 hours (`line Semi 60 gauge room 302: 24h 366!
-     12h 409!`, `!` for too wide).
+     through the owner's three candidates (2026-12-03): Saira Semi Condensed (`Saira`) with the time
+     at 48 and 50 px, and Barlow Semi Condensed (`Semi`) at 52 px, `AM`/`PM` and `BPM` at half that.
+     The time, the heart rate, the labels and the always-on time follow; the date keeps its size.
+   - **Line labels** (#43): *AM/PM and BPM* (the store builds' line), *BPM hidden*, *AM/PM hidden*
+     or *Both hidden*, in the line awake and, for `AM`/`PM`, in always-on. The line is centred on
+     what is drawn.
+   - **Line sample** (#43): *Current time* (the clock and the heart rate) or *Widest line*: the face
+     draws, in place of them, the widest line the watch's 12- or 24-hour setting can draw, a
+     two-digit hour (10 to 12 in 12 hours) with the minutes and a three-digit heart rate whose
+     digits' glyphs measure widest in the chosen font, awake and in always-on; the heart takes the
+     sample's colour, and the plot, the date and low / avg / high keep their real data. The face's
+     label then reads `SAMPLE Lite` or `SAMPLE Prem`, and the log names the sample (`line sample:
+     12h AM 10:08, 24h 08:08, 208 bpm`).
+
+   When the widest line the watch's 12- or 24-hour setting can draw, with the labels chosen, does
+   not fit the room of either layout (inside the gauge, or the round screen in the centre layout),
+   it is drawn anyway and the face's label says so: `DEV Premium · wide`. The device log has every
+   width, for both layouts, in 24 and 12 hours (`line Saira 48, AM/PM and BPM, gauge room 306: 24h
+   322! 12h 363!`, `!` for too wide).
+
+   **On the wrist, to choose** (#43): in 12-hour time, at an hour from 10 to 12 and with the heart
+   rate above 100 if possible (the widest case; otherwise set *Line sample* to *Widest line*), look
+   at each *Line size* with each *Line labels*, in Lite with the timeline (the gauge) and in Premium
+   with the plot in the centre (*Edition*). Note which combinations read best and which overrun:
+   the line must stay inside the gauge's highest bars, and inside the screen's edge.
 3. On the page, **up and down** (or a swipe up or down) step through thirteen screens, **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 

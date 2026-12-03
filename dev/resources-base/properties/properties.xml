@@ -6,8 +6,12 @@
          resources/properties/properties.xml. -->
     <property id="devPremium" type="boolean">false</property>
 
-    <!-- The line-size trial (#43): the line's typeface and size, 0 to 11, as DevLine has
-         them. 0 is the design's, Barlow Condensed at 44. -->
+    <!-- The line trial (#43), as DevLine has them: the line's typeface and size, 0 to 2
+         (Saira Semi Condensed at 48 and 50, Barlow Semi Condensed at 52); its labels, 0 to 3
+         (both shown, BPM hidden, AM/PM hidden, both hidden); and its sample, 0 the current
+         time and heart rate, 1 the widest line. -->
     <property id="devLineSize" type="number">0</property>
+    <property id="devLineLabels" type="number">0</property>
+    <property id="devLineSample" type="number">0</property>
 
 </properties>

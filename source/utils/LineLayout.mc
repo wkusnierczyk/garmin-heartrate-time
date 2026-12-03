@@ -7,11 +7,12 @@ import Toybox.Lang;
 // drawLine, mono and monoW): strings and widths in, x positions out, with no screen.
 //
 // Every digit has a cell of one width, the widest of the ten digits in its font, and is
-// drawn centred in it; a colon or a dash takes its own width. So the group's width follows
-// the settings and how many digits the hour has, never which digits are shown, and nothing
-// moves when a digit changes. The heart rate keeps three cells whatever its value and stands
-// left-aligned in them, against the heart; BPM follows the digits actually drawn, so it
-// alone moves, by one cell, when the heart rate passes between 99 and 100.
+// drawn centred in it; a colon or a dash takes its own width. The group is centred on what
+// is drawn (owner, 2026-12-03, #43): the time with as many hour digits as it has, AM/PM if
+// shown, the heart, the heart rate's digits as drawn and BPM if shown. So its width follows
+// the settings and how many digits the hour and the heart rate have, never which digits are
+// shown: nothing moves when a digit changes, and the whole group moves by half a cell when
+// the hour or the heart rate gains or loses a digit (or the reading becomes "--").
 module LineLayout {
 
     // §6.2's gaps, as fractions of the time's size, so that they grow with it (#43): at the
@@ -24,9 +25,6 @@ module LineLayout {
     // where the design had 2.2 hs. The heart is as tall as the digits (Heart.unit), and the
     // gaps around it are the line's own (#43).
     const HEART_BOX = 1.64;
-
-    // The heart rate's cells.
-    const RATE_CELLS = 3;
 
     // What the fonts and the screen give: measured once, when the fonts are loaded.
     class Widths {
@@ -99,23 +97,25 @@ module LineLayout {
     }
 
     // The whole line, awake. time is "H:MM" or "HH:MM"; meridiem says whether AM or PM stands
-    // before it (a 12-hour watch); rate is the heart rate as drawn, digits or "--". The owner
-    // removed the seconds (#43): the line is one line, and they made it too wide.
+    // before it (a 12-hour watch); rate is the heart rate as drawn, digits or "--"; bpm whether
+    // BPM follows it (the store builds always; the development build's line trial can hide
+    // either label, #43). The owner removed the seconds (#43): the line is one line, and they
+    // made it too wide.
     function awake(
-        cx as Number, time as String, meridiem as Boolean, rate as String, w as Widths
+        cx as Number, time as String, meridiem as Boolean, rate as String, bpm as Boolean, w as Widths
     ) as Plan {
         var p = new Plan();
         var wa = meridiem ? w.meridiem + w.gapSmall : 0;
         var wm = textWidth(time, w.timeCell, w.timeColon);
-        var wh = RATE_CELLS * w.figureCell;
-        p.width = wa + wm + w.gapHeart + w.heartBox + w.gapRate + wh + w.gapSmall + w.bpm;
+        var wh = textWidth(rate, w.figureCell, w.figureDash);
+        p.width = wa + wm + w.gapHeart + w.heartBox + w.gapRate + wh + (bpm ? w.gapSmall + w.bpm : 0);
         p.left = cx - p.width / 2;
         p.meridiemX = p.left;
         p.timeX = p.left + wa;
         var heartLeft = p.timeX + wm + w.gapHeart;
         p.heartX = heartLeft + w.heartBox / 2;
         p.rateX = heartLeft + w.heartBox + w.gapRate;
-        p.bpmX = p.rateX + textWidth(rate, w.figureCell, w.figureDash) + w.gapSmall;
+        p.bpmX = p.rateX + wh + w.gapSmall;
         return p;
     }
 

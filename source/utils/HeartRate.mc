@@ -42,7 +42,7 @@ module HeartRate {
         return valid(bpm);
     }
 
-    // The digits drawn, never more than the three cells the line keeps for them.
+    // The digits drawn, never more than three: the line is centred on them as drawn (#43).
     function text(bpm as Number?) as String {
         if (bpm == null) {
             return NONE;
