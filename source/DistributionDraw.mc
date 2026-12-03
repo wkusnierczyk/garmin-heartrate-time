@@ -91,7 +91,7 @@ class DistributionDraw {
             }
             return;
         }
-        // A step of boundaries wide enough for the last limit, the widest (Distribution.step); a
+        // A step of boundaries wide enough for the last limit (Distribution.step); a
         // label that would still run into the last one is dropped (Distribution.clearOf).
         var font = self.font;
         var lastText = limits[nb].format("%d");

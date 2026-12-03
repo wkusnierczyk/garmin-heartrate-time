@@ -52,9 +52,10 @@ CHARSETS = {
     # The plot's axis (#16): the end labels' weekdays, months and times, the scale's values, the
     # distribution's durations and zone names (#17), and the empty-history text.
     'Axis': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw',
-    # The gauge's two bottom lines (#16, owner 2026-12-03): the period's ends (weekdays, months,
-    # times, AM and PM), the scale's values, and " to " between them.
-    'GaugeEnds': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot',
+    # The gauge's two bottom lines (#16, owner 2026-12-03): the period's ends (the week's months,
+    # times, AM and PM; no weekday since #52), the scale's values, and " to " between them: no
+    # more than that (#52's review), so the capitals no month or AM/PM has are left out.
+    'GaugeEnds': 'ABCDEFGJLMNOPRSTUVY0123456789: ot',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H). The time and the heart rate are Saira Semi Condensed (owner,
@@ -402,9 +403,9 @@ drawn = {
     'LineLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
                   re.findall(r'"(BPM)"', read('source/utils/LineLayout.mc')),
     'Figures': re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
-    # The gauge's two bottom lines (#16): the ends' weekdays, months and AM or PM, digits and the
-    # colon, and Timeline.TO.
-    'GaugeEnds': re.findall(r'"([A-Z]{3})"', read('source/utils/DateText.mc')) +
+    # The gauge's two bottom lines (#16): the ends' months and AM or PM, digits and the colon,
+    # and Timeline.TO.
+    'GaugeEnds': re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', read('source/utils/DateText.mc'), re.S).group(1)) +
                  re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
                  re.findall(r'const TO = "([^"]*)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
     # The plot's axis (#16): the end labels' weekdays, months, times and AM or PM, the scale's
@@ -421,8 +422,11 @@ drawn = {
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
-ok(len(drawn['GaugeEnds']) == 7 + 12 + 2 + 1 + 1 and ' to ' in drawn['GaugeEnds'],
-   f"the weekdays, the months, AM, PM and Timeline.TO must be found in the source ({len(drawn['GaugeEnds'])} texts)")
+ok(len(drawn['GaugeEnds']) == 12 + 2 + 1 + 1 and ' to ' in drawn['GaugeEnds'],
+   f"the months, AM, PM and Timeline.TO must be found in the source ({len(drawn['GaugeEnds'])} texts)")
+_ends_drawn = {c for t in drawn['GaugeEnds'] for c in t}
+ok(set(CHARSETS['GaugeEnds']) == _ends_drawn, "GaugeEnds must hold no glyph the bottom lines never draw"
+   + ("" if set(CHARSETS['GaugeEnds']) == _ends_drawn else f" (extra {sorted(set(CHARSETS['GaugeEnds']) - _ends_drawn)})"))
 ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
    and any(t.startswith('recording') for t in drawn['Axis']),
    f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
@@ -596,8 +600,7 @@ ok(fit416 is not None and fit416 == want416,
 # midnights, a day and month (the week), and a scale's tens, each before " to " and after it. The
 # ink must stay on the screen (inside the round screen; inside the width on a rectangle), and the
 # first line a pixel clear of the gauge where it ends (its bars and base arc at 45 and 135
-# degrees). How far the widest comes to the bezel is printed against the
-# line's DevLine.MARGIN, which these lines, low in the opening, do not keep on every screen.
+# degrees). Printed: the widest side of each line and its ink's least room to the edge.
 print("\nGAUGE ENDS (the widest side of each bottom line, its ink's least room to the screen's edge, px)")
 datetext = read('source/utils/DateText.mc')
 MONTHS = re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', datetext).group(1))
@@ -749,7 +752,7 @@ ok(not marks_over, "the end labels must stand a pixel under the marks along the 
 # ------------------------------------------------------------- the distribution's labels
 # The distribution (#17, DESIGN.md §9.3) in the centre layout, with low / avg / high (Lite) and
 # without (Premium): the band limits under the boundaries, a step of bands apart that holds 1.5 times
-# the widest and 6 px at 416 (Distribution.step, .labelled; #52), a centred one dropped where it would run into the
+# the last limit's width and 6 px at 416 (Distribution.step, .labelled; #52), a centred one dropped where it would run into the
 # last (Distribution.clearOf), the first left-aligned to the plot's edge and the last
 # right-aligned; or the zones' six names centred under their bands; and the largest band's
 # duration, right-aligned left of the ticks. With the face's arithmetic (Layout.frame,

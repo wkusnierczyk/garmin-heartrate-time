@@ -40,7 +40,7 @@ Decided by the owner over six rounds of the browser mock (2026-12-02).
 | Timeline themes | Bars and curve, a user setting; bars is the default. |
 | Timeline axes | A few ticks on each axis and little text. Vertical: the low and the high value only. Horizontal: the actual time at each end (the time alone for the last 24 hours, on a 12- or 24-hour watch, owner 2026-12-03, #52; dates for the week), no ticks at the ends, small disks between: at the quarter points, or at each midnight for the week. |
 | Periods | Hour, day (since midnight), last 24 hours and week. |
-| Distribution | Always bars, always in the centre. Vertical ticks with the lower and upper value; under the bars, the band limits at the boundaries (every one or every second as space allows), or `Z1` to `Z5` for zones. |
+| Distribution | Always bars, always in the centre. Vertical ticks with the lower and upper value; under the bars, the band limits at the boundaries (every so many bands as their width needs, #52), or `Z1` to `Z5` for zones. |
 | Distribution bands | Bands of 10 bpm or the heart-rate zones, a user setting. |
 | Distribution range | Fixed by default: from 40 bpm to the maximum heart rate the watch holds for the wearer. A setting switches to a range that adapts to the actual values. |
 | Colours | Ember is the default: dim amber for low heart rates, through orange, to bright red for high ones. A setting offers the other sets: Garmin's zone colours as Garmin defines them (grey for zone 1 and below, blue, green, orange, red for zone 5), Ice and Mono. |

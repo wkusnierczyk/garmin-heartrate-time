@@ -56,6 +56,80 @@ class PlotTextsTest {
         }
     }
 
+    // Through Plot.draw, as the face draws (#52's review): the timeline in both layouts and the
+    // distribution, into the buffer and straight to the screen, with the fonts the face loads
+    // (Face.plotFontIds) and a RecordingFace as the plot's face. Every text but the gauge's two
+    // bottom lines is in the axis font, at Layout.AXIS_SIZE as the scaler rounds it here; the
+    // bottom lines, six texts on their two baselines, at ENDS_SIZE. A text in the wrong font, a
+    // font id swapped in Face.plotFontIds, or a bottom line off its baseline fails here.
+    (:test)
+    static function thePlotsAreDrawnInTheirFonts(logger as Test.Logger) as Boolean {
+        var settings = System.getDeviceSettings();
+        var width = settings.screenWidth;
+        var height = settings.screenHeight;
+        var s = Geometry.side(width, height);
+        var axisEm = LayoutTest.scalerSize(Layout.AXIS_SIZE, s);
+        var endsEm = LayoutTest.scalerSize(Layout.ENDS_SIZE, s);
+        var buffer = Graphics.createBufferedBitmap({ :width => 16, :height => 16 }).get();
+        if (buffer == null) {
+            return false;
+        }
+        var dc = (buffer as Graphics.BufferedBitmap).getDc();
+        var ids = Face.plotFontIds();
+        var problems = [] as Array<String>;
+        // [layout, plot]: the timeline in the centre and as the gauge, the distribution (always
+        // in the centre).
+        var cases = [[Layout.CENTRE, Settings.PLOT_TIMELINE], [Layout.GAUGE, Settings.PLOT_TIMELINE],
+                     [Layout.CENTRE, Settings.PLOT_DISTRIBUTION]] as Array<Array<Number> >;
+        for (var c = 0; c < cases.size(); c++) {
+            var layout = cases[c][0];
+            var f = Layout.frame(width, height, layout, c == 2);
+            var st = PlotTest.settings(Period.LAST_24H);
+            st.plot = cases[c][1];
+            st.layout = layout;
+            for (var direct = 0; direct < 2; direct++) {
+                var what = ((layout == Layout.GAUGE) ? "gauge" : "centre") + ((c == 2) ? " distribution" : " timeline")
+                    + ((direct == 1) ? ", direct" : ", buffered");
+                var face = new RecordingFace();
+                // 150 minutes: under Plot.BIG_BUILD, so a buffered draw draws at once.
+                var plot = new Plot(new FakeSource(PlotTest.NOW - 150, 3), new Period.Clock());
+                var axis = WatchUi.loadResource(ids[0]) as Graphics.FontType;
+                plot.endsFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
+                plot.setSink(face);
+                var heavy = plot.update(st, PlotTest.NOW, 0);
+                plot.draw(dc, f, st, false, axis, PlotTest.NOW, 0, false, heavy, direct == 1);
+                var axisTexts = 0;
+                var endsTexts = 0;
+                for (var i = 0; i < face.texts.size(); i++) {
+                    var t = face.texts[i];
+                    var ascent = Graphics.getFontAscent(t.font);
+                    var em = Layout.em(ascent);
+                    var base = t.top + ascent;
+                    var bottomLine = f.gauge && (base == f.endsBase || base == f.scaleBase);
+                    if (bottomLine) {
+                        endsTexts++;
+                    } else {
+                        axisTexts++;
+                    }
+                    var want = bottomLine ? endsEm : axisEm;
+                    if (em != want) {
+                        problems.add(what + ": '" + t.text + "' at " + em + " px, not " + want);
+                    }
+                }
+                // The scale's two and the ends' two, or the scale's two and at least two limits.
+                var wantAxis = f.gauge ? 0 : 4;
+                if (endsTexts != (f.gauge ? 6 : 0) || axisTexts < wantAxis) {
+                    problems.add(what + ": " + axisTexts + " axis texts and " + endsTexts + " on the bottom lines");
+                }
+            }
+        }
+        for (var i = 0; i < problems.size(); i++) {
+            logger.error(problems[i]);
+        }
+        Test.assertMessage(problems.size() == 0, problems.size() + " texts of the plots in the wrong font or place");
+        return true;
+    }
+
     (:test)
     static function nothingOfThePlotsOverlaps(logger as Test.Logger) as Boolean {
         var problems = [] as Array<String>;

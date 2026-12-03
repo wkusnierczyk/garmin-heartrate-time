@@ -279,8 +279,9 @@ class DistributionDrawnTest {
     }
 
     // At 416 (the suite's epix Pro 47 mm), the design's figures (§5.1, §9.3): the plot 62, 167,
-    // 296 x 113 with low / avg / high; for 40 to 190 the labels 40 left at 62, 60 centred at 101,
-    // ... 190 right at 358, on 299; the scale's labels right-aligned at 53, on 172 and 285.
+    // 296 x 97 with low / avg / high; for 40 to 190 the labels 40 left at 62, 70 centred at 121,
+    // every third boundary to 160, then 190 right at 358, on 297; the scale's labels
+    // right-aligned at 53, on 175 and 272.
     (:test)
     static function at416TheDesignsFigures(logger as Test.Logger) as Boolean {
         var f = frame();
@@ -298,7 +299,7 @@ class DistributionDrawnTest {
         draw(face, dc, f, dataOf(spread(35, 200, 700, 72, 700)), Distribution.BPM_10, Distribution.FIXED,
             Colours.DEFAULT_ZONES, font, false);
         var t = face.texts;
-        // At 21 px "190" is 28 wide: a step of three 19.7 px bands holds 1.5 x 28 + 6 (#52).
+        // At 21 px "190" is 34 wide: a step of three 19.7 px bands holds 1.5 x 34 + 6 (#52).
         Test.assertEqualMessage(t.size(), 8, "two of the scale, six limits");
         // 70 to 80 holds 42 of the 700 spread and the 700 at 72: 742 minutes.
         Test.assertMessage(t[0].text.equals("12h") && t[0].x == 53 && t[0].top + ascent == 175

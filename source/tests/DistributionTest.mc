@@ -158,7 +158,7 @@ class DistributionTest {
         Test.assertEqualMessage(Distribution.step(296, 9, 18, 416), 2, "but not 27 + 6");
         Test.assertEqualMessage(Distribution.step(296, 10, 17, 416), 2, "29.6 px bands do not hold 31.5");
         Test.assertEqualMessage(Distribution.step(296, 15, 18, 416), 2, "19.7 px bands: two");
-        Test.assertEqualMessage(Distribution.step(296, 15, 28, 416), 3, "a 2x label, 48 px: three of 19.7");
+        Test.assertEqualMessage(Distribution.step(296, 15, 34, 416), 3, "190 at 21 px, 34 wide: 57 px, three of 19.7");
         Test.assertEqualMessage(Distribution.step(296, 1, 18, 416), 1, "at least 1");
         Test.assertMessage(same(Distribution.labelled(15, 2), [0, 2, 4, 6, 8, 10, 12, 15] as Array<Number>),
             "15 bands by 2: 14 is too near 15");
