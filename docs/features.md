@@ -1,0 +1,84 @@
+# The face in detail
+
+What the face draws today, element by element. The [README](../README.md) has the short version; the
+design record, [`design/DESIGN.md`](../design/DESIGN.md), has the rules and the constants, and its
+behavioural reference is the [browser simulator](../design/heartrate-time-simulator.html).
+
+## What it shows
+
+- **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52
+  px high on a 416 px screen (chosen on the wrist, #43). Under the heart rate, `BPM`, at
+  half size and right-aligned to it. Every text on the face, the labels included, is Saira Semi
+  Condensed (#52; [Fonts](fonts.md)). The time follows the watch's own 12 or 24 hour setting; on a
+  12-hour watch `AM` or `PM` stands under it, at half size, right-aligned to the minutes. Every digit
+  has a cell of one width, so nothing moves while the digits tick. The line is centred on what it
+  shows, so the whole line moves by half a digit's width when the heart rate passes between 99 and
+  100 or becomes `--` (or comes back), and when the hour gains or loses a digit (9 to 10, 12 to 1 on
+  a 12-hour watch). Its widest case fits inside the screen and inside the gauge on every screen size
+  the face is made for.
+- **The heart** takes the colour of the current heart rate in the colour set (*Colours*), as the plot
+  does; in Ember, the default and Lite's only set, from dim amber at 45 beats a minute and below,
+  through orange, to bright red at 175 and above (four steps on a 64-colour screen).
+- **No reading** (the watch off the wrist, the sensor off): `--` and a grey heart. For up to three
+  minutes the newest value of the watch's own heart-rate history stands in first.
+- **The date** above the line, as `WED 2 DEC`, right-aligned to the minutes: a Premium setting,
+  *Date*, on by default. Lite does not show it. There are no seconds: they were removed to keep the line one line at a size that
+  reads (#43).
+- **The timeline**: the heart rate as the period went by, one bar (or one point of a curve) per bucket
+  at the bucket's mean, coloured as the heart. Lite shows the last 24 hours in quarter hours; Premium
+  also the last hour by the minute, the day since midnight and the week by the hour. Two themes, bars
+  (the default) and a curve with a dim fill under it. The scale runs from the period's lowest to its
+  highest value in tens, at least 40 apart; the times at the ends are the period's (the week's are
+  dates), with marks between them. Where the history has nothing (the watch off the wrist, before it
+  began) the plot has a gap, never a bridged line; with no history at all it reads `recording starts
+  now`.
+- **The distribution**: how long the heart rate spent in each band over the period, as bars, always in
+  the centre layout, each bar as high as its share of the fullest band and coloured by the band's middle
+  value. The bands are 10 bpm wide (the default) or the wearer's own heart-rate zones from the watch's
+  user profile, labelled `<Z1` and `Z1` to `Z5`. The 10 bpm bands run from 40 to the wearer's maximum
+  heart rate rounded up to the next 10 (40 to 190 for a maximum of 185); in Premium they can instead
+  follow the period's own lowest and highest value (*Distribution range*, adaptive). A minute below the
+  first band counts in it, one above the last in the last. The band limits stand under the boundaries,
+  as far apart as their width needs (#52); on the left, the fullest band's time (`45m`, `2.5h`,
+  `11h`) at the top and `0` at the bottom.
+- **Lowest, average and highest**: the period's lowest heart rate, its average and its highest, each a
+  small symbol of three stacked bars and the value after it, the lit bar (bottom, middle, top) saying
+  which is which. Under the line inside the gauge, or under the plot in the centre layout; not in
+  always-on, and not while the period has no reading. Lite always shows it, with the lit bar white.
+  In Premium it is hidden by default (*Low/avg/high*), and a second setting colours the lit bars
+  green, yellow and red (*Low/avg/high colours*), both on the watch and in the phone app. The values
+  are drawn a digit to a cell, so they never shift as they change. They come from the same data as the plot, so until the
+  face's own recording (#15) they cover only the six hours the watch's history holds.
+- **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
+  hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
+  those six hours. The face's own recording, which covers the whole period, comes with #15 and
+  replaces it.
+- **Colours** (Premium): Ember, Garmin's zone colours (from the wearer's own zones), Ice and Mono; on a
+  64-colour screen each in a few palette steps.
+- **Two layouts**: the line near the top with the timeline under it, or the line in the middle with the
+  timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
+  Under the gauge two centred lines give the period's ends and the scale, `10:45 AM to 10:45 AM` (on a
+  24-hour watch `10:45 to 10:45`) and `40 to 160`, each `to` at the screen's
+  centre. In Lite the wearer chooses the plot: the
+  timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
+  layout is a setting, *Layout*; the distribution is always in the centre.
+- **Always-on** (AMOLED): the time in grey and the plot as a thin grey line (the timeline's curve, or
+  the outline of the distribution's bars as one stepped line), through a
+  checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
+  watch `AM` or `PM` stands under the time, as awake.
+
+## The settings menu
+
+The settings and their values are in the [README](../README.md#settings). The menu on the watch is the
+watch's own (a `Menu2`, #57): each row is a setting with its value under it, a switch reading plain
+`On` or `Off`; select steps a list to its next value and turns a switch on or off. The value shown is
+the one the face draws by. In Lite, a setting Lite does not offer carries an amber star at the row's
+right and does nothing when selected. A face installed from the store also has its settings in the
+Connect IQ phone app; a sideloaded face has them on the watch only. The system lays the rows out in its own fonts and shortens what does not fit: the names and values that
+may be cut on a starred row are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2.
+
+## The browser simulator
+
+The interactive browser mock is [`design/heartrate-time-simulator.html`](../design/heartrate-time-simulator.html):
+one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
+data with a switch for every setting. Its fonts come from Google Fonts, with a system fallback offline.

@@ -7,10 +7,9 @@ import Toybox.Lang;
 
 
 // The development build's on-watch menu, what getSettingsView() returns: the face's settings
-// menu (SettingsMenu, #18), whose Premium rows are locked, dimmed and starred while the switch
-// says Lite, and after its Clear history the build's own rows: the edition switch, the
-// measurements page and the line's sample (#43), the widest line in place of the time and heart
-// rate.
+// menu (SettingsMenu, #18, #57), whose Premium rows are locked and starred while the switch says
+// Lite, and after its Clear history the build's own rows: the edition switch, the measurements
+// page and the line's sample (#43), the widest line in place of the time and heart rate.
 module DevMenu {
 
     const EDITION = "Edition";
@@ -38,13 +37,9 @@ module DevMenu {
         return [EDITION, MEASUREMENTS, LINE_SAMPLE] as Array<String>;
     }
 
-    function build() as WatchUi.CustomMenu {
-        var menu = SettingsMenu.build();
-        var ids = rows();
-        for (var i = 0; i < ids.size(); i++) {
-            SettingsMenu.add(menu, new DevMenuItem(ids[i]));
-        }
-        SettingsMenu.refresh();
+    function build() as DevMenuView {
+        var menu = new DevMenuView();
+        SettingsMenu.menu = menu;
         return menu;
     }
 
@@ -154,16 +149,26 @@ module DevMenu {
 }
 
 
-// A row of the build's own: never locked, its value from the build.
-class DevMenuItem extends SettingsMenuItem {
+// The face's menu with the build's own rows after it, each a MenuItem with its value under it.
+class DevMenuView extends SettingsMenuView {
 
-    function initialize(id as String) {
-        SettingsMenuItem.initialize(id, id);
+    function initialize() {
+        SettingsMenuView.initialize();
+        var ids = DevMenu.rows();
+        for (var i = 0; i < ids.size(); i++) {
+            addItem(new WatchUi.MenuItem(ids[i], DevMenu.valueOf(ids[i]), ids[i], null));
+        }
     }
 
-    function update(stored as Settings, drawn as Settings, premium as Boolean) as Void {
-        locked = false;
-        value = DevMenu.valueOf(getId() as String);
+    function refresh() as Void {
+        SettingsMenuView.refresh();
+        var ids = DevMenu.rows();
+        for (var i = 0; i < ids.size(); i++) {
+            var item = getItem(findItemById(ids[i]));
+            if (item != null) {
+                item.setSubLabel(DevMenu.valueOf(ids[i]));
+            }
+        }
     }
 
 }

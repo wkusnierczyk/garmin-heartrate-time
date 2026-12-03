@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Check that the bitmap fonts agree with their configuration, the design and the README.
+"""Check that the bitmap fonts agree with their configuration, the design and docs/fonts.md.
 
     python3 tools/check-font-config.py                  (make check-fonts)
-    python3 tools/check-font-config.py --write          (make fonts: record the hashes, copy fonts.md's table in)
+    python3 tools/check-font-config.py --write          (make fonts: record the hashes, copy fonts.md's table into docs/fonts.md)
 
 Adapted from Climber Time's. The sources of truth are resources/fonts/resolutions.json (the
 reference resolution and the targets), resources/fonts/fonts.xml (each font's typeface and its
 size at the reference, in its .fnt filename) and resources/fonts/charsets.json (each font's
 glyphs). garmin-font-scaler derives everything else: the resources-<family>/fonts directories
-and fonts.md, whose first table the README copies. This script derives what those must be and
+and fonts.md, whose first table docs/fonts.md copies (#58). This script derives what those must be and
 checks them, never the reverse. It also holds every size to the design's (DESIGN.md §6.1, the
 fractions in source/utils/Layout.mc), every text the face draws to the glyphs of the font it is
 drawn in, the typefaces and every bitmap to the SHA-256 hashes make fonts records in
@@ -66,14 +66,6 @@ FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels'
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
           'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE'}
 LICENCES = [f'resources/fonts/OFL-{SAIRA}.txt']
-# The settings menu's fonts (#18): Saira Semi Condensed, each holding every letter, the digits and
-# the menu's punctuation, at the sizes of source/utils/MenuLook.mc (its constant per font, read
-# there rather than in Layout.mc).
-MENU_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-'
-MENU = {'MenuTitle': ('Medium', 'TITLE_SIZE'), 'MenuLabel': ('Medium', 'LABEL_SIZE'),
-        'MenuFocus': ('SemiBold', 'FOCUS_SIZE'), 'MenuValue': ('Medium', 'VALUE_SIZE')}
-CHARSETS.update({fid: MENU_CHARSET for fid in MENU})
-FACES.update({fid: f'{SAIRA}-{weight}' for fid, (weight, _) in MENU.items()})
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
 CIQ_SHAPES = {'round', 'semiround', 'rectangle', 'semioctagon'}
@@ -81,7 +73,7 @@ CIQ_SHAPES = {'round', 'semiround', 'rectangle', 'semioctagon'}
 # Where the SDK manager keeps the device definitions: macOS, then Linux. CIQ_DEVICES overrides.
 DEVICE_DIRS = ['~/Library/Application Support/Garmin/ConnectIQ/Devices', '~/.Garmin/ConnectIQ/Devices']
 HASHES = 'fonts.sha256'
-README = 'README.md'
+PAGE = 'docs/fonts.md'   # the fonts page, which copies fonts.md's size table (#58)
 WRITE = '--write' in sys.argv[1:]
 
 fail = []
@@ -431,24 +423,6 @@ drawn = {
             # Low / avg / high (#48): whole numbers of beats a minute, formatted "%d" (Stats.group).
             (['0123456789'] if '.format("%d")' in read('source/utils/Stats.mc') else ['?']),
 }
-# The settings menu (#18): the settings' names and values (every string resource but the
-# application's name), the title (the three builds' names), and the development build's own rows
-# (DevMenu's labels and values, DevLine's sample names).
-_strings = re.findall(r'<string id="(\w+)">([^<]*)</string>', read('resources/strings/strings.xml'))
-_menu = ([s for i, s in _strings if i != 'AppName'] +
-         [s for p in ('resources/strings/strings.xml', 'premium/resources-base/strings/strings.xml',
-                      'dev/resources-base/strings/strings.xml') if os.path.exists(p)
-          for s in re.findall(r'<string id="AppName">([^<]*)</string>', read(p))])
-if os.path.exists('dev/source/DevMenu.mc'):
-    _devmenu = read('dev/source/DevMenu.mc')
-    _menu += re.findall(r'const (?:EDITION|MEASUREMENTS|LINE_SAMPLE) = "([^"]*)";', _devmenu)
-    _menu += re.findall(r'return "([^"]*)";', _devmenu)
-    _menu += re.findall(r'premium \? "([^"]*)" : "([^"]*)"', _devmenu)[0] if re.search(r'premium \? "', _devmenu) else []
-    _m = re.search(r'const SAMPLES = \[([^\]]*)\]', read('dev/source/DevLine.mc'))
-    _menu += re.findall(r'"([^"]*)"', _m.group(1)) if _m else []
-ok(len(_menu) >= 40 and 'Clear history?' in _menu and 'Heartrate Time Premium' in _menu,
-   f"the settings menu's texts must be found in the strings and the source ({len(_menu)} texts)")
-drawn.update({fid: _menu for fid in MENU})
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
@@ -477,17 +451,16 @@ bad = 0
 for w, h, shape in targets:
     row = []
     for fid in sorted(refsize):
-        m = (re.search(rf'const {MENU[fid][1]} = ([\d.]+);', read('source/utils/MenuLook.mc')) if fid in MENU
-             else re.search(rf'const {DESIGN[fid]} = ([\d.]+);', layout))
+        m = re.search(rf'const {DESIGN[fid]} = ([\d.]+);', layout)
         want = round(float(m.group(1)) * min(w, h)) if m else -1
         got = size_at(fid, w, h)
         row.append(f"{fid} {got}")
         if got != want:
             ok(False, f"{w}x{h} {fid}: the font is {got}, the design's "
-                      f"{'MenuLook.' + MENU[fid][1] if fid in MENU else 'Layout.' + DESIGN[fid]} gives {want}"); bad += 1
+                      f"Layout.{DESIGN[fid]} gives {want}"); bad += 1
     print(f"        {w}x{h}: {', '.join(row)}")
 if not bad:
-    ok(True, "every target's sizes are the design's, Layout's and MenuLook's fractions of min(W, H)")
+    ok(True, "every target's sizes are the design's, Layout's fractions of min(W, H)")
 
 # --------------------------------------------------------- the digits' height
 # The heart is as tall as the digits (#43): the face takes their cap height as Layout.cap of the
@@ -965,58 +938,6 @@ ok(not stats_over, "low / avg / high's widest group must stay in its room and cl
    "on every family" + (f" (it does not on {stats_over})" if stats_over else ""))
 
 # ------------------------------------------------------------------- the tables
-# ------------------------------------------------------------------ menu rows
-# The settings menu's rows (#18): a setting's name, in the label font and, focused, in the
-# focused one, and its value in the value font, left-aligned at MenuLook.TEXT_X, must end at
-# least MENU_SPARE px before the star's left point (a locked row's) and before the screen's edge
-# along the row, the row taken in the middle of the screen. The development build's own rows have
-# no star: the edge alone. Widths as Dc.getTextWidthInPixels sums the bitmaps' advances; lengths
-# as Geometry.len rounds, half up.
-print("\nMENU ROWS (the widest name and value; px to spare to the star and to the edge)")
-MENU_SPARE = 2
-menulook = read('source/utils/MenuLook.mc')
-ML = {n: const(menulook, n) for n in ('HEIGHT', 'TEXT_X', 'STAR_X', 'STAR_R')}
-ok(None not in ML.values(), "MenuLook's HEIGHT, TEXT_X, STAR_X and STAR_R must be read")
-_strs = dict(re.findall(r'<string id="(\w+)">([^<]*)</string>', read('resources/strings/strings.xml')))
-setting_names = [v for k, v in _strs.items() if k.startswith('Setting')]
-setting_values = [v for k, v in _strs.items() if not k.startswith('Setting') and k not in ('AppName', 'ClearHistoryAsk')]
-dev_names, dev_values = [], []
-if os.path.exists('dev/source/DevMenu.mc'):
-    _dm = read('dev/source/DevMenu.mc')
-    dev_names = re.findall(r'const (?:EDITION|MEASUREMENTS|LINE_SAMPLE) = "([^"]*)";', _dm)
-    dev_values = re.findall(r'return "([^"]*)";', _dm) + ['Lite', 'Premium']
-    _m = re.search(r'const SAMPLES = \[([^\]]*)\]', read('dev/source/DevLine.mc'))
-    dev_values += re.findall(r'"([^"]*)"', _m.group(1)) if _m else []
-ok(len(setting_names) == 14 and len(setting_values) >= 20 and len(dev_names) == 3,
-   f"the menu's names and values must be found ({len(setting_names)}, {len(setting_values)}, {len(dev_names)})")
-bad = []
-if None not in ML.values():
-    for w, h, shape in targets:
-        s_ = min(w, h)
-        d = f"resources-{shape}-{w}x{h}/fonts"
-        adv = {fid: fnt(f"{d}/{refsize[fid][0]}-{size_at(fid, w, h)}.fnt")[2]
-               for fid in ('MenuLabel', 'MenuFocus', 'MenuValue')}
-        width = lambda text, fid: sum(adv[fid].get(c, 0) for c in text)
-        x = frac_len(ML['TEXT_X'], s_)
-        cx, r = frac_len(ML['STAR_X'], s_), frac_len(ML['STAR_R'], s_)
-        star_left = half_up(cx - r * math.cos(math.radians(18)))
-        rowh = frac_len(ML['HEIGHT'], s_)
-        edge = (w / 2 + math.sqrt((w / 2) ** 2 - (rowh / 2) ** 2)) if shape == 'round' else w
-        ends = {
-            'name': max(x + width(n, 'MenuLabel') for n in setting_names),
-            'focused name': max(x + width(n, 'MenuFocus') for n in setting_names),
-            'value': max(x + width(v, 'MenuValue') for v in setting_values),
-        }
-        dev_end = max([x + width(n, 'MenuFocus') for n in dev_names] + [x + width(v, 'MenuValue') for v in dev_values])
-        spare = {k: (star_left - e, int(edge - e)) for k, e in ends.items()}
-        worst = min(min(a, b) for a, b in spare.values())
-        print(f"        {shape}-{w}x{h}".ljust(32) + ", ".join(f"{k} {a}/{b}" for k, (a, b) in spare.items())
-              + f"; development rows {int(edge - dev_end)} to the edge")
-        if worst < MENU_SPARE or edge - dev_end < MENU_SPARE:
-            bad.append(f"{w}x{h}")
-ok(not bad, f"every row's name and value must end {MENU_SPARE} px before the star and the edge on every family"
-   + (f" (not at {bad})" if bad else ""))
-
 print("\nTABLES")
 # The scaler writes an id's words apart ("Line labels" for LineLabels): they are joined back.
 ROW_RE = re.compile(r'^\|\s*(\d+)\s*x\s*(\d+)\s*\|\s*(\w+)\s*\|\s*([\w ]+?)\s*\|\s*([\w ]+?)\s*\|\s*(\d+)\s*\|$')
@@ -1045,23 +966,34 @@ ok(got == want, "fonts.md must have one row per target and font, at round(refere
    + ("" if got == want else f" (differs at {sorted(set(got.items()) ^ set(want.items()))[:3]})"))
 
 by_element = table(fonts_md, '# Font sizes by element')
-page = read(README)
+page = read(PAGE) if os.path.exists(PAGE) else ''
 START, END = '<!-- fonts.md: start -->', '<!-- fonts.md: end -->'
 if WRITE:
     if START in page and END in page:
         head, rest = page.split(START, 1)
         page = head + START + '\n' + '\n'.join(by_element) + '\n' + END + rest.split(END, 1)[1]
-        with open(README, 'w', encoding='utf-8') as f:
+        with open(PAGE, 'w', encoding='utf-8') as f:
             f.write(page)
-        print(f"  wrote fonts.md's table into {README}")
+        print(f"  wrote fonts.md's table into {PAGE}")
     else:
-        ok(False, f"{README} must have a {START} ... {END} block to write the table into")
+        ok(False, f"{PAGE} must have a {START} ... {END} block to write the table into")
 block = page.split(START, 1)[1].split(END, 1)[0].strip().splitlines() if START in page and END in page else []
-ok(bool(by_element) and block == by_element, f"{README}'s size table must be fonts.md's, line for line (make fonts copies it)")
+ok(bool(by_element) and block == by_element, f"{PAGE}'s size table must be fonts.md's, line for line (make fonts copies it)")
 paragraphs = [' '.join(b.split()) for b in re.split(r'\n\s*\n', page)]
 prose = [b for b in paragraphs if 'reference resolution' in b.lower()]
 ok(any(re.search(rf'\b{rw}\s*[x×]\s*{rh}\b', b) and 'resolutions.json' in b for b in prose),
-   f"{README} must name the reference resolution, {rw}x{rh}, and resolutions.json, in one paragraph")
+   f"{PAGE} must name the reference resolution, {rw}x{rh}, and resolutions.json, in one paragraph")
+# The README names the typeface and links the fonts page, with no size table of its own (owner,
+# 2026-12-03, #58).
+# A table is caught by its rows, not only by the markers: any row of either of fonts.md's tables,
+# or any table row that names the typeface, fails it (#60's review).
+readme = read('README.md')
+readme_rows = [line.strip() for line in readme.splitlines() if line.lstrip().startswith('|')]
+size_rows = {line.strip() for line in by_element + table(fonts_md, '# Font sizes by resolution')}
+copied = [r for r in readme_rows if r in size_rows or SAIRA in r]
+ok(START not in readme and not copied and '](docs/fonts.md' in readme,
+   "README.md must link docs/fonts.md and carry no size table of its own"
+   + (f" (it has {len(copied)} size-table row(s), the first: {copied[0][:60]}...)" if copied else ""))
 
 print()
 if fail:

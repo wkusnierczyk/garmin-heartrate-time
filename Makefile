@@ -383,9 +383,10 @@ install-garmin-font-scaler:
 # Condensed, every text's (owner, 2026-12-03, #43, #52). It does not
 # refresh resources/fonts/'s own bitmaps, which the compiler reads for a product with no
 # directory of its own, so they are copied from the reference resolution's; the reference is
-# read from resolutions.json. The README's size table is copied from fonts.md, and the
-# typefaces' and the bitmaps' SHA-256 recorded in fonts.sha256; then all of it is checked.
-## Regenerate the bitmap fonts, fonts.md, fonts.sha256 and the README's size table (needs ttf2bmp and garmin-font-scaler)
+# read from resolutions.json. docs/fonts.md's size table is copied from fonts.md (#58: the
+# README names the typeface and links that page, with no table), and the typefaces' and the
+# bitmaps' SHA-256 recorded in fonts.sha256; then all of it is checked.
+## Regenerate the bitmap fonts, fonts.md, fonts.sha256 and docs/fonts.md's size table (needs ttf2bmp and garmin-font-scaler)
 fonts:
 	$(require_ttf2bmp)
 	$(require_font_scaler)
@@ -398,7 +399,7 @@ fonts:
 
 # Pure Python, no SDK and no font tools, so it runs on a bare clone (with Git LFS: the
 # bitmaps and the typefaces it hashes are LFS objects).
-## Check that the fonts agree with their configuration, the design's sizes and the README
+## Check that the fonts agree with their configuration, the design's sizes and docs/fonts.md
 check-fonts:
 	@echo "Checking the fonts..."
 	@python3 tools/check-font-config.py
