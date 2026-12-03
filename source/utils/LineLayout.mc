@@ -219,8 +219,9 @@ module LineLayout {
 
     // The box the always-on mask covers over the time (DESIGN.md §14.2), [x, y, w, h], from
     // lowPower's operations: across, the time's left edge to its right (extent; AM or PM, under
-    // it, ends at the minutes); down, the top of the time font's box to the bottom of the time's
-    // or AM/PM's, whichever is lower; padded by pad all round. timeFont and labelFont are the
+    // it, ends at the minutes); down, from the highest top of the operations' font boxes (the
+    // time's, since AM or PM stands under it) to the lowest bottom (AM/PM's, or the time's
+    // without it); padded by pad all round. timeFont and labelFont are the
     // time's font and the line labels' as [ascent, height] (Graphics.getFontAscent,
     // Dc.getFontHeight). Everything the always-on line draws lies inside it (LineDrawnTest).
     function lowPowerBox(
