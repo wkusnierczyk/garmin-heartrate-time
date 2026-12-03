@@ -20,8 +20,9 @@ The same build reaches the watch two ways:
   *My Watch Faces*, *Heartrate Time Dev*, *Settings* (the menu names vary between versions of the
   app; confirm at the first install).
 
-**Not done yet: everything below about the dashboard and the phone is as expected, to be confirmed
-at the first upload.** The owner's steps: in the Connect IQ developer dashboard, upload the bundle as
+**The beta was uploaded on 2026-12-03 and is in store review**, which a beta goes through as a
+release does; until it is approved, sideload. Everything below about the phone is as expected, to be
+confirmed at the first install. The steps: in the Connect IQ developer dashboard, upload the bundle as
 a new app marked as a **beta app**, named *Heartrate Time Dev (beta)*, with a cover. Type a version
 string not used before for that app: the store requires only that, and reads no version from the
 bundle. Our convention is to type exactly `manifest-dev.xml`'s `version`, which `make beta` prints and
@@ -29,7 +30,7 @@ writes beside the bundle (`export/HeartrateTimeDev-<version>-beta.txt`, with the
 before each later upload `manifest-dev.xml`'s version is raised first, through a small PR into
 `dev-0.1.0`, and `make beta` is run from that commit. Then, on the phone, in the Connect IQ app signed
 in with the developer account, install *Heartrate Time Dev (beta)* on the watch, and select it as the
-watch face. The README's *The store beta of the development build* has the details. **Please report
+watch face. [The store beta](beta.md) has the details. **Please report
 what the dashboard and the phone app actually show**, so that these steps can be corrected. **Delete
 the beta app when it has served.**
 
