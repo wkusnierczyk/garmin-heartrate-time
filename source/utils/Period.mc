@@ -108,6 +108,53 @@ module Period {
         return minute + delta;
     }
 
+    // The local time of day of a UTC minute, in minutes after local midnight. Plot's answers
+    // with Gregorian.info, a test's with a made-up zone; what is worked out from it here is then
+    // arithmetic. That the watch's Gregorian.info applies the rules of the moment it is given,
+    // not today's offset, is what the day across a change of the clocks rests on (§7.4, §20).
+    class Clock {
+        function initialize() {
+        }
+
+        function minuteOfDay(minute as Number) as Number {
+            return ((minute % DAY_MINUTES) + DAY_MINUTES) % DAY_MINUTES;
+        }
+    }
+
+    // The local day that holds `now` (§7.4): [its first minute, the next local midnight, and the
+    // local 06:00, 12:00 and 18:00 between them]. Each is a guess one day's length or a quarter
+    // of it on, put right by the local time it reads, so that on the day the clocks change the
+    // day is 23 or 25 hours long and the marks stand at the local times, wherever they fall.
+    function day(now as Number, clock as Clock) as Array<Number> {
+        var guess = now - clock.minuteOfDay(now);
+        var start = adjust(guess, 0, clock.minuteOfDay(guess));
+        var end = start + DAY_MINUTES;
+        end = adjust(end, 0, clock.minuteOfDay(end));
+        var out = [start, end, 0, 0, 0] as Array<Number>;
+        for (var i = 1; i <= 3; i++) {
+            var m = start + 360 * i;
+            out[1 + i] = adjust(m, 360 * i, clock.minuteOfDay(m));
+        }
+        return out;
+    }
+
+    // The local midnights strictly inside a span (the week's marks, §8.1): each a day after the
+    // last, put right by the local time it reads, so that a change of the clocks inside the
+    // week moves the marks after it.
+    function midnights(start as Number, end as Number, clock as Clock) as Array<Number> {
+        var out = [] as Array<Number>;
+        var m = start + DAY_MINUTES - clock.minuteOfDay(start);
+        m = adjust(m, 0, clock.minuteOfDay(m));
+        while (m < end) {
+            if (m > start) {
+                out.add(m);
+            }
+            var next = m + DAY_MINUTES;
+            m = adjust(next, 0, clock.minuteOfDay(next));
+        }
+        return out;
+    }
+
     // Whether the plot's input is read again at this minute (§16.4, *When it runs*, which the
     // system-history source of #16 follows until the recorder, #15, replaces it): at every
     // fifth minute of the hour, and at every minute with the hour period, whose window moves

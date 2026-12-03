@@ -22,8 +22,6 @@ class DevView extends Face {
     private var _fitFrame as Layout.Frame?;
     private var _fit24 as Boolean = false;
     private var _tooWide as Boolean = false;
-    // The minute the plot's copy was last logged in (#16).
-    private var _copyLogged as Number = -1;
 
     // The trial's labels and sample, read when the fonts are loaded, which a change of any
     // setting makes the face do; and the widest line, measured in those fonts.
@@ -90,9 +88,7 @@ class DevView extends Face {
         Face.onUpdate(dc);
         var updateMs = System.getTimer() - started;
         var minute = Time.now().value() / 60;
-        if (DevPlot.log(plot(), drawnSettings(), updateMs, minute, _copyLogged)) {
-            _copyLogged = minute;
-        }
+        DevPlot.log(plot(), drawnSettings(), updateMs, minute);
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {

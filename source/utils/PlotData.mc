@@ -131,6 +131,42 @@ class PlotBuilder {
         _data.counts[value] += 1;
     }
 
+    // Minutes held as bytes, one a minute, values[i] the minute first + i, 0 for none: those
+    // inside the window and not after its current minute are added. One pass, the bucket
+    // carried along rather than worked out per minute, since it runs over up to 360 minutes in
+    // one update. Returns how many minutes it went over.
+    function addBytes(values as ByteArray, first as Number) as Number {
+        var w = _data.window;
+        var from = (first > w.start) ? first : w.start;
+        var to = first + values.size() - 1;
+        if (to > w.now) {
+            to = w.now;
+        }
+        if (to > w.start + w.span() - 1) {
+            to = w.start + w.span() - 1;
+        }
+        if (from > to) {
+            return 0;
+        }
+        var len = w.len;
+        var k = (from - w.start) / len;
+        var next = w.start + (k + 1) * len;
+        var counts = _data.counts;
+        for (var m = from; m <= to; m++) {
+            if (m == next) {
+                k++;
+                next += len;
+            }
+            var v = values[m - first];
+            if (v > 0 && v < 255) {
+                _sums[k] += v;
+                _ns[k] += 1;
+                counts[v] += 1;
+            }
+        }
+        return to - from + 1;
+    }
+
     // The plot data, each bucket's mean worked out and the totals taken.
     function finish() as PlotData {
         var data = _data;

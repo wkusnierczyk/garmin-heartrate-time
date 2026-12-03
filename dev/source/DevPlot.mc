@@ -116,7 +116,7 @@ module DevPlot {
             return;
         }
         var n = count(id);
-        var stored = PropertyUtils.getChoice(k, 0, n);
+        var stored = PropertyUtils.getChoice(k, defaultOf(id), n);
         try {
             Properties.setValue(k, (stored + 1) % n);
         } catch (e) {
@@ -124,21 +124,35 @@ module DevPlot {
         Face.settingsChanged();
     }
 
+    // A row's default (§15.1): the last 24 hours for the period, the first value otherwise.
+    function defaultOf(id as String) as Number {
+        return PERIOD.equals(id) ? Period.LAST_24H : 0;
+    }
+
+    // What was last logged: the plot's serial, and the minute of the last routine line.
+    var loggedSerial as Number = -1;
+    var loggedMinute as Number = -1;
+
     // One line of the log for an update that read the source or drew the buffer again, and
-    // once a minute for one that only copied it or drew straight to the screen: what the plot did, the plot's own time and the whole update's, and the
-    // face's memory after it. With what was drawn when the buffer was drawn again.
-    function log(plot as Plot, settings as Settings, updateMs as Number, minute as Number, lastCopyMinute as Number) as Boolean {
+    // once a minute for one that only copied it or drew straight to the screen: what the plot
+    // did, the plot's own time and the whole update's, the samples walked, the minutes and the
+    // buckets gone over, and the face's memory after it. With what was drawn when the buffer was
+    // drawn again. Nothing for an update in which the plot did nothing (the display off).
+    function log(plot as Plot, settings as Settings, updateMs as Number, minute as Number) as Void {
         var done = plot.lastAction;
-        var routine = (done == Plot.COPY || done == Plot.DIRECT);
-        if (done == Plot.NONE || (routine && minute == lastCopyMinute)) {
-            return false;
+        var routine = (done == Plot.COPY || done == Plot.DIRECT) && plot.lastWalked == 0;
+        if (done == Plot.NONE || plot.serial == loggedSerial || (routine && minute == loggedMinute)) {
+            return;
+        }
+        loggedSerial = plot.serial;
+        if (routine) {
+            loggedMinute = minute;
         }
         var stats = System.getSystemStats();
         var line = "HRT plot " + action(done) + ": plot " + plot.lastMs + " ms, update " + updateMs + " ms, used "
             + stats.usedMemory + " of " + stats.totalMemory + " B, buffer " + plot.bufferBytes + " B";
-        if (done == Plot.READ) {
-            line += ", read " + plot.readMs + " ms";
-        }
+        line += ", walked " + plot.lastWalked + " in " + plot.readMs + " ms, built " + plot.lastBuilt
+            + " minutes, drew " + plot.lastBuckets + " buckets";
         if (done == Plot.REDRAW || done == Plot.READ) {
             var d = plot.data();
             line += "; " + name(PERIOD, settings.period) + ", " + name(LAYOUT, settings.layout) + ", "
@@ -159,7 +173,6 @@ module DevPlot {
             }
         }
         System.println(line);
-        return routine;
     }
 
 }

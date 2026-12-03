@@ -114,4 +114,30 @@ class PlotDataTest {
         return true;
     }
 
+    // Minutes held as bytes give the same plot data as the same minutes added one by one.
+    (:test)
+    static function minutesAsBytesAreTheSameMinutes(logger as Test.Logger) as Boolean {
+        for (var period = Period.HOUR; period <= Period.WEEK; period++) {
+            var w = Period.window(period, NOW, NOW - 642, NOW + 798);
+            var first = NOW - 359;
+            var values = new [360]b;
+            var one = new PlotBuilder(w);
+            for (var i = 0; i < 360; i++) {
+                var v = (i % 13 == 0) ? 0 : 50 + (i * 7) % 120;
+                values[i] = v;
+                one.add(first + i, v);
+            }
+            var bytes = new PlotBuilder(w);
+            var went = bytes.addBytes(values, first);
+            var a = one.finish();
+            var b = bytes.finish();
+            if (!a.sameAs(b)) {
+                Test.assertMessage(false, "period " + period + ": the bytes differ from the minutes");
+                return false;
+            }
+            Test.assertEqualMessage(went, (period == Period.HOUR) ? 60 : 360, "the minutes inside the window");
+        }
+        return true;
+    }
+
 }

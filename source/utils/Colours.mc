@@ -75,8 +75,29 @@ module Colours {
 
     // The zones to colour by: the wearer's, if they are six increasing heart rates; the
     // default otherwise.
+    // The array is kept while the values are the same, so that what was drawn with it is not
+    // drawn again for nothing.
     function setZones(z as Array<Number>?) as Void {
-        zones = usable(z) ? z as Array<Number> : DEFAULT_ZONES;
+        var next = usable(z) ? z as Array<Number> : DEFAULT_ZONES;
+        if (!sameZones(next, zones)) {
+            zones = next;
+        }
+    }
+
+    // Whether two sets of zones hold the same values.
+    function sameZones(a as Array<Number>?, b as Array<Number>?) as Boolean {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (var i = 0; i < a.size(); i++) {
+            if (a[i] != b[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     function usable(z as Array<Number>?) as Boolean {
@@ -166,6 +187,52 @@ module Colours {
             out = (out << 8) | Math.round(ca + (cb - ca) * f).toNumber();
         }
         return out;
+    }
+
+    // The colours of the heart rates 0 to 255 in one set, and their fills, worked out once each
+    // and kept while the set, the display type and the zones stay: a redraw of 168 buckets asks
+    // for each colour twice, and a ramp is some 60 instructions.
+    var _table as Array<Number?>? = null;
+    var _fills as Array<Number?>? = null;
+    var _tableSet as Number = -1;
+    var _tableMip as Boolean = false;
+    var _tableZones as Array<Number>? = null;
+
+    // The table of colours (fill false) or of fills (true) for a set, emptied when the set, the
+    // display type or the zones change. A drawing takes it once and fills it as it goes: an
+    // entry that is null is worked out with of() or fill().
+    function table(set as Number, mip as Boolean, fill as Boolean) as Array<Number?> {
+        var table = _table;
+        var fills = _fills;
+        if (table == null || fills == null || set != _tableSet || mip != _tableMip || zones != _tableZones) {
+            table = new [256] as Array<Number?>;
+            fills = new [256] as Array<Number?>;
+            _table = table;
+            _fills = fills;
+            _tableSet = set;
+            _tableMip = mip;
+            _tableZones = zones;
+        }
+        return fill ? fills : table;
+    }
+
+    function cached(bpm as Number, set as Number, mip as Boolean, fill as Boolean) as Number {
+        var table = table(set, mip, false);
+        var fills = table(set, mip, true);
+        var c = table[bpm];
+        if (c == null) {
+            c = of(bpm, set, mip, zones);
+            table[bpm] = c;
+        }
+        if (!fill) {
+            return c;
+        }
+        var f = fills[bpm];
+        if (f == null) {
+            f = scaled(c, FILL);
+            fills[bpm] = f;
+        }
+        return f;
     }
 
     // §10.4: a colour at a share of its light over black, each channel on its own.

@@ -133,29 +133,33 @@ module Timeline {
 
     // §8.1's horizontal marks, as fractions of the axis: the quarter points, but for the week,
     // whose marks stand at each local midnight inside the window, and the day, whose stand at
-    // local 06:00, 12:00 and 18:00 (§7.4; Plot works them out, passed as dayMarks, minutes).
-    // None at the ends. offset is the local time's offset from UTC, in minutes.
-    function marks(w as Period.Window, offset as Number, dayMarks as Array<Number>?) as Array<Float> {
+    // local 06:00, 12:00 and 18:00 (§7.4). Plot works out those minutes (Period.midnights,
+    // Period.day) and passes them as `minutes`; only those strictly inside the window are
+    // marked, none at the ends. The simulator's tickFracs marks a week that starts at local
+    // midnight there too; the design has no mark at an end (§22).
+    function marks(w as Period.Window, minutes as Array<Number>?) as Array<Float> {
+        if ((w.period != Period.WEEK && w.period != Period.DAY) || minutes == null) {
+            return [0.25, 0.5, 0.75] as Array<Float>;
+        }
         var span = w.span();
         var out = [] as Array<Float>;
-        if (w.period == Period.WEEK) {
-            // The first local midnight after the start, which is never one of the ends.
-            var past = ((w.start + offset) % Period.DAY_MINUTES + Period.DAY_MINUTES) % Period.DAY_MINUTES;
-            for (var m = w.start + Period.DAY_MINUTES - past; m < w.start + span; m += Period.DAY_MINUTES) {
+        for (var i = 0; i < minutes.size(); i++) {
+            var m = minutes[i];
+            if (m > w.start && m < w.start + span) {
                 out.add((m - w.start).toFloat() / span);
             }
-            return out;
         }
-        if (w.period == Period.DAY && dayMarks != null) {
-            for (var i = 0; i < dayMarks.size(); i++) {
-                var m = dayMarks[i];
-                if (m > w.start && m < w.start + span) {
-                    out.add((m - w.start).toFloat() / span);
-                }
-            }
-            return out;
+        return out;
+    }
+
+    // What the always-on plot can light, as a box [x, y, w, h] for the mask (§14.2): the whole
+    // screen in the gauge layout; in the centre layout the plot rectangle with its baseline,
+    // padded by `pad` (more than half the line's width), which every point of the line lies in.
+    function lowPowerBox(f as Layout.Frame, pad as Number) as [Number, Number, Number, Number] {
+        if (f.gauge) {
+            return [0, 0, f.width, f.height];
         }
-        return [0.25, 0.5, 0.75] as Array<Float>;
+        return [f.plotX - pad, f.plotY - pad, f.plotW + 2 * pad, f.plotH + 1 + 2 * pad];
     }
 
     // The local time of a minute, as the end labels need it: [day of week 1 (Sunday) to 7,

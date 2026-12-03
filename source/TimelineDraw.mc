@@ -23,6 +23,8 @@ class TimelineDraw {
     // The texts at the axis's ends, and the marks along it as fractions of it (§8.1).
     var ends as [String, String] = ["", ""];
     var marks as Array<Float> = [] as Array<Float>;
+    // How many buckets the last drawing drew, for the measurements.
+    var drawn as Number = 0;
 
     function initialize(frame as Layout.Frame, window as Period.Window) {
         self.frame = frame;
@@ -65,51 +67,36 @@ class TimelineDraw {
         var means = d.means;
         antiAlias(dc, true);
         if (theme == Timeline.CURVE) {
-            // The fills first, then the line over them, so that no fill covers a line.
-            for (var pass = 0; pass < 2; pass++) {
-                var px = 0.0;
-                var py = 0.0;
-                var run = false;
-                for (var k = 0; k < n; k++) {
-                    var v = means[k];
-                    if (v == 0) {
-                        run = false;
-                        continue;
-                    }
-                    var cx = Timeline.centreX(x, w, n, k);
-                    var cy = Timeline.y(v, lo, hi, top, h);
-                    var c = Colours.heartRate(v, colours, mip);
-                    if (!run) {
-                        if (pass == 1) {
-                            square(dc, cx, cy, c);
-                        }
-                    } else if (pass == 0) {
-                        if (!mip) {
-                            dc.setColor(Colours.scaled(c, Colours.FILL), Graphics.COLOR_TRANSPARENT);
-                            dc.fillPolygon([[px, base], [px, py], [cx, cy], [cx, base]] as Array<Graphics.Point2D>);
-                        }
-                    } else {
-                        line(dc, px, py, cx, cy, c, Geometry.stroke(Timeline.CURVE_W, f.s));
-                    }
-                    px = cx;
-                    py = cy;
-                    run = true;
-                }
-            }
+            centrePoints(x, w, top, h, lo, hi);
+            curve(dc, base, 0, 0);
         } else {
+            // The bars, inline (the hot loop: Timeline.bar and Timeline.y, carried along).
+            var floor = (w >= 3 * n);
+            var table = Colours.table(colours, mip, false);
+            var scale = h.toFloat() / (hi - lo);
+            var left = x;
             for (var k = 0; k < n; k++) {
+                var right = x + (2 * (k + 1) * w + n) / (2 * n);
                 var v = means[k];
-                if (v == 0) {
-                    continue;
+                if (v != 0) {
+                    var yv = (base - (v - lo) * scale).toNumber();
+                    // A bucket at the scale's floor keeps one pixel, so that it reads as there.
+                    if (yv > base - 1) {
+                        yv = base - 1;
+                    }
+                    var bw = right - left;
+                    if (floor && bw > 1) {
+                        bw -= 1;
+                    }
+                    var c = table[v];
+                    if (c == null) {
+                        c = colour(v);
+                    }
+                    dc.setColor(c, Graphics.COLOR_TRANSPARENT);
+                    dc.fillRectangle(left, yv, bw, base - yv);
+                    drawn++;
                 }
-                var b = Timeline.bar(x, w, n, k);
-                var yv = Timeline.y(v, lo, hi, top, h).toNumber();
-                // A bucket at the scale's floor keeps one pixel, so that it reads as there.
-                if (yv > base - 1) {
-                    yv = base - 1;
-                }
-                dc.setColor(Colours.heartRate(v, colours, mip), Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(b[0], yv, b[1], base - yv);
+                left = right;
             }
         }
         antiAlias(dc, false);
@@ -172,47 +159,35 @@ class TimelineDraw {
         var inset = Geometry.stroke(Timeline.INSET, f.s);
         antiAlias(dc, true);
         if (theme == Timeline.CURVE) {
-            for (var pass = 0; pass < 2; pass++) {
-                var pa = 0.0;
-                var p = [0.0, 0.0] as [Float, Float];
-                var run = false;
-                for (var k = 0; k < n; k++) {
-                    var v = means[k];
-                    if (v == 0) {
-                        run = false;
-                        continue;
-                    }
-                    var a = Timeline.midAngle(n, k);
-                    var q = Timeline.point(cx, cy, a, Timeline.radius(v, lo, hi, gr, gd, inset));
-                    var c = Colours.heartRate(v, colours, mip);
-                    if (!run) {
-                        if (pass == 1) {
-                            square(dc, q[0], q[1], c);
-                        }
-                    } else if (pass == 0) {
-                        if (!mip) {
-                            dc.setColor(Colours.scaled(c, Colours.FILL), Graphics.COLOR_TRANSPARENT);
-                            dc.fillPolygon([Timeline.point(cx, cy, pa, gr.toFloat()), Timeline.point(cx, cy, a, gr.toFloat()), q, p]
-                                as Array<Graphics.Point2D>);
-                        }
-                    } else {
-                        line(dc, p[0], p[1], q[0], q[1], c, Geometry.stroke(Timeline.CURVE_W, f.s));
-                    }
-                    pa = a;
-                    p = q;
-                    run = true;
-                }
-            }
+            gaugePoints(cx, cy, gr, gd, inset, lo, hi);
+            curve(dc, 0, cx, cy);
         } else {
+            // The bars, inline (the hot loop: Timeline.segment's corners from two angles, the
+            // cosine and sine of each worked out once).
             var t = Timeline.trim(n);
+            var da = Timeline.SWEEP / n;
+            var scale = (gd - inset).toFloat() / (hi - lo);
+            var table = Colours.table(colours, mip, false);
             for (var k = 0; k < n; k++) {
                 var v = means[k];
                 if (v == 0) {
                     continue;
                 }
-                dc.setColor(Colours.heartRate(v, colours, mip), Graphics.COLOR_TRANSPARENT);
-                dc.fillPolygon(Timeline.segment(cx, cy, Timeline.angle(n, k) + t, Timeline.angle(n, k + 1) - t,
-                    Timeline.radius(v, lo, hi, gr, gd, inset), gr.toFloat()) as Array<Graphics.Point2D>);
+                var a0 = Timeline.START + k * da + t;
+                var a1 = Timeline.START + (k + 1) * da - t;
+                var c0 = Math.cos(a0);
+                var s0 = Math.sin(a0);
+                var c1 = Math.cos(a1);
+                var s1 = Math.sin(a1);
+                var r0 = gr - inset - (v - lo) * scale;
+                var c = table[v];
+                if (c == null) {
+                    c = colour(v);
+                }
+                dc.setColor(c, Graphics.COLOR_TRANSPARENT);
+                dc.fillPolygon([[cx + gr * c0, cy + gr * s0], [cx + gr * c1, cy + gr * s1],
+                    [cx + r0 * c1, cy + r0 * s1], [cx + r0 * c0, cy + r0 * s0]] as Array<Graphics.Point2D>);
+                drawn++;
             }
         }
 
@@ -276,30 +251,9 @@ class TimelineDraw {
             return;
         }
         var sc = Timeline.scale(d.lowest, d.highest, false);
-        var n = window.n;
-        var means = d.means;
-        var pen = Geometry.stroke(Timeline.AOD_W, f.s);
-        var px = 0.0;
-        var py = 0.0;
-        var run = false;
+        centrePoints(f.plotX, f.plotW, f.plotY, f.plotH, sc[0], sc[1]);
         antiAlias(dc, true);
-        for (var k = 0; k < n; k++) {
-            var v = means[k];
-            if (v == 0) {
-                run = false;
-                continue;
-            }
-            var cx = Timeline.centreX(f.plotX, f.plotW, n, k);
-            var cy = Timeline.y(v, sc[0], sc[1], f.plotY, f.plotH);
-            if (run) {
-                line(dc, px, py, cx, cy, Colours.ALWAYS_ON, pen);
-            } else {
-                square(dc, cx, cy, Colours.ALWAYS_ON);
-            }
-            px = cx;
-            py = cy;
-            run = true;
-        }
+        line(dc, Geometry.stroke(Timeline.AOD_W, f.s), true);
         antiAlias(dc, false);
     }
 
@@ -312,29 +266,156 @@ class TimelineDraw {
             return;
         }
         var sc = Timeline.scale(d.lowest, d.highest, false);
-        var n = window.n;
-        var means = d.means;
-        var pen = Geometry.stroke(Timeline.AOD_W, f.s);
-        var inset = Geometry.stroke(Timeline.INSET, f.s);
-        var p = [0.0, 0.0] as [Float, Float];
-        var run = false;
+        gaugePoints(f.cx, f.cy, f.gaugeR, f.gaugeD, Geometry.stroke(Timeline.INSET, f.s), sc[0], sc[1]);
         antiAlias(dc, true);
+        line(dc, Geometry.stroke(Timeline.AOD_W, f.s), true);
+        antiAlias(dc, false);
+    }
+
+    // ------------------------------------------------------------ the curve
+
+    // The points of the buckets with a mean, worked out once for both passes of the curve:
+    // xs and ys the point, bx and by where its fill meets the baseline or the base arc, nothing
+    // for an empty bucket. Inline (the hot loop: Timeline.centreX, Timeline.y).
+    private var _xs as Array<Float?> = [] as Array<Float?>;
+    private var _ys as Array<Float?> = [] as Array<Float?>;
+    private var _bx as Array<Float?> = [] as Array<Float?>;
+    private var _by as Array<Float?> = [] as Array<Float?>;
+
+    private function centrePoints(x as Number, w as Number, top as Number, h as Number, lo as Number, hi as Number) as Void {
+        var n = window.n;
+        var means = (data as PlotData).means;
+        _xs = new [n] as Array<Float?>;
+        _ys = new [n] as Array<Float?>;
+        _bx = _xs;
+        _by = new [n] as Array<Float?>;
+        var base = (top + h).toFloat();
+        var scale = h.toFloat() / (hi - lo);
+        var step = w.toFloat() / n;
+        for (var k = 0; k < n; k++) {
+            var v = means[k];
+            if (v != 0) {
+                _xs[k] = x + (k + 0.5) * step;
+                _ys[k] = base - (v - lo) * scale;
+                _by[k] = base;
+            }
+        }
+    }
+
+    // Timeline.point at Timeline.midAngle and Timeline.radius, inline.
+    private function gaugePoints(cx as Number, cy as Number, gr as Number, gd as Number, inset as Number, lo as Number, hi as Number) as Void {
+        var n = window.n;
+        var means = (data as PlotData).means;
+        _xs = new [n] as Array<Float?>;
+        _ys = new [n] as Array<Float?>;
+        _bx = new [n] as Array<Float?>;
+        _by = new [n] as Array<Float?>;
+        var da = Timeline.SWEEP / n;
+        var scale = (gd - inset).toFloat() / (hi - lo);
+        for (var k = 0; k < n; k++) {
+            var v = means[k];
+            if (v != 0) {
+                var a = Timeline.START + (k + 0.5) * da;
+                var c = Math.cos(a).toFloat();
+                var sn = Math.sin(a).toFloat();
+                var r = gr - inset - (v - lo) * scale;
+                _xs[k] = cx + r * c;
+                _ys[k] = cy + r * sn;
+                _bx[k] = cx + gr * c;
+                _by[k] = cy + gr * sn;
+            }
+        }
+    }
+
+    // The curve awake (§8): the fills first, then the line over them, so that no fill covers a
+    // line; no fill on MIP.
+    private function curve(dc as Graphics.Dc, base as Number, cx as Number, cy as Number) as Void {
+        var n = window.n;
+        var means = (data as PlotData).means;
+        if (!mip) {
+            // One polygon, its corners set for each segment: no arrays made in the loop.
+            var p0 = [0.0, 0.0] as Array<Float>;
+            var p1 = [0.0, 0.0] as Array<Float>;
+            var p2 = [0.0, 0.0] as Array<Float>;
+            var p3 = [0.0, 0.0] as Array<Float>;
+            var poly = [p0, p1, p2, p3] as Array<Graphics.Point2D>;
+            var fills = Colours.table(colours, mip, true);
+            var run = false;
+            for (var k = 0; k < n; k++) {
+                var v = means[k];
+                if (v == 0) {
+                    run = false;
+                    continue;
+                }
+                if (run) {
+                    p0[0] = _bx[k - 1] as Float;
+                    p0[1] = _by[k - 1] as Float;
+                    p1[0] = _xs[k - 1] as Float;
+                    p1[1] = _ys[k - 1] as Float;
+                    p2[0] = _xs[k] as Float;
+                    p2[1] = _ys[k] as Float;
+                    p3[0] = _bx[k] as Float;
+                    p3[1] = _by[k] as Float;
+                    var fc = fills[v];
+                    if (fc == null) {
+                        fc = fillColour(v);
+                    }
+                    dc.setColor(fc, Graphics.COLOR_TRANSPARENT);
+                    dc.fillPolygon(poly);
+                }
+                run = true;
+            }
+        }
+        line(dc, Geometry.stroke(Timeline.CURVE_W, frame.s), false);
+    }
+
+    // The line through the points, each run starting with its square: in the buckets' colours,
+    // or in always-on in grey.
+    private function line(dc as Graphics.Dc, pen as Number, grey as Boolean) as Void {
+        var n = window.n;
+        var means = (data as PlotData).means;
+        var side = Geometry.stroke(Timeline.CURVE_W, frame.s);
+        var half = side / 2.0;
+        dc.setPenWidth(pen);
+        if (grey) {
+            dc.setColor(Colours.ALWAYS_ON, Graphics.COLOR_TRANSPARENT);
+        }
+        var table = Colours.table(colours, mip, false);
+        var xs = _xs;
+        var ys = _ys;
+        var run = false;
         for (var k = 0; k < n; k++) {
             var v = means[k];
             if (v == 0) {
                 run = false;
                 continue;
             }
-            var q = Timeline.point(f.cx, f.cy, Timeline.midAngle(n, k), Timeline.radius(v, sc[0], sc[1], f.gaugeR, f.gaugeD, inset));
-            if (run) {
-                line(dc, p[0], p[1], q[0], q[1], Colours.ALWAYS_ON, pen);
-            } else {
-                square(dc, q[0], q[1], Colours.ALWAYS_ON);
+            if (!grey) {
+                var c = table[v];
+                if (c == null) {
+                    c = colour(v);
+                }
+                dc.setColor(c, Graphics.COLOR_TRANSPARENT);
             }
-            p = q;
+            var x = xs[k] as Float;
+            var y = ys[k] as Float;
+            if (run) {
+                dc.drawLine(xs[k - 1] as Float, ys[k - 1] as Float, x, y);
+            } else {
+                dc.fillRectangle(Math.round(x - half).toNumber(), Math.round(y - half).toNumber(), side, side);
+            }
+            drawn++;
             run = true;
         }
-        antiAlias(dc, false);
+    }
+
+    // A heart rate's colour in this drawing's set, and its fill (§10.4), from Colours' table.
+    private function colour(v as Number) as Number {
+        return Colours.cached(v, colours, mip, false);
+    }
+
+    private function fillColour(v as Number) as Number {
+        return Colours.cached(v, colours, mip, true);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -355,19 +436,6 @@ class TimelineDraw {
         }
         dc.setColor(Colours.dim(mip), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, Layout.top(baseline, Graphics.getFontAscent(font)), font, s, justify as Graphics.TextJustification);
-    }
-
-    // The square a run of buckets starts with, 3 x 3 px at 416, centred on its point.
-    private function square(dc as Graphics.Dc, x as Float, y as Float, colour as Number) as Void {
-        var side = Geometry.stroke(Timeline.CURVE_W, frame.s);
-        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(Math.round(x - side / 2.0).toNumber(), Math.round(y - side / 2.0).toNumber(), side, side);
-    }
-
-    private function line(dc as Graphics.Dc, x0 as Float, y0 as Float, x1 as Float, y1 as Float, colour as Number, pen as Number) as Void {
-        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(pen);
-        dc.drawLine(x0, y0, x1, y1);
     }
 
     private function antiAlias(dc as Graphics.Dc, on as Boolean) as Void {

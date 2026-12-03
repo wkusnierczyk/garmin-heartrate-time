@@ -97,4 +97,33 @@ class PeriodTest {
         return true;
     }
 
+    // §7.4 across both changes of the clocks, in a made-up zone like Central Europe's: an hour
+    // east, two in summer, the change at 01:00 UTC.
+    (:test)
+    static function theDayAcrossTheChangesOfTheClocks(logger as Test.Logger) as Boolean {
+        var d = NOW - 642;                      // a UTC midnight
+        var plain = Period.day(d + 600, new ZoneClock(60, 60, 0));
+        Test.assertMessage(plain[0] == d - 60 && plain[1] == d + 1380 && plain[2] == d + 300,
+            "an ordinary day: 96 quarter hours, 06:00 at a quarter");
+        var spring = Period.day(d + 600, new ZoneClock(60, 120, d + 60));
+        Test.assertEqualMessage(spring[0], d - 60, "spring: the day starts at local midnight, before the change");
+        Test.assertEqualMessage(spring[1], d + 1320, "and is 23 hours long");
+        Test.assertEqualMessage(Period.window(Period.DAY, d + 600, spring[0], spring[1]).n, 92, "92 quarter hours");
+        Test.assertEqualMessage(spring[2], d + 240, "06:00 summer time");
+        Test.assertEqualMessage(spring[4], d + 960, "18:00");
+        var autumn = Period.day(d + 600, new ZoneClock(120, 60, d + 60));
+        Test.assertEqualMessage(autumn[0], d - 120, "autumn: local midnight in summer time");
+        Test.assertEqualMessage(autumn[1], d + 1380, "25 hours");
+        Test.assertEqualMessage(Period.window(Period.DAY, d + 600, autumn[0], autumn[1]).n, 100, "100 quarter hours");
+        Test.assertEqualMessage(autumn[2], d + 300, "06:00 winter time, 7/25 of the way");
+        // Early in the day, before the change, too.
+        var early = Period.day(d - 30, new ZoneClock(120, 60, d + 60));
+        Test.assertMessage(early[0] == d - 120 && early[1] == d + 1380, "00:30 on the long day");
+        // The week's midnights across a change: the one after it moves by the hour.
+        var m = Period.midnights(d - 3 * 1440, d + 3 * 1440, new ZoneClock(120, 60, d + 60));
+        Test.assertMessage(m.indexOf(d - 120) >= 0 && m.indexOf(d + 1380) >= 0 && m.indexOf(d + 1440 - 120) < 0,
+            "midnights before the change in summer time, after it in winter time");
+        return true;
+    }
+
 }

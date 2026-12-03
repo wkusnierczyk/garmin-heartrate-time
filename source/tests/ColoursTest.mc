@@ -110,6 +110,10 @@ class ColoursTest {
         var mine = [100, 120, 140, 160, 175, 195] as Array<Number>;
         Colours.setZones(mine);
         Test.assertMessage(Colours.zones == mine, "the wearer's");
+        Colours.setZones([100, 120, 140, 160, 175, 195] as Array<Number>);
+        Test.assertMessage(Colours.zones == mine, "the same values read again keep the array: nothing is drawn again");
+        Test.assertMessage(Colours.sameZones(mine, [100, 120, 140, 160, 175, 195] as Array<Number>)
+            && !Colours.sameZones(mine, Colours.DEFAULT_ZONES) && !Colours.sameZones(null, mine), "compared by value");
         Colours.setZones(null);
         return true;
     }

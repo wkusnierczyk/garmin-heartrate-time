@@ -1432,17 +1432,40 @@ closes". The line changes every minute, and with the heart rate.
   corner coordinates are worked out when the buffer is drawn, not per update.
 - What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
   `fr255`, are **[measure]** (§20).
-- **As built** (#16, `source/Plot.mc`): the buffer is drawn again when the window has moved (a
-  bucket closed), the plot data differs from what it was drawn from, the derived settings or the
-  frame change, the open bucket moves (the day's "now" mark), the minute moves for the hour period
-  (its end label), or the watch's 12 or 24 hours, the time zone's offset or the wearer's zones
-  change. An update that reads the plot's input draws nothing new: it copies the buffer as it was,
-  and the redraw follows at the next update (§16.4, *What it costs*). In the Connect IQ simulator,
-  on `epix2pro47mm`, the buffer cost the face 448 B of its own memory (the pixels are in the
-  graphics pool); the timings are in #16's PR. **Until the recorder (#15)**, the plot data comes
-  from the system's history (`HistorySource`: at most 360 samples, newest first, at every fifth
-  minute and every minute for the hour), so only the last six hours have data; #15 replaces the
-  source behind the same `PlotSource` interface.
+- **As built** (#16, `source/Plot.mc`): awake on AMOLED, the buffer is drawn again when the window
+  has moved (a bucket closed), the plot data differs from what it was drawn from, the derived
+  settings or the frame change, the open bucket moves (the day's "now" mark), the minute moves for
+  the hour period (its end label), the watch's 12 or 24 hours, the time zone's offset or the
+  wearer's zones change (compared by value), or the buffer's bitmap is not the one last drawn into
+  (the graphics pool took it back and it was made again, empty). On MIP with the wrist down, in
+  always-on and where no buffer can be had, the plot is drawn directly. **The budget**: a step of
+  the source that walked more than 60 samples (`Plot.SHARE`) takes its update: nothing of the plot
+  is worked out or drawn again in it (the buffer as it was is copied; drawn directly, only the
+  baseline or the base arc), and the plot data and the drawing follow at the next update. A
+  smaller step shares its update with them, so the plot drawn once a minute (MIP wrist down,
+  always-on) is never starved by its reads. Plot data worked out over more than 180 minutes (a
+  bucket closing in the last 24 hours or the week) leaves the buffer's redraw to the next update
+  too; drawn directly, the plot is drawn in the same update. **Measured in the Connect IQ
+  simulator** (#16; the watchdog as a meter: the work repeated 1, 2, 3, ... times in successive
+  updates of `epix2pro47mm`, whose watchdog is 240,000, until it trips; each figure is an upper
+  bound, the update's own drawing included in it): a step of 180 samples ≤ 26,700 (about 148 a
+  sample, so a full read of 360, in two steps, ≤ 53,300); the plot data over 360 minutes
+  ≤ 30,000; a redraw of the week with all 168 buckets filled ≤ 34,300 as bars in the gauge,
+  ≤ 40,000 as the curve in the centre and ≤ 48,000 as the curve in the gauge; the always-on line
+  of the week in the gauge ≤ 26,700. Every one fits 60,000 and so `fr255`'s 120,000; on the watch
+  §20, 6. **Until the recorder (#15)** the plot data comes from
+  the system's history (`HistorySource`): its last 360 minutes are held in memory and read as
+  §16.4 reads, from a cursor, `now − cursor + 2` entries newest first, 180 a step, the iterator
+  kept across updates as #33's full walk keeps it; so the first read is two steps and every later
+  one a few samples. A failed read keeps what is held and is not tried again before the next due
+  minute. Only the last six hours have data; #15 replaces the source behind the same `PlotSource`
+  interface. The costs measured in the Connect IQ simulator are in #16's PR.
+- **The day across a change of the clocks** (§7.4) is worked out from the local time of day of
+  given UTC minutes (`Period.day`, `Period.midnights`, tested with a made-up zone); on the watch
+  the local time comes from `Gregorian.info`. That `Gregorian.info` applies the rules of the moment
+  it is given (a moment before the change read with the offset before it) and not today's offset
+  is **[measure]** (§20, 23): if it does not, on the two days of a change the day's window and its
+  marks are an hour off until midnight.
 
 ### 16.9 What the service adds, and what it does not
 
@@ -1761,6 +1784,7 @@ Not the development build's:
 | 20 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
 | 21 | The upload form's question on collecting user data. | The developer dashboard (`user-data.md`, check 2). |
 | 22 | What a store update does to the stored history. | A second beta version. |
+| 23 | Whether `Gregorian.info` of a moment before a change of the clocks reads with that moment's offset (§16.8, the day across a change). | On the watch, the day before a change: the development build logs `Gregorian.info` of the next day's 00:00, 06:00 and 12:00 UTC; the hours must differ by the change across it. |
 
 ## 21. Provisional, awaiting the owner
 
@@ -1863,6 +1887,8 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32c | The gauge's ruler labels are in the axis font, 14, not 13: a separate 13 would meet the axis font's size on 280 px screens, where the font scaler overwrites one bitmap with the other (§6.7, #16). |
 | 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
 | 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
+| 32f | The week's marks stand at local midnights strictly inside the window: a week that starts at local midnight has no mark at its start, as §8.1 says ("None at the ends"); the simulator's `tickFracs` marks it (#16). |
+| 32g | The zone of a value follows §9.2 (upper limit inclusive) on the face, one bpm off the simulator's `zoneOf` at each boundary, as item 26 says (#16). |
 | 33 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |

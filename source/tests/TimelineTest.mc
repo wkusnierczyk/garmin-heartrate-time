@@ -78,23 +78,73 @@ class TimelineTest {
     // §8.1's horizontal marks, as the simulator's tickFracs, and §7.4's for the day.
     (:test)
     static function theMarksAlongTheAxis(logger as Test.Logger) as Boolean {
-        var f = Timeline.marks(Period.window(Period.LAST_24H, NOW, 0, 0), 0, null);
+        var f = Timeline.marks(Period.window(Period.LAST_24H, NOW, 0, 0), null);
         Test.assertMessage(f.size() == 3 && near(f[0], 0.25) && near(f[2], 0.75), "the quarter points");
         var week = Period.window(Period.WEEK, NOW, 0, 0);
-        f = Timeline.marks(week, 0, null);
+        var utc = new Period.Clock();
+        f = Timeline.marks(week, Period.midnights(week.start, week.start + week.span(), utc));
         Test.assertEqualMessage(f.size(), 7, "a week from 11:00 has seven midnights inside it");
         Test.assertMessage(near(f[0], 13.0 / 168), "the first, 13 hours after 11:00");
-        f = Timeline.marks(week, 60, null);
+        f = Timeline.marks(week, Period.midnights(week.start, week.start + week.span(), new ZoneClock(60, 60, 0)));
         Test.assertMessage(near(f[0], 12.0 / 168), "an hour east, an hour earlier");
-        f = Timeline.marks(week, -660, null);
+        f = Timeline.marks(week, Period.midnights(week.start, week.start + week.span(), new ZoneClock(-660, -660, 0)));
         Test.assertEqualMessage(f.size(), 6, "local midnight at the start is an end, not a mark");
         var midnight = NOW - 642;
         var day = Period.window(Period.DAY, NOW, midnight, midnight + 1440);
-        f = Timeline.marks(day, 0, [midnight + 360, midnight + 720, midnight + 1080] as Array<Number>);
+        f = Timeline.marks(day, [midnight + 360, midnight + 720, midnight + 1080] as Array<Number>);
         Test.assertMessage(f.size() == 3 && near(f[0], 0.25) && near(f[1], 0.5), "06:00, 12:00, 18:00");
         var long = Period.window(Period.DAY, NOW, midnight, midnight + 1500);
-        f = Timeline.marks(long, 0, [midnight + 420, midnight + 780, midnight + 1140] as Array<Number>);
+        f = Timeline.marks(long, [midnight + 420, midnight + 780, midnight + 1140] as Array<Number>);
         Test.assertMessage(near(f[0], 7.0 / 25), "the day the clocks go back: 06:00 is 7/25 of the way");
+        return true;
+    }
+
+    // §14.2: the always-on mask covers every point the plot's line can reach, half its width
+    // included, and through it no pixel of the box is lit two minutes running.
+    (:test)
+    static function theAlwaysOnMaskCoversThePlotsLine(logger as Test.Logger) as Boolean {
+        var pad = 2;
+        for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
+            var f = Layout.frame(416, 416, layout, false);
+            var box = Timeline.lowPowerBox(f, pad);
+            var half = (Geometry.stroke(Timeline.AOD_W, f.s) + 1) / 2;
+            for (var period = Period.HOUR; period <= Period.WEEK; period++) {
+                var w = Period.window(period, NOW, NOW - 642, NOW + 798);
+                for (var k = 0; k < w.n; k++) {
+                    for (var v = 40; v <= 200; v += 160) {
+                        var x;
+                        var y;
+                        if (f.gauge) {
+                            var p = Timeline.point(f.cx, f.cy, Timeline.midAngle(w.n, k), Timeline.radius(v, 40, 200, f.gaugeR, f.gaugeD, 3));
+                            x = p[0];
+                            y = p[1];
+                        } else {
+                            x = Timeline.centreX(f.plotX, f.plotW, w.n, k);
+                            y = Timeline.y(v, 40, 200, f.plotY, f.plotH);
+                        }
+                        if (x - half < box[0] || x + half > box[0] + box[2] || y - half < box[1] || y + half > box[1] + box[3]) {
+                            Test.assertMessage(false, "bucket " + k + " at " + v + " outside the mask");
+                            return false;
+                        }
+                    }
+                }
+            }
+            // The mask's phase over the box, as Face.mask tiles it from (checkerOrigin, box.y): a
+            // pixel is black where (x - origin) + (y - box.y) is even.
+            for (var minute = 1000; minute < 1002; minute++) {
+                var ox = Scene.checkerOrigin(box[0], box[1], minute);
+                for (var y = box[1]; y < box[1] + box[3]; y += 37) {
+                    for (var x = box[0]; x < box[0] + box[2]; x += 23) {
+                        var lit = ((x - ox) + (y - box[1])) % 2 != 0;
+                        var litNext = ((x - Scene.checkerOrigin(box[0], box[1], minute + 1)) + (y - box[1])) % 2 != 0;
+                        if (lit != ((x + y + minute) % 2 == 0) || (lit && litNext)) {
+                            Test.assertMessage(false, "pixel " + x + ", " + y + " lit against the rule");
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
         return true;
     }
 
@@ -183,7 +233,7 @@ class TimelineTest {
                     p.mip = (period % 2 == 1);
                     p.font = font;
                     p.ends = ["TUE 11:00", "WED 11:00"];
-                    p.marks = Timeline.marks(w, 0, [midnight + 360] as Array<Number>);
+                    p.marks = Timeline.marks(w, [midnight + 360] as Array<Number>);
                     p.awake(dc, frame.gauge);
                     if (frame.gauge) {
                         p.gaugeLowPower(dc);
@@ -194,6 +244,30 @@ class TimelineTest {
             }
         }
         return true;
+    }
+
+}
+
+
+// A made-up time zone for the tests: `before` minutes from UTC until the UTC minute `change`,
+// `after` from it on.
+(:test)
+class ZoneClock extends Period.Clock {
+
+    private var _before as Number;
+    private var _after as Number;
+    private var _change as Number;
+
+    function initialize(before as Number, after as Number, change as Number) {
+        Clock.initialize();
+        _before = before;
+        _after = after;
+        _change = change;
+    }
+
+    function minuteOfDay(minute as Number) as Number {
+        var local = minute + ((minute < _change) ? _before : _after);
+        return ((local % 1440) + 1440) % 1440;
     }
 
 }

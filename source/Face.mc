@@ -59,7 +59,7 @@ class Face extends WatchUi.WatchFace {
     private var _widths as LineLayout.Widths?;
 
     // The timeline: its input, the buffer it is drawn into, and when each is brought up to date.
-    private var _plot as Plot = new Plot();
+    private var _plot as Plot = new Plot(new HistorySource(), new GregorianClock());
     // The hour the wearer's heart-rate zones were last read in (§9.2): at start, after a change
     // of the settings, and once an hour.
     private var _zonesHour as Number = -1;
@@ -190,18 +190,19 @@ class Face extends WatchUi.WatchFace {
             Colours.setZones(ZoneSource.read());
         }
         // The plot's input first, in every scene: a read takes the update's budget (§16.4).
-        var read = timeline ? _plot.update(_settings, now, offset) : false;
+        var heavy = timeline ? _plot.update(_settings, now, offset) : false;
 
         if (scene == Scene.LOW_POWER) {
             // The absolute minute, so that the checkerboard swaps at every minute's end, a
             // change of the clock's hour included.
-            drawLowPower(dc, frame, widths, timeFont, labelFont, time, meridiem, now, offset, timeline);
+            drawLowPower(dc, frame, widths, timeFont, labelFont, time, meridiem, now, offset, timeline, heavy);
             return;
         }
 
         var axisFont = _axisFont;
         if (timeline && axisFont != null) {
-            _plot.draw(dc, frame, _settings, _mip, axisFont, now, offset, is24Hour, read);
+            // On MIP with the wrist down the plot is drawn straight to the screen (§16.8).
+            _plot.draw(dc, frame, _settings, _mip, axisFont, now, offset, is24Hour, heavy, _mip && _asleep);
         }
         if (_settings.showDate) {
             drawDate(dc, frame, dateFont);
@@ -362,10 +363,11 @@ class Face extends WatchUi.WatchFace {
     private function drawLowPower(
         dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths,
         timeFont as Graphics.FontType, labelFont as Graphics.FontType,
-        time as String, meridiem as String?, minute as Number, offset as Number, timeline as Boolean
+        time as String, meridiem as String?, minute as Number, offset as Number, timeline as Boolean,
+        heavy as Boolean
     ) as Void {
         if (timeline) {
-            _plot.drawLowPower(dc, frame, _settings, minute, offset);
+            _plot.drawLowPower(dc, frame, _settings, minute, offset, heavy);
         }
         var plan = LineLayout.lowPower(frame.cx, time, meridiem != null, widths);
         var top = Layout.top(frame.lineBase, Graphics.getFontAscent(timeFont));
@@ -374,16 +376,15 @@ class Face extends WatchUi.WatchFace {
             dc.drawText(plan.meridiemX, Layout.top(frame.lineBase, Graphics.getFontAscent(labelFont)),
                 labelFont, meridiem, Graphics.TEXT_JUSTIFY_LEFT);
         }
+        var box = Timeline.lowPowerBox(frame, MASK_PAD);
         if (timeline && frame.gauge) {
-            mask(dc, 0, 0, frame.width, frame.height, minute);
+            mask(dc, box[0], box[1], box[2], box[3], minute);
             return;
         }
         mask(dc, plan.left - MASK_PAD, top - MASK_PAD,
             plan.width + 2 * MASK_PAD, dc.getFontHeight(timeFont) + 2 * MASK_PAD, minute);
         if (timeline) {
-            // The plot's rectangle, with its baseline under it, and the line's half width.
-            mask(dc, frame.plotX - MASK_PAD, frame.plotY - MASK_PAD,
-                frame.plotW + 2 * MASK_PAD, frame.plotH + 1 + 2 * MASK_PAD, minute);
+            mask(dc, box[0], box[1], box[2], box[3], minute);
         }
     }
 

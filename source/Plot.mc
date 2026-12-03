@@ -7,14 +7,21 @@ import Toybox.Lang;
 
 
 // The timeline (DESIGN.md §8) as the face keeps it: its input from a PlotSource, when that is
-// read again, and the plot buffer (§16.8). Awake, the plot is drawn into a BufferedBitmap of
-// the screen's size only when what it is drawn from changes, a bucket closing, the data, a
-// setting, the watch's 12 or 24 hours, the time zone, and the buffer is copied to the screen at
-// every update; where no buffer can be had it is drawn straight to the screen. In always-on it
-// is drawn directly, as the grey line of §14.2.
+// read again, and the plot buffer (§16.8). Awake on AMOLED, the plot is drawn into a
+// BufferedBitmap of the screen's size only when what it is drawn from changes, a bucket
+// closing, the data, a setting, the watch's 12 or 24 hours, the time zone, the zones, and the
+// buffer is copied to the screen at every update. In always-on and on MIP with the wrist down
+// it is drawn straight to the screen, once a minute; so it is where no buffer can be had.
 //
-// What one update did is kept in lastAction and lastMs, and what the buffer cost the face's
-// memory in bufferBytes, for the development build's measurements (#16).
+// The budget (§16.4, *What it costs*): an update has 60,000 instructions. A step of the source
+// that walked more than SHARE samples takes the update: nothing of the plot is worked out or
+// drawn again in it, and the buffer as it was is copied (or, drawn directly, only the baseline
+// or the base arc). The plot data and the drawing follow at the next update. A step that
+// walked SHARE or fewer, as every read after the first does (a few samples every five
+// minutes), shares its update with them, so a plot drawn once a minute is never starved.
+//
+// What one update did is kept in lastAction, lastMs and the counts beside them, and what the
+// buffer cost the face's memory in bufferBytes, for the development build's measurements.
 class Plot {
 
     // What an update did with the plot.
@@ -26,20 +33,36 @@ class Plot {
         DIRECT      // drew straight to the screen: always-on, or no buffer to be had
     }
 
+    // A step that walked more samples takes its update (see above).
+    const SHARE = 60;
+    // Plot data worked out over more minutes leaves the buffer's redraw to the next update.
+    const BIG_BUILD = 180;
+
     var lastAction as Number = NONE;
     var lastMs as Number = 0;
-    // How long the last read of the source took.
+    // Counted up at each update the plot did something in, so that a log can tell a new one.
+    var serial as Number = 0;
+    // How long the last step of the source took, how many samples it walked, how many minutes
+    // the last plot data went over, and how many buckets the last drawing drew.
     var readMs as Number = 0;
+    var lastWalked as Number = 0;
+    var lastBuilt as Number = 0;
+    var lastBuckets as Number = 0;
     // What creating the buffer took from the face's memory (System.getSystemStats().usedMemory
     // before and after), or -1 before it was created.
     var bufferBytes as Number = -1;
-    // The texts at the axis's ends when the buffer was last drawn, for the same log.
+    // The texts at the axis's ends when the plot was last drawn, for the same log.
     var lastEnds as [String, String] = ["", ""];
 
     // The source of the plot data. #15 replaces the system history with the recorder.
-    private var _source as PlotSource = new HistorySource();
+    private var _source as PlotSource;
+    private var _clock as Period.Clock;
     private var _data as PlotData?;
     private var _lastRead as Number?;
+    // Set when the plot data is to be worked out again from the source; and whether the last
+    // update worked it out over more than BIG_BUILD minutes.
+    private var _rebuild as Boolean = true;
+    private var _bigBuild as Boolean = false;
 
     // The day period's window, local midnight to local midnight, and the local 06:00, 12:00 and
     // 18:00 between them (§7.4), worked out again when the day or the time zone changes.
@@ -50,7 +73,9 @@ class Plot {
 
     private var _buffer as Graphics.BufferedBitmapReference?;
     private var _noBuffer as Boolean = false;
-    // What the buffer was last drawn for: when any of it differs, it is drawn again.
+    // What the buffer was last drawn for: when any of it differs, it is drawn again. The bitmap
+    // itself too: a reference the graphics pool emptied and made again holds no picture.
+    private var _drawnBitmap as Graphics.BufferedBitmap?;
     private var _drawnData as PlotData?;
     private var _drawnFrame as Layout.Frame?;
     private var _drawnSettings as Settings?;
@@ -61,7 +86,9 @@ class Plot {
     private var _drawnOffset as Number = 0;
     private var _drawnZones as Array<Number>?;
 
-    function initialize() {
+    function initialize(source as PlotSource, clock as Period.Clock) {
+        _source = source;
+        _clock = clock;
     }
 
     // The plot data, or null before the first read; for the development build's log.
@@ -69,76 +96,94 @@ class Plot {
         return _data;
     }
 
-    // Brings the plot's input up to date, before anything is drawn: reads the source when the
-    // window has moved or a read is due (Period.readDue). Returns whether it read, in which
-    // case the update has spent its budget on the read (§16.4, *What it costs*) and the buffer
-    // is drawn again at the next one. now is the current UTC minute; offset the local time's
-    // offset from UTC, in minutes.
+    // Brings the plot's input up to date, before anything is drawn: a step of the source (a
+    // read is due at every fifth minute, every minute for the hour, Period.readDue), and the
+    // plot data worked out again when the read finished or the window moved. A read that fails
+    // keeps what was held, and is not tried again before the next due minute. Returns whether
+    // the step took the update (more than SHARE samples). now is the current UTC minute;
+    // offset the local time's offset from UTC, in minutes.
     function update(settings as Settings, now as Number, offset as Number) as Boolean {
         var window = windowFor(settings.period, now, offset);
-        var data = _data;
-        if (data != null && data.window.equals(window) && !Period.readDue(_lastRead, now, settings.period)) {
-            return false;
+        var due = Period.readDue(_lastRead, now, settings.period);
+        if (due) {
+            _lastRead = now;
         }
-        _lastRead = now;
         var started = System.getTimer();
-        var fresh = _source.read(window);
-        readMs = System.getTimer() - started;
-        if (fresh == null) {
-            // Nothing to be had now: what was read before stands while it is for this window.
-            if (data != null && !data.window.equals(window)) {
-                _data = null;
-            }
-        } else if (!fresh.sameAs(data)) {
-            _data = fresh;
+        var status = _source.step(now, due);
+        lastWalked = _source.walked;
+        if (status != PlotSource.IDLE) {
+            readMs = System.getTimer() - started;
         }
-        return true;
+        var data = _data;
+        if (status == PlotSource.DONE || data == null || !data.window.equals(window)) {
+            _rebuild = true;
+        }
+        var heavy = lastWalked > SHARE;
+        _bigBuild = false;
+        if (_rebuild && !heavy) {
+            var fresh = _source.plotData(window);
+            lastBuilt = _source.built;
+            _bigBuild = lastBuilt > BIG_BUILD;
+            if (fresh != null) {
+                _rebuild = false;
+                if (!fresh.sameAs(data)) {
+                    _data = fresh;
+                }
+            }
+        }
+        return heavy;
     }
 
-    // The plot, awake: the buffer copied, drawn again first if it is stale; or in an update
-    // that read the source, the buffer as it was. Before anything else is drawn: the buffer is
-    // the whole screen, black where the plot is not.
+    // The plot, awake, before anything else is drawn (the buffer is the whole screen, black where
+    // the plot is not). direct: drawn straight to the screen, as on MIP with the wrist down
+    // (§16.8). heavy: the update was taken by the source's step (update).
     function draw(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, mip as Boolean, font as Graphics.FontType,
-                  now as Number, offset as Number, is24Hour as Boolean, read as Boolean) as Void {
+                  now as Number, offset as Number, is24Hour as Boolean, heavy as Boolean, direct as Boolean) as Void {
         var started = System.getTimer();
         var window = windowFor(settings.period, now, offset);
-        var buffer = bufferFor(frame);
-        if (buffer == null) {
-            // §16.8: where the buffer cannot be had, the plot is drawn at each update, after a
-            // read too. Every product of the list has the buffer (API level 4.0.0 and up).
-            painter(frame, settings, mip, font, window, offset, is24Hour).awake(dc, frame.gauge);
+        var buffer = direct ? null : bufferFor(frame);
+        var bitmap = (buffer != null) ? buffer.get() as Graphics.BufferedBitmap? : null;
+        if (buffer != null && bitmap == null) {
+            // The graphics pool took it back: a new one, drawn from scratch.
+            _buffer = null;
+            buffer = bufferFor(frame);
+            bitmap = (buffer != null) ? buffer.get() as Graphics.BufferedBitmap? : null;
+        }
+        if (buffer == null || bitmap == null) {
+            var p = painter(frame, settings, mip, font, window, offset, is24Hour);
+            if (heavy) {
+                p.data = null;
+            }
+            p.awake(dc, frame.gauge);
+            lastBuckets = p.drawn;
             finish(DIRECT, started);
             return;
         }
-        var stale = staleFor(frame, settings, window, now, offset, is24Hour);
-        if (read && stale) {
-            if (_drawnFrame == null || _drawnFrame != frame) {
+        var stale = bitmap != _drawnBitmap || staleFor(frame, settings, window, now, offset, is24Hour);
+        // A plot data worked out over a whole held span (up to 30,000 instructions, measured)
+        // and a redraw (up to 48,000) would pass the update's 60,000 together: the redraw waits
+        // a second. Drawn directly, once a minute, the plot is drawn at once (§16.8).
+        if (stale && (heavy || _bigBuild)) {
+            if (bitmap == _drawnBitmap && _drawnFrame == frame) {
+                dc.drawBitmap(0, 0, bitmap);
+            } else {
                 // Nothing drawn yet for this frame: the empty plot, straight to the screen.
                 var empty = painter(frame, settings, mip, font, window, offset, is24Hour);
                 empty.data = null;
                 empty.awake(dc, frame.gauge);
-            } else {
-                dc.drawBitmap(0, 0, buffer);
             }
             finish(READ, started);
             return;
         }
         var action = COPY;
         if (stale) {
-            var bitmap = buffer.get() as Graphics.BufferedBitmap?;
-            if (bitmap == null) {
-                // The graphics pool took it back: made again at the next update.
-                _buffer = null;
-                painter(frame, settings, mip, font, window, offset, is24Hour).awake(dc, frame.gauge);
-                finish(DIRECT, started);
-                return;
-            }
             var bdc = bitmap.getDc();
             bdc.setColor(Colours.BLACK, Colours.BLACK);
             bdc.clear();
             var p = painter(frame, settings, mip, font, window, offset, is24Hour);
-            lastEnds = p.ends;
             p.awake(bdc, frame.gauge);
+            lastBuckets = p.drawn;
+            _drawnBitmap = bitmap;
             _drawnData = _data;
             _drawnFrame = frame;
             _drawnSettings = settings;
@@ -150,26 +195,30 @@ class Plot {
             _drawnZones = Colours.zones;
             action = REDRAW;
         }
-        dc.drawBitmap(0, 0, buffer);
+        dc.drawBitmap(0, 0, bitmap);
         finish(action, started);
     }
 
-    // The plot in always-on (§14.2), straight to the screen, before the mask.
-    function drawLowPower(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, now as Number, offset as Number) as Void {
+    // The plot in always-on (§14.2), straight to the screen, before the mask: in an update the
+    // source's step took, the baseline or the base arc alone.
+    function drawLowPower(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, now as Number, offset as Number,
+                          heavy as Boolean) as Void {
         var started = System.getTimer();
         var p = new TimelineDraw(frame, windowFor(settings.period, now, offset));
-        p.data = _data;
+        p.data = heavy ? null : _data;
         if (frame.gauge) {
             p.gaugeLowPower(dc);
         } else {
             p.centreLowPower(dc);
         }
+        lastBuckets = p.drawn;
         finish(DIRECT, started);
     }
 
     private function finish(action as Number, started as Number) as Void {
         lastAction = action;
         lastMs = System.getTimer() - started;
+        serial++;
     }
 
     // Whether the buffer must be drawn again: anything it was drawn from has changed.
@@ -178,9 +227,8 @@ class Plot {
         return _drawnFrame != frame || _drawnSettings != settings || _drawnData != _data
             || _drawnStart != window.start || _drawnOpen != window.openBucket()
             || _drawnNow != ((window.period == Period.HOUR) ? now : -1)
-            || _drawn24 != is24Hour || _drawnOffset != offset || _drawnZones != Colours.zones;
+            || _drawn24 != is24Hour || _drawnOffset != offset || !Colours.sameZones(_drawnZones, Colours.zones);
     }
-
     // The buffer, of the frame's size, made when first needed; null where it cannot be had.
     private function bufferFor(frame as Layout.Frame) as Graphics.BufferedBitmapReference? {
         var buffer = _buffer;
@@ -220,7 +268,8 @@ class Plot {
         p.colours = settings.colours;
         p.mip = mip;
         p.font = font;
-        p.marks = Timeline.marks(window, offset, _dayMarks);
+        p.marks = Timeline.marks(window, (window.period == Period.WEEK)
+            ? Period.midnights(window.start, window.start + window.span(), _clock) : _dayMarks);
         var last = (window.period == Period.LAST_24H) ? window.start + window.span() : window.now;
         p.ends = Timeline.ends(window.period, local(window.start), local(last), is24Hour);
         return p;
@@ -231,20 +280,12 @@ class Plot {
     private function windowFor(period as Number, now as Number, offset as Number) as Period.Window {
         if (period == Period.DAY && (now < _dayStart || now >= _dayEnd || offset != _dayOffset)) {
             _dayOffset = offset;
-            var since = ((now + offset) % Period.DAY_MINUTES + Period.DAY_MINUTES) % Period.DAY_MINUTES;
-            _dayStart = localAt(now - since, 0);
-            _dayEnd = localAt(_dayStart + Period.DAY_MINUTES, 0);
-            _dayMarks = [localAt(_dayStart + 360, 360), localAt(_dayStart + 720, 720), localAt(_dayStart + 1080, 1080)]
-                as Array<Number>;
+            var day = Period.day(now, _clock);
+            _dayStart = day[0];
+            _dayEnd = day[1];
+            _dayMarks = [day[2], day[3], day[4]] as Array<Number>;
         }
         return Period.window(period, now, _dayStart, _dayEnd);
-    }
-
-    // The minute near a guess whose local time of day is `want`, minutes after midnight: the
-    // guess put right by what Gregorian.info says it reads, across a change of the clocks.
-    private function localAt(guess as Number, want as Number) as Number {
-        var t = local(guess);
-        return Period.adjust(guess, want, t[3] * 60 + t[4]);
     }
 
     // The local time of a UTC minute.
@@ -255,3 +296,18 @@ class Plot {
 
 }
 
+
+// The local time of day from Gregorian.info, which the day across a change of the clocks rests
+// on (§7.4): that it applies the rules of the moment it is given is [measure] (§20).
+class GregorianClock extends Period.Clock {
+
+    function initialize() {
+        Clock.initialize();
+    }
+
+    function minuteOfDay(minute as Number) as Number {
+        var info = Gregorian.info(new Time.Moment(minute * 60), Time.FORMAT_SHORT);
+        return info.hour * 60 + info.min;
+    }
+
+}
