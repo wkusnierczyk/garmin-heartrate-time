@@ -7,7 +7,7 @@
         <font id="Labels" filename="SairaSemiCondensed-Medium-14.fnt" antialias="true" />
         <font id="Axis" filename="SairaSemiCondensed-Medium-13.fnt" antialias="true" />
         <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-15.fnt" antialias="true" />
-        <font id="MenuTitle" filename="SairaSemiCondensed-SemiBold-10.fnt" antialias="true" />
+        <font id="MenuTitle" filename="SairaSemiCondensed-Medium-10.fnt" antialias="true" />
         <font id="MenuLabel" filename="SairaSemiCondensed-Medium-12.fnt" antialias="true" />
         <font id="MenuFocus" filename="SairaSemiCondensed-SemiBold-15.fnt" antialias="true" />
         <font id="MenuValue" filename="SairaSemiCondensed-Medium-9.fnt" antialias="true" />

@@ -12,7 +12,7 @@
          bottom lines (GaugeEnds, 24).
 
          The settings menu (#18) draws its texts in Saira Semi Condensed too: the title at 16
-         (SemiBold), a row's label at 20 and the focused one's at 24 (SemiBold), and its value at
+         (Medium), a row's label at 20 and the focused one's at 24 (SemiBold), and its value at
          14 (MenuLook's sizes). They hold every letter, the digits and the menu's punctuation,
          and the face loads them only while the menu is open. -->
     <fonts>
@@ -22,7 +22,7 @@
         <font id="Labels" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
         <font id="Axis" filename="SairaSemiCondensed-Medium-21.fnt" antialias="true" />
         <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
-        <font id="MenuTitle" filename="SairaSemiCondensed-SemiBold-16.fnt" antialias="true" />
+        <font id="MenuTitle" filename="SairaSemiCondensed-Medium-16.fnt" antialias="true" />
         <font id="MenuLabel" filename="SairaSemiCondensed-Medium-20.fnt" antialias="true" />
         <font id="MenuFocus" filename="SairaSemiCondensed-SemiBold-24.fnt" antialias="true" />
         <font id="MenuValue" filename="SairaSemiCondensed-Medium-14.fnt" antialias="true" />

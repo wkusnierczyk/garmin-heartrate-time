@@ -405,7 +405,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
 | Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
 | GaugeEnds, weight 500 | Saira Semi Condensed | 24 | the gauge's two bottom lines (§8.2): the months' and AM/PM's capitals `ABCDEFGJLMNOPRSTUVY`, `0123456789: ot` (no weekday since #52) |
-| MenuTitle, weight 600; MenuLabel, 500; MenuFocus, 600; MenuValue, 500 | Saira Semi Condensed | 16, 20, 24, 14 | the settings menu (§15.3, #18): every letter, the digits and ` ,./?-` |
+| MenuTitle, weight 500; MenuLabel, 500; MenuFocus, 600; MenuValue, 500 | Saira Semi Condensed | 16, 20, 24, 14 | the settings menu (§15.3, #18): every letter, the digits and ` ,./?-` |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
@@ -426,7 +426,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 - A loaded bitmap font costs about 320 B of the face's memory whatever its size (measured for Matrix
   Time, `playbook/reference/settings.md`).
 - The on-watch menu (#18) is drawn in Saira Semi Condensed too, at the sketch's sizes (§15.3): the
-  title 16 and the focused label 24, weight 600, a label 20 and a value 14, weight 500
+  title 16 and a label 20, weight 500, the focused label 24, weight 600, a value 14, weight 500
   (`MenuLook`'s fractions). None is the bitmap of another font at any size on any family (one id
   per weight and size; `make check-fonts`). The four fonts are loaded only while the menu is open.
 

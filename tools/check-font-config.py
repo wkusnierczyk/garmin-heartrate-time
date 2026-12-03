@@ -70,7 +70,7 @@ LICENCES = [f'resources/fonts/OFL-{SAIRA}.txt']
 # the menu's punctuation, at the sizes of source/utils/MenuLook.mc (its constant per font, read
 # there rather than in Layout.mc).
 MENU_CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,./?-'
-MENU = {'MenuTitle': ('SemiBold', 'TITLE_SIZE'), 'MenuLabel': ('Medium', 'LABEL_SIZE'),
+MENU = {'MenuTitle': ('Medium', 'TITLE_SIZE'), 'MenuLabel': ('Medium', 'LABEL_SIZE'),
         'MenuFocus': ('SemiBold', 'FOCUS_SIZE'), 'MenuValue': ('Medium', 'VALUE_SIZE')}
 CHARSETS.update({fid: MENU_CHARSET for fid in MENU})
 FACES.update({fid: f'{SAIRA}-{weight}' for fid, (weight, _) in MENU.items()})
