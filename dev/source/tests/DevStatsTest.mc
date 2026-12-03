@@ -581,7 +581,7 @@ class DevStatsTest {
     }
 
     // The menu: the switch, the page the second entry opens, the face's setting so far, and
-    // the line-size trial.
+    // the line trial's size, labels and sample.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
@@ -591,15 +591,27 @@ class DevStatsTest {
         Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
         // Apart from the three, whose null checks the type checker multiplies.
         var line = menu.getItem(3);
-        Test.assertMessage(line != null, "and a fourth: no seconds (#43)");
-        // Then the timeline's four (#16), and nothing after them.
+        var labels = menu.getItem(4);
+        var sample = menu.getItem(5);
+        Test.assertMessage(line != null && labels != null && sample != null,
+            "then the line trial's three (#43)");
+        if (labels != null && sample != null) {
+            Test.assertMessage(DevMenu.LINE_LABELS.equals(labels.getLabel()), "the fifth is the line's labels");
+            Test.assertMessage(DevLine.labelsLabel(DevLine.labels()).equals(labels.getSubLabel()), "showing the setting");
+            Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the sixth is the line's sample");
+            Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");
+            Test.assertMessage(DevMenu.pageFor(labels.getId()) == null && DevMenu.switchKey(labels.getId()) == null
+                && DevMenu.pageFor(sample.getId()) == null && DevMenu.switchKey(sample.getId()) == null,
+                "which select steps, opening nothing");
+        }
+        // Then the timeline's four (#16), the last.
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var row = menu.getItem(4 + i);
+            var row = menu.getItem(6 + i);
             Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
                 && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
                 "the timeline's rows, each with its value");
         }
-        Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
+        Test.assertMessage(menu.getItem(6 + DevPlot.ROWS.size()) == null, "the last");
         if (line != null) {
             Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fourth is the line-size trial (#43)");
             Test.assertMessage(DevMenu.lineLabel(DevLine.current()).equals(line.getSubLabel()),
@@ -617,15 +629,18 @@ class DevStatsTest {
             Test.assertMessage(Settings.SHOW_DATE.equals(DevMenu.switchKey(date.getId())), "the third is the date");
             Test.assertMessage(DevMenu.switchKey(edition.getId()) == null, "the edition is not one of the face's settings");
         }
-        Test.assertEqualMessage(DevMenu.lineLabel(6), "Semi 60, 416 px only", "the sub-label");
+        Test.assertEqualMessage(DevMenu.lineLabel(2), "Semi 52, 416 px only", "the sub-label");
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");
         Test.assertEqualMessage(DevMenu.toggleEdition(), before, "and back");
-        Test.assertEqualMessage(DevMenu.faceLabel(false, false), "DEV Lite", "what the face shows as Lite");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, false), "DEV Premium", "and as Premium");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, true), "DEV Premium · wide",
+        Test.assertEqualMessage(DevMenu.faceLabel(false, false, false), "DEV Lite", "what the face shows as Lite");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, false, false), "DEV Premium", "and as Premium");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, true, false), "DEV Premium · wide",
             "and a line wider than its room (#43)");
+        Test.assertEqualMessage(DevMenu.faceLabel(false, false, true), "SAMPLE Lite",
+            "and the widest line in place of the time (#43)");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, true, true), "SAMPLE Prem · wide", "and both, short");
         Properties.setValue(Edition.DEV_PREMIUM, before);
         return true;
     }
@@ -691,7 +706,7 @@ class DevStatsTest {
     }
 
     // On the screen the suite runs on: the system font's label is no taller than the band is
-    // made for, and as wide as it is, it fits inside the round screen at its lowest line.
+    // made for, and the widest of its variants fits inside the round screen at its lowest line.
     (:test)
     static function theFacesLabelFitsThisScreen(logger as Test.Logger) as Boolean {
         var buffer = Graphics.createBufferedBitmap({ :width => 16, :height => 16 }).get();
@@ -704,7 +719,18 @@ class DevStatsTest {
         var w = settings.screenWidth;
         var h = settings.screenHeight;
         var height = dc.getFontHeight(Graphics.FONT_XTINY);
-        var width = dc.getTextWidthInPixels(DevMenu.faceLabel(true, true), Graphics.FONT_XTINY);
+        // The widest of every label the face can show: both editions, wide or not, sample or not.
+        var width = 0;
+        var widest = "";
+        var flags = [false, true] as Array<Boolean>;
+        for (var i = 0; i < 8; i++) {
+            var label = DevMenu.faceLabel(flags[i % 2], flags[(i / 2) % 2], flags[i / 4]);
+            var lw = dc.getTextWidthInPixels(label, Graphics.FONT_XTINY);
+            if (lw > width) {
+                width = lw;
+                widest = label;
+            }
+        }
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(w, h, layout, true);
             Test.assertMessage(height <= Geometry.len(DevMenu.LABEL_MAX, f.s),
@@ -715,10 +741,10 @@ class DevStatsTest {
                 var dy = DevMenu.faceLabelTop(f, height) + height - f.cy;
                 var r = f.s / 2;
                 Test.assertMessage(4 * (dy * dy) + width * width <= 4 * r * r,
-                    "the label, " + width + " px wide, fits the round screen at its lowest line");
+                    "the widest label, " + widest + ", " + width + " px wide, fits the round screen at its lowest line");
             }
         }
-        logger.debug("FONT_XTINY " + height + " px high, the label " + width + " px wide, on " + w + " x " + h);
+        logger.debug("FONT_XTINY " + height + " px high, the widest label " + widest + " " + width + " px wide, on " + w + " x " + h);
         return true;
     }
 

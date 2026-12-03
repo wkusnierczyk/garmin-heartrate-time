@@ -47,7 +47,7 @@ class HeartRateTest {
         Test.assertEqual(HeartRate.text(null), "--");
         Test.assertEqual(HeartRate.text(58), "58");
         Test.assertEqual(HeartRate.text(142), "142");
-        Test.assertEqualMessage(HeartRate.text(1200), "999", "never more than the three cells");
+        Test.assertEqualMessage(HeartRate.text(1200), "999", "never more than three digits");
         return true;
     }
 

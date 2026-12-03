@@ -17,10 +17,10 @@ manifest.xml to a family with fonts and the production list (design/production-p
 to exactly the targets. Pure Python, no SDK, no font tools.
 
 The digits' cap height, which the heart's height follows (#43), is measured in every bitmap of
-the time and the figures and held to Layout.CAP. And the development build's line-size trial
+the time and the figures and held to Layout.CAP. And the development build's line trial
 (#43) has fonts of its own, dev/fonts: its configuration (dev/fonts/resources/fonts, the
 scaler's project directory dev/fonts), its one target, 416x416, its bitmaps, its typefaces and
-their licences are checked as the store's are, against DevLine.SIZES, and so is that they are on
+their licences are checked as the store's are, against DevLine.SIZES and FACES, and so is that they are on
 the development build's resource path and on no store build's.
 """
 import hashlib
@@ -451,19 +451,29 @@ ok(not bad, f"the digits of every Time and Figures bitmap ({len(store_caps)}) mu
    + (f" (they are not: {bad[:3]})" if bad else ""))
 
 # --------------------------------------------------------------- the trial's fonts
-# The development build's line-size trial (#43): DevLine's entries, four sizes in each of Barlow
-# Condensed, Barlow Semi Condensed and Saira Semi Condensed. Barlow Condensed at the design's
-# size is the store's Time, Figures and Labels; every other entry is three fonts of dev/fonts,
-# made by garmin-font-scaler with dev/fonts as its project directory, for 416x416 alone.
-print("\nTRIAL (the development build's line-size trial, #43)")
-TRIAL_FACES = [('C', 'BarlowCondensed'), ('S', 'BarlowSemiCondensed'), ('Sa', 'SairaSemiCondensed')]
+# The development build's line trial (#43), its second round: DevLine's entries, each a typeface
+# (DevLine.FACES, an index into TRIAL_FACES, in DevLine.TYPEFACES' order) and the time's size
+# (DevLine.SIZES): Saira Semi Condensed at 48 and 50, Barlow Semi Condensed at 52. Every entry is
+# three fonts of dev/fonts, made by garmin-font-scaler with dev/fonts as its project directory,
+# for 416x416 alone. The store keeps Barlow Condensed until the owner's choice is final.
+print("\nTRIAL (the development build's line trial, #43)")
+TRIAL_FACES = [('Sa', 'SairaSemiCondensed'), ('S', 'BarlowSemiCondensed')]
 TRIAL_CHARSETS = {'Time': '0123456789:', 'Figures': '0123456789-', 'Labels': 'ABMP'}
 TRIAL_WEIGHT = {'Time': 'SemiBold', 'Figures': 'Medium', 'Labels': 'Medium'}
 devline = read('dev/source/DevLine.mc') if os.path.exists('dev/source/DevLine.mc') else ''
-m = re.search(r'const SIZES = \[([\d,\s]+)\]', devline)
-sizes = [int(x) for x in m.group(1).split(',')] if m else []
-ok(len(sizes) == 4 * len(TRIAL_FACES) and all(sizes[4 * i:4 * i + 4] == sizes[:4] for i in range(len(TRIAL_FACES))),
-   f"DevLine.SIZES must be the same four sizes for each of the {len(TRIAL_FACES)} typefaces (found {sizes})")
+
+
+def ints(name):
+    m = re.search(rf'const {name} = \[([\d,\s]+)\]', devline)
+    return [int(x) for x in m.group(1).split(',')] if m else []
+
+
+sizes, faces = ints('SIZES'), ints('FACES')
+m = re.search(r'const TYPEFACES = \[([^\]]*)\]', devline)
+ok(len(sizes) == len(faces) > 0 and all(0 <= f < len(TRIAL_FACES) for f in faces),
+   f"DevLine.SIZES and FACES must name one size and one of {len(TRIAL_FACES)} typefaces per entry (found {sizes}, {faces})")
+ok(m is not None and re.findall(r'"(\w+)"', m.group(1)) == ['Saira', 'Semi'],
+   "DevLine.TYPEFACES must be Saira and Semi, in TRIAL_FACES' order")
 
 
 def floats(name):
@@ -473,18 +483,17 @@ def floats(name):
 
 ascenders, caps = floats('ASCENDERS'), floats('CAPS')
 ok(len(ascenders) == len(caps) == len(TRIAL_FACES), "DevLine must declare ASCENDERS and CAPS, one per typeface")
-design_size = refsize.get('Time', ('', 0))[1]
-ok(sizes[:1] == [design_size] and refsize.get('Labels', ('', 0))[1] * 2 == design_size,
-   f"DevLine's first entry must be the store's Time at {design_size}, with Labels at half")
 want_trial = {}
-for tag, stem in TRIAL_FACES:
-    for size in sizes[:4]:
-        if (stem, size) == (refsize.get('Time', ('',))[0].rsplit('-', 1)[0], design_size):
-            continue
-        for role in ('Time', 'Figures', 'Labels'):
-            want_trial[f'{role}{tag}{size}'] = (f'{stem}-{TRIAL_WEIGHT[role]}', size // 2 if role == 'Labels' else size, role)
-n_entries = 4 * len(TRIAL_FACES) - 1
+for size, fi in zip(sizes, faces):
+    tag, stem = TRIAL_FACES[fi] if 0 <= fi < len(TRIAL_FACES) else ('?', '?')
+    for role in ('Time', 'Figures', 'Labels'):
+        want_trial[f'{role}{tag}{size}'] = (f'{stem}-{TRIAL_WEIGHT[role]}', size // 2 if role == 'Labels' else size, role)
+n_entries = len(sizes)
 ok(len(want_trial) == 3 * n_entries, f"the trial must be {3 * n_entries} fonts, three for each of {n_entries} entries (found {len(want_trial)})")
+# Each font of DevLine.fonts must be one of them, and each of them in DevLine.fonts.
+used = set(re.findall(r'Rez\.Fonts\.(\w+)', devline))
+ok(used == set(want_trial), f"DevLine.fonts must load exactly the trial's fonts"
+   + ("" if used == set(want_trial) else f" (differs at {sorted(used ^ set(want_trial))})"))
 # Each typeface's ascender and cap height per em, as the face takes them (DevLine.ASCENDERS and
 # CAPS), must be its TTF's: from them the face recovers the em from a font's ascent and the
 # digits' height from the em.
@@ -581,7 +590,7 @@ ok(not any(p.strip().startswith(f'{TRIAL}/resources/') or p.strip() == f'{TRIAL}
    f"{TRIAL}/resources, the scaler's configuration, must be on no resourcePath")
 store_xml = read('resources/fonts/fonts.xml') + ''.join(
     read(f'{x}/fonts/fonts.xml') for x in dirs if os.path.exists(f'{x}/fonts/fonts.xml'))
-ok(not any(stem in store_xml for _, stem in TRIAL_FACES[1:]) and not any(f'"{fid}"' in store_xml for fid in want_trial),
+ok(not any(stem in store_xml for _, stem in TRIAL_FACES) and not any(f'"{fid}"' in store_xml for fid in want_trial),
    "no store fonts.xml may name a trial font, Barlow Semi Condensed or Saira Semi Condensed")
 
 # ------------------------------------------------------------------- the tables
