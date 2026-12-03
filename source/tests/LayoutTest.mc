@@ -108,7 +108,7 @@ class LayoutTest {
             var h = screens[i][1];
             var top = (h - Geometry.side(w, h)) / 2;
             var c = Layout.frame(w, h, Layout.CENTRE, true);
-            var cap = Layout.cap(Geometry.len(Layout.TIME_SIZE, Geometry.side(w, h)));
+            var cap = Layout.cap(scalerSize(Layout.TIME_SIZE, Geometry.side(w, h)));
             var ok = top < c.dateBase - c.dateSize && c.dateBase < c.lineBase - cap
                 && c.lineLabelBase < c.plotY && c.plotY + c.plotH < c.statsBase && c.statsBase < h - top
                 && c.plotX > 0 && c.plotX + c.plotW < w;
@@ -131,6 +131,33 @@ class LayoutTest {
     // The line's em comes back from its font's ascent, which ttf2bmp rounds up from em x
     // 1.135, at every size the production fonts have (tools/check-font-config.py checks the
     // bitmaps' bases), and the cap height is 0.688 of it.
+    // A font's size as garmin-font-scaler makes it from a fraction of s: rounded half to even,
+    // as Python's round, where Geometry.len rounds half up. They differ where the size falls on
+    // a half pixel: the time at 260 (32.5, so 32) and the line's labels at 360 (22.5, so 22).
+    // The face reads its line's size from the font (Layout.em), so a test that compares a
+    // loaded font with the design takes this.
+    static function scalerSize(fraction as Float, s as Number) as Number {
+        var x = fraction * s;
+        var f = Math.floor(x).toNumber();
+        var d = x - f;
+        if ((d - 0.5).abs() < 0.0001) {
+            return (f % 2 == 0) ? f : f + 1;
+        }
+        return (d > 0.5) ? f + 1 : f;
+    }
+
+    (:test)
+    static function theScalerRoundsHalfToEven(logger as Test.Logger) as Boolean {
+        Test.assertEqualMessage(scalerSize(Layout.TIME_SIZE, 260), 32, "the time at 260: 32.5 to 32");
+        Test.assertEqualMessage(Geometry.len(Layout.TIME_SIZE, 260), 33, "where Geometry.len gives 33");
+        Test.assertEqualMessage(scalerSize(Layout.LABEL_SIZE, 360), 22, "the labels at 360: 22.5 to 22");
+        Test.assertEqualMessage(scalerSize(Layout.LABEL_SIZE, 280), 18, "the labels at 280: 17.5 to 18");
+        Test.assertEqual(scalerSize(Layout.TIME_SIZE, 416), 52);
+        Test.assertEqual(scalerSize(Layout.TIME_SIZE, 454), 57);
+        Test.assertEqual(scalerSize(Layout.DATE_SIZE, 466), 25);
+        return true;
+    }
+
     (:test)
     static function theEmComesBackFromTheAscent(logger as Test.Logger) as Boolean {
         var sizes = [16, 18, 20, 22, 24, 26, 28, 29, 32, 35, 40, 45, 49, 52, 56, 57, 58] as Array<Number>;

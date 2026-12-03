@@ -593,13 +593,14 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     user.now += user.speed === 1 ? dt / 60000 : user.speed === 2 ? dt / 1000 : dt / 1000 * 15;
     if (user.now >= N - 1) user.now = NOW0;
     draw();
-  // Load both weights of the line's typeface before measuring, or the digit cells are measured in a fallback.
+  }, 250);
+  draw();
+  // Load both weights of the line's typeface before measuring, or the digit cells are measured in a fallback: once,
+  // at the start, not at every tick of the clock (which would reset the always-on count each time).
   if (document.fonts && document.fonts.load) {
     Promise.all([500, 600].map(function (w) { return document.fonts.load(w + ' 52px "Saira Semi Condensed"'); }))
       .then(function () { dwCache = {}; aodDirty = true; draw(); }, function () { dwCache = {}; draw(); });
   }
-  }, 250);
-  draw();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dwCache = {}; aodDirty = true; draw(); });
 })();
 </script>

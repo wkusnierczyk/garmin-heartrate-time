@@ -235,14 +235,14 @@ class LineDrawnTest {
         var em = Layout.em(Graphics.getFontAscent(fonts[0]));
         var settings = System.getDeviceSettings();
         var s = Geometry.side(settings.screenWidth, settings.screenHeight);
-        Test.assertEqualMessage(em, Geometry.len(Layout.TIME_SIZE, s), "the time at the design's size here");
+        Test.assertEqualMessage(em, LayoutTest.scalerSize(Layout.TIME_SIZE, s), "the time at the design's size here, as the scaler rounds it");
         Test.assertEqualMessage(Layout.em(Graphics.getFontAscent(fonts[1])), em, "the heart rate as large");
         var lem = Layout.em(Graphics.getFontAscent(fonts[2]));
         Test.assertMessage((2 * lem - em).abs() <= 1, "AM/PM and BPM at half the line's em");
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(settings.screenWidth, settings.screenHeight, layout, true);
             Test.assertMessage(f.lineLabelBase - Layout.cap(lem) > f.lineBase, "the labels under the line");
-            Test.assertEqualMessage(Graphics.getFontAscent(fonts[3]), Geometry.len(Layout.DATE_SIZE, s),
+            Test.assertEqualMessage(Graphics.getFontAscent(fonts[3]), LayoutTest.scalerSize(Layout.DATE_SIZE, s),
                 "the date in Barlow Condensed, its ascent its size");
             Test.assertMessage(f.dateBase < f.lineBase - Layout.cap(em), "the date above the digits");
         }
