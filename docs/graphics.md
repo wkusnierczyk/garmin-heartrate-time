@@ -74,9 +74,20 @@ The hero draft's placement is random, so look at it and run it again if it is po
 
 The store's hero is exactly 1440 x 720. `make graphics` writes only a draft, the frames scattered
 flat on white, and never `<App>Hero.png` or `<App>Hero-small.png`, the names a published hero takes.
-The published hero is meant to be composed by an image model from the full-size frames, with the
-prompt in [`tools/hero-prompt.txt`](../tools/hero-prompt.txt), so that they read as real watches at
-different angles. Its inputs, in this order, are `make preview`'s first five frames:
+
+The published hero, `store/lite/graphics/HeartrateTimeHero.png`, with its 900 x 450
+`HeartrateTimeHero-small.png` for the README, was composed by an image model (Gemini, 2026-12-03) from
+the five full-size frames below, with the prompt in [`tools/hero-prompt.txt`](../tools/hero-prompt.txt),
+so that they read as real watches at different angles, and adopted by the owner. Gemini's 2912 x 1440
+was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the 2880 x
+1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-03-gemini.png`).
+
+It shows Lite's and Premium's screens, and serves both editions for now: Premium's copies,
+`store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`, are
+the same image. A Lite-only hero, from Lite's three frames (inputs 1 to 3, with the prompt's count and
+its two Premium screens taken out), is to follow.
+
+Its inputs, in this order, are `make preview`'s first five frames:
 
 1. `frame-01-lite-the-timeline-as-the-gauge.png`
 2. `frame-02-lite-the-distribution-10-bpm.png`
@@ -84,5 +95,5 @@ different angles. Its inputs, in this order, are `make preview`'s first five fra
 4. `frame-04-premium-the-timeline-in-the-centre-date-low-avg-high.png`
 5. `frame-05-premium-the-distribution-by-zones.png`
 
-The output, trimmed to 2:1, is scaled to 1440 x 720 for `HeartrateTimeHero.png` and to 900 x 450 for
-`HeartrateTimeHero-small.png`. Compose it again whenever the gallery changes.
+Compose it again whenever what the five frames show changes: `make graphics` does not, and nothing
+reports the hero stale.
