@@ -219,11 +219,37 @@ class Face extends WatchUi.WatchFace {
         return widest;
     }
 
-    // Draws LineLayout's operations, each in its font (fontFor) and with its justification
-    // (§6): awake, the time white, the heart in the colour of the heart rate, the heart rate
-    // white or "--" grey, AM/PM, BPM and the date dim; asleep (lowPower), everything in the
-    // always-on grey.
-    private function drawOps(
+    // Where and how an operation is drawn, the one step drawOps takes for every operation:
+    // the font object (null for the heart), the x, the top of the text's box (its baseline less
+    // the font's ascent), the justification, and for a text in cells the cell and the width of
+    // anything that is not a digit. Pure: LineDrawnTest measures what it returns.
+    static function place(
+        op as LineLayout.Op, fonts as Array<Graphics.FontType>, widths as LineLayout.Widths
+    ) as LinePlacement {
+        var p = new LinePlacement();
+        p.x = op.x;
+        p.justify = op.justify;
+        if (op.kind == LineLayout.HEART) {
+            p.top = op.base;
+            return p;
+        }
+        var font = fonts[fontFor(op.role)];
+        p.font = font;
+        p.top = Layout.top(op.base, Graphics.getFontAscent(font));
+        if (op.kind == LineLayout.CELLS) {
+            var time = op.role == LineLayout.TIME;
+            p.cell = time ? widths.timeCell : widths.figureCell;
+            p.other = time ? widths.timeColon : widths.figureDash;
+        }
+        return p;
+    }
+
+    // Draws LineLayout's operations, each where place puts it (§6): awake, the time white, the
+    // heart in the colour of the heart rate, the heart rate white or "--" grey, AM/PM, BPM and
+    // the date dim; asleep (lowPower), everything in the always-on grey. Every text goes through
+    // drawTextAt and the heart through fillPolygonAt, which LineDrawnTest's recording face
+    // overrides to see exactly what is drawn.
+    function drawOps(
         dc as Graphics.Dc, ops as Array<LineLayout.Op>, widths as LineLayout.Widths,
         fonts as Array<Graphics.FontType>, bpm as Number?, lowPower as Boolean
     ) as Void {
@@ -236,20 +262,27 @@ class Face extends WatchUi.WatchFace {
                 : (op.role == LineLayout.HEART_RATE) ? Colours.heartRate(bpm, _settings.colours, _mip)
                 : dim;
             dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
-            if (op.kind == LineLayout.HEART) {
-                drawHeart(dc, op.x, op.base, widths.heartUnit);
-                continue;
-            }
-            var font = fonts[fontFor(op.role)];
-            var top = Layout.top(op.base, Graphics.getFontAscent(font));
-            if (op.kind == LineLayout.CELLS) {
-                var time = op.role == LineLayout.TIME;
-                drawCells(dc, op.text, op.x, top, font, time ? widths.timeCell : widths.figureCell,
-                    time ? widths.timeColon : widths.figureDash);
+            var p = place(op, fonts, widths);
+            var font = p.font;
+            if (op.kind == LineLayout.HEART || font == null) {
+                drawHeart(dc, p.x, p.top, widths.heartUnit);
+            } else if (op.kind == LineLayout.CELLS) {
+                drawCells(dc, op.text, p.x, p.top, font, p.cell, p.other);
             } else {
-                dc.drawText(op.x, top, font, op.text, op.justify);
+                drawTextAt(dc, p.x, p.top, font, op.text, p.justify);
             }
         }
+    }
+
+    // The face's one call that draws a text of the line.
+    function drawTextAt(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
+        justify as Number) as Void {
+        dc.drawText(x, top, font, text, justify);
+    }
+
+    // And the one that fills the heart.
+    function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {
+        dc.fillPolygon(points);
     }
 
     // The heart stands on the baseline, as tall as the digits (#43), centred on x.
@@ -264,7 +297,7 @@ class Face extends WatchUi.WatchFace {
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
         }
-        dc.fillPolygon(heart);
+        fillPolygonAt(dc, heart);
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(false);
         }
@@ -279,7 +312,7 @@ class Face extends WatchUi.WatchFace {
         var chars = text.toCharArray();
         var centres = LineLayout.centres(text, x, cell, other);
         for (var i = 0; i < chars.size(); i++) {
-            dc.drawText(centres[i], top, font, chars[i].toString(), Graphics.TEXT_JUSTIFY_CENTER);
+            drawTextAt(dc, centres[i], top, font, chars[i].toString(), Graphics.TEXT_JUSTIFY_CENTER);
         }
     }
 
@@ -339,4 +372,18 @@ class Face extends WatchUi.WatchFace {
         WatchUi.requestUpdate();
     }
 
+}
+
+
+// Where and how Face.drawOps draws one of the line's operations (Face.place).
+class LinePlacement {
+    var font as Graphics.FontType?;     // null for the heart
+    var x as Number = 0;
+    var top as Number = 0;              // the text's box; the heart's baseline
+    var justify as Number = Graphics.TEXT_JUSTIFY_LEFT;
+    var cell as Number = 0;             // a text in cells: a digit's cell
+    var other as Number = 0;            // and anything else's width
+
+    function initialize() {
+    }
 }

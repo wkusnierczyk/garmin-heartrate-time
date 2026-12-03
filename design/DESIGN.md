@@ -308,9 +308,12 @@ digits are shown** (owner, mock 4): digits never move as they tick.
   height, so its centre is 0.8 hs above the baseline (18.8 px at 416). The owner asked on the wrist
   for the heart to be the size of the text (#43).
 - In always-on the time stands alone and is centred, with `AM`/`PM` under it as awake (§14.2).
-- **The face draws a list of operations** (`LineLayout.awake`, `lowPower`, `date`: what, in which
-  font, at which x and baseline, with which justification) and then draws them (`Face.drawOps`), so
-  that a unit test measures exactly what is drawn, in the real fonts (`LineDrawnTest`).
+- **The face draws a list of operations** (`LineLayout.awake`, `lowPower`, `date`: what, at which x
+  and baseline, with which justification). `Face.drawOps` takes one step for each (`Face.place`: the
+  font, the x, the top of the box, the justification, the cells) and draws through two calls only,
+  `drawTextAt` and `fillPolygonAt`. A unit test (`LineDrawnTest`) runs `drawOps` itself on a face
+  whose two calls are recorded, and measures every recorded text in the font it was drawn in, so a
+  change of justification, font or x anywhere in the drawing fails it.
 
 **The fit.** No overrun is acceptable (owner, 2026-12-03). The line's box runs from its leftmost to its
 rightmost part, and from the digits' top to 0.010 of s (4 px) under the labels' baseline; its
@@ -383,7 +386,7 @@ zero, the month's three letters, upper case, in English. Barlow Condensed, size 
 
 The line is **Saira Semi Condensed** (owner, 2026-12-03, #43), weights 600 and 500; everything else
 is Barlow Condensed, weight 500, as in the simulator. Both are under the SIL Open Font License, with
-the licences beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open:
+the licences beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open, #50:
 `docs/considerations.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
 from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md`).
 

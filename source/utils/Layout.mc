@@ -96,10 +96,8 @@ module Layout {
         var labelStartX as Number = 0;
         var labelEndX as Number = 0;
 
-        // Text sizes, the font's em in pixels, as the design has them (the line's own are
-        // read from its fonts: em).
-        var timeSize as Number = 0;
-        var lineLabelSize as Number = 0;
+        // Text sizes, the font's em in pixels, as the design has them, for what is placed
+        // against them. The line's own are read from its fonts (em), never from the frame.
         var dateSize as Number = 0;
         var valueSize as Number = 0;
         var axisSize as Number = 0;
@@ -142,8 +140,6 @@ module Layout {
         f.cx = width / 2;
         f.cy = height / 2;
         f.gauge = (layout == GAUGE);
-        f.timeSize = Geometry.len(TIME_SIZE, s);
-        f.lineLabelSize = Geometry.len(LABEL_SIZE, s);
         f.dateSize = Geometry.len(DATE_SIZE, s);
         f.valueSize = Geometry.len(VALUE_SIZE, s);
         f.axisSize = Geometry.len(AXIS_SIZE, s);

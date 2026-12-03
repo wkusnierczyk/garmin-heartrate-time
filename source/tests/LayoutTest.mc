@@ -37,15 +37,13 @@ class LayoutTest {
         Test.assertEqual(f.cy, 208);
         Test.assertEqual(f.dateBase, 75);
         Test.assertEqual(f.lineBase, 121);
-        Test.assertEqualMessage(f.lineBase - Layout.cap(f.timeSize), 85, "the digits' top");
+        Test.assertEqualMessage(f.lineBase - Layout.cap(52), 85, "the digits' top");
         Test.assertEqual(f.lineLabelBase, 145);
         Test.assertEqual(f.plotX, 62);
         Test.assertEqual(f.plotY, 167);
         Test.assertEqual(f.plotW, 296);
         Test.assertEqualMessage(f.plotY + f.plotH, 300, "without low / avg / high the plot ends at 300");
         Test.assertEqual(f.statsBase, 342);
-        Test.assertEqual(f.timeSize, 52);
-        Test.assertEqual(f.lineLabelSize, 26);
         Test.assertEqual(f.dateSize, 22);
         Test.assertEqualMessage(f.gaugeR, 0, "no gauge in this layout");
         var g = Layout.frame(416, 416, Layout.CENTRE, true);
@@ -68,7 +66,6 @@ class LayoutTest {
         Test.assertEqual(f.labelStartX, 142);
         Test.assertEqual(f.labelEndX, 274);
         Test.assertEqualMessage(f.plotW, 0, "no plot rectangle in this layout");
-        Test.assertEqualMessage(f.timeSize, 52, "the time is one size in both layouts");
         return true;
     }
 
@@ -89,7 +86,6 @@ class LayoutTest {
         Test.assertEqual(tall.lineLabelBase, square.lineLabelBase + 20);
         Test.assertEqual(tall.plotY, square.plotY + 20);
         Test.assertEqual(tall.statsBase, square.statsBase + 20);
-        Test.assertEqual(tall.timeSize, 40);
 
         var gauge = Layout.frame(448, 486, Layout.GAUGE, true);
         Test.assertEqual(gauge.s, 448);
@@ -112,7 +108,7 @@ class LayoutTest {
             var h = screens[i][1];
             var top = (h - Geometry.side(w, h)) / 2;
             var c = Layout.frame(w, h, Layout.CENTRE, true);
-            var cap = Layout.cap(c.timeSize);
+            var cap = Layout.cap(Geometry.len(Layout.TIME_SIZE, Geometry.side(w, h)));
             var ok = top < c.dateBase - c.dateSize && c.dateBase < c.lineBase - cap
                 && c.lineLabelBase < c.plotY && c.plotY + c.plotH < c.statsBase && c.statsBase < h - top
                 && c.plotX > 0 && c.plotX + c.plotW < w;

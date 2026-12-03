@@ -211,7 +211,7 @@ The values are small, and a week of them is small too, provided they are kept as
 | Whether Lite records a week although it shows 24 hours, so that Premium's week is not empty on an upgrade (if the history can move at all). | owner | #2, #5 |
 | What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
 | The retention policy. | design | #5 |
-| Saira Semi Condensed is the line's typeface (#43, 2026-12-03): its OFL reserves the font name "Saira", so whether the face's bitmap conversions of it are a Modified Version that may not carry the name, and how the README and the store page then name the typeface. Still open. | owner | #43 |
+| Saira Semi Condensed is the line's typeface (#43, 2026-12-03): its OFL reserves the font name "Saira", so whether the face's bitmap conversions of it are a Modified Version that may not carry the name, and how the README and the store page then name the typeface. Still open, and the name now ships in Lite and Premium: to be settled before a store upload. | owner | #50 |
 
 ## To measure on the watch
 

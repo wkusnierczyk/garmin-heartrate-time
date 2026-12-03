@@ -52,8 +52,8 @@ at commit `659809eda7ec80537c26fcc286990c183a71dab0`, with its licence beside it
   owner's choice, #43): `SairaSemiCondensed-SemiBold.ttf` and `SairaSemiCondensed-Medium.ttf`, from
   [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed)
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). Its
-  licence reserves the name "Saira"; whether these bitmap conversions may carry it is open
-  ([`docs/considerations.md`](docs/considerations.md)).
+  licence reserves the name "Saira"; whether these bitmap conversions may carry it is open (#50,
+  [`docs/considerations.md`](docs/considerations.md)).
 - [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) for the rest:
   `BarlowCondensed-Medium.ttf`, from
   [`ofl/barlowcondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowcondensed)
