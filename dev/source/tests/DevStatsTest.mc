@@ -591,7 +591,15 @@ class DevStatsTest {
         Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
         // Apart from the three, whose null checks the type checker multiplies.
         var sample = menu.getItem(3);
-        Test.assertMessage(sample != null && menu.getItem(4) == null, "then the line's sample, the last (#43)");
+        Test.assertMessage(sample != null, "then the line's sample (#43)");
+        // Then the timeline's four (#16), the last.
+        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
+            var row = menu.getItem(4 + i);
+            Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
+                && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
+                "the timeline's rows, each with its value");
+        }
+        Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
         if (sample != null) {
             Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the fourth is the line's sample");
             Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");
@@ -648,8 +656,8 @@ class DevStatsTest {
 
     // The face's label stands clear of what the face draws, on every screen family, box
     // against box as Layout.frame places them: the line and its labels (which reach nothing
-    // below the labels' baseline), the date, low / avg / high, and in
-    // the gauge layout the empty-history text and the start and end labels. A face text's
+    // below the labels' baseline), the date and low / avg / high; in the gauge layout, where
+    // it stands above the date inside the gauge, the gauge's inside and the date. A face text's
     // box runs from its baseline less its size to its baseline plus its descent; the
     // label's is LABEL_MAX of the screen high, the tallest it is made for.
     (:test)
@@ -665,13 +673,15 @@ class DevStatsTest {
                 var top = DevMenu.faceLabelTop(f, height);
                 var bottom = top + height;
                 var band = DevMenu.faceLabelBand(f);
-                var above = [f.dateBase + Layout.descent(f.dateSize), f.lineLabelBase,
-                             f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
-                if (f.gauge) {
-                    above.add(f.emptyBase + Layout.descent(f.axisSize));
-                }
-                var below = f.gauge ? f.labelBase - f.axisSize : (h + f.s) / 2;
+                var above = f.gauge ? [f.cy - (f.gaugeR - f.gaugeD)] as Array<Number>
+                    : [f.dateBase + Layout.descent(f.dateSize), f.lineLabelBase,
+                       f.statsBase + Layout.descent(f.valueSize)] as Array<Number>;
+                var below = f.gauge ? f.dateBase - f.dateSize : (h + f.s) / 2;
                 var ok = top >= band[0] && bottom <= band[1] && bottom <= below;
+                // In the gauge, room across inside the gauge's inner circle at the label's top and
+                // bottom for at least a quarter of the screen (DevMenu.fittedLabel shortens it to
+                // what there is; theFacesLabelFitsThisScreen checks the corners of every label).
+                ok = ok && (!f.gauge || DevMenu.faceLabelRoom(f, top, height) >= f.s / 4);
                 for (var k = 0; k < above.size(); k++) {
                     ok = ok && top > above[k];
                 }
@@ -721,6 +731,22 @@ class DevStatsTest {
                 var r = f.s / 2;
                 Test.assertMessage(4 * (dy * dy) + width * width <= 4 * r * r,
                     "the widest label, " + widest + ", " + width + " px wide, fits the round screen at its lowest line");
+            }
+            // Every label as the face draws it (fitted to its room): in the gauge layout its four
+            // corners stand inside the gauge's inner circle, clear of the bars.
+            if (f.gauge) {
+                var top = DevMenu.faceLabelTop(f, height);
+                var ri = f.gaugeR - f.gaugeD;
+                for (var i = 0; i < 8; i++) {
+                    var label = DevMenu.fittedLabel(dc, f, Graphics.FONT_XTINY, flags[i % 2], flags[(i / 2) % 2], flags[i / 4]);
+                    var half = (dc.getTextWidthInPixels(label, Graphics.FONT_XTINY) + 1) / 2;
+                    for (var y = top; y <= top + height; y += height) {
+                        var dy = y - f.cy;
+                        if (half * half + dy * dy > ri * ri) {
+                            Test.assertMessage(false, "'" + label + "' reaches into the gauge at " + w + " x " + h);
+                        }
+                    }
+                }
             }
         }
         logger.debug("FONT_XTINY " + height + " px high, the widest label " + widest + " " + width + " px wide, on " + w + " x " + h);

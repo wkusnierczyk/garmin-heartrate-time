@@ -3,8 +3,17 @@
 
     <!-- Premium's settings (DESIGN.md §15.1), which join the table in
          resources/properties/properties.xml. Lite does not declare them: it reads each one's
-         default and Settings.derive then fixes it. So far the one the line needs, the date (the
-         owner removed the seconds, #43); the rest come with the settings menu (#18). -->
+         default and Settings.derive then fixes it. So far the date (the owner removed the seconds,
+         #43) and the timeline's period, layout and colours (#16); the rest come with the
+         settings menu (#18). -->
     <property id="showDate" type="boolean">true</property>
+
+    <!-- The timeline's period, its layout and the colours (#16): 0 hour, 1 day, 2 the last
+         24 hours, the default, 3 week; 0 the plot in the centre, the default, 1 the plot as a
+         gauge; 0 Ember, the default, 1 zones, 2 Ice, 3 Mono. On the watch, until the settings
+         menu (#18), in the development build's menu; the phone settings come with #18. -->
+    <property id="period" type="number">2</property>
+    <property id="layout" type="number">0</property>
+    <property id="colours" type="number">0</property>
 
 </properties>

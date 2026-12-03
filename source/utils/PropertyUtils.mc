@@ -30,4 +30,11 @@ module PropertyUtils {
         return (value instanceof Lang.Boolean) ? value : defaultValue;
     }
 
+    // A list setting, 0 to count - 1. Anything else, a missing key included, is the default
+    // (DESIGN.md §15.1).
+    function getChoice(propertyName as String, defaultValue as Number, count as Number) as Number {
+        var value = getPropertyElseDefault(propertyName, defaultValue);
+        return (value instanceof Lang.Number && value >= 0 && value < count) ? value : defaultValue;
+    }
+
 }

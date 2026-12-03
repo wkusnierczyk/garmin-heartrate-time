@@ -1,4 +1,6 @@
 using Toybox.Application.Properties;
+using Toybox.Graphics;
+using Toybox.Math;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
@@ -27,7 +29,8 @@ module DevMenu {
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
-    // empty-history text and the gauge's start and end labels. LABEL_GAP is the space kept
+    // gauge's inside at the top and the date (the two bottom lines of #16 leave no room
+    // under the empty-history text). LABEL_GAP is the space kept
     // above it, LABEL_MAX the tallest label the band is made for (FONT_XTINY is 0.08 of the
     // screen at most among the device definitions); DevStatsTest checks both.
     const LABEL_GAP = 0.015;
@@ -41,6 +44,11 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
         menu.addItem(new WatchUi.MenuItem(LINE_SAMPLE, DevLine.sampleLabel(DevLine.sample()), LINE_SAMPLE, null));
+        // The timeline's settings (#16), until the settings menu (#18).
+        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
+            var id = DevPlot.ROWS[i];
+            menu.addItem(new WatchUi.MenuItem(id, DevPlot.label(id, premium), id, null));
+        }
         return menu;
     }
 
@@ -77,19 +85,59 @@ module DevMenu {
     // The band the label may take, [top, bottom], from the boxes of the texts round it.
     function faceLabelBand(frame as Layout.Frame) as [Number, Number] {
         if (frame.gauge) {
-            return [frame.emptyBase + Layout.descent(frame.axisSize), frame.labelBase - frame.axisSize];
+            return [frame.cy - (frame.gaugeR - frame.gaugeD) + Geometry.len(LABEL_GAP, frame.s),
+                    frame.dateBase - frame.dateSize];
         }
         var top = frame.statsBase + Layout.descent(frame.valueSize) + Geometry.len(LABEL_GAP, frame.s);
         return [top, top + Geometry.len(LABEL_MAX, frame.s)];
     }
 
-    // The top of the face's label, of the given height, for a frame.
+    // The top of the face's label, of the given height, for a frame: in the gauge layout at the
+    // foot of its band, just above the date, where the gauge's inside is widest.
     function faceLabelTop(frame as Layout.Frame, height as Number) as Number {
         var band = faceLabelBand(frame);
         if (frame.gauge) {
-            return (band[0] + band[1] - height) / 2;
+            return band[1] - height;
         }
         return band[0];
+    }
+
+    // How wide the label may be, centred on cx, standing from top, height high: in the gauge
+    // layout the chord of the gauge's inside (GR - GD, less LABEL_GAP) at the label's top and at
+    // its bottom, whichever is shorter, so that its corners stay clear of the bars; elsewhere the
+    // screen's width.
+    function faceLabelRoom(frame as Layout.Frame, top as Number, height as Number) as Number {
+        if (!frame.gauge) {
+            return frame.width;
+        }
+        var r = frame.gaugeR - frame.gaugeD - Geometry.len(LABEL_GAP, frame.s);
+        var dy = (top - frame.cy).abs();
+        var dy2 = (top + height - frame.cy).abs();
+        if (dy2 > dy) {
+            dy = dy2;
+        }
+        if (dy >= r) {
+            return 0;
+        }
+        return 2 * Math.floor(Math.sqrt(r * r - dy * dy)).toNumber();
+    }
+
+    // The label as faceLabel has it, shortened until it fits its room: without "wide", then the
+    // word alone.
+    function fittedLabel(
+        dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType,
+        premium as Boolean, tooWide as Boolean, sampled as Boolean
+    ) as String {
+        var height = dc.getFontHeight(font);
+        var room = faceLabelRoom(frame, faceLabelTop(frame, height), height);
+        var candidates = [faceLabel(premium, tooWide, sampled), faceLabel(premium, false, sampled),
+                          sampled ? "SAMPLE" : "DEV"] as Array<String>;
+        for (var i = 0; i < candidates.size() - 1; i++) {
+            if (dc.getTextWidthInPixels(candidates[i], font) <= room) {
+                return candidates[i];
+            }
+        }
+        return candidates[candidates.size() - 1];
     }
 
     function editionLabel(premium as Boolean) as String {
@@ -153,6 +201,8 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(DevLine.sampleLabel(DevLine.nextSample()));
         } else if (key != null) {
             DevMenu.toggleSwitch(key);
+        } else if (DevPlot.key(id) != null) {
+            DevPlot.step(id as String);
         }
         relabel();
         WatchUi.requestUpdate();
@@ -165,6 +215,12 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
         var date = _menu.getItem(_menu.findItemById(DevMenu.SHOW_DATE));
         if (date != null) {
             date.setSubLabel(DevMenu.switchLabel(stored.showDate, premium));
+        }
+        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
+            var row = _menu.getItem(_menu.findItemById(DevPlot.ROWS[i]));
+            if (row != null) {
+                row.setSubLabel(DevPlot.label(DevPlot.ROWS[i], premium));
+            }
         }
     }
 

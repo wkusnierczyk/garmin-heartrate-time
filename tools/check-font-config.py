@@ -48,14 +48,21 @@ CHARSETS = {
     'Figures': '0123456789-',
     'LineLabels': 'ABMP',
     'Labels': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',
+    # The plot's axis (#16): the end labels' weekdays, months and times, the scale's values, the
+    # distribution's durations and zone names (#17), and the empty-history text.
+    'Axis': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw',
+    # The gauge's two bottom lines (#16, owner 2026-12-03): the period's ends (weekdays, months,
+    # times, AM and PM), the scale's values, and " to " between them.
+    'GaugeEnds': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H). The line is Saira Semi Condensed (owner, 2026-12-03, #43), the date
 # Barlow Condensed.
 SAIRA, BARLOW = 'SairaSemiCondensed', 'BarlowCondensed'
 FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{SAIRA}-Medium',
-         'Labels': f'{BARLOW}-Medium'}
-DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE'}
+         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium', 'GaugeEnds': f'{SAIRA}-Medium'}
+DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
+          'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE'}
 LICENCES = [f'resources/fonts/OFL-{BARLOW}.txt', f'resources/fonts/OFL-{SAIRA}.txt']
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
@@ -394,10 +401,26 @@ drawn = {
     'LineLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
                   re.findall(r'"(BPM)"', read('source/utils/LineLayout.mc')),
     'Figures': re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
+    # The gauge's two bottom lines (#16): the ends' weekdays, months and AM or PM, digits and the
+    # colon, and Timeline.TO.
+    'GaugeEnds': re.findall(r'"([A-Z]{3})"', read('source/utils/DateText.mc')) +
+                 re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
+                 re.findall(r'const TO = "([^"]*)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
+    # The plot's axis (#16): the end labels' weekdays, months, times and AM or PM, the scale's
+    # values, and the empty-history text.
+    'Axis': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
+            re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
+            re.findall(r'const EMPTY_TEXT = "([^"]*)"', read('source/utils/Timeline.mc')) +
+            re.findall(r'"([0-9: ]+(?: AM)?)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
 }
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
+ok(len(drawn['GaugeEnds']) == 7 + 12 + 2 + 1 + 1 and ' to ' in drawn['GaugeEnds'],
+   f"the weekdays, the months, AM, PM and Timeline.TO must be found in the source ({len(drawn['GaugeEnds'])} texts)")
+ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
+   and any(t.startswith('recording') for t in drawn['Axis']),
+   f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
 for fid, texts in drawn.items():
     missing = sorted({c for t in texts for c in t} - set(CHARSETS[fid]))
     ok(not missing, f"{fid} must hold every character the face draws in it" + (f" (missing {missing})" if missing else ""))
@@ -556,6 +579,72 @@ m = re.search(r'const FIT = \[([-\d,\s]+)\]', read('dev/source/tests/DevLineTest
 want416 = [int(x) for x in m.group(1).split(',')] if m else None
 ok(fit416 is not None and fit416 == want416,
    f"the figures at 416 ({fit416}) must be DevLineTest.FIT's ({want416}), measured on the simulator")
+
+# ------------------------------------------------------------ the gauge's bottom lines
+# The two lines under the gauge (#16, owner 2026-12-03): the period's ends and the scale, each
+# " to " centred on cx (Timeline.toLeft), the part before ending at its left and the part after
+# starting at its right. Every text a side can be is measured in each target's bitmap: a weekday
+# and a quarter hour (the last 24 hours, 12 and 24 hours), any minute (the hour), the day's
+# midnights, a day and month (the week), and a scale's tens. The widest side must stay on the
+# screen (inside the round screen, from the digits' top to the baseline; inside the width on a
+# rectangle), and the first line's top under the gauge's ends (the base arc at 45 and 135 degrees
+# with the marks 5 px outside it). How far the widest comes to the bezel is printed against the
+# line's DevLine.MARGIN, which these lines, low in the opening, do not keep on every screen.
+print("\nGAUGE ENDS (the widest side of each bottom line; px to spare to the screen's edge)")
+datetext = read('source/utils/DateText.mc')
+WEEKDAYS = re.findall(r'"([A-Z]{3})"', re.search(r'WEEKDAYS = \[(.*?)\]', datetext).group(1))
+MONTHS = re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', datetext).group(1))
+E = {n: const(layout, n) for n in ('GAUGE_ENDS', 'GAUGE_SCALE')}
+MARK_DR = const(read('source/utils/Timeline.mc'), 'MARK_DR')
+
+
+def clocks(minutes):
+    """The clock texts of the ends (Timeline.clock): 24 hours, and 12 hours with AM or PM."""
+    out = []
+    for hh in range(24):
+        for mm in minutes:
+            out.append(f"{hh:02d}:{mm:02d}")
+            out.append(f"{hh % 12 or 12}:{mm:02d} {'PM' if hh >= 12 else 'AM'}")
+    return out
+
+
+QUARTERS = clocks((0, 15, 30, 45))
+SIDES1 = ([f"{d} {c}" for d in WEEKDAYS for c in QUARTERS] + clocks(range(60))
+          + ['00:00', '24:00', '12:00 AM'] + [f"{n} {m}" for n in range(1, 32) for m in MONTHS])
+SIDES2 = [str(v) for v in range(30, 260, 10)]
+ends_over = []
+for w, h, shape in targets:
+    d = f"resources-{shape}-{w}x{h}/fonts"
+    size = size_at('GaugeEnds', w, h)
+    try:
+        _, _, adv = fnt(f"{d}/{refsize['GaugeEnds'][0]}-{size}.fnt")
+        width = lambda t: sum(adv[c] for c in t)
+        side1, side2, to = max(map(width, SIDES1)), max(map(width, SIDES2)), width(' to ')
+    except (OSError, KeyError) as e:
+        ok(False, f"{shape}-{w}x{h}: the gauge's bottom lines cannot be measured ({e})")
+        continue
+    s_ = min(w, h)
+    cx, cy = w // 2, h // 2
+    left = cx - to // 2
+    cap = half_up(CAP * size)
+    spare = 999
+    for base_frac, side in ((E['GAUGE_ENDS'], side1), (E['GAUGE_SCALE'], side2)):
+        base = (h - s_) // 2 + frac_len(base_frac, s_)
+        for y in (base - cap, base):
+            for x in (left - side, left + to + side):
+                room = (s_ / 2 - math.hypot(x - cx, y - cy)) if shape == 'round' else min(x, w - x)
+                spare = min(spare, math.floor(room))
+    gr = frac_len(L['GAUGE_R'], s_)
+    end_y = cy + (gr + frac_len(MARK_DR, s_)) * math.sin(math.pi / 4)
+    first_top = (h - s_) // 2 + frac_len(E['GAUGE_ENDS'], s_) - cap
+    margin = frac_len(MARGIN, s_)
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}, widest sides {side1:>3} and {side2:>2}: "
+          f"{spare:>3} px to the edge ({'within' if spare < margin else 'outside'} the line's margin of {margin}), "
+          f"{first_top - end_y:.0f} px under the gauge's ends")
+    if spare < 0 or first_top <= end_y:
+        ends_over.append(f"{shape}-{w}x{h}")
+ok(not ends_over, "the gauge's bottom lines must stay on the screen and under the gauge's ends on every family"
+   + (f" (they do not on {ends_over})" if ends_over else ""))
 
 # ------------------------------------------------------------------- the tables
 print("\nTABLES")

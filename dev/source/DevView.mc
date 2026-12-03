@@ -1,5 +1,6 @@
 using Toybox.Graphics;
 using Toybox.System;
+using Toybox.Time;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
@@ -61,13 +62,18 @@ class DevView extends Face {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        var started = System.getTimer();
         Face.onUpdate(dc);
+        var updateMs = System.getTimer() - started;
+        var minute = Time.now().value() / 60;
+        DevPlot.log(plot(), drawnSettings(), updateMs, minute);
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(frame.cx, DevMenu.faceLabelTop(frame, dc.getFontHeight(Graphics.FONT_XTINY)), Graphics.FONT_XTINY,
-                DevMenu.faceLabel(Edition.isPremium(), checkFit(frame), _sampled), Graphics.TEXT_JUSTIFY_CENTER);
+                DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium(), checkFit(frame), _sampled),
+                Graphics.TEXT_JUSTIFY_CENTER);
         }
         Dev.get().onUpdate(_asleep, mode);
     }

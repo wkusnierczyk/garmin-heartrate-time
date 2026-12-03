@@ -418,14 +418,13 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   function wedge(r0, r1, a0, a1, fill) { ctx.beginPath(); ctx.arc(C, C, r1, a0, a1); ctx.arc(C, C, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   function pol(a, r) { return [C + Math.cos(a) * r, C + Math.sin(a) * r]; }
   function baseArc(aod) { ctx.beginPath(); ctx.arc(C, C, GR, GA0, GA0 + GSW); ctx.strokeStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke(); }
-  // A short ruler across the depth of the gauge, just before its start: the low value at the bezel, the high one inside.
-  function radialScale(a, outer, inner) {
-    var p = pol(a, GR), q = pol(a, GR - GD), t = a - 0.1, k;
-    ctx.strokeStyle = TICK; ctx.lineWidth = 1; ctx.lineCap = 'butt';
-    ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
-    for (k = 0; k <= 2; k++) { ctx.beginPath(); ctx.arc(C, C, GR - GD * k / 2, a - 0.025, a); ctx.stroke(); }
-    p = pol(t, GR - 4); q = pol(t, GR - GD + 2);
-    txt(outer, p[0], p[1] + 5, 13, DIM); txt(inner, q[0], q[1] + 5, 13, DIM);
+  // One of the gauge's two bottom lines (owner, 2026-12-03, #16): the parts in Saira Semi Condensed, the middle
+  // one (" to ") centred on cx, so the two lines' "to" stand one above the other at the screen's centre; the parts
+  // before and after hang from it.
+  function spans(cx, base, px, parts) {
+    ctx.font = '500 ' + px + 'px ' + LINEFACE; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    var x = cx - ctx.measureText(parts[1][0]).width / 2 - ctx.measureText(parts[0][0]).width;
+    parts.forEach(function (p) { ctx.fillStyle = p[1]; ctx.fillText(p[0], x, base); x += ctx.measureText(p[0]).width; });
   }
   function timelineGauge(se, aod) {
     var n = se.n, da = GSW / n, sc = se.sc, th = aod ? 1 : state.theme, prev = null, k, g = n <= 96 ? 0.003 : 0, p, q;
@@ -451,8 +450,10 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (state.period === 1 && se.nowK < n - 1) { p = pol(GA0 + (se.nowK + 1) * da, GR + 5); q = pol(GA0 + (se.nowK + 1) * da, GR - 8); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
     var E = ends(se), F = tickFracs(se);
     for (k = 0; k < F.length; k++) { p = pol(GA0 + F[k] * GSW, GR + 5); disk(p[0], p[1], 2, TICK); }
-    txt(E[0], C - 66, 380, 14, DIM); txt(E[1], C + 66, 380, 14, DIM);
-    radialScale(GA0 - 0.03, String(sc.lo), String(sc.hi));
+    // The gauge's ends and its scale as two centred lines at the bottom, the values white and "to" dim, in Saira
+    // a little larger than the axis labels; in place of the end labels and the ruler (owner, 2026-12-03).
+    spans(C, 376, 16, [[E[0], '#ffffff'], [' to ', DIM], [E[1], '#ffffff']]);
+    spans(C, 398, 16, [[String(sc.lo), '#ffffff'], [' to ', DIM], [String(sc.hi), '#ffffff']]);
   }
   // ---- the range arc: an arc of 270 degrees, open at the bottom, from a low to a high heart rate ----
   function gaugeRange() {

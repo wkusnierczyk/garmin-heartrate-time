@@ -35,8 +35,13 @@ module Layout {
     const GAUGE_LINE = 0.514;
     const GAUGE_STATS = 0.668;
     const GAUGE_EMPTY = 0.769;
-    const GAUGE_LABELS = 0.913;
-    const GAUGE_LABEL_DX = 0.159;
+    // The gauge's two bottom lines (owner, 2026-12-03, #16): the period's ends and the scale,
+    // each "from to to" with its "to" centred on cx, baselines 376 and 398 at 416, in Saira
+    // Semi Condensed Medium 16 (16/416 to five places, so that it rounds as the font scaler
+    // does on every screen). In place of the end labels and the ruler.
+    const GAUGE_ENDS = 0.9038;
+    const GAUGE_SCALE = 0.9567;
+    const ENDS_SIZE = 0.03846;
 
     // §6.1: the time's and the heart rate's size (52 at 416) and the half size of AM/PM and
     // BPM (26), in Saira Semi Condensed (owner, 2026-12-03, #43); the date's (22), in Barlow
@@ -50,9 +55,11 @@ module Layout {
     // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
     // half size x 0.75 + 4).
     const LABEL_DROP = 0.058;
-    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14).
+    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14). The axis's is 14/416
+    // to four places, so that it rounds as garmin-font-scaler rounds 14 x s / 416 on every
+    // screen: 0.034 gave 10 px at 280 where the scaler makes 9 (tools/check-font-config.py).
     const VALUE_SIZE = 0.048;
-    const AXIS_SIZE = 0.034;
+    const AXIS_SIZE = 0.0337;
     // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
     // (the bitmaps' line height less their base: 5 of 22 at 416). The line's digits and
     // labels reach nothing below theirs.
@@ -88,13 +95,14 @@ module Layout {
         var plotH as Number = 0;
 
         // The gauge (#16): the radius a bar starts at, how far the highest value reaches
-        // inwards, the baseline of "recording starts now", and the start and end labels.
+        // inwards, the baseline of "recording starts now", and the baselines of the two bottom
+        // lines, the period's ends and the scale, with their size.
         var gaugeR as Number = 0;
         var gaugeD as Number = 0;
         var emptyBase as Number = 0;
-        var labelBase as Number = 0;
-        var labelStartX as Number = 0;
-        var labelEndX as Number = 0;
+        var endsBase as Number = 0;
+        var scaleBase as Number = 0;
+        var endsSize as Number = 0;
 
         // Text sizes, the font's em in pixels, as the design has them, for what is placed
         // against them. The line's own are read from its fonts (em), never from the frame.
@@ -150,10 +158,9 @@ module Layout {
             f.gaugeR = Geometry.len(GAUGE_R, s);
             f.gaugeD = Geometry.len(GAUGE_D, s);
             f.emptyBase = Geometry.at(GAUGE_EMPTY, s, height);
-            f.labelBase = Geometry.at(GAUGE_LABELS, s, height);
-            var dx = Geometry.len(GAUGE_LABEL_DX, s);
-            f.labelStartX = f.cx - dx;
-            f.labelEndX = f.cx + dx;
+            f.endsBase = Geometry.at(GAUGE_ENDS, s, height);
+            f.scaleBase = Geometry.at(GAUGE_SCALE, s, height);
+            f.endsSize = Geometry.len(ENDS_SIZE, s);
         } else {
             f.dateBase = Geometry.at(CENTRE_DATE, s, height);
             f.lineBase = Geometry.at(CENTRE_LINE, s, height);

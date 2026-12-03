@@ -232,8 +232,9 @@ timeline; in Premium, a setting, for the timeline only.
 | `AM`/`PM` and `BPM` baseline | line + 0.058 | 238 |
 | Low/avg/high baseline | y 0.668 | 278 |
 | "recording starts now" baseline, when the history is empty | y 0.769 | 320 |
-| Start and end labels, baseline | y 0.913 | 380 |
-| Start and end labels, centres | x 0.5 ∓ 0.159 | 142 and 274 |
+| The period's ends, `{start} to {end}`, baseline | y 0.9038 | 376 |
+| The scale, `{lo} to {hi}`, baseline | y 0.9567 | 398 |
+| Their size (Saira Semi Condensed, weight 500) | 0.03846 | 16 |
 
 The line's block, from the digits' top to the labels' baseline (178 to 238), is centred on cy, as the
 mock of the settled line has it (#43); the date stands 12 px above the digits' top, low/avg/high 40
@@ -398,11 +399,17 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Labels, weight 500 | Barlow Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
 | Values, weight 500 | Barlow Condensed | 20 | `0123456789` |
 | Axis, weight 500 | Barlow Condensed | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
-| Axis small, weight 500 | Barlow Condensed | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789` |
+| Axis small, weight 500 | Barlow Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
+| GaugeEnds, weight 500 | Saira Semi Condensed | 16 | the gauge's two bottom lines (§8.2): `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot` |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
   union of the glyphs.
+- **As built** (#16): the axis font is `Axis`, Barlow Condensed Medium 14 at 416, whose size on
+  each screen is `Layout.AXIS_SIZE`, 0.0337 of s (14/416 to four places, so that it rounds as
+  `garmin-font-scaler` rounds; 0.034 gave 10 px at 280 where the scaler makes 9). The gauge's two
+  bottom lines are `GaugeEnds`, Saira Semi Condensed Medium 16 (`Layout.ENDS_SIZE`); the range
+  arc's ends (12) come with the range arc.
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
@@ -486,7 +493,7 @@ Y(v) = y + h − (v − lo) / (hi − lo) · h.
 | Part | Rule |
 |---|---|
 | Baseline | 1 px line under the plot, at y + h, full width, `#3A3F3C`. |
-| **Bars** (default) | Bucket k: from x + k·bw, as wide as bw − 1 when bw ≥ 3 px (one black pixel between bars) and bw otherwise (touching), from Y(mean) down to the baseline. |
+| **Bars** (default) | Bucket k: from x + k·bw, as wide as bw − 1 when bw ≥ 3 px (one black pixel between bars) and bw otherwise (touching), from Y(mean) down to the baseline. Edges are x + round(k·w / n), so the n bars share w exactly. A bar at the scale's floor keeps 1 px (§22). |
 | **Curve** | A line 3 px (0.0072) wide with round ends through the bucket centres (x + (k + 0.5)·bw, Y(mean)) of consecutive non-empty buckets; under each segment the area down to the baseline is filled with the segment's colour at 26 % (§10.4). The first bucket of every run of non-empty buckets is a 3 × 3 px square at its point: under the line's end where the run goes on, and all there is of a bucket with no neighbour, at a window's edge too. |
 | Segment colour | A curve segment and its fill take the colour of the bucket it ends in. |
 | Vertical ticks | Five 1 px marks, 4 px long, ending 1 px left of the plot, at 0, ¼, ½, ¾ and the full height. |
@@ -516,11 +523,15 @@ da = 270° / n (2.8125° for 96 buckets, 4.5° for 60, 1.607° for 168).
 | **Bars** | Bucket k: the ring segment between `GR` and R(mean) over its angles, narrowed by 0.17° (0.003 rad) at each side when n ≤ 96, so that neighbours do not touch. |
 | **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. The first bucket of every run is a 3 × 3 px square at its point, as in the centre. |
 | Marks along the sweep | Disks of radius 2 px, `#5F6763`, at radius GR + 5 px, at the positions of §8.1's horizontal marks. |
-| Start and end labels | The texts of §8.1, axis font, dim, centred at the positions of §5.2, in the opening. |
-| Ruler | Just before the start, at 133.3° (135° − 0.03 rad): a 1 px line, `#5F6763`, across the depth from `GR` to GR − GD, with three 1 px marks 1.4° (0.025 rad) long on its far side from the plot, at `GR`, GR − GD/2 and GR − GD. Its labels, 13 px, dim, centred 5.7° (0.1 rad) before the ruler: `lo` at radius GR − 4 px (the bezel end), `hi` at GR − GD + 2 px (the inner end), each baseline 5 px below its point. |
+| **The two bottom lines** (owner, 2026-12-03, #16) | In the opening, in Saira Semi Condensed Medium, 16 px (`GaugeEnds`): `{start} to {end}`, the texts of §8.1 (`TUE 10:45 AM to WED 10:45 AM`), on the baseline of §5.2, and under it `{lo} to {hi}` of the scale (`40 to 160`). The values white, ` to ` dim. **Each ` to ` is centred on cx**, so the two stand one above the other: the part before ends at its left, the part after starts at its right (`Timeline.toLeft`), whatever their widths. They replace the end labels and the ruler. |
 | "Now" mark, day period only | A white 1 px line along the radius at the end of the current bucket, from GR + 5 px to GR − 8 px, unless the current bucket is the last. |
 
-There are no vertical ticks in the gauge: the ruler replaces them.
+There are no vertical ticks in the gauge: the scale's bottom line replaces them.
+
+The widest side of the first line (`MON 10:00 AM`, 105 px at 416) comes to 3 px of the round screen's
+edge at its baseline, and to the edge itself at 260, 280 and 360 px; `tools/check-font-config.py`
+holds every family to staying on the screen and under the gauge's ends, and prints the room. The
+line's own margin (10 px at 416) is not kept there: a question for the owner on the wrist (§22).
 
 ## 9. The distribution
 
@@ -605,7 +616,7 @@ Grey up to the top of zone 1 is intended (owner, mock 4).
 | Background | `#000000` |
 | Time, heart rate | `#FFFFFF` |
 | Dim text (labels, date, axis) | `#8F9A94` |
-| Ticks, disks, the ruler | `#5F6763` |
+| Ticks, disks | `#5F6763` |
 | Baseline, base arc | `#3A3F3C` |
 | Low/avg/high values | `#DFE5E1` |
 | Low/avg/high, unlit bars | `#4A4F4C` |
@@ -628,7 +639,7 @@ chosen here, and a ramp becomes steps. MIP is told from AMOLED by `!(System has 
 | Ice | Five steps with limits at 61, 94, 126 and 159 bpm: `#0055AA`, `#00AAFF`, `#55FFFF`, `#AAFFFF`, `#FFFFFF`. |
 | Mono | Three steps with limits at 78 and 143 bpm: `#555555`, `#AAAAAA`, `#FFFFFF`. |
 | Dim text | `#AAAAAA` |
-| Ticks, disks, ruler, baseline, base arc, unlit bars | `#555555` |
+| Ticks, disks, baseline, base arc, unlit bars | `#555555` |
 | Low/avg/high values | `#FFFFFF` |
 | Lit bar, coloured | `#FF0000`, `#FFFF00`, `#00AA00` |
 | No heart rate | `#AAAAAA` digits, `#555555` heart |
@@ -688,13 +699,13 @@ The plot never invents a value. A minute with no sample is simply missing (§16.
 
 | Case | What is drawn |
 |---|---|
-| **Empty**: no valid minute in the period (just installed with an empty system history, just cleared, or back after a long time on another face) | Centre: the baseline and `recording starts now`, axis font, dim, centred in the plot rectangle; no ticks, labels or marks. Gauge: the base arc and the same text at y 0.721; no labels, marks or ruler. No low/avg/high. The line as usual. With *Record history* off the text is `recording is off`. |
+| **Empty**: no valid minute in the period (just installed with an empty system history, just cleared, or back after a long time on another face) | Centre: the baseline and `recording starts now`, axis font, dim, centred in the plot rectangle; no ticks, labels or marks. Gauge: the base arc and the same text; no marks and no bottom lines. No low/avg/high. The line as usual. With *Record history* off the text is `recording is off`. |
 | **Partial**: the recording covers less than the period | The axis always spans the whole period. Buckets before the first recorded minute are empty and draw nothing; the end labels are the period's, not the data's. |
 | **A gap**: empty buckets inside the period (the watch off the wrist, another face selected, a stretch the system's history no longer held) | Bars: no bar. Curve: the line and its fill stop at the last bucket before the gap and start again after it; a lone bucket is a point (§8). The gap is not bridged, dimmed or marked. |
 | **A thin bucket**: some of its minutes missing | Drawn at the mean of the minutes it has, like any other. |
 | The day period, later today | Buckets after the current one are empty; the "now" mark shows where today has got to. |
 | No current heart rate | `--` and a grey heart (§6.6). The plot is unaffected. |
-| **The plot data is being rebuilt** (§16.7: a few seconds, and only on a first start, a change of period or after an absence of hours) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, ruler, low/avg/high or range arc. |
+| **The plot data is being rebuilt** (§16.7: a few seconds, and only on a first start, a change of period or after an absence of hours) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, bottom lines, low/avg/high or range arc. |
 | Distribution with few minutes | Bars are relative to the fullest band, and the top label says how long that is, so a short history reads as short. |
 
 Low, average and highest, the scale and the distribution are computed over the valid minutes only.
@@ -749,7 +760,7 @@ checkerboard that swaps every minute; the lit share calculated):
 | Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. |
 | Stroke | `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of it is masked. |
 | Baseline, base arc | 1 px, `#2A2A2A`. |
-| Hidden | The date, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark, label and ruler, the "now" mark, the range arc, the empty-history text (§22). |
+| Hidden | The date, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark and label, the gauge's bottom lines, the "now" mark, the range arc, the empty-history text (§22). |
 | **Mask** | After the scene is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
 | Movement | None: the scene does not shift. |
 
@@ -781,10 +792,11 @@ dc.clearClip()
 where the bitmap's black pixels are those with even x + y counted from its own corner, so that the
 pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute.
 
-**As built so far** (issues #13 and #14, §22): the box is the time's alone, from its left edge to its
-right (`AM` or `PM`, under it, within it) and from the top of the time font's box to the bottom of
-the time's or the labels' box, whichever is lower, padded by 2 px, in both layouts, since nothing else is drawn in always-on yet. The plot's line
-(#19) adds its own box, and in the gauge layout the whole screen. The
+**As built** (issues #13, #14, #43 and #16, §22): in the centre layout the boxes are the time's,
+from its left edge to its right (`AM` or `PM`, under it, within it) and from the top of the time
+font's box to the bottom of the time's or the labels' box, whichever is lower, and the plot
+rectangle with its baseline, each padded by 2 px; in the gauge layout the whole screen, once the
+timeline's line is drawn. The
 bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
 **[measure]**. A unit test draws two consecutive minutes into a recorder and asserts that no pixel
 is lit in both.
@@ -1475,6 +1487,40 @@ closes". The line changes every minute, and with the heart rate.
   corner coordinates are worked out when the buffer is drawn, not per update.
 - What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
   `fr255`, are **[measure]** (§20).
+- **As built** (#16, `source/Plot.mc`): awake on AMOLED, the buffer is drawn again when the window
+  has moved (a bucket closed), the plot data differs from what it was drawn from, the derived
+  settings or the frame change, the open bucket moves (the day's "now" mark), the minute moves for
+  the hour period (its end label), the watch's 12 or 24 hours, the time zone's offset or the
+  wearer's zones change (compared by value), or the buffer's bitmap is not the one last drawn into
+  (the graphics pool took it back and it was made again, empty). On MIP with the wrist down, in
+  always-on and where no buffer can be had, the plot is drawn directly. **The budget**: a step of
+  the source that walked more than 60 samples (`Plot.SHARE`) takes its update: nothing of the plot
+  is worked out or drawn again in it (the buffer as it was is copied; drawn directly, only the
+  baseline or the base arc), and the plot data and the drawing follow at the next update. A
+  smaller step shares its update with them, so the plot drawn once a minute (MIP wrist down,
+  always-on) is never starved by its reads. Plot data worked out over more than 180 minutes (a
+  bucket closing in the last 24 hours or the week) leaves the buffer's redraw to the next update
+  too; drawn directly, the plot is drawn in the same update. **Measured in the Connect IQ
+  simulator** (#16; the watchdog as a meter: the work repeated 1, 2, 3, ... times in successive
+  updates of `epix2pro47mm`, whose watchdog is 240,000, until it trips; each figure is an upper
+  bound, the update's own drawing included in it): a step of 180 samples ≤ 26,700 (about 148 a
+  sample, so a full read of 360, in two steps, ≤ 53,300); the plot data over 360 minutes
+  ≤ 30,000; a redraw of the week with all 168 buckets filled ≤ 34,300 as bars in the gauge,
+  ≤ 40,000 as the curve in the centre and ≤ 48,000 as the curve in the gauge; the always-on line
+  of the week in the gauge ≤ 26,700. Every one fits 60,000 and so `fr255`'s 120,000; on the watch
+  §20, 6. **Until the recorder (#15)** the plot data comes from
+  the system's history (`HistorySource`): its last 360 minutes are held in memory and read as
+  §16.4 reads, from a cursor, `now − cursor + 2` entries newest first, 180 a step, the iterator
+  kept across updates as #33's full walk keeps it; so the first read is two steps and every later
+  one a few samples. A failed read keeps what is held and is not tried again before the next due
+  minute. Only the last six hours have data; #15 replaces the source behind the same `PlotSource`
+  interface. The costs measured in the Connect IQ simulator are in #16's PR.
+- **The day across a change of the clocks** (§7.4) is worked out from the local time of day of
+  given UTC minutes (`Period.day`, `Period.midnights`, tested with a made-up zone); on the watch
+  the local time comes from `Gregorian.info`. That `Gregorian.info` applies the rules of the moment
+  it is given (a moment before the change read with the offset before it) and not today's offset
+  is **[measure]** (§20, 23): if it does not, on the two days of a change the day's window and its
+  marks are an hour off until midnight.
 
 ### 16.9 What the service adds, and what it does not
 
@@ -1792,6 +1838,7 @@ Not the development build's:
 | 20 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
 | 21 | The upload form's question on collecting user data. | The developer dashboard (`user-data.md`, check 2). |
 | 22 | What a store update does to the stored history. | A second beta version. |
+| 23 | Whether `Gregorian.info` of a moment before a change of the clocks reads with that moment's offset (§16.8, the day across a change). | On the watch, the day before a change: the development build logs `Gregorian.info` of the next day's 00:00, 06:00 and 12:00 UTC; the hours must differ by the change across it. |
 
 ## 21. Provisional, awaiting the owner
 
@@ -1891,7 +1938,12 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
 | 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
 | 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 39 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
-| 32b | Until the plot's always-on line exists (#19), the always-on mask covers the time's box alone, in both layouts (§14.2). |
+| 32b | The always-on mask covers the whole screen in the gauge layout, and the time's box and the plot's rectangle in the centre layout (§14.2, #16). |
+| 32c | The gauge's end labels and ruler are replaced by two centred bottom lines, `{start} to {end}` and `{lo} to {hi}`, each ` to ` centred on cx (owner, 2026-12-03, #16; the mock `spans`). Their widest side comes within the line's margin of the screen's edge on every round family, and touches it at 260, 280 and 360 px (§8.2); the face's development label moved from under the empty-history text to above the date, inside the gauge. |
+| 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
+| 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
+| 32f | The week's marks stand at local midnights strictly inside the window: a week that starts at local midnight has no mark at its start, as §8.1 says ("None at the ends"); the simulator's `tickFracs` marks it (#16). |
+| 32g | The zone of a value follows §9.2 (upper limit inclusive) on the face, one bpm off the simulator's `zoneOf` at each boundary, as item 26 says (#16). |
 | 33 | Every text on the face is a bitmap font: the line's from Saira Semi Condensed (the owner's choice, #43), the rest from Barlow Condensed, the date included, as the simulator draws it; the menu uses system fonts (§6.7, §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |

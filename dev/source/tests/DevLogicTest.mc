@@ -337,3 +337,22 @@ class DevLogicTest {
     }
 
 }
+
+
+// The timeline's rows in the development menu (#16): the theme is open in both editions, the
+// period, the layout and the colours are Premium's, and every value has its name.
+(:test)
+function theTimelinesRowsAreLockedAsLiteLocksThem(logger as Test.Logger) as Boolean {
+    Test.assertMessage(!DevPlot.locked(DevPlot.THEME, false), "Lite chooses its theme");
+    Test.assertMessage(DevPlot.locked(DevPlot.PERIOD, false) && DevPlot.locked(DevPlot.LAYOUT, false)
+        && DevPlot.locked(DevPlot.COLOURS, false), "the rest is Premium's");
+    Test.assertMessage(!DevPlot.locked(DevPlot.PERIOD, true), "open as Premium");
+    Test.assertEqual(DevPlot.name(DevPlot.PERIOD, Period.LAST_24H), "Last 24 h");
+    Test.assertEqual(DevPlot.name(DevPlot.LAYOUT, Layout.GAUGE), "Plot as a gauge");
+    Test.assertEqual(DevPlot.name(DevPlot.COLOURS, Colours.MONO), "Mono");
+    Test.assertEqual(DevPlot.name(DevPlot.THEME, Timeline.CURVE), "Curve");
+    Test.assertEqual(DevPlot.count(DevPlot.PERIOD), 4);
+    Test.assertMessage(Settings.COLOURS.equals(DevPlot.key(DevPlot.COLOURS)), "the colours row writes colours");
+    Test.assertMessage(DevPlot.key("Edition") == null, "another row");
+    return true;
+}

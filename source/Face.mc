@@ -6,17 +6,18 @@ using Toybox.WatchUi;
 import Toybox.Lang;
 
 
-// The face: so far the date and the line "time, heart, heart rate", AM/PM and BPM under it
-// (DESIGN.md §5, §6; owner, 2026-12-03, #43), and in always-on the time and AM/PM alone, in
-// grey under the checkerboard (§14.2). The arithmetic and
-// the decisions are pure modules under source/utils; this class reads the watch and draws.
+// The face: the date and the line "time, heart, heart rate", AM/PM and BPM under it
+// (DESIGN.md §5, §6; owner, 2026-12-03, #43), and the timeline (§8, Plot); in always-on the
+// time and AM/PM, and the timeline's line, in grey under the checkerboard (§14.2). The
+// arithmetic and the decisions are pure modules under source/utils; this class reads the
+// watch and draws.
 //
 // What the later issues add, and where:
 //   - the recorder (#15): a step at the top of onUpdate, before the scene is chosen, since
-//     it runs in every case, the display off included;
-//   - the plot (#16 the timeline and the gauge, #17 the distribution) and low / avg / high:
-//     in drawWoken, into the frame's plot rectangle or gauge, which are computed already;
-//   - the always-on plot (#19): in drawLowPower, before mask(), which takes any box;
+//     it runs in every case, the display off included; it replaces the plot's source
+//     (Plot, PlotSource), which reads the system's history for now;
+//   - the distribution (#17) and low / avg / high: beside the timeline, where onUpdate asks
+//     the plot to draw, from the same plot data;
 //   - the settings menu (#18): its properties join Settings.read, and settingsChanged()
 //     below is what it calls after a change made on the watch.
 //
@@ -50,7 +51,15 @@ class Face extends WatchUi.WatchFace {
     // The fonts, in fontIds' order, and what was measured in them, both from the
     // first update on and again after a change of the settings.
     private var _fonts as Array<Graphics.FontType>?;
+    // The plot's axis: its end labels, the scale's values and the empty-history text.
+    private var _axisFont as Graphics.FontType?;
     private var _widths as LineLayout.Widths?;
+
+    // The timeline: its input, the buffer it is drawn into, and when each is brought up to date.
+    private var _plot as Plot = new Plot(new HistorySource(), new GregorianClock());
+    // The hour the wearer's heart-rate zones were last read in (§9.2): at start, after a change
+    // of the settings, and once an hour.
+    private var _zonesHour as Number = -1;
 
     private var _heartRate as HeartRateSource;
     // The heart's outline, kept while its centre does not move.
@@ -84,6 +93,11 @@ class Face extends WatchUi.WatchFace {
 
     function drawnSettings() as Settings {
         return _settings;
+    }
+
+    // The timeline, for the development build's measurements (#16).
+    function plot() as Plot {
+        return _plot;
     }
 
     // The fonts the face loads, in this order: the time's (Saira Semi Condensed SemiBold, 52
@@ -144,14 +158,31 @@ class Face extends WatchUi.WatchFace {
             time = sample[0];
             meridiem = is24Hour ? null : sample[1];
         }
+        // The absolute UTC minute, and the local time's offset from UTC in minutes: the time
+        // zone's with daylight saving time, as ClockTime gives it [assumed].
+        var now = Time.now().value() / 60;
+        var offset = clock.timeZoneOffset / 60;
+        var timeline = (_settings.plot == Settings.PLOT_TIMELINE);
+        if (_zonesHour != now / 60) {
+            _zonesHour = now / 60;
+            Colours.setZones(ZoneSource.read());
+        }
+        // The plot's input first, in every scene: a read takes the update's budget (§16.4).
+        var heavy = timeline ? _plot.update(_settings, now, offset) : false;
 
         if (scene == Scene.LOW_POWER) {
             // The absolute minute, so that the checkerboard swaps at every minute's end, a
             // change of the clock's hour included.
-            drawLowPower(dc, frame, widths, fonts, time, meridiem, Time.now().value() / 60);
+            drawLowPower(dc, frame, widths, fonts, time, meridiem, now, offset, timeline, heavy);
             return;
         }
 
+        var axisFont = _axisFont;
+        if (timeline && axisFont != null) {
+            // First, the buffer being the whole screen. On MIP with the wrist down the plot is
+            // drawn straight to the screen (§16.8).
+            _plot.draw(dc, frame, _settings, _mip, axisFont, now, offset, is24Hour, heavy, _mip && _asleep);
+        }
         var bpm = (sample != null) ? sample[2] : _heartRate.read();
         var rate = HeartRate.text(bpm);
         var ops = LineLayout.awake(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, rate, widths);
@@ -172,6 +203,13 @@ class Face extends WatchUi.WatchFace {
             _frame = frame;
             _heart = null;
             _widths = null;
+            _zonesHour = -1;
+        }
+        if (_axisFont == null) {
+            _axisFont = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+            // The gauge's two bottom lines (#16), drawn through this face's drawTextAt.
+            _plot.endsFont = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
+            _plot.setSink(self);
         }
         if (_widths == null) {
             var ids = fontIds();
@@ -274,7 +312,13 @@ class Face extends WatchUi.WatchFace {
         }
     }
 
-    // The face's one call that draws a text of the line.
+    // The face's one call that draws a text of the line, and of the gauge's two bottom lines
+    // (TimelineDraw, #16); and the one that sets the colour of what TimelineDraw draws through
+    // it. LineDrawnTest's and the plot tests' recording face overrides both.
+    function colourAt(dc as Graphics.Dc, colour as Number) as Void {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+    }
+
     function drawTextAt(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
         justify as Number) as Void {
         dc.drawText(x, top, font, text, justify);
@@ -318,15 +362,20 @@ class Face extends WatchUi.WatchFace {
 
     // The always-on scene (§14.2), safe for an AMOLED screen: the time alone, filled in grey
     // at its usual size and baseline, AM or PM under it as awake, right-aligned to the minutes,
-    // and over both the checkerboard that swaps its black and clear pixels every minute. Half
-    // the time's pixels are lit, far below the burn-in protector's 10 % of the screen, and
-    // none is lit two minutes running, where the protector allows three. No date, no heart,
-    // no heart rate. The plot's grey line is #19: it is drawn here, before the mask, and the
-    // mask then takes its box too.
+    // the timeline as a grey line over a dim baseline or base arc, and over it all the
+    // checkerboard that swaps its black and clear pixels every minute. Half the drawn pixels
+    // are lit, far below the burn-in protector's 10 % of the screen, and none is lit two
+    // minutes running, where the protector allows three. No date, no heart, no heart rate,
+    // nothing of the plot but its line. The mask covers the whole screen in the gauge layout,
+    // and in the centre layout the time's box and the plot's rectangle, each padded by MASK_PAD.
     private function drawLowPower(
         dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths, fonts as Array<Graphics.FontType>,
-        time as String, meridiem as String?, minute as Number
+        time as String, meridiem as String?, minute as Number, offset as Number, timeline as Boolean,
+        heavy as Boolean
     ) as Void {
+        if (timeline) {
+            _plot.drawLowPower(dc, frame, _settings, minute, offset, heavy);
+        }
         var ops = LineLayout.lowPower(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, widths);
         drawOps(dc, ops, widths, fonts, null, true);
         var box = LineLayout.extent(ops, widths);
@@ -340,7 +389,15 @@ class Face extends WatchUi.WatchFace {
                 bottom = below;
             }
         }
+        var plotBox = Timeline.lowPowerBox(frame, MASK_PAD);
+        if (timeline && frame.gauge) {
+            mask(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
+            return;
+        }
         mask(dc, box[0] - MASK_PAD, top - MASK_PAD, box[1] - box[0] + 2 * MASK_PAD, bottom - top + 2 * MASK_PAD, minute);
+        if (timeline) {
+            mask(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
+        }
     }
 
     // Blacks out every other pixel of a box, as a checkerboard fixed to the screen: a pixel

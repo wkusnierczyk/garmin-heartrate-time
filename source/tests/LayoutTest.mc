@@ -62,9 +62,9 @@ class LayoutTest {
         Test.assertEqual(f.lineLabelBase, 238);
         Test.assertEqual(f.statsBase, 278);
         Test.assertEqual(f.emptyBase, 320);
-        Test.assertEqual(f.labelBase, 380);
-        Test.assertEqual(f.labelStartX, 142);
-        Test.assertEqual(f.labelEndX, 274);
+        Test.assertEqual(f.endsBase, 376);
+        Test.assertEqual(f.scaleBase, 398);
+        Test.assertEqual(f.endsSize, 16);
         Test.assertEqualMessage(f.plotW, 0, "no plot rectangle in this layout");
         return true;
     }
@@ -91,7 +91,7 @@ class LayoutTest {
         Test.assertEqual(gauge.s, 448);
         Test.assertEqualMessage(gauge.lineBase, 19 + 230, "0.514 of 448, below the 19 px margin");
         Test.assertEqualMessage(gauge.gaugeR, 215, "the gauge's radius follows the shorter side");
-        Test.assertEqual(gauge.labelStartX + gauge.labelEndX, 448);
+        Test.assertEqualMessage(gauge.endsBase, 19 + 405, "0.9038 of 448, below the 19 px margin");
         return true;
     }
 
@@ -117,9 +117,9 @@ class LayoutTest {
             }
             var g = Layout.frame(w, h, Layout.GAUGE, true);
             ok = g.dateBase < g.lineBase - cap && g.lineLabelBase < g.statsBase - g.valueSize
-                && g.statsBase < g.emptyBase && g.emptyBase < g.labelBase && g.labelBase < h - top
+                && g.statsBase < g.emptyBase && g.emptyBase < g.endsBase - g.endsSize
+                && g.endsBase < g.scaleBase - g.endsSize && g.scaleBase < h - top
                 && g.cy - (g.gaugeR - g.gaugeD) < g.dateBase - g.dateSize
-                && g.labelStartX < g.cx && g.cx < g.labelEndX
                 && (g.lineBase - cap + g.lineLabelBase - 2 * g.cy).abs() <= 4;
             if (!ok) {
                 Test.assertMessage(false, "the gauge layout is out of order at " + w + " x " + h);
