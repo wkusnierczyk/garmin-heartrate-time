@@ -5,16 +5,21 @@ import Toybox.Lang;
 // from them (§2): the stored settings and the edition go through derive(), and everything
 // else reads its result. The simulator's derive() is the reference.
 //
-// 0.1.0 so far reads five of them from the property table: the date, which the line needs
-// (the owner removed the seconds, #43), and the timeline's theme, period, layout and colours
-// (#16). The rest stand at their defaults until the settings menu (#18) brings their
-// properties, and are here so that derive() is whole and Lite's rules are in one place.
+// 0.1.0 so far reads eight of them from the property table: the date, which the line needs
+// (the owner removed the seconds, #43), the timeline's theme, period, layout and colours
+// (#16), and the plot and the distribution's bands and range (#17). The rest stand at their
+// defaults until the settings menu (#18) brings their properties, and are here so that
+// derive() is whole and Lite's rules are in one place.
 class Settings {
 
-    // The property keys read so far. THEME is Lite's, declared in resources/properties; the
-    // others are Premium's, declared in premium/resources-base, and Lite reads their defaults.
+    // The property keys read so far. PLOT, THEME and BANDS are Lite's, declared in
+    // resources/properties; the others are Premium's, declared in premium/resources-base, and
+    // Lite reads their defaults.
     static const SHOW_DATE = "showDate";
+    static const PLOT = "plot";
     static const THEME = "theme";
+    static const BANDS = "bands";
+    static const DIST_RANGE = "distRange";
     static const PERIOD = "period";
     static const LAYOUT = "layout";
     static const COLOURS = "colours";
@@ -24,15 +29,16 @@ class Settings {
         PLOT_TIMELINE,
         PLOT_DISTRIBUTION
     }
+    // The distribution's bands and range are Distribution's own values (BPM_10, ZONES; FIXED,
+    // ADAPTIVE), not repeated here.
     static const PERIOD_LAST_24H = 2;
-    static const DIST_RANGE_FIXED = 0;
 
     // §15.1's defaults.
     var plot as Number = PLOT_TIMELINE;
     var period as Number = PERIOD_LAST_24H;
     var theme as Number = 0;
-    var bands as Number = 0;
-    var distRange as Number = DIST_RANGE_FIXED;
+    var bands as Number = Distribution.BPM_10;
+    var distRange as Number = Distribution.FIXED;
     var showStats as Boolean = false;
     var statColours as Boolean = false;
     var layout as Number = Layout.CENTRE;
@@ -50,7 +56,10 @@ class Settings {
     static function read() as Settings {
         var s = new Settings();
         s.showDate = PropertyUtils.getBoolean(SHOW_DATE, s.showDate);
+        s.plot = PropertyUtils.getChoice(PLOT, s.plot, 2);
         s.theme = PropertyUtils.getChoice(THEME, s.theme, 2);
+        s.bands = PropertyUtils.getChoice(BANDS, s.bands, 2);
+        s.distRange = PropertyUtils.getChoice(DIST_RANGE, s.distRange, 2);
         s.period = PropertyUtils.getChoice(PERIOD, s.period, 4);
         s.layout = PropertyUtils.getChoice(LAYOUT, s.layout, 2);
         s.colours = PropertyUtils.getChoice(COLOURS, s.colours, 4);
@@ -81,7 +90,7 @@ class Settings {
             o.showDate = false;
             o.showStats = true;
             o.statColours = false;
-            o.distRange = DIST_RANGE_FIXED;
+            o.distRange = Distribution.FIXED;
             o.rangeArc = false;
             o.rangeArcEnds = 0;
             o.layout = (o.plot == PLOT_TIMELINE) ? Layout.GAUGE : Layout.CENTRE;

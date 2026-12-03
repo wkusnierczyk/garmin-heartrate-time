@@ -6,8 +6,9 @@ using Toybox.Time.Gregorian;
 import Toybox.Lang;
 
 
-// The timeline (DESIGN.md §8) as the face keeps it: its input from a PlotSource, when that is
-// read again, and the plot buffer (§16.8). Awake on AMOLED, the plot is drawn into a
+// The plot as the face keeps it, the timeline (DESIGN.md §8) or the distribution (§9), both
+// drawn from the same plot data: its input from a PlotSource, when that is read again, and the
+// plot buffer (§16.8). Awake on AMOLED, the plot is drawn into a
 // BufferedBitmap of the screen's size only when what it is drawn from changes, a bucket
 // closing, the data, a setting, the watch's 12 or 24 hours, the time zone, the zones, and the
 // buffer is copied to the screen at every update. In always-on and on MIP with the wrist down
@@ -159,13 +160,7 @@ class Plot {
             bitmap = (buffer != null) ? buffer.get() as Graphics.BufferedBitmap? : null;
         }
         if (buffer == null || bitmap == null) {
-            var p = painter(frame, settings, mip, font, window, offset, is24Hour);
-            if (heavy) {
-                p.data = null;
-            }
-            p.awake(dc, frame.gauge);
-            lastBuckets = p.drawn;
-            lastEnds = p.ends;
+            paint(dc, frame, settings, mip, font, window, offset, is24Hour, heavy ? null : _data);
             finish(DIRECT, started);
             return;
         }
@@ -178,9 +173,7 @@ class Plot {
                 dc.drawBitmap(0, 0, bitmap);
             } else {
                 // Nothing drawn yet for this frame: the empty plot, straight to the screen.
-                var empty = painter(frame, settings, mip, font, window, offset, is24Hour);
-                empty.data = null;
-                empty.awake(dc, frame.gauge);
+                paint(dc, frame, settings, mip, font, window, offset, is24Hour, null);
             }
             finish(READ, started);
             return;
@@ -190,10 +183,7 @@ class Plot {
             var bdc = bitmap.getDc();
             bdc.setColor(Colours.BLACK, Colours.BLACK);
             bdc.clear();
-            var p = painter(frame, settings, mip, font, window, offset, is24Hour);
-            p.awake(bdc, frame.gauge);
-            lastBuckets = p.drawn;
-            lastEnds = p.ends;
+            paint(bdc, frame, settings, mip, font, window, offset, is24Hour, _data);
             _drawnBitmap = bitmap;
             _drawnData = _data;
             _drawnFrame = frame;
@@ -215,6 +205,14 @@ class Plot {
     function drawLowPower(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, now as Number, offset as Number,
                           heavy as Boolean) as Void {
         var started = System.getTimer();
+        if (settings.plot == Settings.PLOT_DISTRIBUTION) {
+            var dist = distribution(frame, settings, false, null);
+            dist.data = heavy ? null : _data;
+            dist.lowPower(dc);
+            lastBuckets = dist.drawn;
+            finish(DIRECT, started);
+            return;
+        }
         var p = new TimelineDraw(frame, windowFor(settings.period, now, offset));
         p.data = heavy ? null : _data;
         if (frame.gauge) {
@@ -267,6 +265,43 @@ class Plot {
             _noBuffer = true;
         }
         return buffer;
+    }
+
+    // Draws the plot awake into dc from data (null: the baseline or the base arc alone), the
+    // timeline or the distribution as the settings say, and keeps what it drew for the log.
+    private function paint(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, mip as Boolean,
+                           font as Graphics.FontType, window as Period.Window, offset as Number, is24Hour as Boolean,
+                           data as PlotData?) as Void {
+        if (settings.plot == Settings.PLOT_DISTRIBUTION) {
+            var dist = distribution(frame, settings, mip, font);
+            dist.data = data;
+            dist.awake(dc);
+            lastBuckets = dist.drawn;
+            lastEnds = ["", ""];
+            return;
+        }
+        var p = painter(frame, settings, mip, font, window, offset, is24Hour);
+        p.data = data;
+        p.awake(dc, frame.gauge);
+        lastBuckets = p.drawn;
+        lastEnds = p.ends;
+    }
+
+    // A drawing of the distribution (§9): always in the centre layout's rectangle, with the
+    // bands and range of the settings, the wearer's zones and maximum as Colours holds them
+    // (§9.2), and the face to draw its texts and rectangles through.
+    private function distribution(frame as Layout.Frame, settings as Settings, mip as Boolean,
+                                  font as Graphics.FontType?) as DistributionDraw {
+        var p = new DistributionDraw(frame);
+        p.bands = settings.bands;
+        p.range = settings.distRange;
+        p.zones = Colours.zones;
+        p.colours = settings.colours;
+        p.mip = mip;
+        p.font = font;
+        var ref = _sink;
+        p.sink = (ref != null) ? ref.get() as Face? : null;
+        return p;
     }
 
     // A drawing of the timeline, with what it needs worked out: the window, the texts at the

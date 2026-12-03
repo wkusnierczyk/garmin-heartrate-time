@@ -44,7 +44,7 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
         menu.addItem(new WatchUi.MenuItem(LINE_SAMPLE, DevLine.sampleLabel(DevLine.sample()), LINE_SAMPLE, null));
-        // The timeline's settings (#16), until the settings menu (#18).
+        // The plot's settings (#16, #17), until the settings menu (#18).
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
             var id = DevPlot.ROWS[i];
             menu.addItem(new WatchUi.MenuItem(id, DevPlot.label(id, premium), id, null));

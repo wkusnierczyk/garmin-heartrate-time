@@ -356,3 +356,25 @@ function theTimelinesRowsAreLockedAsLiteLocksThem(logger as Test.Logger) as Bool
     Test.assertMessage(DevPlot.key("Edition") == null, "another row");
     return true;
 }
+
+// The distribution's rows (#17): the plot and the bands are open in both editions, the range
+// is Premium's; each writes its property and has two values.
+(:test)
+function theDistributionsRowsAreLockedAsLiteLocksThem(logger as Test.Logger) as Boolean {
+    Test.assertMessage(!DevPlot.locked(DevPlot.KIND, false) && !DevPlot.locked(DevPlot.BANDS, false),
+        "Lite chooses its plot and its bands");
+    Test.assertMessage(DevPlot.locked(DevPlot.RANGE, false), "the range is Premium's");
+    Test.assertMessage(!DevPlot.locked(DevPlot.RANGE, true), "open as Premium");
+    Test.assertEqual(DevPlot.name(DevPlot.KIND, Settings.PLOT_DISTRIBUTION), "The distribution");
+    Test.assertEqual(DevPlot.name(DevPlot.BANDS, Distribution.ZONES), "Zones");
+    Test.assertEqual(DevPlot.name(DevPlot.RANGE, Distribution.FIXED), "Fixed");
+    Test.assertEqual(DevPlot.count(DevPlot.KIND), 2);
+    Test.assertEqual(DevPlot.count(DevPlot.RANGE), 2);
+    Test.assertMessage(Settings.PLOT.equals(DevPlot.key(DevPlot.KIND)) && Settings.BANDS.equals(DevPlot.key(DevPlot.BANDS))
+        && Settings.DIST_RANGE.equals(DevPlot.key(DevPlot.RANGE)), "each row writes its property");
+    // As Lite the layout row reads what the plot gives it: the distribution in the centre.
+    var s = new Settings();
+    s.plot = Settings.PLOT_DISTRIBUTION;
+    Test.assertEqual(DevPlot.value(DevPlot.LAYOUT, Settings.derive(s, false)), Layout.CENTRE);
+    return true;
+}
