@@ -1,13 +1,13 @@
 <properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
-    <!-- No user-facing settings yet. This entry is a schema marker, and it is a hack: it
-         exists so that the property table exists at all. With no declared property,
+    <!-- A schema marker, and a hack, from before the settings: it exists so that the
+         property table exists at all. With no declared property,
          Properties.getValue does not raise the documented InvalidKeyException; it fails
          with an uncatchable system error that takes the app down, and an empty properties
-         element is not enough either (wkusnierczyk/garmin-matrix-time#91, #93 there). Real
-         settings join it rather than replace it; the development build's devPremium joins
-         it from dev/resources-base/properties.
+         element is not enough either (wkusnierczyk/garmin-matrix-time#91, #93 there). The
+         settings below join it rather than replace it, and so do Premium's and the development
+         build's from their resources-base directories.
 
          A property with no matching entry in a settings.xml is storage, not a settings
          screen, so this stays invisible to users.
@@ -16,16 +16,18 @@
          the whole resource file over one, which is why the prose above uses none. -->
     <property id="settingsSchema" type="number">1</property>
 
-    <!-- The timeline's theme (DESIGN.md §15.1, #16): 0 bars, the default, 1 curve. Lite's,
-         and Premium's. On the watch, until the settings menu (#18), in the development
-         build's menu; the phone settings come with #18. -->
-    <property id="theme" type="number">0</property>
-
-    <!-- The plot (DESIGN.md §15.1, #17): 0 the timeline, the default, 1 the distribution; and
-         the distribution's bands: 0 of 10 bpm, the default, 1 the wearer's zones. Lite's, and
-         Premium's. On the watch, until the settings menu (#18), in the development build's
-         menu; the phone settings come with #18. -->
+    <!-- Lite's settings (DESIGN.md §15.1, #18), which Premium has too: the plot, 0 the
+         timeline, the default, 1 the distribution; the timeline's theme, 0 bars, the default,
+         1 curve; the distribution's bands, 0 of 10 bpm, the default, 1 the wearer's zones;
+         Record history, on by default (§17.3); and Clear history, an action that the phone
+         sets and the face (with the recorder, #15) carries out and sets back (§17.2). The
+         phone's screen for them is lite/resources-base/settings in Lite and
+         premium/resources-base/settings in Premium; on the watch, SettingsMenu.
+         tools/check-settings.py holds the defaults to §15.1. -->
     <property id="plot" type="number">0</property>
+    <property id="theme" type="number">0</property>
     <property id="bands" type="number">0</property>
+    <property id="recordHistory" type="boolean">true</property>
+    <property id="clearHistory" type="boolean">false</property>
 
 </properties>

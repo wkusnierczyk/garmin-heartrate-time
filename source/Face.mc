@@ -18,8 +18,8 @@ import Toybox.Lang;
 //   - the recorder (#15): a step at the top of onUpdate, before the scene is chosen, since
 //     it runs in every case, the display off included; it replaces the plot's source
 //     (Plot, PlotSource), which reads the system's history for now;
-//   - the settings menu (#18): its properties join Settings.read, and settingsChanged()
-//     below is what it calls after a change made on the watch.
+//   - the settings menu (#18, SettingsMenu) calls settingsChanged() below after a change made
+//     on the watch, as App.onSettingsChanged does after one made on the phone.
 //
 // Named Face, not View: a class that extends an application class named View overflows
 // the stack in its initialiser (SDK 9.3.0), and the development build's DevView extends

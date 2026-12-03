@@ -1,0 +1,35 @@
+<settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
+
+    <!-- Lite's settings on the phone (DESIGN.md §15.3, #18): its own five, in §15.1's order.
+         Premium's are not listed: a setting that can be changed and does nothing would be a
+         defect, so the teaser of Premium's settings is the watch menu's alone. This directory is
+         on Lite's resource path only (lite.jungle): Premium's screen lists all fourteen in one
+         order, which a second file merged after this one could not give. On the watch, the
+         same settings are SettingsMenu's rows. -->
+    <setting propertyKey="@Properties.plot" title="@Strings.SettingPlot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.PlotTimeline</listEntry>
+            <listEntry value="1">@Strings.PlotDistribution</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.theme" title="@Strings.SettingTheme">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ThemeBars</listEntry>
+            <listEntry value="1">@Strings.ThemeCurve</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.bands" title="@Strings.SettingBands">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Bands10</listEntry>
+            <listEntry value="1">@Strings.ValueZones</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.recordHistory" title="@Strings.SettingRecordHistory">
+        <settingConfig type="boolean"/>
+    </setting>
+    <setting propertyKey="@Properties.clearHistory" title="@Strings.SettingClearHistory">
+        <settingConfig type="boolean"/>
+    </setting>
+
+</settings>

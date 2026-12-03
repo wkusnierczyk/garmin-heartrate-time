@@ -1,29 +1,33 @@
 <properties xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
-    <!-- Premium's settings (DESIGN.md §15.1), which join the table in
+    <!-- Premium's settings (DESIGN.md §15.1, #18), which join the table in
          resources/properties/properties.xml. Lite does not declare them: it reads each one's
-         default and Settings.derive then fixes it. So far the date (the owner removed the seconds,
-         #43), the timeline's period, layout and colours (#16), the distribution's range
-         (#17) and low / avg / high's two (#48); the rest come with the settings menu (#18). -->
-    <property id="showDate" type="boolean">true</property>
+         default and Settings.derive then fixes it, and its menu shows them locked.
+         tools/check-settings.py holds the defaults to §15.1.
 
-    <!-- The timeline's period, its layout and the colours (#16): 0 hour, 1 day, 2 the last
-         24 hours, the default, 3 week; 0 the plot in the centre, the default, 1 the plot as a
-         gauge; 0 Ember, the default, 1 zones, 2 Ice, 3 Mono. On the watch, until the settings
-         menu (#18), in the development build's menu; the phone settings come with #18. -->
+         The timeline's period: 0 hour, 1 day, 2 the last 24 hours, the default, 3 week. -->
     <property id="period" type="number">2</property>
-    <property id="layout" type="number">0</property>
-    <property id="colours" type="number">0</property>
 
     <!-- The distribution's range (#17): 0 fixed, 40 to the maximum heart rate, the default; 1
          adaptive, the timeline's scale. No effect with the zones' bands. -->
     <property id="distRange" type="number">0</property>
 
-    <!-- Low / avg / high (#48): shown or hidden, hidden by default; its symbols coloured green,
-         yellow and red, off by default. Lite always shows it, uncoloured (Settings.derive). The
-         phone settings and the menu rows come with #18. -->
+    <!-- Low / avg / high (§11, #48): shown, off by default, and its symbols coloured, off. -->
     <property id="showStats" type="boolean">false</property>
     <property id="statColours" type="boolean">false</property>
+
+    <!-- The timeline's layout: 0 the plot in the centre, the default, 1 the plot as a gauge;
+         and the colours: 0 Ember, the default, 1 zones, 2 Ice, 3 Mono (#16). -->
+    <property id="layout" type="number">0</property>
+    <property id="colours" type="number">0</property>
+
+    <!-- The range arc (§12), off by default, and its ends: 0 40 to 190, the default, 1 50 to
+         170, 2 adaptive. Nothing draws it yet. -->
+    <property id="rangeArc" type="boolean">false</property>
+    <property id="rangeArcEnds" type="number">0</property>
+
+    <!-- The date above the line, on by default (the owner removed the seconds, #43). -->
+    <property id="showDate" type="boolean">true</property>
 
 </properties>

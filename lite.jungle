@@ -11,3 +11,8 @@ project.manifest = manifest.xml
 # premium/source is not on Lite's sourcePath at all, so this line only has to cover
 # (:premium) and (:dev) declarations in shared files, such as Edition.isPremium.
 base.excludeAnnotations = $(base.excludeAnnotations);premium;dev
+
+# Lite's own resources: its phone settings screen, which lists Lite's five settings alone
+# (DESIGN.md §15.3). Premium's lists all fourteen in their order, so the two cannot be one
+# file in resources/ that Premium's extends: settings files merge in the order of the paths.
+base.resourcePath = $(base.resourcePath);lite/resources-base

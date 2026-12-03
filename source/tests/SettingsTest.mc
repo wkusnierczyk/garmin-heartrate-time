@@ -35,6 +35,11 @@ class SettingsTest {
         Test.assertEqual(s.colours, Colours.EMBER);
         Test.assertMessage(s.showDate, "the date is on by default");
         Test.assertMessage(!s.showStats, "low / avg / high is hidden by default");
+        Test.assertMessage(!s.statColours && !s.rangeArc && s.rangeArcEnds == 0, "uncoloured, no range arc, 40 to 190");
+        Test.assertEqual(s.theme, 0);
+        Test.assertEqual(s.bands, Distribution.BPM_10);
+        Test.assertEqual(s.distRange, Distribution.FIXED);
+        Test.assertMessage(s.recordHistory, "recording is on by default (§17.3)");
         return true;
     }
 
@@ -70,6 +75,9 @@ class SettingsTest {
         Test.assertEqualMessage(o.layout, Layout.GAUGE, "Lite's timeline is the gauge");
         Test.assertMessage(stored.showDate && stored.period == 3 && stored.layout == Layout.CENTRE,
             "the stored settings are left as they were: a move to Premium finds them");
+        stored.recordHistory = false;
+        Test.assertMessage(!Settings.derive(stored, false).recordHistory && !Settings.derive(stored, true).recordHistory,
+            "Record history is the wearer's in both editions");
         return true;
     }
 
@@ -120,44 +128,51 @@ function aChoiceOutsideItsListIsTheDefault(logger as Test.Logger) as Boolean {
     return true;
 }
 
-// The timeline's theme is Lite's and Premium's; its period, layout and colours Premium's alone
-// (#16), and so is the distribution's range (#17): Lite's table does not have them, and reads
-// their defaults. The development build has
-// Premium's resources.
+// The schema (DESIGN.md §15.1, #18): Lite's five settings are in every edition's table, and
+// Premium's nine in Premium's and the development build's alone; Lite reads their defaults.
+// Each is declared with its type. The values are not asserted: the simulator keeps the table
+// across runs (tools/check-settings.py holds the declared defaults to the design).
 (:test)
-function everyEditionDeclaresTheTheme(logger as Test.Logger) as Boolean {
-    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.THEME, "missing") instanceof Lang.Number,
-        "the theme is in every table");
-    // The plot and the distribution's bands too (#17): Lite's settings.
-    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.PLOT, "missing") instanceof Lang.Number
-        && PropertyUtils.getPropertyElseDefault(Settings.BANDS, "missing") instanceof Lang.Number,
-        "the plot and the bands are in every table");
-    return true;
+function everyEditionDeclaresLitesSettings(logger as Test.Logger) as Boolean {
+    return DeclaredSettings.check(DeclaredSettings.lites(), true);
 }
 
 (:test :lite)
-function liteDeclaresNoPeriodLayoutOrColours(logger as Test.Logger) as Boolean {
-    return TimelineSettings.declared(false);
+function liteDeclaresNoneOfPremiumsSettings(logger as Test.Logger) as Boolean {
+    return DeclaredSettings.check(DeclaredSettings.premiums(), false);
 }
 
 (:test :premium)
-function premiumDeclaresPeriodLayoutAndColours(logger as Test.Logger) as Boolean {
-    return TimelineSettings.declared(true);
+function premiumDeclaresItsSettings(logger as Test.Logger) as Boolean {
+    return DeclaredSettings.check(DeclaredSettings.premiums(), true);
 }
 
 (:test :dev)
-function theDevelopmentBuildDeclaresPeriodLayoutAndColours(logger as Test.Logger) as Boolean {
-    return TimelineSettings.declared(true);
+function theDevelopmentBuildDeclaresPremiumsSettings(logger as Test.Logger) as Boolean {
+    return DeclaredSettings.check(DeclaredSettings.premiums(), true);
 }
 
 (:test)
-class TimelineSettings {
+class DeclaredSettings {
 
-    static function declared(want as Boolean) as Boolean {
-        var keys = [Settings.PERIOD, Settings.LAYOUT, Settings.COLOURS, Settings.DIST_RANGE] as Array<String>;
+    static function lites() as Array<String> {
+        return [Settings.PLOT, Settings.THEME, Settings.BANDS, Settings.RECORD_HISTORY, Settings.CLEAR_HISTORY]
+            as Array<String>;
+    }
+
+    static function premiums() as Array<String> {
+        return [Settings.PERIOD, Settings.DIST_RANGE, Settings.SHOW_STATS, Settings.STAT_COLOURS, Settings.LAYOUT,
+            Settings.COLOURS, Settings.RANGE_ARC, Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE] as Array<String>;
+    }
+
+    // Every menu row is one of the two lists, and each key is declared or not as want says,
+    // a switch as a boolean and a list as a number.
+    static function check(keys as Array<String>, want as Boolean) as Boolean {
+        Test.assertEqualMessage(lites().size() + premiums().size(), MenuRows.keys().size(), "every row is Lite's or Premium's");
         for (var i = 0; i < keys.size(); i++) {
-            var declared = PropertyUtils.getPropertyElseDefault(keys[i], "missing") instanceof Lang.Number;
-            Test.assertEqualMessage(declared, want, keys[i] + (want ? " must" : " must not") + " be in this edition's table");
+            var v = PropertyUtils.getPropertyElseDefault(keys[i], "missing");
+            var typed = (MenuRows.kindOf(keys[i]) == MenuRows.LIST) ? v instanceof Lang.Number : v instanceof Lang.Boolean;
+            Test.assertEqualMessage(typed, want, keys[i] + (want ? " must" : " must not") + " be in this edition's table");
         }
         return true;
     }

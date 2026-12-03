@@ -6,18 +6,15 @@ using Toybox.WatchUi;
 import Toybox.Lang;
 
 
-// The development build's on-watch menu, what getSettingsView() returns: the edition
-// switch, the measurements page and, until the face's settings menu exists (#18), the
-// setting the face has so far (the date), so that it can be flipped on the watch, and the
-// line's sample (#43), the widest line in place of the time and heart rate. A plain Menu2 for
-// now; the real settings menu, with its dimmed rows, takes the first two entries in as its
-// last and replaces the others.
+// The development build's on-watch menu, what getSettingsView() returns: the face's settings
+// menu (SettingsMenu, #18), whose Premium rows are locked, dimmed and starred while the switch
+// says Lite, and after its Clear history the build's own rows: the edition switch, the
+// measurements page and the line's sample (#43), the widest line in place of the time and heart
+// rate.
 module DevMenu {
 
-    const TITLE = "Heartrate Time Dev";
     const EDITION = "Edition";
     const MEASUREMENTS = "Measurements";
-    const SHOW_DATE = "Show date";
     const LINE_SAMPLE = "Line sample";
     // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
     // log says "too wide for a layout".
@@ -36,50 +33,30 @@ module DevMenu {
     const LABEL_GAP = 0.015;
     const LABEL_MAX = 0.09;
 
-    function build() as WatchUi.Menu2 {
-        var menu = new WatchUi.Menu2({ :title => TITLE });
-        var premium = Edition.isPremium();
-        var stored = Settings.read();
-        menu.addItem(new WatchUi.MenuItem(EDITION, editionLabel(premium), EDITION, null));
-        menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
-        menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
-        menu.addItem(new WatchUi.MenuItem(LINE_SAMPLE, DevLine.sampleLabel(DevLine.sample()), LINE_SAMPLE, null));
-        // The plot's settings (#16, #17), until the settings menu (#18).
-        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var id = DevPlot.ROWS[i];
-            menu.addItem(new WatchUi.MenuItem(id, DevPlot.label(id, premium), id, null));
+    // The build's rows, in the order they follow the face's.
+    function rows() as Array<String> {
+        return [EDITION, MEASUREMENTS, LINE_SAMPLE] as Array<String>;
+    }
+
+    function build() as WatchUi.CustomMenu {
+        var menu = SettingsMenu.build();
+        var ids = rows();
+        for (var i = 0; i < ids.size(); i++) {
+            SettingsMenu.add(menu, new DevMenuItem(ids[i]));
         }
+        SettingsMenu.refresh();
         return menu;
     }
 
-    // What a Premium on/off setting reads: its stored value as Premium, and as Lite the
-    // value Lite fixes it at, both of which are off, marked as Premium's.
-    function switchLabel(stored as Boolean, premium as Boolean) as String {
-        if (!premium) {
-            return "Off: Premium only";
+    // What a row of the build's own reads under its label.
+    function valueOf(id as String) as String {
+        if (EDITION.equals(id)) {
+            return editionLabel(Edition.isPremium());
         }
-        return stored ? "Switched on" : "Switched off";
-    }
-
-    // The property behind a row, or null for a row that is not an on/off setting.
-    function switchKey(id as Object?) as String? {
-        if (SHOW_DATE.equals(id)) {
-            return Settings.SHOW_DATE;
+        if (MEASUREMENTS.equals(id)) {
+            return "What the watch measured";
         }
-        return null;
-    }
-
-    // Flips an on/off setting and tells the face. As Lite the setting is locked: nothing
-    // is written. Returns the stored settings as they now are.
-    function toggleSwitch(key as String) as Settings {
-        if (Edition.isPremium()) {
-            try {
-                Properties.setValue(key, !PropertyUtils.getBoolean(key, false));
-            } catch (e) {
-            }
-            Face.settingsChanged();
-        }
-        return Settings.read();
+        return DevLine.sampleLabel(DevLine.sample());
     }
 
     // The band the label may take, [top, bottom], from the boxes of the texts round it.
@@ -177,51 +154,46 @@ module DevMenu {
 }
 
 
-class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
+// A row of the build's own: never locked, its value from the build.
+class DevMenuItem extends SettingsMenuItem {
 
-    // The menu, so that flipping the edition can bring the settings' rows up to it.
-    private var _menu as WatchUi.Menu2;
+    function initialize(id as String) {
+        SettingsMenuItem.initialize(id, id);
+    }
 
-    function initialize(menu as WatchUi.Menu2) {
-        Menu2InputDelegate.initialize();
-        _menu = menu;
+    function update(stored as Settings, drawn as Settings, premium as Boolean) as Void {
+        locked = false;
+        value = DevMenu.valueOf(getId() as String);
+    }
+
+}
+
+
+// The face's rows as SettingsMenuDelegate has them; the build's own here.
+class DevMenuDelegate extends SettingsMenuDelegate {
+
+    function initialize() {
+        SettingsMenuDelegate.initialize();
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId();
         var page = DevMenu.pageFor(id);
-        var key = DevMenu.switchKey(id);
         if (page != null) {
             WatchUi.pushView(page[0], page[1], WatchUi.SLIDE_LEFT);
             return;
         }
         if (DevMenu.EDITION.equals(id)) {
-            item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
+            // The edition locks and opens the face's rows: all of them are shown again.
+            DevMenu.toggleEdition();
         } else if (DevMenu.LINE_SAMPLE.equals(id)) {
-            item.setSubLabel(DevLine.sampleLabel(DevLine.nextSample()));
-        } else if (key != null) {
-            DevMenu.toggleSwitch(key);
-        } else if (DevPlot.key(id) != null) {
-            DevPlot.step(id as String);
+            DevLine.nextSample();
+        } else {
+            SettingsMenuDelegate.onSelect(item);
+            return;
         }
-        relabel();
+        SettingsMenu.refresh();
         WatchUi.requestUpdate();
-    }
-
-    // The settings' rows, as the edition and the stored values now have them.
-    private function relabel() as Void {
-        var premium = Edition.isPremium();
-        var stored = Settings.read();
-        var date = _menu.getItem(_menu.findItemById(DevMenu.SHOW_DATE));
-        if (date != null) {
-            date.setSubLabel(DevMenu.switchLabel(stored.showDate, premium));
-        }
-        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var row = _menu.getItem(_menu.findItemById(DevPlot.ROWS[i]));
-            if (row != null) {
-                row.setSubLabel(DevPlot.label(DevPlot.ROWS[i], premium));
-            }
-        }
     }
 
 }
