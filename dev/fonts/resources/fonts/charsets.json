@@ -1,0 +1,30 @@
+[
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "AxisL18"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "AxisL21"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw",
+        "fontId": "AxisL28"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "EndsB20"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "EndsB22"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "EndsB24"
+    },
+    {
+        "fontCharset": "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot",
+        "fontId": "EndsB26"
+    }
+]

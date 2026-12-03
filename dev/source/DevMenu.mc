@@ -9,7 +9,8 @@ import Toybox.Lang;
 // The development build's on-watch menu, what getSettingsView() returns: the edition
 // switch, the measurements page and, until the face's settings menu exists (#18), the
 // setting the face has so far (the date), so that it can be flipped on the watch, and the
-// line's sample (#43), the widest line in place of the time and heart rate. A plain Menu2 for
+// line's sample (#43), the widest line in place of the time and heart rate, and the trial of the
+// plots' small texts (#52, DevSizes). A plain Menu2 for
 // now; the real settings menu, with its dimmed rows, takes the first two entries in as its
 // last and replaces the others.
 module DevMenu {
@@ -44,6 +45,9 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
         menu.addItem(new WatchUi.MenuItem(LINE_SAMPLE, DevLine.sampleLabel(DevLine.sample()), LINE_SAMPLE, null));
+        // The plot-text trial (#52).
+        menu.addItem(new WatchUi.MenuItem(DevSizes.LEGEND_ROW, DevSizes.label(DevSizes.LEGEND_ROW), DevSizes.LEGEND_ROW, null));
+        menu.addItem(new WatchUi.MenuItem(DevSizes.ENDS_ROW, DevSizes.label(DevSizes.ENDS_ROW), DevSizes.ENDS_ROW, null));
         // The timeline's settings (#16), until the settings menu (#18).
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
             var id = DevPlot.ROWS[i];
@@ -199,6 +203,9 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(DevMenu.editionLabel(DevMenu.toggleEdition()));
         } else if (DevMenu.LINE_SAMPLE.equals(id)) {
             item.setSubLabel(DevLine.sampleLabel(DevLine.nextSample()));
+        } else if (DevSizes.isRow(id)) {
+            DevSizes.step(id);
+            item.setSubLabel(DevSizes.label(id));
         } else if (key != null) {
             DevMenu.toggleSwitch(key);
         } else if (DevPlot.key(id) != null) {

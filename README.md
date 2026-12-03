@@ -13,7 +13,8 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
 
 - **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52
   px high on a 416 px screen (the owner's choice on the wrist, #43). Under the heart rate, `BPM`, at
-  half size and right-aligned to it. The time follows the watch's own 12 or 24 hour setting; on a
+  half size and right-aligned to it. Every label, everything that is not the time's or the heart
+  rate's digits, is Barlow Semi Condensed (#52). The time follows the watch's own 12 or 24 hour setting; on a
   12-hour watch `AM` or `PM` stands under it, at half size, right-aligned to the minutes. Every digit
   has a cell of one width, so nothing moves while the digits tick. The line is centred on what it
   shows, so the whole line moves by half a digit's width when the heart rate passes between 99 and
@@ -42,8 +43,9 @@ recording and the settings menu follow. The design record is [`design/DESIGN.md`
   64-colour screen each in a few palette steps.
 - Two layouts: the line near the top with the timeline under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
-  Under the gauge two centred lines give the period's ends and the scale, `TUE 10:45 AM to WED 10:45
-  AM` and `40 to 160`, each `to` at the screen's centre. Lite uses the gauge; in Premium it is a
+  Under the gauge two centred lines give the period's ends and the scale, `10:45 AM to 10:45 AM` (on a
+  24-hour watch with the weekday, `TUE 10:45 to WED 10:45`) and `40 to 160`, each `to` at the screen's
+  centre. Lite uses the gauge; in Premium it is a
   setting, *Layout*.
 - **Always-on** (AMOLED): the time in grey and the timeline as a thin grey line, through a
   checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
@@ -70,10 +72,10 @@ at commit `659809eda7ec80537c26fcc286990c183a71dab0`, with its licence beside it
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). Its
   licence reserves the name "Saira"; whether these bitmap conversions may carry it is open (#50,
   [`docs/considerations.md`](docs/considerations.md)).
-- [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) for the rest:
-  `BarlowCondensed-Medium.ttf`, from
-  [`ofl/barlowcondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowcondensed)
-  ([`resources/fonts/OFL-BarlowCondensed.txt`](resources/fonts/OFL-BarlowCondensed.txt)).
+- [Barlow Semi Condensed](https://fonts.google.com/specimen/Barlow+Semi+Condensed) for every label (the
+  owner's choice, #52): `BarlowSemiCondensed-Medium.ttf`, from
+  [`ofl/barlowsemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/barlowsemicondensed)
+  ([`resources/fonts/OFL-BarlowSemiCondensed.txt`](resources/fonts/OFL-BarlowSemiCondensed.txt)).
 
 A watch draws a bitmap font at the one size it was made at, so every screen resolution has its own
 set, in `resources-<shape>-<width>x<height>/fonts/`:
@@ -81,8 +83,11 @@ set, in `resources-<shape>-<width>x<height>/fonts/`:
 - **`Time`**, Saira Semi Condensed SemiBold: the time's digits and colon.
 - **`Figures`**, Saira Semi Condensed Medium, at the time's size: the heart rate, and the dashes of a
   missing one.
-- **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
-- **`Labels`**, Barlow Condensed Medium: the date.
+- **`LineLabels`**, Barlow Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
+- **`Labels`**, Barlow Semi Condensed Medium: the date.
+- **`Axis`**, Barlow Semi Condensed Medium: the timeline's scale, the times at its ends and the
+  empty-history text.
+- **`GaugeEnds`**, Barlow Semi Condensed Medium: the gauge's two bottom lines.
 
 [`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp) turns a typeface into `.fnt` and `.png` pairs, and
 [`garmin-font-scaler`](https://github.com/wkusnierczyk/garmin-font-scaler) runs it once per resolution,
@@ -106,10 +111,10 @@ copied here by `make fonts`; never edit it by hand.
 | :---------- | :-------------------------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
 | Time        | SairaSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
 | Figures     | SairaSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
-| Line labels | SairaSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
-| Labels      | BarlowCondensed medium      |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
-| Axis        | BarlowCondensed medium      |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
-| Gauge ends  | SairaSemiCondensed medium   |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
+| Line labels | BarlowSemiCondensed medium  |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
+| Labels      | BarlowSemiCondensed medium  |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
+| Axis        | BarlowSemiCondensed medium  |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
+| Gauge ends  | BarlowSemiCondensed medium  |                16 |                10 |                11 |                14 |                15 |                17 |                18 |                    12 |                    17 |
 <!-- fonts.md: end -->
 
 `make check-fonts` also works out, from every resolution's bitmaps, the widest line a 12- or 24-hour
@@ -188,7 +193,12 @@ The development build is the face with three additions, none of which is in a st
   which only Premium can change, and the timeline's *Plot theme*, *Plot period*, *Plot layout* and
   *Plot colours*, of which Lite can change the theme alone, and **Line sample** (#43;
   [`docs/measurements.md`](docs/measurements.md)), which draws the widest line the watch can show in
-  place of the time and heart rate, so that its fit can be judged at any hour;
+  place of the time and heart rate, so that its fit can be judged at any hour, and the trial of the
+  plots' small texts (#52): **Legend size** (1x, 1.25x, 1.5x the default, or 2x the 14 px of the
+  timeline's scale, end times and empty-history text, the plot giving up height to them) and
+  **Bottom lines size** (the gauge's two bottom lines at 16, 20, 22 the default, 24 or 26 px at 416),
+  both also in the phone app's settings; their fonts, under `dev/fonts`, are made for the epix Pro
+  (Gen 2) 47 mm's 416x416 alone;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs;

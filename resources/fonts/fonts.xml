@@ -5,17 +5,18 @@
          One id per weight and size: the scaler names a bitmap by face and size alone, so two
          ids of one weight and size would overwrite each other without a word.
 
-         The line (owner, 2026-12-03, #43): Saira Semi Condensed, the time at 52 px (SemiBold),
-         the heart rate at 52 (Medium), and AM, PM and BPM under them at half (LineLabels,
-         Medium). The date keeps Barlow Condensed at 22 (Labels), as the design simulator
-         draws it. -->
+         The line (owner, 2026-12-03, #43): Saira Semi Condensed, the time at 52 px (SemiBold)
+         and the heart rate at 52 (Medium). Every label, everything that is not the time's or
+         the heart rate's digits, is Barlow Semi Condensed Medium (owner, 2026-12-03, #52):
+         AM, PM and BPM under the line at half its size (LineLabels, 26), the date (Labels,
+         22), the plot's axis (Axis, 14) and the gauge's two bottom lines (GaugeEnds, 16). -->
     <fonts>
         <font id="Time" filename="SairaSemiCondensed-SemiBold-52.fnt" antialias="true" />
         <font id="Figures" filename="SairaSemiCondensed-Medium-52.fnt" antialias="true" />
-        <font id="LineLabels" filename="SairaSemiCondensed-Medium-26.fnt" antialias="true" />
-        <font id="Labels" filename="BarlowCondensed-Medium-22.fnt" antialias="true" />
-        <font id="Axis" filename="BarlowCondensed-Medium-14.fnt" antialias="true" />
-        <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-16.fnt" antialias="true" />
+        <font id="LineLabels" filename="BarlowSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="Labels" filename="BarlowSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="Axis" filename="BarlowSemiCondensed-Medium-14.fnt" antialias="true" />
+        <font id="GaugeEnds" filename="BarlowSemiCondensed-Medium-16.fnt" antialias="true" />
     </fonts>
 
     <jsonData id="FontCharsets" filename="charsets.json"/>

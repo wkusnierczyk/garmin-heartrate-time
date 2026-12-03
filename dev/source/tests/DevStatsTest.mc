@@ -580,8 +580,8 @@ class DevStatsTest {
         return true;
     }
 
-    // The menu: the switch, the page the second entry opens, the face's setting so far, and
-    // the line's sample (#43), the last now that the trial of size and labels is over.
+    // The menu: the switch, the page the second entry opens, the face's setting so far, the
+    // line's sample (#43), the plot-text trial's two rows (#52) and the timeline's four (#16).
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
@@ -592,14 +592,20 @@ class DevStatsTest {
         // Apart from the three, whose null checks the type checker multiplies.
         var sample = menu.getItem(3);
         Test.assertMessage(sample != null, "then the line's sample (#43)");
+        var legend = menu.getItem(4);
+        var ends = menu.getItem(5);
+        Test.assertMessage(legend != null && DevSizes.LEGEND_ROW.equals(legend.getId())
+            && DevSizes.label(DevSizes.LEGEND_ROW).equals(legend.getSubLabel()), "then the legend's size (#52)");
+        Test.assertMessage(ends != null && DevSizes.ENDS_ROW.equals(ends.getId())
+            && DevSizes.label(DevSizes.ENDS_ROW).equals(ends.getSubLabel()), "and the bottom lines' (#52)");
         // Then the timeline's four (#16), the last.
         for (var i = 0; i < DevPlot.ROWS.size(); i++) {
-            var row = menu.getItem(4 + i);
+            var row = menu.getItem(6 + i);
             Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
                 && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
                 "the timeline's rows, each with its value");
         }
-        Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
+        Test.assertMessage(menu.getItem(6 + DevPlot.ROWS.size()) == null, "the last");
         if (sample != null) {
             Test.assertMessage(DevMenu.LINE_SAMPLE.equals(sample.getLabel()), "the fourth is the line's sample");
             Test.assertMessage(DevLine.sampleLabel(DevLine.sample()).equals(sample.getSubLabel()), "showing the setting");

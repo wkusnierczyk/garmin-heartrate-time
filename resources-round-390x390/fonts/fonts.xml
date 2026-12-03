@@ -3,9 +3,9 @@
     <fonts>
         <font id="Time" filename="SairaSemiCondensed-SemiBold-49.fnt" antialias="true" />
         <font id="Figures" filename="SairaSemiCondensed-Medium-49.fnt" antialias="true" />
-        <font id="LineLabels" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
-        <font id="Labels" filename="BarlowCondensed-Medium-21.fnt" antialias="true" />
-        <font id="Axis" filename="BarlowCondensed-Medium-13.fnt" antialias="true" />
-        <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-15.fnt" antialias="true" />
+        <font id="LineLabels" filename="BarlowSemiCondensed-Medium-24.fnt" antialias="true" />
+        <font id="Labels" filename="BarlowSemiCondensed-Medium-21.fnt" antialias="true" />
+        <font id="Axis" filename="BarlowSemiCondensed-Medium-13.fnt" antialias="true" />
+        <font id="GaugeEnds" filename="BarlowSemiCondensed-Medium-15.fnt" antialias="true" />
     </fonts>
 </resources>

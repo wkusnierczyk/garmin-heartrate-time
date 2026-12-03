@@ -101,8 +101,8 @@ class Face extends WatchUi.WatchFace {
     }
 
     // The fonts the face loads, in this order: the time's (Saira Semi Condensed SemiBold, 52
-    // at 416), the heart rate's (Medium, 52), AM/PM and BPM's (Medium, 26) and the date's
-    // (Barlow Condensed Medium, 22). fontFor says which an operation is drawn in.
+    // at 416), the heart rate's (Medium, 52), AM/PM and BPM's (Barlow Semi Condensed Medium,
+    // 26) and the date's (Barlow Semi Condensed Medium, 22). fontFor says which an operation is drawn in.
     static function fontIds() as Array<ResourceId> {
         return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.LineLabels, Rez.Fonts.Labels] as Array<ResourceId>;
     }
@@ -124,6 +124,24 @@ class Face extends WatchUi.WatchFace {
     // answers with the widest line the watch can draw (#43).
     function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
         return null;
+    }
+
+    // The plot's small texts' font and size in pixels, and the gauge's bottom lines': the
+    // design's here. The development build's trial of their sizes answers with its own (#52).
+    function axisFontId() as ResourceId {
+        return Rez.Fonts.Axis;
+    }
+
+    function endsFontId() as ResourceId {
+        return Rez.Fonts.GaugeEnds;
+    }
+
+    function legendSize(frame as Layout.Frame) as Number {
+        return frame.axisSize;
+    }
+
+    function endsSize(frame as Layout.Frame) as Number {
+        return frame.endsSize;
     }
 
     // Told the fonts each time they are loaded, after they are measured: nothing to do here.
@@ -200,15 +218,19 @@ class Face extends WatchUi.WatchFace {
             _stale = false;
             _settings = Settings.derive(Settings.read(), Edition.isPremium());
             frame = Layout.frame(dc.getWidth(), dc.getHeight(), _settings.layout, _settings.showStats);
+            Layout.resize(frame, legendSize(frame), endsSize(frame));
             _frame = frame;
+            // Loaded again below, in the sizes the settings now ask for.
+            _axisFont = null;
+            _plot.endsFont = null;
             _heart = null;
             _widths = null;
             _zonesHour = -1;
         }
         if (_axisFont == null) {
-            _axisFont = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+            _axisFont = WatchUi.loadResource(axisFontId()) as Graphics.FontType;
             // The gauge's two bottom lines (#16), drawn through this face's drawTextAt.
-            _plot.endsFont = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
+            _plot.endsFont = WatchUi.loadResource(endsFontId()) as Graphics.FontType;
             _plot.setSink(self);
         }
         if (_widths == null) {

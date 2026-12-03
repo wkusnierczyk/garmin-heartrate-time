@@ -73,6 +73,13 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    **On the wrist** (#43): set *Line sample* to *Widest line* and look, in Lite with the timeline
    (the gauge) and in Premium with the plot in the centre (*Edition*), in 12- and in 24-hour time,
    that the line stays inside the gauge's highest bars and inside the screen's edge.
+
+   **The plots' small texts** (#52): **Legend size** (1x, 1.25x, *1.5x* the default, 2x) sizes the
+   timeline's scale values, the times at its ends in the centre layout and the empty-history text;
+   **Bottom lines size** (16, 20, *22* the default, 24, 26 px at 416) the gauge's two bottom lines.
+   Step each with select and look: the legend in Premium with *Plot layout* on *Plot in the centre*,
+   the bottom lines in Lite (the gauge), each in 12- and 24-hour time, for what reads and what still
+   fits.
 3. On the page, **up and down** (or a swipe up or down) step through thirteen screens, **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 

@@ -36,16 +36,16 @@ module Layout {
     const GAUGE_STATS = 0.668;
     const GAUGE_EMPTY = 0.769;
     // The gauge's two bottom lines (owner, 2026-12-03, #16): the period's ends and the scale,
-    // each "from to to" with its "to" centred on cx, baselines 376 and 398 at 416, in Saira
-    // Semi Condensed Medium 16 (16/416 to five places, so that it rounds as the font scaler
-    // does on every screen). In place of the end labels and the ruler.
+    // each "from to to" with its "to" centred on cx, baselines 376 and 398 at 416, in Barlow
+    // Semi Condensed Medium 16 (#52; 16/416 to five places, so that it rounds as the font
+    // scaler does on every screen). In place of the end labels and the ruler.
     const GAUGE_ENDS = 0.9038;
     const GAUGE_SCALE = 0.9567;
     const ENDS_SIZE = 0.03846;
 
-    // §6.1: the time's and the heart rate's size (52 at 416) and the half size of AM/PM and
-    // BPM (26), in Saira Semi Condensed (owner, 2026-12-03, #43); the date's (22), in Barlow
-    // Condensed. garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
+    // §6.1: the time's and the heart rate's size (52 at 416), in Saira Semi Condensed (owner,
+    // 2026-12-03, #43); the half size of AM/PM and BPM (26) and the date's (22), in Barlow Semi
+    // Condensed, as every label (#52). garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
     // where a size falls on a half pixel (the time at 260, the labels at 360) the font is a
     // pixel under what Geometry.len gives: the line takes its em from its font (em), never
     // from these.
@@ -60,7 +60,7 @@ module Layout {
     // screen: 0.034 gave 10 px at 280 where the scaler makes 9 (tools/check-font-config.py).
     const VALUE_SIZE = 0.048;
     const AXIS_SIZE = 0.0337;
-    // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
+    // Below its baseline a Barlow Semi Condensed glyph reaches at most this much of its size
     // (the bitmaps' line height less their base: 5 of 22 at 416). The line's digits and
     // labels reach nothing below theirs.
     const DESCENT = 0.21;
@@ -109,6 +109,9 @@ module Layout {
         var dateSize as Number = 0;
         var valueSize as Number = 0;
         var axisSize as Number = 0;
+        // How much larger the plot's small texts are than the design's axisSize: 0 but in the
+        // development build's trial of their sizes (#52, resize).
+        var legendExtra as Number = 0;
 
         function initialize() {
         }
@@ -135,6 +138,24 @@ module Layout {
     // How far a text of this size reaches below its baseline.
     function descent(size as Number) as Number {
         return Math.ceil(DESCENT * size).toNumber();
+    }
+
+    // The plot's small texts at `legend` px and the gauge's bottom lines at `ends` px, in place of
+    // the frame's axisSize and endsSize: the development build's trial of their sizes (owner,
+    // 2026-12-03, #52), as the mock has it. In the centre layout the plot gives up to the larger
+    // labels under it as much height as they gained; in the gauge the scale's line keeps its
+    // baseline and the ends' line stands round(1.2 ends) above it. With the frame's own sizes,
+    // as Lite and Premium pass them, it changes nothing.
+    function resize(f as Frame, legend as Number, ends as Number) as Void {
+        var extra = legend - f.axisSize;
+        f.axisSize = legend;
+        f.legendExtra += extra;
+        if (!f.gauge) {
+            f.plotH -= extra;
+        } else if (ends != f.endsSize) {
+            f.endsSize = ends;
+            f.endsBase = f.scaleBase - Math.round(ends * 1.2).toNumber();
+        }
     }
 
     // The frame of a screen. layout is the *derived* setting (Settings.derive), and showStats

@@ -379,16 +379,18 @@ install-garmin-font-scaler:
 
 # The bitmap fonts: garmin-font-scaler writes every resources-<family>/fonts/ from
 # resources/fonts/ (fonts.xml, charsets.json, resolutions.json), and fonts.md: the line's Saira
-# Semi Condensed (owner, 2026-12-03, #43) and the date's Barlow Condensed. It does not
+# Semi Condensed (owner, 2026-12-03, #43) and every label's Barlow Semi Condensed (#52). It does not
 # refresh resources/fonts/'s own bitmaps, which the compiler reads for a product with no
 # directory of its own, so they are copied from the reference resolution's; the reference is
-# read from resolutions.json. The README's size table is copied from fonts.md, and the
+# read from resolutions.json. The development build's plot-text trial (#52) has fonts of its
+# own, made from dev/fonts/resources/fonts for 416x416 alone. The README's size table is copied from fonts.md, and the
 # typefaces' and the bitmaps' SHA-256 recorded in fonts.sha256; then all of it is checked.
 ## Regenerate the bitmap fonts, fonts.md, fonts.sha256 and the README's size table (needs ttf2bmp and garmin-font-scaler)
 fonts:
 	$(require_ttf2bmp)
 	$(require_font_scaler)
 	@garmin-font-scaler
+	@garmin-font-scaler --project-dir dev/fonts
 	@ref=$$(python3 -c 'import json; r = json.load(open("resources/fonts/resolutions.json"))["reference"]; print("resources-%s-%dx%d" % (r["shape"], *r["resolution"]))') && \
 	  for f in $$(sed -nE 's/.*filename="([^"]+)\.fnt".*/\1/p' resources/fonts/fonts.xml); do \
 	    cp "$$ref/fonts/$$f.fnt" "$$ref/fonts/$$f.png" resources/fonts/ || exit 1; done

@@ -16,8 +16,9 @@ fonts.sha256, and, where the SDK's device definitions are present, every product
 manifest.xml to a family with fonts and the production list (design/production-products.txt)
 to exactly the targets. Pure Python, no SDK, no font tools.
 
-The line the owner settled on (2026-12-03, #43) is Saira Semi Condensed: the time, the heart
-rate and, at half their size, AM/PM and BPM. The date keeps Barlow Condensed. Saira's ascender
+The line the owner settled on (2026-12-03, #43) is Saira Semi Condensed: the time and the heart
+rate. Every label is Barlow Semi Condensed (owner, 2026-12-03, #52): AM/PM and BPM at half the
+line's size, the date, the plot's axis and the gauge's two bottom lines. Saira's ascender
 and the digits' cap height, which the heart's height follows, are read from its TTF and held to
 Layout.ASCENDER and Layout.CAP; the cap height is measured in every bitmap of the time and the
 figures, and the em the face reads back from each line font's ascent (Layout.em) is checked.
@@ -56,11 +57,11 @@ CHARSETS = {
     'GaugeEnds': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789: ot',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
-# fraction of s = min(W, H). The line is Saira Semi Condensed (owner, 2026-12-03, #43), the date
-# Barlow Condensed.
-SAIRA, BARLOW = 'SairaSemiCondensed', 'BarlowCondensed'
-FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{SAIRA}-Medium',
-         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium', 'GaugeEnds': f'{SAIRA}-Medium'}
+# fraction of s = min(W, H). The time and the heart rate are Saira Semi Condensed (owner,
+# 2026-12-03, #43), every label Barlow Semi Condensed (owner, 2026-12-03, #52).
+SAIRA, BARLOW = 'SairaSemiCondensed', 'BarlowSemiCondensed'
+FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{BARLOW}-Medium',
+         'Labels': f'{BARLOW}-Medium', 'Axis': f'{BARLOW}-Medium', 'GaugeEnds': f'{BARLOW}-Medium'}
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
           'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE'}
 LICENCES = [f'resources/fonts/OFL-{BARLOW}.txt', f'resources/fonts/OFL-{SAIRA}.txt']
@@ -368,7 +369,7 @@ for w, h, shape in targets:
         if sorted(adv) != sorted(CHARSETS[fid]):
             ok(False, f"{path}: must hold exactly {CHARSETS[fid]!r}, holds {''.join(sorted(adv))!r}"); bad += 1
         # ttf2bmp's base is the size times the typeface's ascender, rounded up: Barlow
-        # Condensed's ascender is its em, so its base is its size; Saira's is ASCENDER of it.
+        # Semi Condensed's ascender is its em, so its base is its size; Saira's is ASCENDER of it.
         # The face places a baseline at the top plus Graphics.getFontAscent, and reads a line
         # font's em back from it (Layout.em): that must give the size again.
         want = math.ceil(size * ASC - 1e-6) if stem.startswith(SAIRA) else size
@@ -478,10 +479,86 @@ bad = check_caps(store_caps, CAP)
 ok(not bad, f"the digits of every Time and Figures bitmap ({len(store_caps)}) must be round(Layout.CAP x size) high"
    + (f" (they are not: {bad[:3]})" if bad else ""))
 
-# The trial of sizes and typefaces (#43) is over: no fonts of its own may come back.
-ok(not os.path.exists('dev/fonts'), "the line trial's fonts (dev/fonts) must be gone: the store's fonts are the line's")
-ok(all('dev/fonts' not in read(j) for j in ('monkey.jungle', 'lite.jungle', 'premium.jungle', 'dev.jungle')),
-   "no jungle may name dev/fonts")
+# --------------------------------------------------------------- the trial's fonts
+# The development build's plot-text trial (#52): the legend's sizes (DevSizes.LEGEND, px at 416:
+# the first is the store's Axis) and the gauge's bottom lines' (DevSizes.ENDS: the first is the
+# store's GaugeEnds). Every other size is a font of dev/fonts, made by garmin-font-scaler with
+# dev/fonts as its project directory, for 416x416 alone, in Barlow Semi Condensed Medium with the
+# store font's charset. The output is on dev.jungle's resource path and on no other jungle's.
+print("\nTRIAL (the development build's plot-text trial, #52)")
+TRIAL, TRIAL_CONF = 'dev/fonts', 'dev/fonts/resources/fonts'
+TRIAL_OUT = f'{TRIAL}/resources-round-416x416/fonts'
+devsizes = read('dev/source/DevSizes.mc') if os.path.exists('dev/source/DevSizes.mc') else ''
+
+
+def ints(name):
+    m = re.search(rf'const {name} = \[([\d,\s]+)\]', devsizes)
+    return [int(x) for x in m.group(1).split(',')] if m else []
+
+
+legend, ends_px = ints('LEGEND'), ints('ENDS')
+ok(legend[:1] == [refsize.get('Axis', ('', 0))[1]] and ends_px[:1] == [refsize.get('GaugeEnds', ('', 0))[1]],
+   f"DevSizes.LEGEND and ENDS must start at the store's Axis and GaugeEnds sizes (found {legend}, {ends_px})")
+want_trial = {f'AxisL{n}': (f'{BARLOW}-Medium', n, 'Axis') for n in legend[1:]}
+want_trial.update({f'EndsB{n}': (f'{BARLOW}-Medium', n, 'GaugeEnds') for n in ends_px[1:]})
+used = set(re.findall(r'Rez\.Fonts\.(\w+)', devsizes))
+ok(used == set(want_trial), "DevSizes must load exactly the trial's fonts"
+   + ("" if used == set(want_trial) else f" (differs at {sorted(used ^ set(want_trial))})"))
+conf = read(f'{TRIAL_CONF}/fonts.xml') if os.path.exists(f'{TRIAL_CONF}/fonts.xml') else ''
+got_trial = {}
+for fid, fn in FONT_RE.findall(conf):
+    m = re.match(r'(.+)-(\d+)\.fnt$', fn)
+    got_trial[fid] = (m.group(1), int(m.group(2))) if m else (fn, -1)
+ok(got_trial == {k: v[:2] for k, v in want_trial.items()},
+   f"{TRIAL_CONF}/fonts.xml must declare exactly the trial's fonts, each at its size")
+ok(not set(got_trial) & set(refsize), "no trial font may reuse a store font's id")
+tres = json.loads(read(f'{TRIAL_CONF}/resolutions.json')) if os.path.exists(f'{TRIAL_CONF}/resolutions.json') else {}
+one = {'resolution': [416, 416], 'shape': 'round'}
+ok(tres.get('reference') == one and tres.get('targets') == [one],
+   f"{TRIAL_CONF}/resolutions.json must have 416x416 round as its reference and its one target")
+tcs = ({c['fontId']: c['fontCharset'] for c in json.loads(read(f'{TRIAL_CONF}/charsets.json'))}
+       if os.path.exists(f'{TRIAL_CONF}/charsets.json') else {})
+ok({k: sorted(v) for k, v in tcs.items()} == {k: sorted(CHARSETS[v[2]]) for k, v in want_trial.items()},
+   f"{TRIAL_CONF}/charsets.json must give each trial font exactly its store font's glyphs")
+for f in (f'{BARLOW}-Medium.ttf', f'OFL-{BARLOW}.txt'):
+    ok(os.path.islink(f'{TRIAL_CONF}/{f}') and os.path.realpath(f'{TRIAL_CONF}/{f}') == os.path.realpath(f'resources/fonts/{f}'),
+       f"{TRIAL_CONF}/{f} must link to the store's resources/fonts/{f}")
+outs = sorted(d for d in os.listdir(TRIAL) if d.startswith('resources-')) if os.path.isdir(TRIAL) else []
+ok(outs == ['resources-round-416x416'], f"{TRIAL} must have one output directory, resources-round-416x416 (found {outs})")
+text = read(f'{TRIAL_OUT}/fonts.xml') if os.path.exists(f'{TRIAL_OUT}/fonts.xml') else ''
+ok(scaler_shape(text) and font_elements(text) == font_elements(conf),
+   f"{TRIAL_OUT}/fonts.xml must be the scaler's output of {TRIAL_CONF}/fonts.xml")
+bad = []
+for fid, (stem, size, role) in sorted(want_trial.items()):
+    path = f'{TRIAL_OUT}/{stem}-{size}.fnt'
+    if not os.path.exists(path) or not os.path.exists(path[:-4] + '.png'):
+        bad.append(f"{path} missing")
+        continue
+    _, base, adv = fnt(path)
+    if sorted(adv) != sorted(CHARSETS[role]) or base != size:
+        bad.append(f"{path}: holds {''.join(sorted(adv))!r}, base {base}")
+files = set(os.listdir(TRIAL_OUT)) if os.path.isdir(TRIAL_OUT) else set()
+declared = set(dict(FONT_RE.findall(text)).values())
+extra = sorted(f for f in files if f.endswith(('.fnt', '.png')) and f not in declared | {d[:-4] + '.png' for d in declared})
+ok(not bad and not extra, "every trial bitmap is there, holds its charset, its base is its size, and nothing else is there"
+   + (f" ({bad[:2]}, extra {extra[:2]})" if bad or extra else ""))
+
+
+def resource_paths(name):
+    lines = [line.split('#', 1)[0] for line in read(name).splitlines()]
+    return [p.strip() for p in ';'.join(line.split('=', 1)[1] for line in lines
+                                       if re.match(r'\s*[\w.-]*resourcePath\s*=', line)).split(';')]
+
+
+ok(f'{TRIAL}/resources-round-416x416' in resource_paths('dev.jungle'),
+   f"dev.jungle must have {TRIAL}/resources-round-416x416 on its resourcePath")
+ok(not any(p.startswith(TRIAL) for name in ('monkey.jungle', 'lite.jungle', 'premium.jungle') for p in resource_paths(name)),
+   f"no store jungle may have the trial's fonts ({TRIAL}) on its resourcePath")
+ok(not any(p.startswith(f'{TRIAL}/resources') and p != f'{TRIAL}/resources-round-416x416' for p in resource_paths('dev.jungle')),
+   f"{TRIAL_CONF}, the scaler's configuration, must be on no resourcePath")
+store_xml = read('resources/fonts/fonts.xml') + ''.join(
+    read(f'{x}/fonts/fonts.xml') for x in dirs if os.path.exists(f'{x}/fonts/fonts.xml'))
+ok(not any(f'"{fid}"' in store_xml for fid in want_trial), "no store fonts.xml may name a trial font")
 
 # ------------------------------------------------------------------------ fit
 # The widest line, from each target's bitmaps, with the face's arithmetic: Monkey C's Math.round
@@ -584,7 +661,8 @@ ok(fit416 is not None and fit416 == want416,
 # The two lines under the gauge (#16, owner 2026-12-03): the period's ends and the scale, each
 # " to " centred on cx (Timeline.toLeft), the part before ending at its left and the part after
 # starting at its right. Every text a side can be is measured in each target's bitmap: a weekday
-# and a quarter hour (the last 24 hours, 12 and 24 hours), any minute (the hour), the day's
+# and a quarter hour in 24 hours, a quarter hour alone in 12 (the last 24 hours: the weekday only
+# on a 24-hour watch, owner 2026-12-03, #52), any minute (the hour), the day's
 # midnights, a day and month (the week), and a scale's tens. The widest side must stay on the
 # screen (inside the round screen, from the digits' top to the baseline; inside the width on a
 # rectangle), and the first line's top under the gauge's ends (the base arc at 45 and 135 degrees
@@ -596,6 +674,9 @@ WEEKDAYS = re.findall(r'"([A-Z]{3})"', re.search(r'WEEKDAYS = \[(.*?)\]', datete
 MONTHS = re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', datetext).group(1))
 E = {n: const(layout, n) for n in ('GAUGE_ENDS', 'GAUGE_SCALE')}
 MARK_DR = const(read('source/utils/Timeline.mc'), 'MARK_DR')
+# The labels' cap height per em, Barlow Semi Condensed's (0.7), from its TTF.
+_upm, _, _cap = ttf_metrics(f'resources/fonts/{BARLOW}-Medium.ttf')
+LABEL_CAP = (_cap or 0) / _upm
 
 
 def clocks(minutes):
@@ -608,8 +689,8 @@ def clocks(minutes):
     return out
 
 
-QUARTERS = clocks((0, 15, 30, 45))
-SIDES1 = ([f"{d} {c}" for d in WEEKDAYS for c in QUARTERS] + clocks(range(60))
+QUARTERS24 = [c for c in clocks((0, 15, 30, 45)) if not c.endswith('M')]
+SIDES1 = ([f"{d} {c}" for d in WEEKDAYS for c in QUARTERS24] + clocks(range(60))
           + ['00:00', '24:00', '12:00 AM'] + [f"{n} {m}" for n in range(1, 32) for m in MONTHS])
 SIDES2 = [str(v) for v in range(30, 260, 10)]
 ends_over = []
@@ -626,7 +707,7 @@ for w, h, shape in targets:
     s_ = min(w, h)
     cx, cy = w // 2, h // 2
     left = cx - to // 2
-    cap = half_up(CAP * size)
+    cap = half_up(LABEL_CAP * size)
     spare = 999
     for base_frac, side in ((E['GAUGE_ENDS'], side1), (E['GAUGE_SCALE'], side2)):
         base = (h - s_) // 2 + frac_len(base_frac, s_)
