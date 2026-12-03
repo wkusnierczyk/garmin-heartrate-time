@@ -1,0 +1,186 @@
+# Development
+
+How to build, test and release Heartrate Time: what the tools need, the three builds one source tree
+makes, the store bundle, the development build, CI and the releases. The store beta of the
+development build has [a page of its own](beta.md); the day of measurements on the watch is
+[`measurements.md`](measurements.md).
+
+## Building
+
+Requirements: macOS or Linux, the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with
+the device definitions of the products in `manifest.xml`, a developer key, `make` and Python 3; for
+`make sideload`, `libmtp` (`brew install libmtp`). The SDK is the one selected in the SDK manager: its
+path is read from the manager's `current-sdk.cfg`, and no version is written down in this repository.
+That default is the macOS one. On Linux, pass `CIQ_HOME=/path/to/ConnectIQ`, the SDK manager's
+directory there (the one holding `current-sdk.cfg` and `Devices/`): the SDK follows from it, and
+`make sideload` looks the watch up in its `Devices/`. `SDK_BIN=/path/to/sdk/bin` alone picks another
+SDK, and is enough for everything but `make sideload`. The key is expected at
+`../garmin-keys/developer_key`, beside the checkout; pass `DEV_KEY=/path/to/developer_key` otherwise.
+
+Images and fonts are stored with [Git LFS](https://git-lfs.com): install it (`brew install git-lfs`,
+then `git lfs install`) before cloning.
+
+```sh
+make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
+make run        # build, start the simulator and load the face into it
+make test       # the unit tests, in the simulator
+make sideload   # build for the watch connected by USB and copy it over
+make check      # the consistency checks, which need no SDK
+make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
+make check-store  # build the three editions and check that the store ones hold nothing of the development build
+make export EDITION=lite  # the store bundle of an edition, lite or premium
+make beta       # the development build's bundle for its store beta, under the beta's own id
+make help       # every target and variable
+```
+
+## Editions in the build
+
+One source tree builds three apps, each with its own manifest, application id and name. `EDITION`
+picks one:
+
+| `EDITION` | App | Output | What it is |
+|:--|:--|:--|:--|
+| `lite` | Heartrate Time | `HeartrateTime.prg` | the free edition |
+| `premium` | Heartrate Time Premium | `HeartrateTimePremium.prg` | the paid edition |
+| `dev` | Heartrate Time Dev | `HeartrateTimeDev.prg` | the development build, with a switch between Lite and Premium; no store listing, only a store beta (`make beta`) |
+
+**`dev` is the default while the face is in development**: `make build` and `make sideload` build
+the development build, and `make build EDITION=lite` or `EDITION=premium` a store edition. Each
+edition has its own unit tests: `make test EDITION=lite`, and so on, one at a time. The default
+becomes `lite` before the first release.
+
+## The store bundle
+
+`make export EDITION=lite` (or `EDITION=premium`) builds what the store takes: one signed `.iq` with a
+build for every product in the edition's manifest, named by the manifest's version, as
+`export/HeartrateTime-<version>.iq` or `export/HeartrateTimePremium-<version>.iq`. The development
+build is not exported as an edition: `make export EDITION=dev`, and so a bare `make export` while
+`dev` is the default, is refused; its one way to the store is its beta, below. An export of an
+edition whose manifest, or any manifest here, carries the beta's id is refused too. A refused export
+deletes nothing: the check comes before the previous bundle is removed, so that bundle stays where it
+was, as when no SDK or key is found. An export is also the only build of every product, so it is where a product
+without a device definition in the SDK manager shows.
+
+The name carries only the manifest's version, so an export on a branch lands on the path of the
+released bundle. To try one, write it elsewhere: `make export EDITION=lite EXPORT_DIR=.dev/scratchpad/export`.
+An `.iq` is a 7-zip archive: `tar -xOf <bundle>.iq manifest.xml` on macOS (`bsdtar` on Linux) shows the
+id, the version and the builds in it, one for each part number.
+
+## The development build
+
+The development build is the face with three additions, none of which is in a store build
+(`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
+
+- the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch,
+  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are dimmed and starred,
+  as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
+  everything else; **Measurements**, the page below; and **Line sample** (#43;
+  [`measurements.md`](measurements.md)), which draws the widest line the watch can show in
+  place of the time and heart rate, so that its fit can be judged at any hour;
+- collectors that count, while the face is worn, what the design still has to measure on a watch:
+  whether the heart-rate calls work in a watch face and in its background service, what the system's
+  history holds, how often the face runs with the wrist down, what the storage costs;
+- a **measurements page** that shows the figures on the watch.
+
+[`measurements.md`](measurements.md) is the procedure for a day of wear: how to open the
+page, what to do, and what to read off after each step. The development build also goes to the store
+as a beta, so that its settings can be seen in the phone app: [The store beta](beta.md).
+
+## CI
+
+Every push to `main` or a release branch (`dev-*`) and every pull request runs
+[`.github/workflows/build.yml`](../.github/workflows/build.yml): `make check` and `make help` on a bare
+runner, then, in a container with the SDK and the device definitions, `make build` of the three
+editions for one product per screen family (`tools/ci-devices.py`; one family until production),
+`make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
+bundles searched for anything of the development build, and `make test` for each edition. `make beta`
+is not in CI: it signs with the developer key, which CI never has. The container image is private, so a pull
+request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
+developer key.
+
+## Devices
+
+**Until production builds start, the face is built for one product, the epix Pro (Gen 2) 47 mm
+(`epix2pro47mm`)**, the owner's watch, where it is tried first by sideloading and through a store beta:
+the three manifests list it alone, and `make build DEVICE=<another product>` is refused by the compiler
+("not enabled in the application manifest file"). The production list, 69 products (AMOLED, and
+64-colour MIP from 260 px), is kept in
+[`design/production-products.txt`](../design/production-products.txt), and the fonts are still generated
+for its nine screen families. Restoring it is #42. That list and the permissions the manifests ask for are provisional
+until the design settles. The launcher icon is a placeholder (#20).
+
+## Releases
+
+A `v*` tag is a release of the repository: one tag, one draft GitHub release, one `CHANGELOG.md`
+section. Each edition's version is the one in its manifest. Lite is the only edition the release tooling knows so far;
+Premium joins [`tools/release-notes.py`](../tools/release-notes.py) (`MANIFESTS`, `APPS`, `NAMES`) with
+its first release, and the development build never does.
+
+Every release goes through a release branch `dev-<version>`. Its last PR, `[DOCS] Release as X.Y.Z`,
+sets the manifest's version and adds the `CHANGELOG.md` section, headed `## X.Y.Z -- YYYY-MM-DD` (two
+hyphens, and the date the tag is pushed), and the store's *What's New*,
+`store/lite/whats-new-<version>.txt`. Before tagging, check that the tag will be accepted:
+
+```sh
+make check-release VERSION=X.Y.Z
+```
+
+It refuses, naming everything that is missing, unless `manifest.xml` is not ahead of `X.Y.Z`,
+`CHANGELOG.md` has a dated, non-empty section for it, and `store/lite/` has a non-empty
+`description.txt` and, when `X.Y.Z` is the manifest's version, `whats-new-X.Y.Z.txt`; otherwise it
+prints the release's notes. `make check` tests those refusals (`make test-release`). Then, once `main`
+has been fast-forwarded to the release branch:
+
+```sh
+git switch main && git pull --ff-only
+git log -1 --oneline                # the release PR's commit
+make check-release VERSION=X.Y.Z    # and the CHANGELOG.md heading's date is today's
+git tag -s vX.Y.Z -m X.Y.Z
+git rev-parse 'vX.Y.Z^{commit}'     # that same commit
+git push origin vX.Y.Z              # only now: the push starts the signed release
+```
+
+The checks come before the push, since one made after it prevents nothing.
+
+The push runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
+
+| Job | What it does |
+| :-- | :-- |
+| `version check` | refuses a tag that is not on `main`, then runs the check above, with no SDK, and writes the notes |
+| `signed bundle` | `make export` for each released edition in the CI image, signed with the developer key; the bundle's name is checked against the manifest's version, and the bundle is searched for anything of the development build |
+| `draft release` | a **draft** release for the tag, with that `CHANGELOG.md` section as its notes and the bundle attached |
+
+Nothing is uploaded to the store: publishing the draft and uploading the bundle are done by hand. The
+store publishes on upload, and its version field is free text, so type the manifest's version exactly
+and paste the *What's New*. The store texts in `store/` are plain text, since the store renders no
+Markdown.
+
+The developer key is a secret of the `release` environment, `DEVELOPER_KEY`: the DER key
+(`developer_key`, not the PEM), base64-encoded. It is never a repository secret. The environment's
+only deployment rule admits `v*` tags, with no branch rule beside it, so GitHub refuses the secret to
+a job on any other ref, whatever workflow asks. Set up once, before the first tag, from the main
+checkout or a worktree (the key is beside the main checkout):
+
+```sh
+gh api -X PUT repos/wkusnierczyk/garmin-heartrate-time/environments/release --input - <<'JSON'
+{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api -X POST repos/wkusnierczyk/garmin-heartrate-time/environments/release/deployment-branch-policies --input - <<'JSON'
+{"name": "v*", "type": "tag"}
+JSON
+key="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../garmin-keys/developer_key"
+base64 < "$key" | gh secret set DEVELOPER_KEY --env release
+gh api repos/wkusnierczyk/garmin-heartrate-time/environments/release/deployment-branch-policies \
+  --jq '.branch_policies[] | .type + " " + .name'   # exactly one line: tag v*
+gh secret list --env release   # names DEVELOPER_KEY
+gh secret list                 # stays empty
+```
+
+Who can push a `v*` tag can sign a release. The workflow's own check that the tag is on `main` guards
+against a mistake, not against intent: it lives in the tagged commit's workflow file, which whoever
+pushes the tag also writes. With one account able to push, that is enough. Two ways to harden it,
+either or both, for the owner to choose, and at the latest before adding a collaborator:
+
+- a **required reviewer** on the `release` environment (*Settings*, *Environments*, `release`): the
+  `signed bundle` job then waits for an approval before it gets the key, at every release;
+- a **tag ruleset** restricting who may create `v*` tags (*Settings*, *Rules*, *Rulesets*).

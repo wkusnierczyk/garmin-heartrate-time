@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Check that the bitmap fonts agree with their configuration, the design and the README.
+"""Check that the bitmap fonts agree with their configuration, the design and docs/fonts.md.
 
     python3 tools/check-font-config.py                  (make check-fonts)
-    python3 tools/check-font-config.py --write          (make fonts: record the hashes, copy fonts.md's table in)
+    python3 tools/check-font-config.py --write          (make fonts: record the hashes, copy fonts.md's table into docs/fonts.md)
 
 Adapted from Climber Time's. The sources of truth are resources/fonts/resolutions.json (the
 reference resolution and the targets), resources/fonts/fonts.xml (each font's typeface and its
 size at the reference, in its .fnt filename) and resources/fonts/charsets.json (each font's
 glyphs). garmin-font-scaler derives everything else: the resources-<family>/fonts directories
-and fonts.md, whose first table the README copies. This script derives what those must be and
+and fonts.md, whose first table docs/fonts.md copies (#58). This script derives what those must be and
 checks them, never the reverse. It also holds every size to the design's (DESIGN.md §6.1, the
 fractions in source/utils/Layout.mc), every text the face draws to the glyphs of the font it is
 drawn in, the typefaces and every bitmap to the SHA-256 hashes make fonts records in
@@ -81,7 +81,7 @@ CIQ_SHAPES = {'round', 'semiround', 'rectangle', 'semioctagon'}
 # Where the SDK manager keeps the device definitions: macOS, then Linux. CIQ_DEVICES overrides.
 DEVICE_DIRS = ['~/Library/Application Support/Garmin/ConnectIQ/Devices', '~/.Garmin/ConnectIQ/Devices']
 HASHES = 'fonts.sha256'
-README = 'README.md'
+PAGE = 'docs/fonts.md'   # the fonts page, which copies fonts.md's size table (#58)
 WRITE = '--write' in sys.argv[1:]
 
 fail = []
@@ -1045,23 +1045,28 @@ ok(got == want, "fonts.md must have one row per target and font, at round(refere
    + ("" if got == want else f" (differs at {sorted(set(got.items()) ^ set(want.items()))[:3]})"))
 
 by_element = table(fonts_md, '# Font sizes by element')
-page = read(README)
+page = read(PAGE) if os.path.exists(PAGE) else ''
 START, END = '<!-- fonts.md: start -->', '<!-- fonts.md: end -->'
 if WRITE:
     if START in page and END in page:
         head, rest = page.split(START, 1)
         page = head + START + '\n' + '\n'.join(by_element) + '\n' + END + rest.split(END, 1)[1]
-        with open(README, 'w', encoding='utf-8') as f:
+        with open(PAGE, 'w', encoding='utf-8') as f:
             f.write(page)
-        print(f"  wrote fonts.md's table into {README}")
+        print(f"  wrote fonts.md's table into {PAGE}")
     else:
-        ok(False, f"{README} must have a {START} ... {END} block to write the table into")
+        ok(False, f"{PAGE} must have a {START} ... {END} block to write the table into")
 block = page.split(START, 1)[1].split(END, 1)[0].strip().splitlines() if START in page and END in page else []
-ok(bool(by_element) and block == by_element, f"{README}'s size table must be fonts.md's, line for line (make fonts copies it)")
+ok(bool(by_element) and block == by_element, f"{PAGE}'s size table must be fonts.md's, line for line (make fonts copies it)")
 paragraphs = [' '.join(b.split()) for b in re.split(r'\n\s*\n', page)]
 prose = [b for b in paragraphs if 'reference resolution' in b.lower()]
 ok(any(re.search(rf'\b{rw}\s*[x×]\s*{rh}\b', b) and 'resolutions.json' in b for b in prose),
-   f"{README} must name the reference resolution, {rw}x{rh}, and resolutions.json, in one paragraph")
+   f"{PAGE} must name the reference resolution, {rw}x{rh}, and resolutions.json, in one paragraph")
+# The README names the typeface and links the fonts page, with no size table of its own (owner,
+# 2026-12-03, #58).
+readme = read('README.md')
+ok(START not in readme and '](docs/fonts.md' in readme,
+   "README.md must link docs/fonts.md and carry no size table of its own")
 
 print()
 if fail:
