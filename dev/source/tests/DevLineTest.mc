@@ -239,4 +239,33 @@ class DevLineTest {
         return true;
     }
 
+
+    // The line as drawn, AM 9:52 with "--", two digits and three, both labels, at every entry
+    // and in both layouts, is centred on cx within a pixel (#43): LineDrawnTest's measure, with
+    // the trial's fonts.
+    (:test)
+    static function theTrialLineIsDrawnCentred(logger as Test.Logger) as Boolean {
+        var settings = System.getDeviceSettings();
+        if (settings.screenWidth != 416 || settings.screenHeight != 416) {
+            logger.debug("not a 416 x 416 screen: the trial's fonts are made for 416 alone");
+            return true;
+        }
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            Test.assertMessage(false, "no buffered bitmap for the fonts' measures");
+            return false;
+        }
+        var off = "";
+        for (var n = 0; n < DevLine.COUNT; n++) {
+            var ids = DevLine.fonts(n);
+            var timeFont = WatchUi.loadResource(ids[0]) as Graphics.FontType;
+            var figureFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
+            var labelFont = WatchUi.loadResource(ids[2]) as Graphics.FontType;
+            off += LineDrawnTest.offCentre(dc, 416, DevLine.label(n), DevLine.size(n),
+                DevLine.capHeight(n, Graphics.getFontAscent(timeFont)), timeFont, figureFont, labelFont, logger);
+        }
+        Test.assertEqualMessage(off, "", "off centre: " + off);
+        return true;
+    }
+
 }
