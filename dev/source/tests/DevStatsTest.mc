@@ -591,7 +591,15 @@ class DevStatsTest {
         Test.assertMessage(edition != null && measurements != null && date != null, "the first three entries");
         // Apart from the three, whose null checks the type checker multiplies.
         var line = menu.getItem(3);
-        Test.assertMessage(line != null && menu.getItem(4) == null, "and a fourth, the last: no seconds (#43)");
+        Test.assertMessage(line != null, "and a fourth: no seconds (#43)");
+        // Then the timeline's four (#16), and nothing after them.
+        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
+            var row = menu.getItem(4 + i);
+            Test.assertMessage(row != null && DevPlot.ROWS[i].equals(row.getId())
+                && DevPlot.label(DevPlot.ROWS[i], Edition.isPremium()).equals(row.getSubLabel()),
+                "the timeline's rows, each with its value");
+        }
+        Test.assertMessage(menu.getItem(4 + DevPlot.ROWS.size()) == null, "the last");
         if (line != null) {
             Test.assertMessage(DevMenu.LINE_SIZE.equals(line.getLabel()), "the fourth is the line-size trial (#43)");
             Test.assertMessage(DevMenu.lineLabel(DevLine.current()).equals(line.getSubLabel()),

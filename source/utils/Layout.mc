@@ -37,9 +37,11 @@ module Layout {
     // §6.1: the time's size, and the half size of AM/PM, BPM and the date.
     const TIME_SIZE = 0.106;
     const SMALL_SIZE = 0.053;
-    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14).
+    // §6.7: the low/avg/high values (20 at 416) and the axis labels (14). The axis's is 14/416
+    // to four places, so that it rounds as garmin-font-scaler rounds 14 x s / 416 on every
+    // screen: 0.034 gave 10 px at 280 where the scaler makes 9 (tools/check-font-config.py).
     const VALUE_SIZE = 0.048;
-    const AXIS_SIZE = 0.034;
+    const AXIS_SIZE = 0.0337;
     // Below its baseline a Barlow Condensed glyph reaches at most this much of its size
     // (the bitmaps' line height less their base: 9 of 44 at 416).
     const DESCENT = 0.21;

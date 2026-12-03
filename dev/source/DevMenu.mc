@@ -38,6 +38,11 @@ module DevMenu {
         menu.addItem(new WatchUi.MenuItem(MEASUREMENTS, "What the watch measured", MEASUREMENTS, null));
         menu.addItem(new WatchUi.MenuItem(SHOW_DATE, switchLabel(stored.showDate, premium), SHOW_DATE, null));
         menu.addItem(new WatchUi.MenuItem(LINE_SIZE, lineLabel(DevLine.current()), LINE_SIZE, null));
+        // The timeline's settings (#16), until the settings menu (#18).
+        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
+            var id = DevPlot.ROWS[i];
+            menu.addItem(new WatchUi.MenuItem(id, DevPlot.label(id, premium), id, null));
+        }
         return menu;
     }
 
@@ -154,6 +159,8 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
             item.setSubLabel(DevMenu.lineLabel(DevLine.next()));
         } else if (key != null) {
             DevMenu.toggleSwitch(key);
+        } else if (DevPlot.key(id) != null) {
+            DevPlot.step(id as String);
         }
         relabel();
         WatchUi.requestUpdate();
@@ -166,6 +173,12 @@ class DevMenuDelegate extends WatchUi.Menu2InputDelegate {
         var date = _menu.getItem(_menu.findItemById(DevMenu.SHOW_DATE));
         if (date != null) {
             date.setSubLabel(DevMenu.switchLabel(stored.showDate, premium));
+        }
+        for (var i = 0; i < DevPlot.ROWS.size(); i++) {
+            var row = _menu.getItem(_menu.findItemById(DevPlot.ROWS[i]));
+            if (row != null) {
+                row.setSubLabel(DevPlot.label(DevPlot.ROWS[i], premium));
+            }
         }
     }
 

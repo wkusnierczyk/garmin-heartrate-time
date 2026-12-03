@@ -4,5 +4,6 @@
         <font id="Time" filename="BarlowCondensed-SemiBold-48.fnt" antialias="true" />
         <font id="Figures" filename="BarlowCondensed-Medium-48.fnt" antialias="true" />
         <font id="Labels" filename="BarlowCondensed-Medium-24.fnt" antialias="true" />
+        <font id="Axis" filename="BarlowCondensed-Medium-15.fnt" antialias="true" />
     </fonts>
 </resources>

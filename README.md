@@ -6,8 +6,8 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time and date, the current heart rate, and a plot of the heart rate the face has recorded over the
 last hour, the day, the last 24 hours or the week.
 
-Status: in development, not released. The face draws its line so far; the plot, the recording and the
-settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
+Status: in development, not released. The face draws its line and the timeline; the distribution, the
+recording and the settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md).
 
 ## What the face shows so far
 
@@ -21,10 +21,25 @@ settings menu follow. The design record is [`design/DESIGN.md`](design/DESIGN.md
 - **The date** above the line, as `WED 2 DEC`: a Premium setting, *Date*, on by default. Lite does not
   show it. There are no seconds: the owner removed them to keep the line one line at a size that
   reads (#43).
-- **Always-on** (AMOLED): the time alone, in grey, through a checkerboard that swaps every minute, so
-  that no pixel stays lit two minutes running. On a 12-hour watch `AM` or `PM` follows the time.
-- Two layouts place the line: near the top, above the plot, or in the middle, inside the plot drawn as
-  a gauge round the bezel. Lite uses the second for the timeline. The plot itself is not drawn yet.
+- **The timeline**: the heart rate as the period went by, one bar (or one point of a curve) per bucket
+  at the bucket's mean, coloured as the heart. Lite shows the last 24 hours in quarter hours; Premium
+  also the last hour by the minute, the day since midnight and the week by the hour. Two themes, bars
+  (the default) and a curve with a dim fill under it. The scale runs from the period's lowest to its
+  highest value in tens, at least 40 apart; the times at the ends are the period's (the week's are
+  dates), with marks between them. Where the history has nothing (the watch off the wrist, before it
+  began) the plot has a gap, never a bridged line; with no history at all it reads `recording starts
+  now`.
+- **Where the timeline comes from, for now**: the watch's own heart-rate history, which holds about six
+  hours, so the last six hours are drawn and the older buckets are gaps. The face's own recording,
+  which covers the whole period, comes with #15 and replaces it.
+- **Colours** (Premium): Ember, Garmin's zone colours (from the wearer's own zones), Ice and Mono; on a
+  64-colour screen each in a few palette steps.
+- Two layouts: the line near the top with the timeline under it, or the line in the middle with the
+  timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
+  Lite uses the gauge; in Premium it is a setting, *Layout*.
+- **Always-on** (AMOLED): the time in grey and the timeline as a thin grey line, through a
+  checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
+  watch `AM` or `PM` follows the time.
 
 The interactive browser mock is [`design/heartrate-time-simulator.html`](design/heartrate-time-simulator.html):
 one file with no build step, opened from disk in a browser, that draws the face from synthetic heart-rate
@@ -72,6 +87,7 @@ copied here by `make fonts`; never edit it by hand.
 | Time    | BarlowCondensed semibold |                44 |                28 |                30 |                38 |                41 |                48 |                49 |                    34 |                    47 |
 | Figures | BarlowCondensed medium   |                44 |                28 |                30 |                38 |                41 |                48 |                49 |                    34 |                    47 |
 | Labels  | BarlowCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
+| Axis    | BarlowCondensed medium   |                14 |                 9 |                 9 |                12 |                13 |                15 |                16 |                    11 |                    15 |
 <!-- fonts.md: end -->
 
 The development build alone (never Lite or Premium) has the line in other sizes and typefaces too,
@@ -154,8 +170,8 @@ The development build is the face with three additions, none of which is in a st
 
 - an on-watch menu with the **Edition** switch, which makes the build behave as Lite or as Premium;
   the face shows `DEV Lite` or `DEV Premium` in its lower part, under everything else. Until the
-  face's own settings menu exists, the menu also has the setting the face has so far, *Show date*,
-  which only Premium can change, and **Line size**, the trial of the line's typeface and size (#43,
+  face's own settings menu exists, the menu also has the settings the face has so far, *Show date*,
+  *Theme*, *Period*, *Layout* and *Colours*, of which Lite can change the theme alone, and **Line size**, the trial of the line's typeface and size (#43,
   for 416 px screens only; [`docs/measurements.md`](docs/measurements.md));
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's

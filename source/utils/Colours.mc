@@ -3,14 +3,13 @@ using Toybox.Math;
 import Toybox.Lang;
 
 
-// The face's colours (DESIGN.md §10): the fixed ones, and the colour of a heart rate. A
-// 64-colour MIP screen is asked only for colours of its palette (every channel 00, 55, AA
-// or FF), chosen here, since the device rounds any other colour and not as one would
+// The face's colours (DESIGN.md §10): the fixed ones, and the colour of a heart rate in each
+// set. A 64-colour MIP screen is asked only for colours of its palette (every channel 00, 55,
+// AA or FF), chosen here, since the device rounds any other colour and not as one would
 // choose; so a ramp becomes steps there.
 module Colours {
 
-    // The values of the `colours` setting (§15.1). Lite has Ember only, and 0.1.0 is Lite:
-    // the other sets come with Premium, in heartRate() below.
+    // The values of the `colours` setting (§15.1). Lite has Ember only (Settings.derive).
     enum {
         EMBER,
         ZONES,
@@ -19,19 +18,44 @@ module Colours {
     }
 
     const BLACK = 0x000000;
-    const WHITE = 0xFFFFFF;         // the time, the heart rate
-    const DIM = 0x8F9A94;           // labels and the date
+    const WHITE = 0xFFFFFF;         // the time, the heart rate, the day's "now" mark
+    const DIM = 0x8F9A94;           // labels, the date and the axis's texts
     const DIM_MIP = 0xAAAAAA;
     const NO_RATE = 0x777777;       // the dashes of a missing heart rate
     const NO_RATE_MIP = 0xAAAAAA;
     const NO_HEART = 0x555555;      // its heart, on both display types
-    const ALWAYS_ON = 0x8A8A8A;     // the always-on time (and the plot's line, #19)
+    const ALWAYS_ON = 0x8A8A8A;     // the always-on time and the plot's line
+    const TICK = 0x5F6763;          // ticks, disks, the ruler
+    const BASELINE = 0x3A3F3C;      // the baseline and the base arc
+    const BASELINE_AOD = 0x2A2A2A;  // the same, in always-on
+    const LINES_MIP = 0x555555;     // all of those on MIP (§10.3)
 
-    // Ember: dim amber at 45 bpm and below, through orange, to bright red at 175 and above,
-    // interpolated channel by channel between equally spaced stops.
+    // §10.4: the curve's fill is its segment's colour at 26 %, over black, drawn opaque.
+    const FILL = 0.26;
+
+    // §10.1: the ramps, from 45 bpm and below to 175 bpm and above, interpolated channel by
+    // channel between equally spaced stops.
     const RAMP_LOW = 45;
     const RAMP_SPAN = 130;
+    // Ember: dim amber, through orange, to bright red.
     const EMBER_STOPS = [0x6B5A1E, 0xC9A227, 0xFF9F1C, 0xFF5A1F, 0xFF2D2D] as Array<Number>;
+    const ICE_STOPS = [0x12305C, 0x1565C0, 0x29B6F6, 0x80DEEA, 0xE8FBFF] as Array<Number>;
+    const MONO_STOPS = [0x4A4A4A, 0x9A9A9A, 0xFFFFFF] as Array<Number>;
+    // Zones: Garmin's colours, below zone 1 and zones 1 to 5; on MIP their palette steps.
+    const ZONE_COLOURS = [0x6E6E6E, 0xB4B4B4, 0x2F8FFF, 0x4CD964, 0xFF9500, 0xFF3B30] as Array<Number>;
+    const ZONE_COLOURS_MIP = [0x555555, 0xAAAAAA, 0x00AAFF, 0x00AA00, 0xFFAA00, 0xFF0000] as Array<Number>;
+    // §10.3: the other ramps' steps on MIP, a step's lower limit beside its colour.
+    const ICE_MIP_LIMITS = [61, 94, 126, 159] as Array<Number>;
+    const ICE_MIP = [0x0055AA, 0x00AAFF, 0x55FFFF, 0xAAFFFF, 0xFFFFFF] as Array<Number>;
+    const MONO_MIP_LIMITS = [78, 143] as Array<Number>;
+    const MONO_MIP = [0x555555, 0xAAAAAA, 0xFFFFFF] as Array<Number>;
+
+    // §9.2: the wearer's zones, as UserProfile.getHeartRateZones gives them: the minimum of
+    // zone 1, then the maximum of each of zones 1 to 5. Until the face reads them (setZones),
+    // and whenever the call gives nothing usable, a maximum of 190 with the zones from 50, 60,
+    // 70, 80 and 90 % of it, as Garmin's default.
+    const DEFAULT_ZONES = [95, 114, 133, 152, 171, 190] as Array<Number>;
+    var zones as Array<Number> = DEFAULT_ZONES;
 
     function dim(mip as Boolean) as Number {
         return mip ? DIM_MIP : DIM;
@@ -41,11 +65,66 @@ module Colours {
         return mip ? NO_RATE_MIP : NO_RATE;
     }
 
-    // The colour of a heart rate in a colour set, or the grey heart's when there is none.
-    // Every set is Ember until Premium brings the others.
+    function tick(mip as Boolean) as Number {
+        return mip ? LINES_MIP : TICK;
+    }
+
+    function baseline(mip as Boolean) as Number {
+        return mip ? LINES_MIP : BASELINE;
+    }
+
+    // The zones to colour by: the wearer's, if they are six increasing heart rates; the
+    // default otherwise.
+    function setZones(z as Array<Number>?) as Void {
+        zones = usable(z) ? z as Array<Number> : DEFAULT_ZONES;
+    }
+
+    function usable(z as Array<Number>?) as Boolean {
+        if (z == null || z.size() != 6) {
+            return false;
+        }
+        for (var i = 0; i < 6; i++) {
+            if (!(z[i] instanceof Lang.Number) || z[i] <= 0 || z[i] >= 255 || (i > 0 && z[i] <= z[i - 1])) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // §9.2: the zone of a heart rate, 0 below zone 1 to 5, given the six thresholds: zone 1
+    // from z[0] up to z[1], zone k above z[k - 1] up to z[k], zone 5 above z[4], however high.
+    function zoneOf(bpm as Number, z as Array<Number>) as Number {
+        if (bpm < z[0]) {
+            return 0;
+        }
+        for (var k = 1; k < 5; k++) {
+            if (bpm <= z[k]) {
+                return k;
+            }
+        }
+        return 5;
+    }
+
+    // The colour of a heart rate in a colour set, or the grey heart's when there is none,
+    // with the zones setZones was given.
     function heartRate(bpm as Number?, set as Number, mip as Boolean) as Number {
         if (bpm == null) {
             return NO_HEART;
+        }
+        return of(bpm, set, mip, zones);
+    }
+
+    // The colour of a heart rate in a set (§10.1, and on MIP §10.3). A set outside the list is
+    // Ember.
+    function of(bpm as Number, set as Number, mip as Boolean, z as Array<Number>) as Number {
+        if (set == ZONES) {
+            return (mip ? ZONE_COLOURS_MIP : ZONE_COLOURS)[zoneOf(bpm, z)];
+        }
+        if (set == ICE) {
+            return mip ? step(bpm, ICE_MIP_LIMITS, ICE_MIP) : ramp(bpm, ICE_STOPS);
+        }
+        if (set == MONO) {
+            return mip ? step(bpm, MONO_MIP_LIMITS, MONO_MIP) : ramp(bpm, MONO_STOPS);
         }
         return mip ? emberMip(bpm) : ramp(bpm, EMBER_STOPS);
     }
@@ -53,16 +132,17 @@ module Colours {
     // §10.3: Ember's four steps on MIP. Its low end is AA5500 and not the nearer 555500,
     // which a reflective screen would lose in daylight.
     function emberMip(bpm as Number) as Number {
-        if (bpm < 70) {
-            return 0xAA5500;
+        return step(bpm, [70, 110, 150] as Array<Number>, [0xAA5500, 0xFFAA00, 0xFF5500, 0xFF0000] as Array<Number>);
+    }
+
+    // The colour of the step a heart rate falls in: colours[i] from limits[i - 1] up to, not
+    // including, limits[i].
+    function step(bpm as Number, limits as Array<Number>, colours as Array<Number>) as Number {
+        var i = 0;
+        while (i < limits.size() && bpm >= limits[i]) {
+            i++;
         }
-        if (bpm < 110) {
-            return 0xFFAA00;
-        }
-        if (bpm < 150) {
-            return 0xFF5500;
-        }
-        return 0xFF0000;
+        return colours[i];
     }
 
     // §10.1, as the simulator's col(): t = (bpm - 45) / 130 clamped to 0 ... 1, and the
@@ -84,6 +164,15 @@ module Colours {
             var ca = (a >> shift) & 0xFF;
             var cb = (b >> shift) & 0xFF;
             out = (out << 8) | Math.round(ca + (cb - ca) * f).toNumber();
+        }
+        return out;
+    }
+
+    // §10.4: a colour at a share of its light over black, each channel on its own.
+    function scaled(colour as Number, share as Float) as Number {
+        var out = 0;
+        for (var shift = 16; shift >= 0; shift -= 8) {
+            out = (out << 8) | Math.round(((colour >> shift) & 0xFF) * share).toNumber();
         }
         return out;
     }

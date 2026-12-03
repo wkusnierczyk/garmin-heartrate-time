@@ -16,4 +16,9 @@
          the whole resource file over one, which is why the prose above uses none. -->
     <property id="settingsSchema" type="number">1</property>
 
+    <!-- The timeline's theme (DESIGN.md §15.1, #16): 0 bars, the default, 1 curve. Lite's,
+         and Premium's. On the watch, until the settings menu (#18), in the development
+         build's menu; the phone settings come with #18. -->
+    <property id="theme" type="number">0</property>
+
 </properties>

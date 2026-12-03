@@ -41,11 +41,15 @@ CHARSETS = {
     'Time': '0123456789:',
     'Figures': '0123456789-',
     'Labels': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',
+    # The plot's axis (#16): the end labels' weekdays, months and times, the scale's values, the
+    # distribution's durations and zone names (#17), and the empty-history text.
+    'Axis': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H).
-FACES = {'Time': 'BarlowCondensed-SemiBold', 'Figures': 'BarlowCondensed-Medium', 'Labels': 'BarlowCondensed-Medium'}
-DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'Labels': 'SMALL_SIZE'}
+FACES = {'Time': 'BarlowCondensed-SemiBold', 'Figures': 'BarlowCondensed-Medium', 'Labels': 'BarlowCondensed-Medium',
+         'Axis': 'BarlowCondensed-Medium'}
+DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'Labels': 'SMALL_SIZE', 'Axis': 'AXIS_SIZE'}
 LICENCE = 'resources/fonts/OFL-BarlowCondensed.txt'
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
 # selects, silently (wkusnierczyk/garmin-matrix-time#39).
@@ -376,9 +380,18 @@ drawn = {
               re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
               re.findall(r'labelFont, "([^"]+)"', face),
     'Figures': re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
+    # The plot's axis (#16): the end labels' weekdays, months, times and AM or PM, the scale's
+    # values, and the empty-history text.
+    'Axis': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
+            re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
+            re.findall(r'const EMPTY_TEXT = "([^"]*)"', read('source/utils/Timeline.mc')) +
+            re.findall(r'"([0-9: ]+(?: AM)?)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
 }
 ok(len(drawn['Labels']) == 7 + 12 + 2 + 1, f"the weekdays, the months, AM, PM and BPM must be found in the source ({len(drawn['Labels'])} texts)")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
+ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
+   and any(t.startswith('recording') for t in drawn['Axis']),
+   f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
 for fid, texts in drawn.items():
     missing = sorted({c for t in texts for c in t} - set(CHARSETS[fid]))
     ok(not missing, f"{fid} must hold every character the face draws in it" + (f" (missing {missing})" if missing else ""))

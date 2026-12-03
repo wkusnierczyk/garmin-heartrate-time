@@ -1,5 +1,6 @@
 using Toybox.Graphics;
 using Toybox.System;
+using Toybox.Time;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
@@ -21,6 +22,8 @@ class DevView extends Face {
     private var _fitFrame as Layout.Frame?;
     private var _fit24 as Boolean = false;
     private var _tooWide as Boolean = false;
+    // The minute the plot's copy was last logged in (#16).
+    private var _copyLogged as Number = -1;
 
     function initialize() {
         Face.initialize();
@@ -40,7 +43,13 @@ class DevView extends Face {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        var started = System.getTimer();
         Face.onUpdate(dc);
+        var updateMs = System.getTimer() - started;
+        var minute = Time.now().value() / 60;
+        if (DevPlot.log(plot(), drawnSettings(), updateMs, minute, _copyLogged)) {
+            _copyLogged = minute;
+        }
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {

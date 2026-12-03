@@ -334,11 +334,17 @@ sibling faces (`playbook/reference/fonts.md`).
 | Labels, weight 500 | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the heart is a polygon, §6.6) |
 | Values, weight 500 | 20 | `0123456789` |
 | Axis, weight 500 | 14 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
-| Axis small, weight 500 | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789` |
+| Axis small, weight 500 | 13, 12 | the gauge's ruler and the range arc's ends: `0123456789`. **Not made** (#16): the ruler's labels are in the axis font, 14 (§22) |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
   union of the glyphs.
+- **As built** (#16): the axis font is `Axis`, Barlow Condensed Medium 14 at 416, whose size on
+  each screen is `Layout.AXIS_SIZE`, 0.0337 of s (14/416 to four places, so that it rounds as
+  `garmin-font-scaler` rounds; 0.034 gave 10 px at 280 where the scaler makes 9). A font at 13 for
+  the ruler would come out at the axis font's size on 280 px screens (9 px both), where the scaler
+  writes one bitmap over the other, so the ruler's labels are in the axis font too; the range arc's
+  ends (12) come with the range arc.
 - The simulator draws the empty-history text at 15 px in the centre layout and 14 px in the gauge
   layout. The face uses the axis font, 14 px, for both.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
@@ -423,7 +429,7 @@ Y(v) = y + h − (v − lo) / (hi − lo) · h.
 | Part | Rule |
 |---|---|
 | Baseline | 1 px line under the plot, at y + h, full width, `#3A3F3C`. |
-| **Bars** (default) | Bucket k: from x + k·bw, as wide as bw − 1 when bw ≥ 3 px (one black pixel between bars) and bw otherwise (touching), from Y(mean) down to the baseline. |
+| **Bars** (default) | Bucket k: from x + k·bw, as wide as bw − 1 when bw ≥ 3 px (one black pixel between bars) and bw otherwise (touching), from Y(mean) down to the baseline. Edges are x + round(k·w / n), so the n bars share w exactly. A bar at the scale's floor keeps 1 px (§22). |
 | **Curve** | A line 3 px (0.0072) wide with round ends through the bucket centres (x + (k + 0.5)·bw, Y(mean)) of consecutive non-empty buckets; under each segment the area down to the baseline is filled with the segment's colour at 26 % (§10.4). The first bucket of every run of non-empty buckets is a 3 × 3 px square at its point: under the line's end where the run goes on, and all there is of a bucket with no neighbour, at a window's edge too. |
 | Segment colour | A curve segment and its fill take the colour of the bucket it ends in. |
 | Vertical ticks | Five 1 px marks, 4 px long, ending 1 px left of the plot, at 0, ¼, ½, ¾ and the full height. |
@@ -718,10 +724,10 @@ dc.clearClip()
 where the bitmap's black pixels are those with even x + y counted from its own corner, so that the
 pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute.
 
-**As built so far** (issues #13 and #14, §22): the box is the time's alone, from the group's left
-edge to its right (`AM` or `PM` included) and from the top of the time font's box to its bottom,
-padded by 2 px, in both layouts, since nothing else is drawn in always-on yet. The plot's line
-(#19) adds its own box, and in the gauge layout the whole screen. The
+**As built** (issues #13, #14 and #16, §22): in the centre layout the boxes are the time's, from
+the group's left edge to its right (`AM` or `PM` included) and from the top of the time font's box
+to its bottom, and the plot rectangle with its baseline, each padded by 2 px; in the gauge layout
+the whole screen, once the timeline's line is drawn. The
 bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
 **[measure]**. A unit test draws two consecutive minutes into a recorder and asserts that no pixel
 is lit in both.
@@ -1412,6 +1418,17 @@ closes". The line changes every minute, and with the heart rate.
   corner coordinates are worked out when the buffer is drawn, not per update.
 - What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
   `fr255`, are **[measure]** (§20).
+- **As built** (#16, `source/Plot.mc`): the buffer is drawn again when the window has moved (a
+  bucket closed), the plot data differs from what it was drawn from, the derived settings or the
+  frame change, the open bucket moves (the day's "now" mark), the minute moves for the hour period
+  (its end label), or the watch's 12 or 24 hours, the time zone's offset or the wearer's zones
+  change. An update that reads the plot's input draws nothing new: it copies the buffer as it was,
+  and the redraw follows at the next update (§16.4, *What it costs*). In the Connect IQ simulator,
+  on `epix2pro47mm`, the buffer cost the face 448 B of its own memory (the pixels are in the
+  graphics pool); the timings are in #16's PR. **Until the recorder (#15)**, the plot data comes
+  from the system's history (`HistorySource`: at most 360 samples, newest first, at every fifth
+  minute and every minute for the hour), so only the last six hours have data; #15 replaces the
+  source behind the same `PlotSource` interface.
 
 ### 16.9 What the service adds, and what it does not
 
@@ -1823,7 +1840,10 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
 | 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
 | 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 33 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
-| 32b | Until the plot's always-on line exists (#19), the always-on mask covers the time's box alone, in both layouts (§14.2). |
+| 32b | The always-on mask covers the whole screen in the gauge layout, and the time's box and the plot's rectangle in the centre layout (§14.2, #16). |
+| 32c | The gauge's ruler labels are in the axis font, 14, not 13: a separate 13 would meet the axis font's size on 280 px screens, where the font scaler overwrites one bitmap with the other (§6.7, #16). |
+| 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
+| 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
 | 33 | Every text on the face is a bitmap font from Barlow Condensed; the menu uses system fonts (§6.7, §15.3). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |

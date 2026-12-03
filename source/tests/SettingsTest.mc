@@ -108,3 +108,52 @@ function liteDeclaresNeitherTheDateNorTheSeconds(logger as Test.Logger) as Boole
     Test.assertMessage(s.showDate, "so Lite reads the default");
     return true;
 }
+
+
+// A list setting outside its list, or of another type, is read as the default (§15.1).
+(:test)
+function aChoiceOutsideItsListIsTheDefault(logger as Test.Logger) as Boolean {
+    Test.assertEqualMessage(PropertyUtils.getChoice("noSuchSetting", 2, 4), 2, "a missing key");
+    Test.assertEqualMessage(PropertyUtils.getChoice("settingsSchema", 0, 1), 0, "1 is outside 0 to 0");
+    Test.assertEqualMessage(PropertyUtils.getChoice("settingsSchema", 0, 2), 1, "and inside 0 to 1");
+    return true;
+}
+
+// The timeline's theme is Lite's and Premium's; its period, layout and colours Premium's alone
+// (#16): Lite's table does not have them, and reads their defaults. The development build has
+// Premium's resources.
+(:test)
+function everyEditionDeclaresTheTheme(logger as Test.Logger) as Boolean {
+    Test.assertMessage(PropertyUtils.getPropertyElseDefault(Settings.THEME, "missing") instanceof Lang.Number,
+        "the theme is in every table");
+    return true;
+}
+
+(:test :lite)
+function liteDeclaresNoPeriodLayoutOrColours(logger as Test.Logger) as Boolean {
+    return TimelineSettings.declared(false);
+}
+
+(:test :premium)
+function premiumDeclaresPeriodLayoutAndColours(logger as Test.Logger) as Boolean {
+    return TimelineSettings.declared(true);
+}
+
+(:test :dev)
+function theDevelopmentBuildDeclaresPeriodLayoutAndColours(logger as Test.Logger) as Boolean {
+    return TimelineSettings.declared(true);
+}
+
+(:test)
+class TimelineSettings {
+
+    static function declared(want as Boolean) as Boolean {
+        var keys = [Settings.PERIOD, Settings.LAYOUT, Settings.COLOURS] as Array<String>;
+        for (var i = 0; i < keys.size(); i++) {
+            var declared = PropertyUtils.getPropertyElseDefault(keys[i], "missing") instanceof Lang.Number;
+            Test.assertEqualMessage(declared, want, keys[i] + (want ? " must" : " must not") + " be in this edition's table");
+        }
+        return true;
+    }
+
+}

@@ -1,0 +1,145 @@
+import Toybox.Lang;
+
+
+// The plot's input (DESIGN.md §16.7, the plot data): for the selected period's window, the mean
+// of each bucket, 0 for an empty one, and a count of minutes per heart rate, 0 to 255. Every
+// thing the plot draws follows from it: the timeline from the means; the lowest and the
+// highest as the first and the last heart rate with a count, the average as the weighted mean,
+// the scale of §7.3; the distribution's bands (#17) by summing counts.
+//
+// Where it comes from is a PlotSource's business (source/PlotSource.mc): in #16 the system's
+// own history, until the recorder (#15) replaces it with the face's recording. Pure, so that
+// a test can make one from any minutes.
+class PlotData {
+
+    var window as Period.Window;
+    // One byte a bucket: the bucket's mean, rounded, or 0 when it has no minute (§7.2).
+    var means as ByteArray;
+    // Minutes per heart rate: counts[v] is how many minutes of the window read v.
+    var counts as Array<Number>;
+    // Worked out from counts by finish(): the valid minutes, their sum, the lowest and the
+    // highest heart rate (0 while there is none).
+    var minutes as Number = 0;
+    var sum as Number = 0;
+    var lowest as Number = 0;
+    var highest as Number = 0;
+
+    function initialize(window as Period.Window) {
+        self.window = window;
+        means = new [window.n]b;
+        counts = new [256] as Array<Number>;
+        for (var v = 0; v < 256; v++) {
+            counts[v] = 0;
+        }
+    }
+
+    // §13: no valid minute in the period.
+    function isEmpty() as Boolean {
+        return minutes == 0;
+    }
+
+    // The mean over the valid minutes, rounded to a whole number; 0 when there is none.
+    function average() as Number {
+        return (minutes == 0) ? 0 : PlotData.rounded(sum, minutes);
+    }
+
+    // The totals, from the counts.
+    function finish() as Void {
+        minutes = 0;
+        sum = 0;
+        lowest = 0;
+        highest = 0;
+        for (var v = 1; v < 256; v++) {
+            var c = counts[v];
+            if (c > 0) {
+                if (lowest == 0) {
+                    lowest = v;
+                }
+                highest = v;
+                minutes += c;
+                sum += c * v;
+            }
+        }
+    }
+
+    // Whether another plot data would draw the same: the same window, the same means and the
+    // same totals. What the plot buffer is redrawn for when it is not (§16.8).
+    function sameAs(other as PlotData?) as Boolean {
+        if (other == null || !window.equals(other.window) || minutes != other.minutes || sum != other.sum
+                || lowest != other.lowest || highest != other.highest) {
+            return false;
+        }
+        var theirs = other.means;
+        for (var k = 0; k < means.size(); k++) {
+            if (means[k] != theirs[k]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // a / b rounded to the nearest whole number, halves up; b > 0, a >= 0.
+    static function rounded(a as Number, b as Number) as Number {
+        return (2 * a + b) / (2 * b);
+    }
+
+}
+
+
+// Builds the plot data from samples, one value a minute (§7.2, §16.4): each sample's minute and
+// value, newest first or oldest first, as a history gives them. A minute outside the window or
+// after its current minute, and an invalid value (null, 0 or 255 and over), are skipped; so is a
+// second sample of the minute whose value was just placed, so that a history with more than one
+// entry a minute counts each minute once, its first valid sample as given, as the recorder
+// keeps the first (§16.4, step 5).
+class PlotBuilder {
+
+    private var _data as PlotData;
+    private var _sums as Array<Number>;
+    private var _ns as Array<Number>;
+    private var _last as Number = -1;
+
+    function initialize(window as Period.Window) {
+        _data = new PlotData(window);
+        _sums = new [window.n] as Array<Number>;
+        _ns = new [window.n] as Array<Number>;
+        for (var k = 0; k < window.n; k++) {
+            _sums[k] = 0;
+            _ns[k] = 0;
+        }
+    }
+
+    // A sample: its epoch minute and its value in beats a minute, or null for none.
+    function add(minute as Number, value as Number?) as Void {
+        if (minute == _last) {
+            return;
+        }
+        var w = _data.window;
+        if (minute > w.now) {
+            return;
+        }
+        var k = w.bucketOf(minute);
+        if (k < 0) {
+            return;
+        }
+        if (value == null || value <= 0 || value >= 255) {
+            return;
+        }
+        _last = minute;
+        _sums[k] += value;
+        _ns[k] += 1;
+        _data.counts[value] += 1;
+    }
+
+    // The plot data, each bucket's mean worked out and the totals taken.
+    function finish() as PlotData {
+        var data = _data;
+        for (var k = 0; k < data.window.n; k++) {
+            var n = _ns[k];
+            data.means[k] = (n == 0) ? 0 : PlotData.rounded(_sums[k], n);
+        }
+        data.finish();
+        return data;
+    }
+
+}

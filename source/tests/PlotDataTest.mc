@@ -1,0 +1,117 @@
+using Toybox.Test;
+
+import Toybox.Lang;
+
+
+// The plot data from samples (DESIGN.md §7.2, §16.7): one value a minute, each bucket's mean,
+// the counts per heart rate, and the gaps.
+(:test)
+class PlotDataTest {
+
+    static const NOW = 29936802;   // Wed 2 Dec 2026, 10:42 UTC
+
+    static function lastDay() as Period.Window {
+        return Period.window(Period.LAST_24H, NOW, 0, 0);
+    }
+
+    (:test)
+    static function aBucketIsTheMeanOfItsMinutes(logger as Test.Logger) as Boolean {
+        var w = lastDay();
+        var b = new PlotBuilder(w);
+        // Newest first, as the history gives them: the open bucket, 10:30 to 10:42.
+        b.add(NOW, 70);
+        b.add(NOW - 1, 71);
+        // Bucket 0, the window's first quarter hour.
+        b.add(w.start + 14, 60);
+        b.add(w.start, 61);
+        var d = b.finish();
+        Test.assertEqualMessage(d.means[95], 71, "70.5 rounds up");
+        Test.assertEqualMessage(d.means[0], 61, "60.5 too");
+        Test.assertEqualMessage(d.means[1], 0, "a bucket with no minute is empty");
+        Test.assertEqual(d.minutes, 4);
+        Test.assertEqual(d.sum, 262);
+        Test.assertEqual(d.lowest, 60);
+        Test.assertEqual(d.highest, 71);
+        Test.assertEqualMessage(d.average(), 66, "262 / 4 = 65.5, rounded up");
+        Test.assertEqual(d.counts[70], 1);
+        Test.assertEqual(d.counts[61], 1);
+        Test.assertMessage(!d.isEmpty(), "four minutes");
+        return true;
+    }
+
+    (:test)
+    static function whatIsNotAMinuteOfTheWindowIsSkipped(logger as Test.Logger) as Boolean {
+        var w = lastDay();
+        var b = new PlotBuilder(w);
+        b.add(NOW + 1, 90);             // after the current minute: a clock set back
+        b.add(NOW, 80);
+        b.add(NOW, 99);                 // a second sample of the minute just placed
+        b.add(NOW - 1, null);           // no value
+        b.add(NOW - 1, 82);             // the same minute's valid sample counts
+        b.add(NOW - 2, 0);
+        b.add(NOW - 3, 255);            // the older call's marker
+        b.add(w.start - 1, 70);         // before the window
+        var d = b.finish();
+        Test.assertEqual(d.minutes, 2);
+        Test.assertEqualMessage(d.means[95], 81, "80 and 82");
+        Test.assertEqual(d.counts[99], 0);
+        Test.assertEqual(d.counts[90], 0);
+        Test.assertEqual(d.counts[70], 0);
+        return true;
+    }
+
+    // §13: a history shorter than the period leaves the buckets before it empty, and a gap
+    // inside it is empty buckets, never bridged.
+    (:test)
+    static function aPartialHistoryLeavesGaps(logger as Test.Logger) as Boolean {
+        var w = lastDay();
+        var b = new PlotBuilder(w);
+        // Six hours of one sample a minute, as the system's history holds, with an hour off
+        // the wrist from 07:00 to 08:00.
+        for (var m = NOW; m > NOW - 360; m--) {
+            var t = m % 1440;
+            if (t < 7 * 60 || t >= 8 * 60) {
+                b.add(m, 60 + m % 7);
+            }
+        }
+        var d = b.finish();
+        var filled = 0;
+        for (var k = 0; k < 96; k++) {
+            if (d.means[k] != 0) {
+                filled++;
+            }
+        }
+        // 10:42 back to 04:43: the buckets from 04:30 to 10:30, less 07:00 to 08:00.
+        Test.assertEqualMessage(filled, 25 - 4, "the last six hours less the hour off");
+        Test.assertEqualMessage(d.means[w.bucketOf(NOW - 180)], 0, "07:42 is in the gap");
+        Test.assertEqualMessage(d.means[0], 0, "the window's start is before the history");
+        Test.assertEqual(d.minutes, 300);
+        return true;
+    }
+
+    (:test)
+    static function noMinuteIsAnEmptyHistory(logger as Test.Logger) as Boolean {
+        var d = new PlotBuilder(lastDay()).finish();
+        Test.assertMessage(d.isEmpty(), "no minute");
+        Test.assertEqual(d.lowest, 0);
+        Test.assertEqual(d.average(), 0);
+        return true;
+    }
+
+    (:test)
+    static function plotDataIsTheSameWhenItDrawsTheSame(logger as Test.Logger) as Boolean {
+        var w = lastDay();
+        var a = new PlotBuilder(w);
+        var b = new PlotBuilder(Period.window(Period.LAST_24H, NOW + 1, 0, 0));
+        var c = new PlotBuilder(w);
+        a.add(NOW - 1, 70);
+        b.add(NOW - 1, 70);
+        c.add(NOW - 1, 71);
+        var da = a.finish();
+        Test.assertMessage(da.sameAs(b.finish()), "a minute later, the same minutes");
+        Test.assertMessage(!da.sameAs(c.finish()), "another value");
+        Test.assertMessage(!da.sameAs(null), "nothing");
+        return true;
+    }
+
+}
