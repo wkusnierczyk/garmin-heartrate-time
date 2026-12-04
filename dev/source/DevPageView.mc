@@ -1,3 +1,4 @@
+using Toybox.Application;
 using Toybox.Graphics;
 using Toybox.Time;
 using Toybox.WatchUi;
@@ -9,46 +10,118 @@ import Toybox.Lang;
 // one at a time. Up and down, or a swipe, step through them; select opens the steps that
 // run only on demand; back returns to the menu. A step that takes several updates (a
 // summary) is run from this view's own, which it asks for until it is done.
+//
+// Lazily (#78): the screen shown is the only one laid out, and what it reads from storage (the
+// service's runs, the recorder's figures, the store) it reads when it is shown, into a DevScreen
+// that goes when it is left. On the watch the page ran out of memory reading every screen's
+// figures at once on top of the face and the menu.
 class DevPageView extends WatchUi.View {
 
     private var _stats as DevStats;
     private var _page as Number = 0;
+    // What the screen shown read for itself; null until it is drawn, and again once it is left.
+    private var _screen as DevScreen? = null;
 
     function initialize(stats as DevStats) {
         View.initialize();
         _stats = stats;
     }
 
-    function onShow() as Void {
-        _stats.refreshService();
-        _stats.refreshRecorder(true);
-    }
-
-    // Leaving the page stores what its steps produced, as the face's own onHide does.
+    // Leaving the page stores what its steps produced, as the face's own onHide does, and lets
+    // the screen's figures go.
     function onHide() as Void {
+        _screen = null;
         _stats.save(Time.now().value());
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
         // A summary asked for from this page has no face update to run it.
         _stats.pump();
-        _stats.refreshRecorder(false);
+        var screen = _screen;
+        if (screen == null) {
+            screen = new DevScreen(_page, _stats);
+            _screen = screen;
+        } else {
+            screen.step();
+        }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        DevPages.draw(dc, DevPages.lines(_page, _stats));
-        if (_stats.pending() || _stats.scanning()) {
+        DevPages.draw(dc, DevPages.lines(_page, _stats, screen));
+        if (_stats.pending() || screen.scanning()) {
             WatchUi.requestUpdate();
         }
     }
 
     function turn(by as Number) as Void {
-        _page = (_page + by + DevPages.COUNT) % DevPages.COUNT;
+        show((_page + by + DevPages.COUNT) % DevPages.COUNT);
+    }
+
+    // The screen left lets its figures go before the next reads its own.
+    function show(page as Number) as Void {
+        _page = page;
+        _screen = null;
         WatchUi.requestUpdate();
     }
 
-    function show(page as Number) as Void {
+}
+
+
+// What one screen of the page reads for itself, and holds only while it is shown: its lines as
+// written by tools/dev-screens.py (a jsonData resource; DevPages.lines lays them out), the service's
+// runs and its last error (screens 9 and 10), the face's recorder's figures (14, read again at each
+// update), what the store holds (15, read a slot an update: reading every byte of 29 pages in one
+// call is too near the watchdog, review of PR #74, finding 8) and the service's recorder run (15).
+// Nothing for the other screens, which show the collectors' own figures.
+class DevScreen {
+
+    var spec as Array<String>;
+    var numbers as Array<Number> = [] as Array<Number>;
+    var more as Array<Number> = [] as Array<Number>;
+    var text as String = "";
+
+    private var _page as Number;
+    // The next slot of the store to read, or -1 once every slot is read.
+    private var _slot as Number = -1;
+    private var _slots as Number = 0;
+
+    function initialize(page as Number, stats as DevStats) {
         _page = page;
-        WatchUi.requestUpdate();
+        spec = Application.loadResource(DevPages.resource(page)) as Array<String>;
+        if (page == DevPages.SERVICE || page == DevPages.RUNS) {
+            numbers = stats.loadNumbers(DevKeys.SERVICE_RUNS, -DevKeys.RUN_SIZE);
+            if (page == DevPages.RUNS) {
+                text = stats.loadString(DevKeys.SERVICE_ERROR);
+            }
+        } else if (page == DevPages.RECORDER) {
+            numbers = DevRec.face();
+        } else if (page == DevPages.STORE) {
+            numbers = DevRec.store();
+            more = stats.loadNumbers(DevKeys.RECORDER_SERVICE, DevRecService.SIZE);
+            _slots = DevRec.slots();
+            _slot = 0;
+        }
+    }
+
+    // At each update after the first: the recorder's figures again, or the store's next slot.
+    function step() as Void {
+        if (_page == DevPages.RECORDER) {
+            numbers = DevRec.face();
+        } else if (_slot >= 0) {
+            try {
+                DevRec.scanSlot(numbers, _slot);
+                _slot++;
+            } catch (e) {
+                _slot = _slots;
+            }
+            if (_slot >= _slots) {
+                _slot = -1;
+            }
+        }
+    }
+
+    // Whether the store's figures are still being read, a slot an update.
+    function scanning() as Boolean {
+        return _slot >= 0;
     }
 
 }
@@ -86,20 +159,17 @@ class DevPageDelegate extends WatchUi.BehaviorDelegate {
 }
 
 
-// The steps that run only when asked for.
+// The steps that run only when asked for. Store 372 B and Store a lease are gone (#78): what they
+// asked is answered (design/recording.md, M2 and M3).
 module DevActions {
 
     const SUMMARY = "Summary now";
-    const PROBE_PAGE = "Store 372 B";
-    const PROBE_LEASE = "Store a lease";
     const WATCHDOG = "Watchdog step";
     const RESET = "Reset everything";
 
     function build() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => "Run a step" });
         menu.addItem(new WatchUi.MenuItem(SUMMARY, "Both history calls", SUMMARY, null));
-        menu.addItem(new WatchUi.MenuItem(PROBE_PAGE, "Write, read, time", PROBE_PAGE, null));
-        menu.addItem(new WatchUi.MenuItem(PROBE_LEASE, "Four numbers", PROBE_LEASE, null));
         menu.addItem(new WatchUi.MenuItem(WATCHDOG, "Doubles; will crash", WATCHDOG, null));
         menu.addItem(new WatchUi.MenuItem(RESET, "Clears all figures", RESET, null));
         return menu;
@@ -110,14 +180,6 @@ module DevActions {
         if (SUMMARY.equals(id)) {
             stats.requestSummary();
             return DevPages.SENSOR;
-        }
-        if (PROBE_PAGE.equals(id)) {
-            stats.probeStorage(DevStats.PAGE_CODE, stats.PAGE_BYTES);
-            return DevPages.PROBES;
-        }
-        if (PROBE_LEASE.equals(id)) {
-            stats.probeStorage(DevStats.LEASE_CODE, 0);
-            return DevPages.PROBES;
         }
         if (WATCHDOG.equals(id)) {
             stats.watchdogStep();

@@ -1051,6 +1051,16 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   *Clear history* is a `MenuItem` with no sub-label, and asks before it acts (§17.2).
 - The menu covers the face, so a value is stepped blind and seen after backing out. Accepted for
   0.1.0, as Matrix Time accepted it.
+- **The face waits under the menu (#78).** On the watch the face's `onUpdate()` still comes while
+  the menu is open, and a change of *Period* there started the plot data's rebuild on top of the
+  menu's memory (about 6.7 KB in the simulator for the development build's menu): the face ran out
+  of memory before the property was saved (at `onStop()`, §17.4), so the change was lost. So while a
+  view of the settings covers the face (`WatchUi.getCurrentView()` names a `Menu2`, or the
+  development build's measurements page; elsewhere, between `onHide()` and `onShow()`), `onUpdate()`
+  does nothing: no recorder run, no rebuild, no settings read again. A rebuild under way is let go
+  when the face is hidden and before the menu is made (`getSettingsView()` comes before `onHide()`),
+  and starts again once the face is shown (§16.7). The change takes effect at the face's first
+  update after the menu closes.
 - The names of the two low/avg/high rows are `Low/avg/high` and `Low/avg/high colours`, without
   spaces round the slashes (#18). The system lays the texts out in its own fonts and shortens what
   does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a plain row's text may be
@@ -1403,7 +1413,8 @@ data is being rebuilt, this step waits for the rebuild to finish (§16.7).
 
 - In the face: at start, at `onShow()`, and at the first `onUpdate()` of every fifth minute of the
   hour (:00, :05, …); with the hour plot selected (Premium), at the first `onUpdate()` of every
-  minute. In every display mode, the display off included, and before drawing. Whether `onUpdate()`
+  minute. In every display mode, the display off included, and before drawing; never while the
+  settings cover the face (§15.2, #78). Whether `onUpdate()`
   comes at all with the display off is **[measure]**; the background service covers it if not.
 - In the background (R11): a temporal event every 2 hours, registered at start when none is
   registered (`Background.registerForTemporalEvent(new Time.Duration(7200))`; the minimum is 5
@@ -1632,6 +1643,14 @@ display mode. It happens when there is no usable `"m"`: the first start after in
 a layout change, a period chosen in the menu (Premium), an absence in which the service erased
 something or that lasted more than two and a half hours, a damaged page, a jump of the clock or of
 local midnight. *Clear history* does not need one: the plot data is simply empty.
+
+**Memory (#78).** A rebuild holds its sums and counts between its updates besides the plot data:
+measured in the simulator for the development build, the least free memory between updates fell by
+about 3 to 4 KB below the steady state for *Day* and *Week*. So a rebuild **starts only with at least
+8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the old plot
+data is let go; short of it, it waits, an update at a time, the plot empty meanwhile, and the face
+never stops and starts again over a saved period it cannot yet afford. A rebuild under way is let go
+when the settings cover the face (§15.2), and starts again once the face is shown.
 
 A rebuild takes several updates, and the store must not change under it. Three rules see to that:
 

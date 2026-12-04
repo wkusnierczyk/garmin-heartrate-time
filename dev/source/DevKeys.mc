@@ -21,12 +21,11 @@ module DevKeys {
     const HISTORY = "xn";       // the latest summary of each call, as numbers
     const MATCH = "xe";         // check E: totals and the last pairs
     const STARTS = "xr";        // when the face last started, newest last
-    const PROBES = "xp";        // the on-demand probes' results
+    const PROBES = "xp";        // the watchdog step's figures
     const ERROR = "xm";         // the face's last error text
     const FACE_BEAT = "xf";     // when the face last stored, for the service to read
     const SERVICE_BEAT = "xg";  // [run number, time] of the service's last run, for the face
     const SERVICE_ERROR = "xk"; // the service's last error text
-    const SCRATCH = "xy";       // what a storage probe writes, and deletes
     const READS = "xo";         // check E's low-power reads still waiting for the history
     const RECORDER_SERVICE = "xq";  // the service's last recorder run (#15), DevRecService.SIZE numbers
 

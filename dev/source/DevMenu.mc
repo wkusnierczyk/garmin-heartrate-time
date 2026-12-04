@@ -14,9 +14,6 @@ module DevMenu {
 
     const EDITION = "Edition";
     const MEASUREMENTS = "Measurements";
-    // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
-    // log says "too wide for a layout".
-    const TOO_WIDE = " · wide";
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
@@ -89,15 +86,11 @@ module DevMenu {
         return 2 * Math.floor(Math.sqrt(r * r - dy * dy)).toNumber();
     }
 
-    // The label as faceLabel has it, shortened until it fits its room: without "wide", then the
-    // word alone.
-    function fittedLabel(
-        dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType,
-        premium as Boolean, tooWide as Boolean
-    ) as String {
+    // The label as faceLabel has it, or the word alone where it does not fit its room.
+    function fittedLabel(dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType, premium as Boolean) as String {
         var height = dc.getFontHeight(font);
         var room = faceLabelRoom(frame, faceLabelTop(frame, height), height);
-        var candidates = [faceLabel(premium, tooWide), faceLabel(premium, false), "DEV"] as Array<String>;
+        var candidates = [faceLabel(premium), "DEV"] as Array<String>;
         for (var i = 0; i < candidates.size() - 1; i++) {
             if (dc.getTextWidthInPixels(candidates[i], font) <= room) {
                 return candidates[i];
@@ -110,10 +103,11 @@ module DevMenu {
         return premium ? "Premium" : "Lite";
     }
 
-    // What the face shows of the switch while awake, and of the line's fit (#43): "wide" when
-    // the widest line the settings can draw is wider than its room in either layout.
-    function faceLabel(premium as Boolean, tooWide as Boolean) as String {
-        return "DEV " + editionLabel(premium) + (tooWide ? TOO_WIDE : "");
+    // What the face shows of the switch while awake. The line's fit (#43, "· wide" after it) is
+    // gone (#78): the line fits both layouts on the watch (2026-12-04, 8 px to spare in each), and
+    // tools/check-font-config.py works the fit out for every family.
+    function faceLabel(premium as Boolean) as String {
+        return "DEV " + editionLabel(premium);
     }
 
     // Flips the master switch and returns what the build now is.

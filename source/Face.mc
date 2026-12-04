@@ -33,6 +33,10 @@ class Face extends WatchUi.WatchFace {
     // every one.
     private static var _stale as Boolean = true;
 
+    // Between onHide and onShow: under the settings menu, the development build's page, or another
+    // view (#78). See waiting().
+    private var _shown as Boolean = true;
+
     // Set between onEnterSleep and onExitSleep. It is one of two signals: Scene.choose
     // reads it together with the display mode, since on the epix Pro (Gen 2) the callbacks
     // lag behind the display.
@@ -159,6 +163,13 @@ class Face extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        // Nothing while the settings are open over the face: no recorder run, no rebuild of the
+        // plot data for a setting just changed, no fonts loaded again, on top of the menu's memory
+        // (#78: on the watch a change of the period crashed the face with the menu open). It all
+        // follows at the first update once the face is shown again.
+        if (waiting()) {
+            return;
+        }
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
@@ -593,6 +604,7 @@ class Face extends WatchUi.WatchFace {
     // Shown again: the recorder runs at the next update, whatever the minute (§16.4).
     function onShow() as Void {
         WatchFace.onShow();
+        _shown = true;
         _plot.force();
     }
 
@@ -600,7 +612,35 @@ class Face extends WatchUi.WatchFace {
     // away (§16.4, step 0).
     function onHide() as Void {
         WatchFace.onHide();
+        _shown = false;
         Recording.hide();
+    }
+
+    // Whether the face waits rather than updates: while a settings view of this app is over it,
+    // as WatchUi.getCurrentView() tells (#78). The view on top decides where it can be read: the
+    // face itself is shown, whatever onHide said; a view of the settings covers it. Where the call
+    // is missing or names another view (a test's), between onHide and onShow.
+    function waiting() as Boolean {
+        if (WatchUi has :getCurrentView) {
+            try {
+                var top = WatchUi.getCurrentView()[0];
+                if (top == self) {
+                    return false;
+                }
+                if (top != null && settingsView(top)) {
+                    return true;
+                }
+            } catch (e) {
+            }
+        }
+        return !_shown;
+    }
+
+    // A view the settings open: the menu (WatchUi.Menu2); the development build adds its
+    // measurements page. Clear history's confirmation is no View to the type checker: under it
+    // the face goes by onHide.
+    function settingsView(view as WatchUi.View) as Boolean {
+        return view instanceof WatchUi.Menu2;
     }
 
     // The callbacks only keep the flag and ask for a redraw: onUpdate decides the scene.

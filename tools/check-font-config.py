@@ -608,7 +608,7 @@ ok(all('dev/fonts' not in read(j) for j in ('monkey.jungle', 'lite.jungle', 'pre
 # single precision, which moves none of these figures.
 print("\nFIT (the widest line against its room; - is to spare, + an overrun)")
 lineloc = read('source/utils/LineLayout.mc')
-devline = read('dev/source/DevLine.mc') if os.path.exists('dev/source/DevLine.mc') else ''
+devline = read('dev/source/tests/DevLine.mc') if os.path.exists('dev/source/tests/DevLine.mc') else ''
 
 
 def const(text, name):

@@ -28,6 +28,8 @@ class RecorderSource extends PlotSource {
     static const TAKES_UPDATE = 180;
     static const SHARE = 60;
     static const MOST_BEHIND = 150;
+    // The free memory a rebuild starts with at least (startScan): the store's own floor for a write.
+    static const REBUILD_FREE = 8192;
 
     var rec as Recorder;
     var store as RecordStore;
@@ -49,6 +51,8 @@ class RecorderSource extends PlotSource {
     var lastAdded as Number = 0;
     var erasures as Number = 0;
     var sweeps as Number = 0;
+    // Rebuilds not started for want of free memory (startScan, #78).
+    var waits as Number = 0;
 
     private var _work as PlotWork? = null;
     private var _snap as PlotData? = null;
@@ -95,6 +99,11 @@ class RecorderSource extends PlotSource {
     // The epoch second, for the leases. A test overrides it.
     function seconds(now as Number) as Number {
         return Time.now().value();
+    }
+
+    // The free memory, for a rebuild's start. A test overrides it.
+    function free() as Number {
+        return System.getSystemStats().freeMemory;
     }
 
     function force() as Void {
@@ -239,12 +248,23 @@ class RecorderSource extends PlotSource {
     // A rebuild from now: the window, the cursor and the erasure count fixed (W0, C0, T0), counting
     // from the window's start or the keep floor. Its first step in the same update unless the update
     // is spent.
+    //
+    // Not with less than REBUILD_FREE bytes free once the old plot data is let go (#78): a rebuild
+    // holds its sums and counts between updates (a week's, about 4 KB besides the plot data, in the
+    // simulator), and running out of memory ends the face. It waits instead, an update at a time, the
+    // plot empty meanwhile (§16.7, §13), so that a face started with a period it cannot afford, or
+    // short of memory for a moment, never stops and starts again.
     private function startScan(now as Number, window as Period.Window, cursor as Number, t as Number,
                                reader as PageReader, heavy as Boolean) as Boolean {
-        var scan = new Rebuild(window, cursor, t, rec.plan.keepFrom(now, rec.numberAt(Recorder.KEEP_FLOOR)));
-        _scan = scan;
+        _scan = null;
         _work = null;
         _snap = null;
+        if (free() < REBUILD_FREE) {
+            waits++;
+            return true;
+        }
+        var scan = new Rebuild(window, cursor, t, rec.plan.keepFrom(now, rec.numberAt(Recorder.KEEP_FLOOR)));
+        _scan = scan;
         _scanMs = 0;
         rebuilds++;
         if (!heavy) {
@@ -324,9 +344,14 @@ class RecorderSource extends PlotSource {
     }
 
     // Left (onHide, onStop): the lease released, so that a service run right after is not turned
-    // away.
+    // away. Hidden, the face waits (Face.waiting, #78) under views that need the memory: a rebuild
+    // under way is dropped, to start again once the face is shown (it scans the store, a few
+    // updates), and the pages a run kept for the next update go (the next reads them again).
     function hide() as Void {
         rec.release();
+        _scan = null;
+        rec.pageP = null;
+        rec.pageQ = null;
     }
 
     // Stopped: the lease released; and an acknowledgement of a clearing this process carried out

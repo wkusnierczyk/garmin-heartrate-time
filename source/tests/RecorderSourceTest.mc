@@ -75,6 +75,27 @@ class RecorderSourceTest {
         return agrees(s, NOW, "at start");
     }
 
+    // #78: short of free memory, a rebuild does not start: it waits, an update at a time, with the
+    // plot empty, and starts once there is room. A face started with a period it cannot afford
+    // waits rather than stopping.
+    (:test)
+    static function aRebuildWaitsForMemory(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        var window = Period.window(Period.LAST_24H, NOW, 0, 0);
+        s.freeBytes = RecorderSource.REBUILD_FREE - 1;
+        for (var i = 0; i < 5; i++) {
+            tick(s, NOW);
+        }
+        Test.assertEqualMessage(s.rebuilds, 0, "no rebuild started");
+        Test.assertMessage(s.waits >= 3, "it waited, an update at a time: " + s.waits);
+        Test.assertMessage(s.plotData(window) == null && s.rebuilding(), "nothing drawn meanwhile");
+        s.freeBytes = null;
+        var updates = settle(s, NOW, 20);
+        Test.assertEqualMessage(s.rebuilds, 1, "with room, it starts");
+        Test.assertMessage(updates < 20, "and ends");
+        return agrees(s, NOW, "after the wait");
+    }
+
     // A day and a half on screen, an update a minute: the plot data always agrees with the store, no
     // rebuild after the first, retention keeps the store to the edition's window.
     (:test)
@@ -479,6 +500,14 @@ class TestSource extends RecorderSource {
 
     function seconds(now as Number) as Number {
         return now * 60 + 30;
+    }
+
+    // The free memory the source sees: the simulator's, or what a test sets.
+    var freeBytes as Number? = null;
+
+    function free() as Number {
+        var f = freeBytes;
+        return (f != null) ? f : RecorderSource.free();
     }
 
 }
