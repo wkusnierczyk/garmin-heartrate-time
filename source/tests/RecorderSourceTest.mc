@@ -172,11 +172,13 @@ class RecorderSourceTest {
         var serviceStore = FakeStore.sharing(s.fake);
         s.fake.refuse = "";
         var gave = 0;
+        var last = 0;
         // Six hours: three service runs, keepFrom moved on by six hours past the full store's start.
         var end = NOW + 6 * 60;
         for (var now = NOW + 1; now < end; now++) {
             tick(s, now);
             if (now % 120 == 0) {
+                last = now;
                 if (RecorderTest.serviceRun(s.rec.plan, serviceStore, s.hist, now, new FakeSwitches(true, false)).outcome
                         == Recorder.GAVE_WAY) {
                     gave++;
@@ -185,7 +187,10 @@ class RecorderSourceTest {
         }
         var plan = s.rec.plan;
         Test.assertEqualMessage(gave, 0, "the service never kept off");
-        Test.assertMessage(!s.fake.anyBefore(plan, plan.keepFrom(end - 1, null)), "retention held: nothing before keepFrom");
+        // R6 at the service's last run: the face, unable to write, erases nothing between runs, so
+        // the store lags by at most the time since then (§16.5).
+        Test.assertMessage(last > NOW && !s.fake.anyBefore(plan, plan.keepFrom(last, null)),
+            "retention held at the service's last run: nothing before its keepFrom");
         return true;
     }
 

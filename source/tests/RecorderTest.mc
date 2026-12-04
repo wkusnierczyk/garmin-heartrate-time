@@ -596,4 +596,23 @@ class RecorderTest {
         return true;
     }
 
+    // First review, 2, through the production service run: a service whose page writes are not
+    // made (its copy stops) still runs retention with its turn, deleting what it cannot trim.
+    (:test)
+    static function theServiceRetainsAfterAStoppedCopy(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        for (var now = NOW - 30 * 60; now <= NOW; now += 120) {
+            serviceRun(plan, store, hist, now, on());
+        }
+        store.refuse = "p";
+        var later = NOW + 600;
+        var service = serviceRun(plan, store, hist, later, on());
+        Test.assertEqualMessage(service.outcome, Recorder.STOPPED, "the copy could not be written");
+        Test.assertMessage(service.erased > 0 && !store.anyBefore(plan, plan.keepFrom(later, null)),
+            "and retention ran: nothing before keepFrom");
+        return true;
+    }
+
 }
