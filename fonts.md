@@ -7,63 +7,63 @@
 | Line labels | HeartrateSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
 | Labels      | HeartrateSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | HeartrateSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
-| Gauge ends  | HeartrateSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
+| Bottom line | HeartrateSemiCondensed medium   |                28 |                18 |                19 |                24 |                26 |                31 |                31 |                    22 |                    30 |
 
 # Font sizes by resolution
 
 | Resolution |   Shape   |   Element   |              Font               | Size |
 | ---------: | :-------- | :---------- | :------------------------------ | ---: |
 |  260 x 260 | round     | Axis        | HeartrateSemiCondensed medium   |   13 |
+|  260 x 260 | round     | Bottom line | HeartrateSemiCondensed medium   |   18 |
 |  260 x 260 | round     | Figures     | HeartrateSemiCondensed medium   |   32 |
-|  260 x 260 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   15 |
 |  260 x 260 | round     | Labels      | HeartrateSemiCondensed medium   |   14 |
 |  260 x 260 | round     | Line labels | HeartrateSemiCondensed medium   |   16 |
 |  260 x 260 | round     | Time        | HeartrateSemiCondensed semibold |   32 |
 |  280 x 280 | round     | Axis        | HeartrateSemiCondensed medium   |   14 |
+|  280 x 280 | round     | Bottom line | HeartrateSemiCondensed medium   |   19 |
 |  280 x 280 | round     | Figures     | HeartrateSemiCondensed medium   |   35 |
-|  280 x 280 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   16 |
 |  280 x 280 | round     | Labels      | HeartrateSemiCondensed medium   |   15 |
 |  280 x 280 | round     | Line labels | HeartrateSemiCondensed medium   |   18 |
 |  280 x 280 | round     | Time        | HeartrateSemiCondensed semibold |   35 |
 |  320 x 360 | rectangle | Axis        | HeartrateSemiCondensed medium   |   16 |
+|  320 x 360 | rectangle | Bottom line | HeartrateSemiCondensed medium   |   22 |
 |  320 x 360 | rectangle | Figures     | HeartrateSemiCondensed medium   |   40 |
-|  320 x 360 | rectangle | Gauge ends  | HeartrateSemiCondensed medium   |   18 |
 |  320 x 360 | rectangle | Labels      | HeartrateSemiCondensed medium   |   17 |
 |  320 x 360 | rectangle | Line labels | HeartrateSemiCondensed medium   |   20 |
 |  320 x 360 | rectangle | Time        | HeartrateSemiCondensed semibold |   40 |
 |  360 x 360 | round     | Axis        | HeartrateSemiCondensed medium   |   18 |
+|  360 x 360 | round     | Bottom line | HeartrateSemiCondensed medium   |   24 |
 |  360 x 360 | round     | Figures     | HeartrateSemiCondensed medium   |   45 |
-|  360 x 360 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   21 |
 |  360 x 360 | round     | Labels      | HeartrateSemiCondensed medium   |   19 |
 |  360 x 360 | round     | Line labels | HeartrateSemiCondensed medium   |   22 |
 |  360 x 360 | round     | Time        | HeartrateSemiCondensed semibold |   45 |
 |  390 x 390 | round     | Axis        | HeartrateSemiCondensed medium   |   20 |
+|  390 x 390 | round     | Bottom line | HeartrateSemiCondensed medium   |   26 |
 |  390 x 390 | round     | Figures     | HeartrateSemiCondensed medium   |   49 |
-|  390 x 390 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   22 |
 |  390 x 390 | round     | Labels      | HeartrateSemiCondensed medium   |   21 |
 |  390 x 390 | round     | Line labels | HeartrateSemiCondensed medium   |   24 |
 |  390 x 390 | round     | Time        | HeartrateSemiCondensed semibold |   49 |
 |  416 x 416 | round     | Axis        | HeartrateSemiCondensed medium   |   21 |
+|  416 x 416 | round     | Bottom line | HeartrateSemiCondensed medium   |   28 |
 |  416 x 416 | round     | Figures     | HeartrateSemiCondensed medium   |   52 |
-|  416 x 416 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   24 |
 |  416 x 416 | round     | Labels      | HeartrateSemiCondensed medium   |   22 |
 |  416 x 416 | round     | Line labels | HeartrateSemiCondensed medium   |   26 |
 |  416 x 416 | round     | Time        | HeartrateSemiCondensed semibold |   52 |
 |  454 x 454 | round     | Axis        | HeartrateSemiCondensed medium   |   23 |
+|  454 x 454 | round     | Bottom line | HeartrateSemiCondensed medium   |   31 |
 |  454 x 454 | round     | Figures     | HeartrateSemiCondensed medium   |   57 |
-|  454 x 454 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   26 |
 |  454 x 454 | round     | Labels      | HeartrateSemiCondensed medium   |   24 |
 |  454 x 454 | round     | Line labels | HeartrateSemiCondensed medium   |   28 |
 |  454 x 454 | round     | Time        | HeartrateSemiCondensed semibold |   57 |
 |  466 x 466 | round     | Axis        | HeartrateSemiCondensed medium   |   24 |
+|  466 x 466 | round     | Bottom line | HeartrateSemiCondensed medium   |   31 |
 |  466 x 466 | round     | Figures     | HeartrateSemiCondensed medium   |   58 |
-|  466 x 466 | round     | Gauge ends  | HeartrateSemiCondensed medium   |   27 |
 |  466 x 466 | round     | Labels      | HeartrateSemiCondensed medium   |   25 |
 |  466 x 466 | round     | Line labels | HeartrateSemiCondensed medium   |   29 |
 |  466 x 466 | round     | Time        | HeartrateSemiCondensed semibold |   58 |
 |  448 x 486 | rectangle | Axis        | HeartrateSemiCondensed medium   |   23 |
+|  448 x 486 | rectangle | Bottom line | HeartrateSemiCondensed medium   |   30 |
 |  448 x 486 | rectangle | Figures     | HeartrateSemiCondensed medium   |   56 |
-|  448 x 486 | rectangle | Gauge ends  | HeartrateSemiCondensed medium   |   26 |
 |  448 x 486 | rectangle | Labels      | HeartrateSemiCondensed medium   |   24 |
 |  448 x 486 | rectangle | Line labels | HeartrateSemiCondensed medium   |   28 |
 |  448 x 486 | rectangle | Time        | HeartrateSemiCondensed semibold |   56 |

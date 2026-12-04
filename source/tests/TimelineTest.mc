@@ -174,6 +174,30 @@ class TimelineTest {
         }
     }
 
+    // The day's "now" mark (owner, 2026-12-04, #75) at 416: a red disk of radius 3.5, 9 px above
+    // the open bucket's mean in the centre layout, or above the baseline with no data there yet;
+    // in the gauge 9 px in from its mean's radius, or from the base arc, at the bucket's middle.
+    (:test)
+    static function theDaysNowDisk(logger as Test.Logger) as Boolean {
+        var c = Timeline.nowCentre(62, 296, 96, 40, 100, 50, 150, 140, 160, 416);
+        Test.assertMessage(near(c[0], Timeline.centreX(62, 296, 96, 40)) && near(c[1], 211.0),
+            "over the bucket's middle, 9 px above 220: " + c[0] + ", " + c[1]);
+        c = Timeline.nowCentre(62, 296, 96, 40, 0, 50, 150, 140, 160, 416);
+        Test.assertMessage(near(c[1], 291.0), "no data yet: 9 px above the baseline, 300");
+        var g = Timeline.nowGauge(208, 208, 96, 40, 100, 50, 150, 200, 44, 3, 416);
+        var a = Timeline.midAngle(96, 40);
+        // R(100) = 200 - 3 - 0.5 x 41 = 176.5, less 9.
+        Test.assertMessage(near(g[0], (208 + 167.5 * Math.cos(a)).toFloat()) && near(g[1], (208 + 167.5 * Math.sin(a)).toFloat()),
+            "at the bucket's middle angle, 9 px in from its mean's radius");
+        g = Timeline.nowGauge(208, 208, 96, 40, 0, 50, 150, 200, 44, 3, 416);
+        Test.assertMessage(near(g[0], (208 + 191.0 * Math.cos(a)).toFloat()) && near(g[1], (208 + 191.0 * Math.sin(a)).toFloat()),
+            "no data yet: 9 px inside the base arc");
+        Test.assertMessage(near(Timeline.nowRadius(416), 3.5), "radius 3.5");
+        Test.assertEqual(Colours.now(false), 0xFF3B30);
+        Test.assertEqual(Colours.now(true), 0xFF0000);
+        return true;
+    }
+
     // The ends, the scale's values and the empty-history text are in the axis font.
     (:test)
     static function theAxisFontHoldsEveryText(logger as Test.Logger) as Boolean {
@@ -211,6 +235,7 @@ class TimelineTest {
         }
         var dc = (buffer as Graphics.BufferedBitmap).getDc();
         var font = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+        var bottom = WatchUi.loadResource(Rez.Fonts.BottomLine) as Graphics.FontType;
         var midnight = NOW - 642;
         var frame = Layout.frame(140, 140, layout, false);
         for (var period = Period.HOUR; period <= Period.WEEK; period++) {
@@ -232,6 +257,8 @@ class TimelineTest {
                     p.colours = (history + 2 * theme) % 4;
                     p.mip = (period % 2 == 1);
                     p.font = font;
+                    p.bottomFont = bottom;
+                    p.longNames = (theme == Timeline.CURVE);
                     p.ends = ["TUE 11:00", "WED 11:00"];
                     p.marks = Timeline.marks(w, [midnight + 360] as Array<Number>);
                     p.awake(dc, frame.gauge);

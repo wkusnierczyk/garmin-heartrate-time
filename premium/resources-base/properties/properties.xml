@@ -22,6 +22,10 @@
     <property id="layout" type="number">0</property>
     <property id="colours" type="number">0</property>
 
+    <!-- The gauge's bottom line's interval names (#75): 0 short, 1h, the default; 1 long,
+         1 hour. -->
+    <property id="intervalNames" type="number">0</property>
+
     <!-- The range arc (§12), off by default, and its ends: 0 40 to 190, the default, 1 50 to
          170, 2 adaptive. Nothing draws it yet. -->
     <property id="rangeArc" type="boolean">false</property>

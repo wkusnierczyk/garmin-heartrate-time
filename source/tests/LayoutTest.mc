@@ -62,9 +62,9 @@ class LayoutTest {
         Test.assertEqual(f.lineLabelBase, 238);
         Test.assertEqual(f.statsBase, 278);
         Test.assertEqual(f.emptyBase, 320);
-        Test.assertEqualMessage(f.endsBase, 369, "398 - round(1.2 x 24) (#52)");
-        Test.assertEqual(f.scaleBase, 398);
-        Test.assertEqual(f.endsSize, 24);
+        Test.assertEqualMessage(f.bottomBase, 370, "the bottom line where the upper of the two stood (#75)");
+        Test.assertEqual(f.bottomSize, 28);
+        Test.assertEqualMessage(f.valueSize, 28, "low / avg / high at the bottom line's size (#75)");
         Test.assertEqualMessage(f.plotW, 0, "no plot rectangle in this layout");
         return true;
     }
@@ -91,7 +91,7 @@ class LayoutTest {
         Test.assertEqual(gauge.s, 448);
         Test.assertEqualMessage(gauge.lineBase, 19 + 230, "0.514 of 448, below the 19 px margin");
         Test.assertEqualMessage(gauge.gaugeR, 215, "the gauge's radius follows the shorter side");
-        Test.assertEqualMessage(gauge.endsBase, 19 + 397, "0.887 of 448, below the 19 px margin");
+        Test.assertEqualMessage(gauge.bottomBase, 19 + 398, "0.8894 of 448, below the 19 px margin");
         return true;
     }
 
@@ -117,8 +117,8 @@ class LayoutTest {
             }
             var g = Layout.frame(w, h, Layout.GAUGE, true);
             ok = g.dateBase < g.lineBase - cap && g.lineLabelBase < g.statsBase - g.valueSize
-                && g.statsBase < g.emptyBase && g.emptyBase < g.endsBase - g.endsSize
-                && g.endsBase < g.scaleBase - g.endsSize && g.scaleBase < h - top
+                && g.statsBase < g.emptyBase && g.emptyBase < g.bottomBase - g.bottomSize
+                && g.bottomBase < h - top
                 && g.cy - (g.gaugeR - g.gaugeD) < g.dateBase - g.dateSize
                 && (g.lineBase - cap + g.lineLabelBase - 2 * g.cy).abs() <= 4;
             if (!ok) {

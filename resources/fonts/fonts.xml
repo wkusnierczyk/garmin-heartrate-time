@@ -8,8 +8,9 @@
          Every text is Saira Semi Condensed (owner, on the wrist, 2026-12-03, #43, #52): the
          time at 52 px (SemiBold) and the heart rate at 52 (Medium); every label Medium, AM,
          PM and BPM under the line at half its size (LineLabels, 26), the date (Labels, 22),
-         the plots' small texts at 1.5 times the former 14 (Axis, 21) and the gauge's two
-         bottom lines (GaugeEnds, 24).
+         the plots' small texts at 1.5 times the former 14 (Axis, 21), and the gauge's bottom
+         line and low / avg / high's values at one size (BottomLine, 28; owner, 2026-12-04,
+         #75).
 
          The bitmaps are named HeartrateSemiCondensed, not Saira: they are a Modified Version
          of Saira Semi Condensed under the SIL OFL, which reserves the name "Saira" (#50).
@@ -24,7 +25,7 @@
         <font id="LineLabels" filename="HeartrateSemiCondensed-Medium-26.fnt" antialias="true" />
         <font id="Labels" filename="HeartrateSemiCondensed-Medium-22.fnt" antialias="true" />
         <font id="Axis" filename="HeartrateSemiCondensed-Medium-21.fnt" antialias="true" />
-        <font id="GaugeEnds" filename="HeartrateSemiCondensed-Medium-24.fnt" antialias="true" />
+        <font id="BottomLine" filename="HeartrateSemiCondensed-Medium-28.fnt" antialias="true" />
     </fonts>
 
     <jsonData id="FontCharsets" filename="charsets.json"/>

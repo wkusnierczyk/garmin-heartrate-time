@@ -104,6 +104,7 @@ a separate store app.
 | Colours | Ember. | Ember, zones, Ice, Mono. |
 | Date | Off. | A setting. |
 | Range arc | No. | A setting. |
+| The gauge's interval names (#75) | Short: `1h`, `1d`, `24h`, `1w`. | A setting: short or long (`1 hour`, `1 day`, `24 hours`, `1 week`). |
 
 Neither edition has seconds: the owner removed them, to keep the line one line at a size that reads
 on the wrist (2026-12-02, #43; §6).
@@ -122,6 +123,7 @@ derive(settings, premium):
     o.showStats = true;  o.statColours = false; o.distRange = FIXED
     o.rangeArc = false;  o.rangeArcEnds = 0
     o.layout = (o.plot == TIMELINE) ? GAUGE : CENTRE
+    o.intervalNames = SHORT
   if o.plot == DISTRIBUTION: o.layout = CENTRE        the gauge is for the timeline only
   return o
 ```
@@ -233,13 +235,14 @@ timeline; in Premium, a setting, for the timeline only.
 | `AM`/`PM` and `BPM` baseline | line + 0.058 | 238 |
 | Low/avg/high baseline | y 0.668 | 278 |
 | "recording starts now" baseline, when the history is empty | y 0.769 | 320 |
-| The period's ends, `{start} to {end}`, baseline | y 0.8870, 398 − round(1.2 × 24) | 369 |
-| The scale, `{lo} to {hi}`, baseline | y 0.9567 | 398 |
-| Their size (Saira Semi Condensed, weight 500; owner, on the wrist, 2026-12-03, #52) | 0.05769 | 24 |
+| The bottom line, `{interval} ♥ {lo}–{hi}`, baseline (owner, 2026-12-04, #75) | y 0.8894 | 370 |
+| Its size, and low/avg/high's (Saira Semi Condensed, weight 500) | 0.06731 | 28 |
 
 The line's block, from the digits' top to the labels' baseline (178 to 238), is centred on cy, as the
 mock of the settled line has it (#43); the date stands 12 px above the digits' top, low/avg/high 40
-px under the labels' baseline, and the empty-history text 42 px under that.
+px under the labels' baseline, and the empty-history text 42 px under that. The bottom line stands
+where the upper of the two lines it replaced stood (369 at 24 px; #75): the lower one, at 398, had
+too little room on a round screen for the one line.
 
 The gauge covers 270° and is open at the bottom, so its start (lower left, oldest) and end (lower
 right, newest) are plain. Higher heart rates reach further towards the centre. Details in §8.2.
@@ -388,9 +391,9 @@ zero, the month's three letters, upper case, in English. Saira Semi Condensed, s
 
 Every text is **Saira Semi Condensed** (owner, 2026-12-03, #43; for the labels, on the wrist after
 the trial of #52, 2026-12-03): the time weight 600 and the heart rate 500; every label, everything
-that is not their digits, weight 500: `AM`/`PM`, `BPM`, the date, the gauge's two bottom lines with
-their ` to `, the axis's labels and values, the end labels, the band limits and zone names, the
-empty-history text and low/avg/high's values. It is under the SIL Open Font License, with
+that is not their digits, weight 500: `AM`/`PM`, `BPM`, the date, the gauge's bottom line, the
+axis's labels and values, the end labels, the band limits and zone names, the empty-history text and
+low/avg/high's values. It is under the SIL Open Font License, with
 the licence beside the TTFs in `resources/fonts/`. The bitmaps made from them are a Modified Version
 under it and so do not carry its reserved name, "Saira": they are `HeartrateSemiCondensed-*` (#50,
 `docs/fonts.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
@@ -402,9 +405,9 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Figures, weight 500 | Saira Semi Condensed | 52 | `0123456789-` |
 | LineLabels, weight 500 | Saira Semi Condensed | 26 | `ABMP`: `AM`, `PM`, `BPM` |
 | Labels, weight 500 | Saira Semi Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
-| Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw`; also low/avg/high's values (§11, #48), digits only |
+| Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
 | Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
-| GaugeEnds, weight 500 | Saira Semi Condensed | 24 | the gauge's two bottom lines (§8.2): the months' and AM/PM's capitals `ABCDEFGJLMNOPRSTUVY`, `0123456789: ot` (no weekday since #52) |
+| BottomLine, weight 500 | Saira Semi Condensed | 28 | the gauge's bottom line (§8.2, #75): the interval's short and long names, the bounds and their en dash, `0123456789 –adehkorsuwy`; and low/avg/high's values (§11), digits only |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
@@ -412,9 +415,11 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 - **As built** (#16, #52): the axis font is `Axis`, Saira Semi Condensed Medium 21 at 416, 1.5
   times the former 14 (the owner's choice on the wrist, 2026-12-03), whose size on each screen is
   `Layout.AXIS_SIZE`, 0.05048 of s (21/416 to five places, so that it rounds as
-  `garmin-font-scaler` rounds). The gauge's two bottom lines are `GaugeEnds`, Saira Semi Condensed
-  Medium 24 (`Layout.ENDS_SIZE`, the owner's choice on the wrist); the range arc's ends (12) come
-  with the range arc.
+  `garmin-font-scaler` rounds). The gauge's bottom line and low/avg/high's values are
+  `BottomLine`, Saira Semi Condensed Medium 28 (`Layout.BOTTOM_SIZE` and `VALUE_SIZE`, 0.06731 of
+  s; the owner's pick in the mock of #75, 2026-12-04), one font object for both; it replaced the
+  two bottom lines' `GaugeEnds` (24), and low/avg/high left `Axis` for it. The range arc's ends (12)
+  come with the range arc.
 - The simulator draws the empty-history text at the axis's size, 21 px, as the face does.
 - The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
 - The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
@@ -508,11 +513,11 @@ Y(v) = y + h − (v − lo) / (hi − lo) · h.
 | Vertical labels | `hi` at the top and `lo` at the bottom, axis font (21), dim, right-aligned 9 px (0.022) left of the plot, baselines 8 px (0.0192) below the tick (#52: 5 + 7 / 2.8, the mock's `L(14) / 2.8`). Nothing between. |
 | Horizontal marks | Disks of radius 2 px, `#5F6763`, 14 px (0.034) under the baseline: at ¼, ½ and ¾ of the width; for the week, at each local midnight inside the window; for the day, §7.4. None at the ends. |
 | Horizontal labels | The actual time at each end, axis font, dim, baseline 33 px (0.0793) under the plot's baseline, so that a capital's top (0.7 of 21) stands 2 px under the marks (#52; the mock's `5 + L(14)`, 26, ran them into the quarter marks): the start left-aligned to the plot's left edge, the end right-aligned to its right edge. |
-| "Now" mark, day period only | A white 1 px line at the right edge of the current bucket, from 6 px above the baseline to 4 px below it, unless the current bucket is the last. |
+| "Now" mark, day period only (owner, 2026-12-04, #75) | A red disk (`#FF3B30`, on MIP `#FF0000`), radius 3.5 px (0.008413), anti-aliased, over the middle of the current bucket, its centre 9 px (0.021635) above the bucket's bar top or curve point, Y(mean); when the bucket has no data yet, 9 px above the baseline. It replaced a white 1 px tick at the bucket's right edge. |
 
 End labels, with `clock` the time as in §6.4 plus ` AM` or ` PM` in 12-hour time. The last 24 hours'
 are the time alone, in 12- and 24-hour time (owner, 2026-12-03, #52): with the weekday the gauge's
-first bottom line was wider than the screen, `TUE 10:45 AM` in 12-hour time, and at 24 px
+first bottom line of #16 was wider than the screen, `TUE 10:45 AM` in 12-hour time, and at 24 px
 `MON 08:00` in 24-hour time.
 
 | Period | Start | End |
@@ -534,15 +539,18 @@ da = 270° / n (2.8125° for 96 buckets, 4.5° for 60, 1.607° for 168).
 | **Bars** | Bucket k: the ring segment between `GR` and R(mean) over its angles, narrowed by 0.17° (0.003 rad) at each side when n ≤ 96, so that neighbours do not touch. |
 | **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. The first bucket of every run is a 3 × 3 px square at its point, as in the centre. |
 | Marks along the sweep | Disks of radius 2 px, `#5F6763`, at radius GR + 5 px, at the positions of §8.1's horizontal marks. |
-| **The two bottom lines** (owner, 2026-12-03, #16) | In the opening, in Saira Semi Condensed Medium, 24 px (`GaugeEnds`): `{start} to {end}`, the texts of §8.1 (`10:45 AM to 10:45 AM`, or in 24-hour time `10:45 to 10:45`), on the baseline of §5.2, and under it `{lo} to {hi}` of the scale (`40 to 160`). The values white, ` to ` dim. **Each ` to ` is centred on cx**, so the two stand one above the other: the part before ends at its left, the part after starts at its right (`Timeline.toLeft`), whatever their widths. They replace the end labels and the ruler. |
-| "Now" mark, day period only | A white 1 px line along the radius at the end of the current bucket, from GR + 5 px to GR − 8 px, unless the current bucket is the last. |
+| **The bottom line** (owner, 2026-12-04, #75) | In the opening, one line centred on cx, on the baseline of §5.2, in Saira Semi Condensed Medium, 28 px (`BottomLine`): the **interval** the period covers, white; a **heart** in the dim grey (`#8F9A94`); the scale's **bounds**, `{lo}–{hi}`, an en dash and no spaces (`40–160`), white. The interval's names are a Premium setting (§15.1, *Interval names*): short, `1h`, `1d`, `24h`, `1w` (the default, and Lite's), the number and the unit 0.08 em apart (2 px at 28), drawn as two texts, since the font's space is a quarter of an em and it has no thinner one; or long, `1 hour`, `1 day`, `24 hours`, `1 week`, one text. Between the interval and the heart's box 0.55 em (15 px), the box 1.64 hs wide (16 px) with hs half of 0.70 em (9.8 px), the heart centred in it at 0.35 em above the baseline (§6.6's outline), and 0.22 em (6 px) to the bounds. It replaces the two lines of #16 (`{start} to {end}` over `{lo} to {hi}`, each ` to ` centred on cx), which had replaced the end labels and the ruler. |
+| "Now" mark, day period only (owner, 2026-12-04, #75) | The red disk of §8.1, at the current bucket's middle angle, its centre 9 px towards the centre from the bucket's bar end or curve point, R(mean); when the bucket has no data yet, 9 px inside the base arc. It replaced a white 1 px line along the radius at the bucket's end. |
 
-There are no vertical ticks in the gauge: the scale's bottom line replaces them.
+There are no vertical ticks in the gauge: the bottom line's bounds replace them.
 
-The widest side of the first line (a 12-hour time, 98 px at 416 in Saira Semi Condensed 24) keeps
-11 px of ink to the round screen's edge, and 6 px at 260 (#52); `tools/check-font-config.py`
-measures every side's ink on every family against the screen's edge and its box against the gauge's
-ends, and prints the room.
+The widest bottom line is a long name with three-digit bounds: at 416, `24 hours ♥ 200–260`, 254 px
+(`1 week ♥ 200–260` 228 px; the widest short one, `24h`, 196 px), whose ink keeps 4 px to the round
+screen's edge and 11 px to the gauge's ends; `tools/check-font-config.py` works out every period's
+short and long name with every scale's bounds a heart rate can give (lo 0 to 220, hi up to 260) on
+every family, measures the ink against the screen's edge and its box against the gauge's ends, and
+prints the room (0 px at 260, the least). `BottomLineTest` measures the same on the simulator's
+screen with the face's own drawing.
 
 ## 9. The distribution
 
@@ -662,7 +670,9 @@ Grey up to the top of zone 1 is intended (owner, mock 4).
 |---|---|
 | Background | `#000000` |
 | Time, heart rate | `#FFFFFF` |
-| Dim text (labels, date, axis) | `#8F9A94` |
+| Dim text (labels, date, axis), the bottom line's heart | `#8F9A94` |
+| The bottom line's interval and bounds | `#FFFFFF` |
+| The day's "now" mark (#75) | `#FF3B30` |
 | Ticks, disks | `#5F6763` |
 | Baseline, base arc | `#3A3F3C` |
 | Low/avg/high values | `#DFE5E1` |
@@ -689,6 +699,7 @@ chosen here, and a ramp becomes steps. MIP is told from AMOLED by `!(System has 
 | Ticks, disks, baseline, base arc, unlit bars | `#555555` |
 | Low/avg/high values | `#FFFFFF` |
 | Lit bar, coloured | `#FF0000`, `#FFFF00`, `#00AA00` |
+| The day's "now" mark | `#FF0000` |
 | No heart rate | `#AAAAAA` digits, `#555555` heart |
 
 - Ember's low end is `#AA5500` and not the nearer `#555500`: a dark low end is expected to be lost
@@ -711,12 +722,15 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
 (default hidden) and another colours the symbols.
 
 - Three items in the order lowest, average, highest, centred as a group on cx, on the baseline of
-  §5, with 26 px (0.0625) between items.
-- An item is a symbol, 7 px (0.017), then the value in the values font (20), `#DFE5E1`,
-  left-aligned.
-- The symbol is three horizontal bars, 14 px wide (0.034) and 3 px high, their tops 14, 8.5 and 3 px
-  above the baseline, one lit and two unlit: the **bottom** bar lit for the lowest, the **middle**
-  for the average, the **top** for the highest.
+  §5, with **twice the gap between a symbol and its value** between items: 20 px at 416 (owner,
+  2026-12-04, #75).
+- An item is a symbol, 9.8 px (0.02356; 10 once rounded), then the value at the gauge's bottom
+  line's size, 28 px (owner, 2026-12-04, #75: it was 20 in the simulator and 21 on the face),
+  `#DFE5E1`, left-aligned.
+- The symbol is three horizontal bars, scaled with the values by 1.4 from their former 14 px: 19.6
+  px wide (0.04712) and 4.2 px high (0.0101), their tops 19.6, 11.9 and 4.2 px above the baseline (20,
+  12 and 4 once rounded), one lit and two unlit: the **bottom** bar lit for the lowest, the
+  **middle** for the average, the **top** for the highest.
 - Uncoloured, the lit bar is white. Coloured (Premium), it is green for the lowest, yellow for the
   average, red for the highest (§10.2). The colours are on the symbols only, never on the values
   (owner, mock 4).
@@ -738,23 +752,31 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
   that update, in the development build's collectors), so one drawing is ≤ 3,300 instructions:
   nine rectangles and up to nine digits, a tenth of a plot redraw, and paid only when the buffer is
   drawn again.
-- The values are Saira Semi Condensed Medium in the plot's small texts' font (`Axis`, 21 at 416,
-  #52; `Layout.VALUE_SIZE` is `AXIS_SIZE`), the same font object as the plot's, drawn **a
-  digit to a cell**, each digit centred in a cell as wide as the font's widest digit, as the line's
+- The values are Saira Semi Condensed Medium in the gauge's bottom line's font (`BottomLine`, 28 at
+  416, #75; `Layout.VALUE_SIZE` is `BOTTOM_SIZE`; the plot's small texts' `Axis`, 21, before), the
+  same font object as the plot's, drawn **a digit to a cell**, each digit centred in a cell as wide as the font's widest digit, as the line's
   digits are (§6.3): an item's width follows its value's digit count alone, so that nothing moves as
   a digit changes (owner, mock 4). The simulator measures each value's own width (§22, 32l).
-- The bars' tops stand 14, 8 and 3 px above the baseline at 416: the middle one halfway between the
-  others, rounded down, where the simulator has 8.5 (§22, 32l). Each bar is 0.0072 of s high, never
-  under a pixel.
+- The bars' tops stand 20, 12 and 4 px above the baseline at 416: the middle one halfway between the
+  others, rounded down where that falls on a half pixel (§22, 32l). Each bar is 0.0101 of s high,
+  never under a pixel. The gap between items is twice the symbol-to-value gap as rounded
+  (`Stats.ITEMS_PER_GAP`), so that the 2:1 holds on every screen.
 - Every rectangle and digit goes through the face (`Face.colourAt`, `fillRectangleAt`, `place` and
   `drawTextAt`, as the line's digits), which `StatsDrawnTest` records.
 - `tools/check-font-config.py` holds the widest group, three three-digit values, to every family's
   bitmaps: inside the gauge's inside (`GR − GD`) and clear of `AM`/`PM` and `BPM` above and of the
-  first bottom line below in the gauge layout; on the screen and clear of the plot's end labels and band
-  limits above in the centre layout. In the axis font at 21 px (#52), at 416 it is 232 px wide, with
-  20 px to spare inside the gauge, 25 under the labels and 74 over the bottom lines; in the centre, 30
-  px to the screen's edge and 30 under the plot's labels. The least room on any family is 11 px (280,
-  the gauge).
+  bottom line below in the gauge layout; on the screen and clear of the plot's end labels and band
+  limits above in the centre layout. At 28 px (#75), at 416 it is 283 px wide (cells of 17 px), 20
+  px under the labels and 71 over the bottom line in the gauge, and in the centre 12 px to the
+  screen's edge and 25 under the plot's labels.
+- **Open, for the owner (#75):** in the gauge layout that widest group, every value of three digits,
+  reaches **past the gauge's inside** at its lower corners: by 3 px at 416 (1 to 4 px on the other
+  families, 0 at 390), where the gauge's highest bars, at the oldest and newest ends of the sweep
+  (about 27° below the horizontal), can reach. Two-digit values leave room (a 2-, 2- and 3-digit group
+  is 249 px at 416, 17 px narrower each side). It is the approved mock's placement and size; the
+  checks (`tools/check-font-config.py`, `StatsDrawnTest`) allow it, up to 4 px, until the owner
+  decides: accept it, or raise the gauge layout's low/avg/high baseline (6 px at 416 clears every
+  family but 280 and 454, which need 10 and 9), a visible change of its own (§21).
 
 ## 12. The range arc
 
@@ -778,13 +800,13 @@ The plot never invents a value. A minute with no sample is simply missing (§16.
 
 | Case | What is drawn |
 |---|---|
-| **Empty**: no valid minute in the period (just installed with an empty system history, just cleared, or back after a long time on another face) | Centre: the baseline and `recording starts now`, axis font, dim, centred in the plot rectangle; no ticks, labels or marks. Gauge: the base arc and the same text; no marks and no bottom lines. No low/avg/high. The line as usual. With *Record history* off the text is `recording is off`. |
+| **Empty**: no valid minute in the period (just installed with an empty system history, just cleared, or back after a long time on another face) | Centre: the baseline and `recording starts now`, axis font, dim, centred in the plot rectangle; no ticks, labels or marks. Gauge: the base arc and the same text; no marks and no bottom line. No low/avg/high. The line as usual. With *Record history* off the text is `recording is off`. |
 | **Partial**: the recording covers less than the period | The axis always spans the whole period. Buckets before the first recorded minute are empty and draw nothing; the end labels are the period's, not the data's. |
 | **A gap**: empty buckets inside the period (the watch off the wrist, another face selected, a stretch the system's history no longer held) | Bars: no bar. Curve: the line and its fill stop at the last bucket before the gap and start again after it; a lone bucket is a point (§8). The gap is not bridged, dimmed or marked. |
 | **A thin bucket**: some of its minutes missing | Drawn at the mean of the minutes it has, like any other. |
-| The day period, later today | Buckets after the current one are empty; the "now" mark shows where today has got to. |
+| The day period, later today | Buckets after the current one are empty; the "now" mark, the red disk (§8.1), shows where today has got to, over the current bucket's bar or just above the baseline (inside the base arc) while that bucket has no data yet. |
 | No current heart rate | `--` and a grey heart (§6.6). The plot is unaffected. |
-| **The plot data is being rebuilt** (§16.7: a few seconds, and only on a first start, a change of period or after an absence of hours) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, bottom lines, low/avg/high or range arc. |
+| **The plot data is being rebuilt** (§16.7: a few seconds, and only on a first start, a change of period or after an absence of hours) | As *empty*, without the text: the line and the date, the baseline or the base arc, and nothing that depends on the data: no bars, curve, labels, marks, bottom line, low/avg/high or range arc. |
 | Distribution with few minutes | Bars are relative to the fullest band, and the top label says how long that is, so a short history reads as short. |
 
 Low, average and highest, the scale and the distribution are computed over the valid minutes only.
@@ -973,6 +995,7 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `showStats` | Low/avg/high | boolean | on, off | off | Premium. Lite: on |
 | `statColours` | Low/avg/high colours | boolean | on, off | off | Premium. Lite: off |
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
+| `intervalNames` | Interval names | number | 0 Short, 1 Long | 0 | Premium. Lite: 0 |
 | `colours` | Colours | number | 0 Ember, 1 Zones, 2 Ice, 3 Mono | 0 | Premium. Lite: 0 |
 | `rangeArc` | Range arc | boolean | on, off | off | Premium. Lite: off |
 | `rangeArcEnds` | Range arc ends | number | 0 40 to 190, 1 50 to 170, 2 Adaptive | 0 | Premium. Lite: 0 |
@@ -990,6 +1013,9 @@ Dependencies:
   effect with zones.
 - `layout` 1 applies to the timeline only: with the distribution selected, the centre layout is
   drawn and the setting keeps its value.
+- `intervalNames` names the period in the gauge's bottom line (§8.2, owner, 2026-12-04, #75): short,
+  `1h`, `1d`, `24h`, `1w`, or long, `1 hour`, `1 day`, `24 hours`, `1 week`; it has an effect in the
+  gauge layout only.
 - `rangeArc` has no effect while the plot is the gauge; `rangeArcEnds` only with it on;
   `statColours` only with `showStats` on.
 - 12 or 24 hours is the watch's own setting (§6.4) and has no entry.
@@ -1005,7 +1031,7 @@ selected period (§16.7) and redraws the plot (§16.8).
 ### 15.2 On the watch
 
 Every setting is changeable on the watch, in every edition (family rule): `getSettingsView()` returns
-the watch's own menu, a `WatchUi.Menu2`, with one row per setting, the fourteen of §15.1 in that
+the watch's own menu, a `WatchUi.Menu2`, with one row per setting, the fifteen of §15.1 in that
 order, the name as the label and the current value under it. *Select* steps a list to its next value
 and toggles a boolean; the phone and the watch read and write the same properties.
 
@@ -1045,7 +1071,7 @@ and toggles a boolean; the phone and the watch read and write the same propertie
 
 ### 15.3 Lite: the Premium settings starred
 
-Lite shows the same fourteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
+Lite shows the same fifteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
 the simulator):
 
 - its row is an `IconMenuItem` whose icon is an **amber star** at the row's right, with **no text**
@@ -1057,8 +1083,8 @@ the simulator):
 - it is **not dimmed**: a `Menu2` cannot dim a row **[doc, by absence: `Toybox/WatchUi/Menu2.html`,
   `MenuItem.html`]**, and the owner accepted that (2026-12-03, #57).
 
-Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `colours`, `rangeArc`,
-`rangeArcEnds`, `showDate`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
+Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `intervalNames` (#75),
+`colours`, `rangeArc`, `rangeArcEnds`, `showDate`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
 `clearHistory`.
 
 The star's side: the icon is passed with `:alignment => MENU_ITEM_LABEL_ALIGN_RIGHT`. The constant
@@ -1103,7 +1129,7 @@ is on the watch only (§22). Lite declares only its own five properties;
 Premium's `properties.xml` adds the rest (a Premium table joins Lite's, proved in Matrix Time).
 Settings files merge in the order of the resource path (seen in the compiled `*-settings.json`,
 SDK 9.3.0), so Lite's screen is a file of its own, `lite/resources-base/settings/settings.xml`, on
-Lite's resource path alone, and Premium's lists all fourteen in §15.1's order.
+Lite's resource path alone, and Premium's lists all fifteen in §15.1's order.
 
 ## 16. Recording, storage and retention
 
@@ -2033,6 +2059,7 @@ made it.
 | **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px; narrowed to `epix2pro47mm` until production builds start (#38). | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
 | **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
+| **Low/avg/high's widest group in the gauge** (#75) | As the approved mock places it, at 28 px: with three three-digit values its lower corners reach up to 3 px past the gauge's inside at 416 (up to 4 px on other families), where the highest bars at the sweep's two ends can reach; the checks allow it. | §11 | Raise the gauge layout's low/avg/high baseline (6 px at 416), or narrow the group in that layout: a visible change, to be shown first. |
 
 ### 21.1 The owner's open questions that this document answers by a call
 
@@ -2068,7 +2095,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | Always-on through a checkerboard that swaps every minute, in place of the 3 px shift, which left pixels lit all day by the mock's own check. | **Seen and accepted, 2026-12-02.** |
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
-| A menu of fourteen rows with *Record history* and *Clear history*; Lite's fixed settings starred. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); the row *Record history* is not yet confirmed (§21). |
+| A menu of fifteen rows (fourteen until *Interval names*, #75) with *Record history* and *Clear history*; Lite's fixed settings starred. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
 | The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. |
 
@@ -2132,6 +2159,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 32j | The fullest band's duration is rounded half up to tenths of an hour, so that it never reads `10.0h`; the simulator now does the same (§9.3, #17). |
 | 32k | The labels under the plot's baseline stand 33 px under it, past the marks along the axis, where the mock's `y + h + 5 + L(14)` (26 at 1.5x) brings them into the quarter marks; the plot gives up their whole drop and descent, 16 px, rather than the mock's `L(14) − 14`, 7 (§5.1, §8.1, #52). |
 | 32l | Low/avg/high's values are drawn a digit to a cell, so that an item's width follows its digit count and nothing moves as a digit changes (owner, mock 4: "digits never move or resize"); the simulator measures each value's own width. The symbol's middle bar stands 8 px above the baseline at 416, halfway between the others rounded down, where the simulator has 8.5 (§11, #48). |
+| 32m | The gauge's bottom line (#75; the approved mock's `bottomLine`): the short name's number and unit are drawn as two texts 0.08 em apart, since the font's space is a quarter of an em and it has no thinner one; the heart is the line's outline (§6.6) at the mock's size, its unit half of 0.70 em, in a box of 1.64 units; every gap is rounded to whole pixels at the font's own em. The interval names and the bounds' en dash are glyphs of their own font, `BottomLine`, which low/avg/high's values share. The day's "now" disk stands over the current bucket's middle, as the mock has it, and is drawn in the last bucket too, where the white tick it replaced was not. |
 | 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label and low/avg/high's values from it too (#52, #48), as the simulator draws them; the menu is the watch's own, in the watch's fonts (#57; §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |

@@ -77,6 +77,7 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | Colours | Ember | Ember, Zones, Ice, Mono |
 | Date | no | a setting |
 | Range arc | no | a setting, not drawn yet (#56) |
+| The gauge's interval names | short: `1h`, `24h` | short or long: `1 hour`, `24 hours` |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked with an amber
 star ([Settings](#settings)). Neither edition is released yet. The decisions behind the editions are
@@ -96,13 +97,13 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 * **The date** above the line, as `WED 2 DEC` (Premium).
 * **The timeline**, as bars (the default) or a curve with a dim fill, on a scale from the period's
   lowest to its highest value, the period's times at its ends; with no history at all it reads
-  `recording starts now`.
+  `recording starts now`. In the day period a small red dot over the current quarter hour marks now.
 * **The distribution**, as bars, one per band, each as high as its share of the fullest band, with
   the band limits under the boundaries and the fullest band's time at the top.
 * **Lowest, average and highest**, each a small symbol of three stacked bars and the value after it.
 * **Two layouts**: the line near the top with the plot under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in,
-  and the period's ends and the scale under it.
+  and one line under it: the period, a heart and the scale's bounds, as `24h ♥ 40–160`.
 * **Colours** (Premium): Ember, Garmin's zone colours, Ice and Mono.
 * **Always-on** (AMOLED): the time in grey and the plot as a thin grey line, through a checkerboard
   that swaps every minute, so that no pixel stays lit two minutes running.
@@ -127,6 +128,7 @@ as on the watch; a sideloaded face has none there.
 | Low/avg/high | On, Off | Off | always on |
 | Low/avg/high colours | On, Off | Off | off |
 | Layout | Plot in the centre, Plot as a gauge | Plot in the centre | follows the plot |
+| Interval names | Short (`1h`, `1d`, `24h`, `1w`), Long (`1 hour`, `1 day`, `24 hours`, `1 week`) | Short | short |
 | Colours | Ember, Zones, Ice, Mono | Ember | Ember |
 | Range arc | On, Off | Off | off |
 | Range arc ends | 40 to 190, 50 to 170, Adaptive | 40 to 190 | 40 to 190 |
@@ -139,6 +141,8 @@ as on the watch; a sideloaded face has none there.
   does nothing. The watch shortens a name or value too long for a starred row; which ones may be cut
   is in [`design/DESIGN.md`](design/DESIGN.md) §15.2. In the phone app Lite lists its own five
   settings only.
+* **Interval names** name the period in the line under the gauge, so it has an effect in the gauge
+  layout only.
 * **Not working yet**: the range arc and its ends (#56), and the two history rows: the face keeps no
   recording of its own until #15, so *Record history* has nothing to stop and *Clear history* nothing
   to erase. Their settings are stored, and take effect when those parts land.

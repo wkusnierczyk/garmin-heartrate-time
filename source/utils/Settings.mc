@@ -23,6 +23,7 @@ class Settings {
     static const SHOW_STATS = "showStats";
     static const STAT_COLOURS = "statColours";
     static const LAYOUT = "layout";
+    static const INTERVAL_NAMES = "intervalNames";
     static const COLOURS = "colours";
     static const RANGE_ARC = "rangeArc";
     static const RANGE_ARC_ENDS = "rangeArcEnds";
@@ -34,6 +35,11 @@ class Settings {
     enum {
         PLOT_TIMELINE,
         PLOT_DISTRIBUTION
+    }
+    // The gauge's bottom line names the interval short, 1h, or long, 1 hour (#75, BottomLine).
+    enum {
+        NAMES_SHORT,
+        NAMES_LONG
     }
     // The distribution's bands and range are Distribution's own values (BPM_10, ZONES; FIXED,
     // ADAPTIVE), not repeated here.
@@ -48,6 +54,7 @@ class Settings {
     var showStats as Boolean = false;
     var statColours as Boolean = false;
     var layout as Number = Layout.CENTRE;
+    var intervalNames as Number = NAMES_SHORT;
     var colours as Number = Colours.EMBER;
     var rangeArc as Boolean = false;
     var rangeArcEnds as Number = 0;
@@ -69,6 +76,7 @@ class Settings {
         s.distRange = PropertyUtils.getChoice(DIST_RANGE, s.distRange, 2);
         s.period = PropertyUtils.getChoice(PERIOD, s.period, 4);
         s.layout = PropertyUtils.getChoice(LAYOUT, s.layout, 2);
+        s.intervalNames = PropertyUtils.getChoice(INTERVAL_NAMES, s.intervalNames, 2);
         s.colours = PropertyUtils.getChoice(COLOURS, s.colours, 4);
         s.showStats = PropertyUtils.getBoolean(SHOW_STATS, s.showStats);
         s.statColours = PropertyUtils.getBoolean(STAT_COLOURS, s.statColours);
@@ -80,7 +88,8 @@ class Settings {
 
     // What is drawn: a copy of the stored settings with what the edition fixes. Lite has
     // the last 24 hours, Ember, no date, low / avg / high always shown and uncoloured, the
-    // fixed distribution range and no range arc, and its layout follows its plot: the
+    // fixed distribution range, no range arc and the interval's short names, and its layout
+    // follows its plot: the
     // timeline as the gauge, the distribution in the centre. In any edition the gauge is for
     // the timeline only. Record history is open in both editions.
     static function derive(stored as Settings, premium as Boolean) as Settings {
@@ -93,6 +102,7 @@ class Settings {
         o.showStats = stored.showStats;
         o.statColours = stored.statColours;
         o.layout = stored.layout;
+        o.intervalNames = stored.intervalNames;
         o.colours = stored.colours;
         o.rangeArc = stored.rangeArc;
         o.rangeArcEnds = stored.rangeArcEnds;
@@ -108,6 +118,7 @@ class Settings {
             o.rangeArc = false;
             o.rangeArcEnds = 0;
             o.layout = (o.plot == PLOT_TIMELINE) ? Layout.GAUGE : Layout.CENTRE;
+            o.intervalNames = NAMES_SHORT;
         }
         if (o.plot == PLOT_DISTRIBUTION) {
             o.layout = Layout.CENTRE;

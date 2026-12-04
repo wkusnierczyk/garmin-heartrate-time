@@ -103,20 +103,20 @@ class Face extends WatchUi.WatchFace {
 
     // The fonts the face loads, in this order: the time's (Saira Semi Condensed SemiBold, 52
     // at 416), the heart rate's (Medium, 52), AM/PM and BPM's (Medium, 26) and the date's
-    // (Medium, 22); and low / avg / high's values (#48), in the plot's small texts' font (Axis,
-    // Medium 21), the same font object as the plot's (prepare). fontFor says which an operation
-    // is drawn in.
+    // (Medium, 22); and low / avg / high's values (#48), in the gauge's bottom line's font
+    // (BottomLine, Medium 28; #75), the same font object as the plot's (prepare). fontFor says
+    // which an operation is drawn in.
     static function fontIds() as Array<ResourceId> {
-        return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.LineLabels, Rez.Fonts.Labels, Rez.Fonts.Axis]
+        return [Rez.Fonts.Time, Rez.Fonts.Figures, Rez.Fonts.LineLabels, Rez.Fonts.Labels, Rez.Fonts.BottomLine]
             as Array<ResourceId>;
     }
 
     // The plot's fonts, in this order: its small texts' (Axis: the scales, the timeline's end
     // labels, the distribution's labels, the empty-history text; Saira Semi Condensed Medium 21
-    // at 416) and the gauge's two bottom lines' (GaugeEnds, 24). PlotTextsTest draws the plots
+    // at 416) and the gauge's bottom line's (BottomLine, 28; #75). PlotTextsTest draws the plots
     // through Plot.draw in the fonts loaded from these.
     static function plotFontIds() as [ResourceId, ResourceId] {
-        return [Rez.Fonts.Axis, Rez.Fonts.GaugeEnds];
+        return [Rez.Fonts.Axis, Rez.Fonts.BottomLine];
     }
 
     // The index in fontIds of the font a part of the line is drawn in (LineLayout's roles);
@@ -227,8 +227,9 @@ class Face extends WatchUi.WatchFace {
         if (_axisFont == null) {
             var ids = plotFontIds();
             _axisFont = WatchUi.loadResource(ids[0]) as Graphics.FontType;
-            // The gauge's two bottom lines (#16), drawn through this face's drawTextAt.
-            _plot.endsFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
+            // The gauge's bottom line (#75), drawn through this face's drawTextAt and
+            // fillPolygonAt; low / avg / high's values are drawn in it too.
+            _plot.bottomFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
             _plot.setSink(self);
         }
         if (_widths == null) {
@@ -236,11 +237,11 @@ class Face extends WatchUi.WatchFace {
             // Dropped first, so that the old fonts and the new are never loaded together.
             _fonts = null;
             var fonts = [] as Array<Graphics.FontType>;
-            // Low / avg / high's font is the plot's axis font, loaded above and kept: the same
-            // object, not a second copy of it.
-            var axis = _axisFont;
+            // Low / avg / high's font is the plot's bottom line's, loaded above and kept: the
+            // same object, not a second copy of it.
+            var values = _plot.bottomFont;
             for (var i = 0; i < ids.size(); i++) {
-                fonts.add((i == fontFor(LineLayout.VALUE) && axis != null) ? axis
+                fonts.add((i == fontFor(LineLayout.VALUE) && values != null) ? values
                     : WatchUi.loadResource(ids[i]) as Graphics.FontType);
             }
             _fonts = fonts;
@@ -400,8 +401,8 @@ class Face extends WatchUi.WatchFace {
         }
     }
 
-    // The face's one call that draws a text of the line, of the gauge's two bottom lines
-    // (TimelineDraw, #16), of the distribution (DistributionDraw, #17) and of low / avg / high
+    // The face's one call that draws a text of the line, of the gauge's bottom line
+    // (TimelineDraw, #75), of the distribution (DistributionDraw, #17) and of low / avg / high
     // (#48); the one that fills the distribution's and low / avg / high's rectangles; and the
     // one that sets the colour of what the plot draws through them. LineDrawnTest's and the plot
     // tests' recording face overrides all three.
@@ -418,7 +419,7 @@ class Face extends WatchUi.WatchFace {
         dc.fillRectangle(x, y, w, h);
     }
 
-    // And the one that fills the heart.
+    // And the one that fills the heart, the line's and the gauge's bottom line's.
     function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {
         dc.fillPolygon(points);
     }

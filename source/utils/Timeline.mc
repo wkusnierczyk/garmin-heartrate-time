@@ -29,16 +29,18 @@ module Timeline {
     // 33 px: the end labels' baseline under the plot's baseline, so that a capital's top (0.7 of
     // 21) stands 2 px under the marks along the axis (DISK_DY + DISK_R) (#52).
     const HLABEL_DY = 0.0793;
-    const NOW_UP = 0.0144;          // 6 px: the day's "now" mark, above the baseline,
-    const NOW_DOWN = 0.0096;        //   and 4 px below it
     // §8.2, the gauge.
     const START = 0.75 * Math.PI;   // 135 degrees: the lower left, the oldest
     const SWEEP = 1.5 * Math.PI;    // 270 degrees clockwise, open at the bottom
     const INSET = 0.0072;           // 3 px: how far in the lowest value still reaches
     const BAR_TRIM = 0.003;         // 0.17 degrees off each side of a bar, when n <= 96
     const MARK_DR = 0.012;          // 5 px: the marks' radius beyond GR
-    const NOW_OUT = 0.012;          // 5 px: the day's "now" mark from GR + 5
-    const NOW_IN = 0.019;           //   to GR - 8
+    // Both layouts: the day's "now" mark (owner, 2026-12-04, #75), a red disk (Colours.now) of
+    // radius 3.5 px, its centre 9 px beyond the open bucket's bar or curve point: towards the
+    // centre in the gauge, above it in the centre layout; with no data in that bucket yet, 9 px
+    // inside the base arc or above the baseline. Not rounded: the disk is drawn anti-aliased.
+    const NOW_GAP = 0.021635;       // 9 px
+    const NOW_R = 0.008413;         // 3.5 px
 
     // §7.3: the scale from the lowest and the highest minute in the window, [lo, hi]: down and
     // up to tens, at least 40 apart; 40 to 120 for an empty history.
@@ -192,13 +194,28 @@ module Timeline {
         return t[1].format("%d") + " " + DateText.MONTHS[DateText.wrap(t[2] - 1, 12)];
     }
 
-    // The middle of each of the gauge's two bottom lines, dim between the two values.
-    const TO = " to ";
+    // ------------------------------------------------------------- the day's "now"
 
-    // Where " to ", toWidth wide, starts so that it is centred on cx: the part before it ends
-    // there, and the part after starts at its end (owner, 2026-12-03).
-    function toLeft(cx as Number, toWidth as Number) as Number {
-        return cx - toWidth / 2;
+    // The centre of the day's "now" disk in the centre layout, the plot from x, w wide, top, h
+    // high: over the middle of bucket k, NOW_GAP above its mean v's height (Timeline.y), or above
+    // the baseline when v is 0, the bucket having no data yet.
+    function nowCentre(x as Number, w as Number, n as Number, k as Number, v as Number, lo as Number, hi as Number,
+                       top as Number, h as Number, s as Number) as [Float, Float] {
+        var from = (v != 0) ? y(v, lo, hi, top, h) : (top + h).toFloat();
+        return [centreX(x, w, n, k), from - NOW_GAP * s] as [Float, Float];
+    }
+
+    // The same in the gauge, about (cx, cy): at bucket k's middle angle, NOW_GAP in from its
+    // mean v's radius (Timeline.radius), or from the base arc when v is 0.
+    function nowGauge(cx as Number, cy as Number, n as Number, k as Number, v as Number, lo as Number, hi as Number,
+                      r as Number, depth as Number, inset as Number, s as Number) as [Float, Float] {
+        var from = (v != 0) ? radius(v, lo, hi, r, depth, inset) : r.toFloat();
+        return point(cx, cy, midAngle(n, k), (from - NOW_GAP * s).toFloat());
+    }
+
+    // The disk's radius.
+    function nowRadius(s as Number) as Float {
+        return (NOW_R * s).toFloat();
     }
 
     // §13: what an empty history reads, in the plot's place.

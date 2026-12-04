@@ -64,9 +64,11 @@ the watch's fonts, so it has none here (#57):
 - **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
 - **`Labels`**, Saira Semi Condensed Medium: the date.
 - **`Axis`**, Saira Semi Condensed Medium, 21 px at 416: the plots' scale, the timeline's times at
-  its ends, the distribution's band limits and zone names, the empty-history text, and the
-  lowest, average and highest heart rate's values (#48).
-- **`GaugeEnds`**, Saira Semi Condensed Medium, 24 px at 416: the gauge's two bottom lines.
+  its ends, the distribution's band limits and zone names, and the empty-history text.
+- **`BottomLine`**, Saira Semi Condensed Medium, 28 px at 416: the line under the gauge (the
+  interval's names, the scale's bounds and their en dash), and the lowest, average and highest heart
+  rate's values (#75; they were in `Axis` before). It replaced `GaugeEnds`, 24 px, the gauge's two
+  bottom lines.
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which
 `make check-fonts` measures in every bitmap of the time and the figures.
@@ -104,7 +106,7 @@ resolution, and copied here by `make fonts`; never edit it by hand.
 | Line labels | HeartrateSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
 | Labels      | HeartrateSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
 | Axis        | HeartrateSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
-| Gauge ends  | HeartrateSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
+| Bottom line | HeartrateSemiCondensed medium   |                28 |                18 |                19 |                24 |                26 |                31 |                31 |                    22 |                    30 |
 <!-- fonts.md: end -->
 
 ## The fit

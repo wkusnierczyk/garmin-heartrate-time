@@ -25,8 +25,8 @@ module DevMenu {
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
-    // gauge's inside at the top and the date (the two bottom lines of #16 leave no room
-    // under the empty-history text). LABEL_GAP is the space kept
+    // gauge's inside at the top and the date (the gauge's bottom line leaves no room under
+    // the empty-history text). LABEL_GAP is the space kept
     // above it, LABEL_MAX the tallest label the band is made for (FONT_XTINY is 0.08 of the
     // screen at most among the device definitions); DevStatsTest checks both.
     const LABEL_GAP = 0.015;
@@ -60,7 +60,10 @@ module DevMenu {
             return [frame.cy - (frame.gaugeR - frame.gaugeD) + Geometry.len(LABEL_GAP, frame.s),
                     frame.dateBase - frame.dateSize];
         }
-        var top = frame.statsBase + Layout.descent(frame.valueSize) + Geometry.len(LABEL_GAP, frame.s);
+        // The values' digits reach nothing below their baseline: the band starts where it did
+        // with the values at the axis's size, before #75 made them larger, so that the label
+        // stays where the owner has seen it.
+        var top = frame.statsBase + Layout.descent(frame.axisSize) + Geometry.len(LABEL_GAP, frame.s);
         return [top, top + Geometry.len(LABEL_MAX, frame.s)];
     }
 

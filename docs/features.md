@@ -31,7 +31,9 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   highest value in tens, at least 40 apart; the times at the ends are the period's (the week's are
   dates), with marks between them. Where the history has nothing (the watch off the wrist, before it
   began) the plot has a gap, never a bridged line; with no history at all it reads `recording starts
-  now`.
+  now`. In the day period (Premium) a small red dot marks now: a little above the current quarter
+  hour's bar or curve point (in the gauge, a little towards the centre from it), or just above the
+  baseline (just inside the base arc) while that quarter hour has no reading yet (#75).
 - **The distribution**: how long the heart rate spent in each band over the period, as bars, always in
   the centre layout, each bar as high as its share of the fullest band and coloured by the band's middle
   value. The bands are 10 bpm wide (the default) or the wearer's own heart-rate zones from the watch's
@@ -47,6 +49,8 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   always-on, and not while the period has no reading. Lite always shows it, with the lit bar white.
   In Premium it is hidden by default (*Low/avg/high*), and a second setting colours the lit bars
   green, yellow and red (*Low/avg/high colours*), both on the watch and in the phone app. The values
+  are as large as the line under the gauge, 28 px on a 416 px screen, the symbols scaled with them, and
+  the items twice as far apart as a symbol from its value (#75). The values
   are drawn a digit to a cell, so they never shift as they change. They come from the same data as the plot, so until the
   face's own recording (#15) they cover only the six hours the watch's history holds.
 - **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
@@ -57,9 +61,10 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   64-colour screen each in a few palette steps.
 - **Two layouts**: the line near the top with the timeline under it, or the line in the middle with the
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in.
-  Under the gauge two centred lines give the period's ends and the scale, `10:45 AM to 10:45 AM` (on a
-  24-hour watch `10:45 to 10:45`) and `40 to 160`, each `to` at the screen's
-  centre. In Lite the wearer chooses the plot: the
+  Under the gauge one centred line names the period and gives the scale: the interval, a heart in dim
+  grey and the scale's bounds, `24h ♥ 40–160` (#75). The interval's names are a Premium setting,
+  *Interval names*: short, `1h`, `1d`, `24h`, `1w` (the default, and Lite's), or long, `1 hour`,
+  `1 day`, `24 hours`, `1 week`. In Lite the wearer chooses the plot: the
   timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
   layout is a setting, *Layout*; the distribution is always in the centre.
 - **Always-on** (AMOLED): the time in grey and the plot as a thin grey line (the timeline's curve, or

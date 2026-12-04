@@ -19,6 +19,7 @@ class SettingsTest {
         s.showStats = false;
         s.statColours = true;
         s.layout = Layout.CENTRE;
+        s.intervalNames = Settings.NAMES_LONG;
         s.colours = Colours.ICE;
         s.rangeArc = true;
         s.rangeArcEnds = 2;
@@ -40,6 +41,7 @@ class SettingsTest {
         Test.assertEqual(s.bands, Distribution.BPM_10);
         Test.assertEqual(s.distRange, Distribution.FIXED);
         Test.assertMessage(s.recordHistory, "recording is on by default (§17.3)");
+        Test.assertEqualMessage(s.intervalNames, Settings.NAMES_SHORT, "the interval's short names by default (#75)");
         return true;
     }
 
@@ -53,6 +55,7 @@ class SettingsTest {
         Test.assertEqual(o.colours, Colours.ICE);
         Test.assertEqual(o.rangeArcEnds, 2);
         Test.assertEqual(o.layout, Layout.CENTRE);
+        Test.assertEqualMessage(o.intervalNames, Settings.NAMES_LONG, "the interval's long names, as stored");
         Test.assertMessage(o.showDate && o.statColours && o.rangeArc && !o.showStats,
             "every switch as stored");
         return true;
@@ -73,7 +76,9 @@ class SettingsTest {
         Test.assertEqualMessage(o.theme, 1, "the timeline theme is Lite's to choose");
         Test.assertEqualMessage(o.bands, 1, "and the distribution's bands");
         Test.assertEqualMessage(o.layout, Layout.GAUGE, "Lite's timeline is the gauge");
-        Test.assertMessage(stored.showDate && stored.period == 3 && stored.layout == Layout.CENTRE,
+        Test.assertEqualMessage(o.intervalNames, Settings.NAMES_SHORT, "with the interval's short names (#75)");
+        Test.assertMessage(stored.showDate && stored.period == 3 && stored.layout == Layout.CENTRE
+            && stored.intervalNames == Settings.NAMES_LONG,
             "the stored settings are left as they were: a move to Premium finds them");
         stored.recordHistory = false;
         Test.assertMessage(!Settings.derive(stored, false).recordHistory && !Settings.derive(stored, true).recordHistory,
@@ -129,7 +134,7 @@ function aChoiceOutsideItsListIsTheDefault(logger as Test.Logger) as Boolean {
 }
 
 // The schema (DESIGN.md §15.1, #18): Lite's five settings are in every edition's table, and
-// Premium's nine in Premium's and the development build's alone; Lite reads their defaults.
+// Premium's ten in Premium's and the development build's alone; Lite reads their defaults.
 // Each is declared with its type. The values are not asserted: the simulator keeps the table
 // across runs (tools/check-settings.py holds the declared defaults to the design).
 (:test)
@@ -162,7 +167,8 @@ class DeclaredSettings {
 
     static function premiums() as Array<String> {
         return [Settings.PERIOD, Settings.DIST_RANGE, Settings.SHOW_STATS, Settings.STAT_COLOURS, Settings.LAYOUT,
-            Settings.COLOURS, Settings.RANGE_ARC, Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE] as Array<String>;
+            Settings.INTERVAL_NAMES, Settings.COLOURS, Settings.RANGE_ARC, Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE]
+            as Array<String>;
     }
 
     // Every menu row is one of the two lists, and each key is declared or not as want says,

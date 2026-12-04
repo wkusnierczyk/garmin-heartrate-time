@@ -15,13 +15,16 @@ import Toybox.Lang;
 // has, never which, and nothing moves when a digit changes (owner, mock 4).
 module Stats {
 
-    // §11 at 416: the symbol 14 px wide, its bars 3 px high, their tops 14, 8.5 and 3 px above
-    // the baseline; 7 px between the symbol and its value; 26 px between the items.
-    const SYMBOL_W = 0.034;
-    const BAR_H = 0.0072;
-    const TOP_RISE = 0.034;
-    const GAP = 0.017;
-    const ITEM_GAP = 0.0625;
+    // §11 at 416, with the values at 28 px, the gauge's bottom line's size, and the symbols
+    // scaled with them by 1.4 from the design's 20 (owner, 2026-12-04, #75): the symbol 19.6 px
+    // wide, its bars 4.2 px high, their tops 19.6, 11.9 and 4.2 px above the baseline; 9.8 px
+    // between the symbol and its value (20, 4, 20, 12 and 10 once rounded). Between the items,
+    // twice that gap, as rounded (ITEMS_PER_GAP): 20 px.
+    const SYMBOL_W = 0.04712;
+    const BAR_H = 0.0101;
+    const TOP_RISE = 0.04712;
+    const GAP = 0.02356;
+    const ITEMS_PER_GAP = 2;
 
     // The items, in the order drawn.
     enum {
@@ -54,9 +57,9 @@ module Stats {
         return BOTTOM - item;
     }
 
-    // How far above the baseline each bar's top stands, [top, middle, bottom]: 14, 8 and 3 px at
-    // 416. The middle bar is halfway between the other two, rounded down, since the design's 8.5
-    // falls on a half pixel: 3 px clear of the top bar and 2 of the bottom one at 416.
+    // How far above the baseline each bar's top stands, [top, middle, bottom]: 20, 12 and 4 px at
+    // 416. The middle bar is halfway between the other two, rounded down where that falls on a
+    // half pixel: at 416 the three bars stand 4 px apart.
     function rises(s as Number) as [Number, Number, Number] {
         var top = Geometry.len(TOP_RISE, s);
         var bottom = Geometry.stroke(BAR_H, s);
@@ -79,7 +82,7 @@ module Stats {
         var g = new Group();
         var symbol = symbolWidth(s);
         var gap = Geometry.len(GAP, s);
-        var between = Geometry.len(ITEM_GAP, s);
+        var between = ITEMS_PER_GAP * gap;
         var widths = [0, 0, 0] as Array<Number>;
         var total = 0;
         for (var i = 0; i < 3; i++) {

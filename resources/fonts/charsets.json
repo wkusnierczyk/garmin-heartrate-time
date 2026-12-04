@@ -20,7 +20,7 @@
         "fontId": "Axis"
     },
     {
-        "fontCharset": "ABCDEFGJLMNOPRSTUVY0123456789: ot",
-        "fontId": "GaugeEnds"
+        "fontCharset": "0123456789 \u2013adehkorsuwy",
+        "fontId": "BottomLine"
     }
 ]
