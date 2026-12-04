@@ -45,7 +45,9 @@ the store install rather than `make sideload`.
 
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
-(section 8).
+(section 8). The results so far are under `design/measurements/`, one file a day of measurements
+(the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; steps 4, 5, 6, 8 and 9
+still to run).
 
 ## The menu and the page
 

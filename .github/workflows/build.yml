@@ -214,7 +214,9 @@ jobs:
       # binary holds any of the development build's strings, with the development
       # binary as the control that must hold them all. make check runs the same
       # search without building, so on the bare runner above it sees the jungles
-      # alone; this is where it sees binaries.
+      # alone; this is where it sees binaries. It then compiles make graphics'
+      # capture builds of Lite and Premium (make check-capture), which nothing else
+      # builds, so a change that breaks capture/ fails here.
       #
       # DEVICE is named rather than left to the Makefile's default, which is a
       # developer's convenience and free to change.
@@ -298,19 +300,20 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # make, git and git-lfs for the reasons the build job gives. Two more:
+      # make, git and git-lfs for the reasons the build job gives. Three more:
       #
-      #   - netcat, which ubuntu:jammy does not carry. make sim probes port 1234
-      #     until the simulator accepts connections and gives up after sixty
+      #   - netcat and procps (pgrep), which ubuntu:jammy does not carry. make sim
+      #     (tools/sim.sh) probes ports 1234 to 1238 while a simulator process runs,
+      #     until the simulator accepts connections, and gives up after sixty
       #     seconds: a deterministic wait rather than a flat sleep;
       #   - xauth, which xvfb only Recommends and --no-install-recommends
       #     therefore skips; xvfb-run exits non-zero without it. xvfb itself is
       #     already in the image; naming it makes the dependency ours.
-      - name: Install make, git, git-lfs, netcat and xvfb
+      - name: Install make, git, git-lfs, netcat, procps and xvfb
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            make git git-lfs netcat-openbsd xvfb xauth
+            make git git-lfs netcat-openbsd procps xvfb xauth
 
       # lfs: true, and the SHA pin, for the reasons given in the checks job. The
       # test build compiles the same resources the app does.
@@ -351,3 +354,10 @@ jobs:
                                 DEVICE=epix2pro47mm \
                                 SDK_BIN=/connectiq/bin \
                                 DEV_KEY=/tmp/ci_key
+
+      # tools/sim.sh writes the simulator's own output to a file rather than to the
+      # job's log (a simulator holding make's stderr would hold any caller capturing
+      # it), so a failed run shows it here.
+      - name: The simulator's output
+        if: failure()
+        run: cat /tmp/connectiq-simulator.log || true

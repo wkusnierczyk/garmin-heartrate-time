@@ -11,15 +11,20 @@
          the plots' small texts at 1.5 times the former 14 (Axis, 21) and the gauge's two
          bottom lines (GaugeEnds, 24).
 
+         The bitmaps are named HeartrateSemiCondensed, not Saira: they are a Modified Version
+         of Saira Semi Condensed under the SIL OFL, which reserves the name "Saira" (#50).
+         make fonts cuts them from the unchanged SairaSemiCondensed-*.ttf beside this file,
+         read under the bitmaps' name (the Makefile's FONT_NAME; docs/fonts.md).
+
          The settings menu (#18, #57) is the watch's own Menu2, drawn in the watch's fonts: it
          needs none of these. -->
     <fonts>
-        <font id="Time" filename="SairaSemiCondensed-SemiBold-52.fnt" antialias="true" />
-        <font id="Figures" filename="SairaSemiCondensed-Medium-52.fnt" antialias="true" />
-        <font id="LineLabels" filename="SairaSemiCondensed-Medium-26.fnt" antialias="true" />
-        <font id="Labels" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
-        <font id="Axis" filename="SairaSemiCondensed-Medium-21.fnt" antialias="true" />
-        <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
+        <font id="Time" filename="HeartrateSemiCondensed-SemiBold-52.fnt" antialias="true" />
+        <font id="Figures" filename="HeartrateSemiCondensed-Medium-52.fnt" antialias="true" />
+        <font id="LineLabels" filename="HeartrateSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="Labels" filename="HeartrateSemiCondensed-Medium-22.fnt" antialias="true" />
+        <font id="Axis" filename="HeartrateSemiCondensed-Medium-21.fnt" antialias="true" />
+        <font id="GaugeEnds" filename="HeartrateSemiCondensed-Medium-24.fnt" antialias="true" />
     </fonts>
 
     <jsonData id="FontCharsets" filename="charsets.json"/>
