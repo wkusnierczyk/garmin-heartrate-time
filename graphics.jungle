@@ -1,0 +1,16 @@
+# The capture build for make graphics and make preview, and nothing else (#21).
+#
+# Layered over monkey.jungle and BEFORE the edition's jungle, which stays last (monkey.jungle
+# says why), so every shared setting comes from the one file that defines it:
+#
+#   monkeyc -f "monkey.jungle;graphics.jungle;lite.jungle" ...
+#   monkeyc -f "monkey.jungle;graphics.jungle;premium.jungle" ...
+#
+# This adds capture/, whose Now.mc answers the clock, the display mode, the plot's input and
+# the current heart rate from the moment in capture/Frame.mc and the day in capture/Day.mc, and
+# excludes source/Now.mc's (:live) definitions of the same functions. Fail-closed both ways:
+# without the exclusion, or with capture/ on another build's path, the build stops on a
+# redefinition in $.Now rather than compiling the fixed moment.
+base.sourcePath = $(base.sourcePath);capture
+# Added to, not replaced: the edition's jungle appends its own exclusions after this line.
+base.excludeAnnotations = $(base.excludeAnnotations);live

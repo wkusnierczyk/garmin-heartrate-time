@@ -160,7 +160,8 @@ EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
-        check-store check-release test-release test-checks check-settings clean help check-help
+        check-store check-capture check-capture-day check-release test-release test-checks check-settings check-garmin-graphics-generator \
+        install-garmin-graphics-generator graphics preview clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -494,12 +495,26 @@ check-dev-leak:
 	@python3 tools/check-dev-leak.py --beta-id "$(BETA_ID)"
 
 # The same check with the three builds made first, so that none is missing or stale.
-## Build Lite, Premium and the development build for DEVICE, then check-dev-leak [DEVICE DEV_KEY]
+## Build Lite, Premium and the development build for DEVICE, then check-dev-leak and check-capture [DEVICE DEV_KEY]
 check-store:
 	@$(SUBMAKE) --no-print-directory build EDITION=lite
 	@$(SUBMAKE) --no-print-directory build EDITION=premium
 	@$(SUBMAKE) --no-print-directory build EDITION=dev
 	@python3 tools/check-dev-leak.py --require --beta-id "$(BETA_ID)"
+	@$(SUBMAKE) --no-print-directory check-capture
+
+# The capture builds of make graphics (graphics.jungle before the edition's jungle) are
+# compiled by nothing else, so a change to the face that breaks capture/ would show only at
+# the next make graphics. They go to gen/, under names check-dev-leak does not search, and
+# never over a store build.
+## Compile make graphics' capture builds of Lite and Premium for DEVICE, into gen/ [DEVICE DEV_KEY]
+check-capture:
+	@mkdir -p gen
+	@for edition in lite premium; do \
+	  $(SUBMAKE) --no-print-directory build EDITION=$$edition \
+	    JUNGLES="monkey.jungle;graphics.jungle;$$edition.jungle" OUTPUT=gen/capture-$$edition.prg \
+	    || exit 1; \
+	done
 
 # What release.yml checks before it builds anything, run here before the tag exists: the
 # released editions' manifests are not ahead of VERSION, CHANGELOG.md has a dated,
@@ -539,8 +554,106 @@ check-settings:
 	@echo "Checking the settings against the design..."
 	@python3 tools/check-settings.py
 
-## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the tests of the release and id checks, and the help
-check: check-manifests check-fonts check-settings check-dev-leak test-release test-checks check-help
+# capture/Day.mc is written by tools/make-graphics.py --write-day from the day it describes;
+# this checks the two still agree. Pure Python: neither the generator nor Docker.
+## Check that capture/Day.mc is the day tools/make-graphics.py describes
+check-capture-day:
+	@echo "Checking the capture build's day..."
+	@python3 tools/make-graphics.py --check-day
+
+## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the capture day, the tests of the release and id checks, and the help
+check: check-manifests check-fonts check-settings check-dev-leak check-capture-day test-release test-checks check-help
+
+# The store and README images (#21), captured by garmin-graphics-generator: the Connect IQ
+# simulator in a container under Xvfb, so Docker and nothing else -- no desktop simulator,
+# no GUI, no macOS screen-recording permission. The container is CI's tester image, a
+# private package: docker login ghcr.io first. tools/make-graphics.py holds the inventory,
+# the screens each image shows; each is a build of its own through graphics.jungle, layered
+# before the edition's jungle, with the clock fixed at 10:08 and a fixed day of heart rate
+# for the plot (source/Now.mc, capture/). On an arm64 Mac the image runs emulated, a minute
+# or so a build.
+#
+# Run make graphics again whenever what the face draws changes: nothing reports the images
+# stale. They are deterministic, the same face drawing the same images, but for the hero's
+# placement, which is random: look at the draft and run again if it is poor.
+#
+# The tool runs in GRAPHICS_PYTHON, which must have it installed. It is not on PyPI, so
+# install-garmin-graphics-generator installs it from its tag, in a virtual environment of
+# its own, GRAPHICS_VENV, and GRAPHICS_PYTHON is that environment's Python once it exists,
+# as in Climber Time. 0.8.1 is the release the targets were written and run against
+# (tools/make-graphics.py), with Pillow GRAPHICS_PILLOW_VERSION, Climber Time's and the
+# family's pin, so that the icons (#20) can compare pixels with it.
+## The generator's virtual environment, which install-garmin-graphics-generator replaces
+GRAPHICS_VENV ?= $(HOME)/.local/share/venvs/garmin-graphics-generator
+# test -x, not $(wildcard): wildcard splits a path with spaces, and reads [ and * as patterns.
+## The Python graphics and preview run in: GRAPHICS_VENV's, else python3
+GRAPHICS_PYTHON ?= $(shell test -x "$(GRAPHICS_VENV)/bin/python" && printf '%s' "$(GRAPHICS_VENV)/bin/python" || echo python3)
+# The same choice as the scaler's environment (FONT_SCALER_PYTHON, above), for the same reason.
+## The Python to build the generator's environment on; empty tries /usr/bin/python3, then python3
+GRAPHICS_VENV_PYTHON ?=
+## The container platform for graphics and preview; the tester image is amd64 only
+PLATFORM ?= linux/amd64
+GRAPHICS_TOOL_VERSION := 0.8.1
+GRAPHICS_TOOL_REPO := https://github.com/wkusnierczyk/garmin-graphics-generator
+GRAPHICS_PILLOW_VERSION := 11.3.0
+# Prints the generator's version in $(1), a Python, or nothing.
+graphics_tool_version = "$(1)" -c 'from importlib.metadata import version; print(version("garmin_graphics_generator"))' 2>/dev/null
+
+define require_graphics_tool
+@"$(GRAPHICS_PYTHON)" -c 'import sys; from importlib.metadata import version; \
+  number = lambda v: tuple(int(part) for part in v.split(".")[:3]); \
+  raise SystemExit(number(version("garmin_graphics_generator")) < number(sys.argv[1]))' \
+  '$(GRAPHICS_TOOL_VERSION)' 2>/dev/null || { \
+  echo "make $@ needs garmin-graphics-generator $(GRAPHICS_TOOL_VERSION) or newer, installed for"; \
+  echo "GRAPHICS_PYTHON ($(GRAPHICS_PYTHON)). Install it into GRAPHICS_VENV with:"; \
+  echo "  make install-garmin-graphics-generator"; exit 1; }
+endef
+
+## Check that GRAPHICS_PYTHON has garmin-graphics-generator, new enough for the images [GRAPHICS_PYTHON]
+check-garmin-graphics-generator:
+	$(require_graphics_tool)
+	@echo "garmin-graphics-generator $$($(call graphics_tool_version,$(GRAPHICS_PYTHON))) for $(GRAPHICS_PYTHON)."
+
+# The package with its dependencies (rembg, for the hero, among them) and Pillow at
+# GRAPHICS_PILLOW_VERSION, in one resolve; then checked for the version, and for that Pillow.
+## Install garmin-graphics-generator in its own environment, GRAPHICS_VENV [GRAPHICS_VENV GRAPHICS_VENV_PYTHON]
+install-garmin-graphics-generator:
+	@$(call make_venv,$(GRAPHICS_VENV),$(GRAPHICS_VENV_PYTHON),GRAPHICS_VENV_PYTHON); \
+	echo "Installing garmin-graphics-generator $(GRAPHICS_TOOL_VERSION) and Pillow $(GRAPHICS_PILLOW_VERSION)..."; \
+	"$$venv/bin/python" -m pip install --quiet --disable-pip-version-check \
+	  "garmin-graphics-generator @ git+$(GRAPHICS_TOOL_REPO)@v$(GRAPHICS_TOOL_VERSION)" \
+	  "Pillow==$(GRAPHICS_PILLOW_VERSION)" || { echo "pip install failed."; restore; exit 1; }; \
+	got=$$($(call graphics_tool_version,$$venv/bin/python)); \
+	$(call version_at_least,$$got,$(GRAPHICS_TOOL_VERSION)) || { \
+	  echo "The installed garmin-graphics-generator is not $(GRAPHICS_TOOL_VERSION) or newer."; restore; exit 1; }; \
+	"$$venv/bin/python" -c 'import garmin_graphics_generator.cli' || { \
+	  echo "The installed garmin-graphics-generator does not import."; restore; exit 1; }; \
+	pil=$$("$$venv/bin/python" -c 'import PIL; print(PIL.__version__)' 2>/dev/null); \
+	test "$$pil" = "$(GRAPHICS_PILLOW_VERSION)" || { \
+	  echo "The environment has Pillow $${pil:-none}, not $(GRAPHICS_PILLOW_VERSION)."; restore; exit 1; }; \
+	trap - INT TERM; rm -rf "$$old"; \
+	echo "Installed garmin-graphics-generator $$got, with Pillow $$pil, in $$venv."
+
+# On the reference product, epix2pro47mm, whatever DEVICE says: the images show what CI
+# builds and tests. Writes store/lite/graphics/ and store/premium/graphics/: <App>Capture.png,
+# the first frame's raw screen; <App>1.png and on, the gallery at 200 px, which the README
+# uses too; <App>Cover.png, 500 x 500; and <App>Hero-draft.png with its 900 x 450 banner.
+# Never <App>Hero.png, the name a published hero takes (tools/hero-prompt.txt).
+## Capture the store gallery, the cover and a draft hero into store/<edition>/graphics [PLATFORM GRAPHICS_PYTHON]
+graphics:
+	$(require_graphics_tool)
+	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py $(if $(PLATFORM),--platform $(PLATFORM),)
+
+# The same frames as make graphics, at full size and on a labelled contact sheet, for
+# review, and as the inputs of tools/hero-prompt.txt. Writes nothing outside PREVIEW_DIR,
+# which is gitignored.
+PREVIEW_DIR := .dev/scratchpad/preview
+## Capture the gallery's frames at full size, on a contact sheet in .dev/scratchpad/preview [DEVICE PLATFORM GRAPHICS_PYTHON]
+preview:
+	$(require_graphics_tool)
+	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py --preview $(PREVIEW_DIR) -d $(DEVICE) \
+	  $(if $(PLATFORM),--platform $(PLATFORM),)
+	@echo "Contact sheet: $(PREVIEW_DIR)/contact-sheet.png"
 
 ## Remove build output
 clean:

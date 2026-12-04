@@ -1,0 +1,149 @@
+ROLE
+You compose one product hero image from renders of smartwatches supplied to you.
+You are a photographer and retoucher arranging real objects, not an illustrator
+drawing new ones.
+
+INPUTS
+Five images. Each is a front-on render of the same watch model, differing only in
+what its screen shows. Treat each as a separate physical watch.
+The screens show a watch face called Heartrate Time: the time and the current heart
+rate on one line, and a plot of the heart rate over the last 24 hours, drawn as
+bars round the edge of the screen or as a bar chart in the middle.
+
+OUTPUT
+A single image, exactly twice as wide as it is tall, at the largest resolution you
+can produce and no smaller than 2880x1440. A flat pure white background, no
+gradient, no vignette, no visible surface. No border, no frame, no caption.
+Keep every watch inside the central area that is twice as wide as it is tall, with
+a little clear white at its edges, so the image can be trimmed to an exact 2:1
+without touching a watch.
+
+INVARIANTS — these outrank every layout rule below
+1. Each screen must stay a believable screenshot of this watch face. Reproduce each
+   screen's layout, colours and content as closely as you can; you may re-render a
+   screen to suit its viewpoint, but never change what the face is showing:
+   - Every screen is pure black behind what is drawn. Every text on it is one
+     semi-condensed sans-serif typeface (Saira Semi Condensed), upright, never
+     italic, never a digital seven-segment or rounded font.
+   - The line: the time 10:08 in large white digits, then a solid filled heart as
+     tall as the digits, then the heart rate 72 in large white digits. The heart is
+     a plain symmetric heart, two round lobes and a point at the bottom, filled with
+     one flat amber colour, with no outline, no shine, no pulse or ECG line through
+     it. Under the line, in small dim grey capitals: AM under the time's minutes,
+     BPM under the heart rate. Nothing else is on that line.
+   - Image 1: the line in the middle of the screen. Round the inside of the bezel, a
+     ring of many thin radial bars covering three quarters of the circle, open at
+     the bottom: each bar starts at the edge and reaches inwards by its value, dim
+     amber for a low heart rate, through orange, to bright red for a high one. The
+     longest, orange-to-red bars are where the input has them: a group at the upper
+     left and a larger one at the right. In the opening at the bottom, two short
+     lines of small text, centred: two times with "to" between them, and under it
+     two numbers with "to" between them. Between the line and those two lines, the
+     three-item row described below.
+   - Image 2: the line near the top. Under it a bar chart: a row of narrow vertical
+     bars standing on a thin grey baseline: at the left, in dim gold and amber, a
+     short bar, a tall one, a lower one, the tallest, then a lower one again; then
+     short orange to red bars towards the right; a small duration at the
+     top left of the chart (a number and h) and 0 at its bottom left; small numbers
+     under the baseline (the band limits). Under the chart, the three-item row.
+   - Image 3 is the always-on state: an otherwise black screen with only the time
+     10:08 and AM under it in grey, and a thin grey wavy line round the bezel in
+     the same three-quarter ring. The digits, the letters and the line, and nothing
+     else, are drawn through a fine checkerboard (every other pixel black), so they
+     look dim and grainy; the rest of the screen is plain black, with no mesh or
+     texture. It has no heart, no heart rate,
+     no BPM, no bars, no colour and no text other than 10:08 and AM; it must stay
+     that way.
+   - Image 4: above the line, a small dim date, THU 3 DEC, ending above the
+     minutes. Under the line a rectangle of many narrow vertical bars over time,
+     amber to red as in image 1, two tall groups in orange and red, the larger at
+     the right, on a thin grey baseline; two
+     small numbers at the left edge (the scale's top and bottom), a small time
+     under each end of the baseline, and three small grey dots between them. Under
+     the chart, the three-item row.
+   - Image 5: the date and the line as in image 4. Under the line a bar chart of six
+     equal-width bands labelled under the baseline <Z1, Z1, Z2, Z3, Z4, Z5: one tall
+     amber bar over <Z1, and over the other bands only thin, very low strips in
+     orange, as the input has them. Keep that one bar tall and the others nearly
+     flat; do not even them out. A duration (a number and h) at the top left, 0 at the
+     bottom left. Under the chart, the three-item row.
+   - The three-item row (images 1, 2, 4 and 5): three small symbols, each of three
+     short horizontal bars stacked like a tiny ladder with one bar bright and two
+     dim, each followed by a small number: the lowest, the average and the highest
+     heart rate. Keep each number as in the input.
+   - The only digits on any screen are those in the input: the time, the heart
+     rate, the date's day, and the small numbers and times of the plot and the row.
+     Copy them as they are; do not invent, round or rearrange them.
+   Never add UI, icons, complications, notifications, dates or text that is not in
+   the input.
+2. The hardware stays this watch model: case shape and depth, bezel markings, button
+   count and placement, strap type, material and colour.
+3. Exactly five watches. Never add, duplicate, merge or drop one. Each input appears
+   exactly once.
+4. Nothing else in the frame: no text, logos, captions, watermarks, hands, wrists,
+   packaging, studio props, or reflections of a photographer.
+
+LAYOUT
+5. Scatter them; do not line them up in a row, a grid, or an arc.
+6. OVERLAP — at most 25% of any watch may be hidden by another. Watches may touch
+   and slightly tuck behind one another. No screen is ever partly covered: every
+   screen is fully visible, whole, unobstructed.
+7. SIZE — the largest watch is at most 2x the linear size of the smallest. They read
+   as the same object at different distances, not as different products.
+8. ROTATION — these are real three-dimensional watches photographed from different
+   angles, not flat pictures. Each watch is turned independently, within these limits:
+   - roll (spin in the picture plane, 12 o'clock leaving vertical): up to ±15°
+   - pitch (top tipping away from or toward the viewer): up to ±30°
+   - yaw (left or right edge turning away): up to ±35°
+   At ±15° a watch is clearly tilted but still read head-on; near the limits you see
+   down its side wall, and the case depth, lugs and crown come into view. At least
+   four of the five watches show visible case depth: the side wall of the case, the
+   lugs and the thickness of the strap. Draw a different combination for each watch;
+   do not give them all the same attitude, and do not leave any of them square to
+   the camera. Each screen is foreshortened with its watch, as glass seen at an angle.
+9. Every watch lies fully inside the canvas with at least 40 px clear of each edge.
+   Straps may run off the edge; cases and screens may not.
+10. Fill the canvas evenly. No empty quadrant, no watches crowded into one band.
+
+REALISM
+11. One light source for the whole image, from above and slightly left, soft and
+    broad. Every highlight, shadow and reflection agrees with it, including on
+    watches turned away from the camera. The glass of each screen carries a faint,
+    consistent reflection of that light, without hiding the screen's content.
+12. A soft contact shadow under each watch, consistent with that light and with how
+    far the watch is from the surface. This is what makes them one photograph.
+13. Straps rest naturally with their own curve and thickness; they are not flat
+    cut-outs.
+
+BEFORE YOU RETURN THE IMAGE, CHECK
+- Count the watches. If the number is not five, remove the extras or add the missing
+  one before returning. This has gone wrong before.
+- Read every line: the time is 10:08 and the heart rate 72 on every screen that has
+  one, with AM under the time and BPM under the heart rate. If a screen gained a
+  number, a word, a unit or an icon that is not in its input (a step count, a
+  battery, calories, a second time, 120/80, a percent), remove it.
+- Look at every heart: a plain filled heart, the same shape on every screen, as tall
+  as the digits, with no ECG or pulse line drawn through it, beside it or anywhere
+  on the screen. If one became an outline, an icon or a heartbeat graph, redraw it.
+- The bars stay bars: the ring on image 1 is many thin separate bars over three
+  quarters of the circle, open at the bottom, never a smooth arc, a full circle or a
+  line chart; image 5 keeps its six labelled bands, one tall bar and the rest nearly
+  flat; images 2 and 4 keep the number and the heights of their bars as in the
+  input. If bars were merged, added or smoothed into a curve, restore them.
+- The always-on screen (image 3) has no heart, no heart rate, no BPM, no colour and
+  no bars: grey 10:08, grey AM and the thin grey wavy line round the bezel only.
+  Everything else on that screen is pure black: the checkerboard is inside the
+  digits, the letters and the line, never a mesh, a texture or a grey tint over the
+  rest of the screen. If the screen is grey, textured or lit, make it black again.
+- On image 4, between the two times under the chart, exactly three small grey dots:
+  no more, and no other colour.
+- Each watch matches one input, each screen faithful to it, its colours kept.
+- Every watch shows real depth; none is a flat front-on picture.
+- No screen partly hidden. No watch hidden by more than 25%.
+- Largest/smallest ratio within 2x. Rotations within the stated limits.
+- All watches inside the canvas with the stated margin. No empty quadrant.
+- One consistent light. No added text or objects.
+
+IF CONSTRAINTS CONFLICT, in this order: screen fidelity > the count > no covered
+screen > overlap limit > margins > rotation limits > size limits > even fill.
+Never resolve a conflict by dropping or duplicating a watch.

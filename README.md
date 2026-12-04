@@ -6,7 +6,7 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time, the current heart rate, and a plot of the heart rate over the last hour, the day, the last 24
 hours or the week.
 
-<!-- TODO (#21): the hero image goes here, made from the face's own captures; the capture targets come with #21. -->
+![Heartrate Time on five watches: the timeline as a gauge, the distribution, always-on, the timeline in the centre and the distribution by zones](store/lite/graphics/HeartrateTimeHero-small.png)
 
 Not released yet: Heartrate Time is in development, towards its first release, Lite 0.1.0. Until then
 it is built from this repository and sideloaded (see [Installation](#installation)). What changes between releases will be in
@@ -84,7 +84,8 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
 
-<!-- TODO (#21): a capture of each layout and plot goes beside these, from the capture targets #21 adds. -->
+<img src="store/lite/graphics/HeartrateTime1.png" align="right" width="200" alt="Heartrate Time at 10:08 AM, the last 24 hours as a gauge round the bezel, with the lowest, average and highest heart rate">
+<img src="store/premium/graphics/HeartrateTimePremium1.png" align="right" width="200" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the last 24 hours as bars in the centre">
 
 * **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52 px
   high on a 416 px screen. `AM` or `PM` under the time on a 12-hour watch, `BPM` under the heart rate.
@@ -215,7 +216,8 @@ One source tree builds three apps: Lite, Premium, and the **development build**,
 face is in development, which adds a switch between Lite and Premium and a page of measurements, and
 is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
 are in [Development](docs/development.md); the development build's store beta in
-[The store beta](docs/beta.md).
+[The store beta](docs/beta.md); the store and README images, and the hero, in
+[Store and README images](docs/graphics.md).
 
 ## Licence
 
