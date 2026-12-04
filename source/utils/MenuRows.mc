@@ -19,12 +19,12 @@ module MenuRows {
     }
 
     // The rows, each by the property it stands for, in §15.1's order (the simulator's
-    // switches'). The same fourteen in every edition: Lite shows Premium's locked.
+    // switches'). The same fifteen in every edition: Lite shows Premium's locked.
     function keys() as Array<String> {
         return [Settings.PLOT, Settings.PERIOD, Settings.THEME, Settings.BANDS, Settings.DIST_RANGE,
-            Settings.SHOW_STATS, Settings.STAT_COLOURS, Settings.LAYOUT, Settings.COLOURS, Settings.RANGE_ARC,
-            Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE, Settings.RECORD_HISTORY, Settings.CLEAR_HISTORY]
-            as Array<String>;
+            Settings.SHOW_STATS, Settings.STAT_COLOURS, Settings.LAYOUT, Settings.INTERVAL_NAMES, Settings.COLOURS,
+            Settings.RANGE_ARC, Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE, Settings.RECORD_HISTORY,
+            Settings.CLEAR_HISTORY] as Array<String>;
     }
 
     function kindOf(key as String) as Number {
@@ -80,6 +80,9 @@ module MenuRows {
         }
         if (key.equals(Settings.LAYOUT)) {
             return s.layout;
+        }
+        if (key.equals(Settings.INTERVAL_NAMES)) {
+            return s.intervalNames;
         }
         if (key.equals(Settings.COLOURS)) {
             return s.colours;
@@ -143,6 +146,9 @@ module MenuRows {
         if (key.equals(Settings.LAYOUT)) {
             return Rez.Strings.SettingLayout;
         }
+        if (key.equals(Settings.INTERVAL_NAMES)) {
+            return Rez.Strings.SettingIntervalNames;
+        }
         if (key.equals(Settings.COLOURS)) {
             return Rez.Strings.SettingColours;
         }
@@ -182,6 +188,9 @@ module MenuRows {
         }
         if (key.equals(Settings.LAYOUT)) {
             return [Rez.Strings.LayoutCentre, Rez.Strings.LayoutGauge] as Array<ResourceId>;
+        }
+        if (key.equals(Settings.INTERVAL_NAMES)) {
+            return [Rez.Strings.NamesShort, Rez.Strings.NamesLong] as Array<ResourceId>;
         }
         if (key.equals(Settings.COLOURS)) {
             return [Rez.Strings.ColoursEmber, Rez.Strings.ValueZones, Rez.Strings.ColoursIce, Rez.Strings.ColoursMono]

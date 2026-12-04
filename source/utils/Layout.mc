@@ -30,22 +30,23 @@ module Layout {
     const CENTRE_STATS = 0.822;
 
     // §5.2, plot as a gauge: the line's block, the digits and the labels under them, centred
-    // on cy (the baseline at 214); the date 12 above the digits' top (166), low/avg/high 40
-    // under the labels' baseline (278), and the empty-history text 42 under that (320).
+    // on cy (the baseline at 214); the date 12 above the digits' top (166), low/avg/high 34
+    // under the labels' baseline (272: 6 px above the 278 of #48, so that the widest group at
+    // 28 px clears the gauge's inside; owner, 2026-12-04, #75, and further where a screen needs
+    // it, Stats.gaugeBase), and the empty-history text 42 under 278 (320).
     const GAUGE_R = 0.481;
     const GAUGE_D = 0.106;
     const GAUGE_DATE = 0.399;
     const GAUGE_LINE = 0.514;
-    const GAUGE_STATS = 0.668;
+    const GAUGE_STATS = 0.6538;
     const GAUGE_EMPTY = 0.769;
-    // The gauge's two bottom lines (owner, 2026-12-03, #16): the period's ends and the scale,
-    // each "from to to" with its "to" centred on cx, in Saira Semi Condensed Medium 24 (owner, on
-    // the wrist, 2026-12-03, #52; 24/416 to five places, so that it rounds as the font scaler
-    // does on every screen, 22 at 390). The scale's baseline at 398 at 416, the ends' at
-    // 398 - round(1.2 x 24) = 369. In place of the end labels and the ruler.
-    const GAUGE_ENDS = 0.8870;
-    const GAUGE_SCALE = 0.9567;
-    const ENDS_SIZE = 0.05769;
+    // The gauge's bottom line (owner, 2026-12-04, #75): the interval, a heart and the scale's
+    // bounds, one line centred on cx (BottomLine), in Saira Semi Condensed Medium 28 (28/416 to
+    // five places, so that it rounds as the font scaler does on every screen, 26 at 390). Its
+    // baseline at 370 at 416, where the upper of the two lines it replaced stood (369 at 24 px):
+    // the lower one had too little room on a round screen.
+    const GAUGE_BOTTOM = 0.8894;
+    const BOTTOM_SIZE = 0.06731;
 
     // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM and BPM
     // (26) and the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
@@ -65,11 +66,11 @@ module Layout {
     // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
     // half size x 0.75 + 4).
     const LABEL_DROP = 0.058;
-    // §6.7: the plots' small texts, 21, 1.5 times the former 14 (owner, 2026-12-03, #52), and
-    // low / avg / high's values, drawn in the same font (#48). The axis's is 21/416 to five
-    // places, so that it rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
-    // (tools/check-font-config.py).
-    const VALUE_SIZE = 0.05048;
+    // §6.7: the plots' small texts, 21, 1.5 times the former 14 (owner, 2026-12-03, #52), 21/416
+    // to five places, so that it rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
+    // (tools/check-font-config.py); and low / avg / high's values, at the gauge's bottom line's
+    // size and in its font (owner, 2026-12-04, #75).
+    const VALUE_SIZE = 0.06731;
     const AXIS_SIZE = 0.05048;
     // Below its baseline a Saira Semi Condensed label's ink reaches at most this much of its
     // size, rounded up: the g of "recording", 4 px of 21 at 416 and 3 of 13 at 260. The line's
@@ -106,14 +107,13 @@ module Layout {
         var plotH as Number = 0;
 
         // The gauge (#16): the radius a bar starts at, how far the highest value reaches
-        // inwards, the baseline of "recording starts now", and the baselines of the two bottom
-        // lines, the period's ends and the scale, with their size.
+        // inwards, the baseline of "recording starts now", and the bottom line's baseline and
+        // size (#75).
         var gaugeR as Number = 0;
         var gaugeD as Number = 0;
         var emptyBase as Number = 0;
-        var endsBase as Number = 0;
-        var scaleBase as Number = 0;
-        var endsSize as Number = 0;
+        var bottomBase as Number = 0;
+        var bottomSize as Number = 0;
 
         // Text sizes, the font's em in pixels, as the design has them, for what is placed
         // against them. The line's own are read from its fonts (em), never from the frame.
@@ -169,9 +169,8 @@ module Layout {
             f.gaugeR = Geometry.len(GAUGE_R, s);
             f.gaugeD = Geometry.len(GAUGE_D, s);
             f.emptyBase = Geometry.at(GAUGE_EMPTY, s, height);
-            f.endsBase = Geometry.at(GAUGE_ENDS, s, height);
-            f.scaleBase = Geometry.at(GAUGE_SCALE, s, height);
-            f.endsSize = Geometry.len(ENDS_SIZE, s);
+            f.bottomBase = Geometry.at(GAUGE_BOTTOM, s, height);
+            f.bottomSize = Geometry.len(BOTTOM_SIZE, s);
         } else {
             f.dateBase = Geometry.at(CENTRE_DATE, s, height);
             f.lineBase = Geometry.at(CENTRE_LINE, s, height);

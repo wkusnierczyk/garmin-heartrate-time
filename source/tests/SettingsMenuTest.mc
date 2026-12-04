@@ -50,20 +50,20 @@ class SettingsMenuTest {
 
     // §15.1's order, spelt out.
     static function designOrder() as Array<String> {
-        return ["plot", "period", "theme", "bands", "distRange", "showStats", "statColours", "layout", "colours",
-            "rangeArc", "rangeArcEnds", "showDate", "recordHistory", "clearHistory"] as Array<String>;
+        return ["plot", "period", "theme", "bands", "distRange", "showStats", "statColours", "layout", "intervalNames",
+            "colours", "rangeArc", "rangeArcEnds", "showDate", "recordHistory", "clearHistory"] as Array<String>;
     }
 
     static function designLocked() as Array<String> {
-        return ["period", "distRange", "showStats", "statColours", "layout", "colours", "rangeArc", "rangeArcEnds",
-            "showDate"] as Array<String>;
+        return ["period", "distRange", "showStats", "statColours", "layout", "intervalNames", "colours", "rangeArc",
+            "rangeArcEnds", "showDate"] as Array<String>;
     }
 
     (:test)
     static function theRowsAreTheDesignsInItsOrder(logger as Test.Logger) as Boolean {
         var keys = MenuRows.keys();
         var want = designOrder();
-        Test.assertEqualMessage(keys.size(), want.size(), "fourteen rows");
+        Test.assertEqualMessage(keys.size(), want.size(), "fifteen rows");
         for (var i = 0; i < want.size(); i++) {
             Test.assertMessage(want[i].equals(keys[i]), "row " + i + " is " + want[i]);
         }
@@ -106,8 +106,38 @@ class SettingsMenuTest {
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.PERIOD)[2]) as String, "Last 24 h");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.COLOURS)[1]) as String, "Zones");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.RANGE_ARC_ENDS)[2]) as String, "Adaptive");
+        Test.assertEqual(Application.loadResource(MenuRows.nameOf(Settings.INTERVAL_NAMES)) as String, "Interval names");
+        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.INTERVAL_NAMES)[0]) as String, "Short");
+        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.INTERVAL_NAMES)[1]) as String, "Long");
         Test.assertEqualMessage(MenuRows.kindOf(Settings.CLEAR_HISTORY), MenuRows.ACTION, "Clear history acts");
         Test.assertEqualMessage(MenuRows.count(Settings.CLEAR_HISTORY), 0, "and has no value");
+        return true;
+    }
+
+    // The texts of the rows Lite stars, measured as the watch lays a row out (DESIGN.md §15.2: the
+    // name in FONT_SMALL, the value in FONT_TINY; a row with an icon has 200 px on the epix Pro
+    // (Gen 2) 47 mm): logged, for §15.2's list of what the watch may shorten. Nothing is asserted:
+    // the watch shortens a text too long, and the widths are the device's.
+    (:test)
+    static function theStarredRowsTextsAreMeasured(logger as Test.Logger) as Boolean {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return false;
+        }
+        var keys = MenuRows.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            if (!MenuRows.locked(keys[i], false)) {
+                continue;
+            }
+            var name = Application.loadResource(MenuRows.nameOf(keys[i])) as String;
+            var line = name + ": " + dc.getTextWidthInPixels(name, Graphics.FONT_SMALL);
+            var labels = MenuRows.labelsOf(keys[i]);
+            for (var j = 0; j < labels.size(); j++) {
+                var v = Application.loadResource(labels[j]) as String;
+                line += ", " + v + " " + dc.getTextWidthInPixels(v, Graphics.FONT_TINY);
+            }
+            logger.debug(line);
+        }
         return true;
     }
 
@@ -123,6 +153,9 @@ class SettingsMenuTest {
         Test.assertEqualMessage(MenuRows.next(Settings.PERIOD, s), 0, "the week to the hour");
         s.rangeArcEnds = 1;
         Test.assertEqualMessage(MenuRows.next(Settings.RANGE_ARC_ENDS, s), 2, "50 to 170 to adaptive");
+        Test.assertEqualMessage(MenuRows.next(Settings.INTERVAL_NAMES, s), 1, "the short names, the default, to the long");
+        s.intervalNames = Settings.NAMES_LONG;
+        Test.assertEqualMessage(MenuRows.next(Settings.INTERVAL_NAMES, s), 0, "and back");
         Test.assertEqualMessage(MenuRows.next(Settings.SHOW_DATE, s), 0, "the date, on by default, off");
         Test.assertEqualMessage(MenuRows.next(Settings.SHOW_STATS, s), 1, "low / avg / high, off by default, on");
         Test.assertEqualMessage(MenuRows.next(Settings.RECORD_HISTORY, s), 0, "recording, on by default, off");
@@ -141,10 +174,12 @@ class SettingsMenuTest {
         Test.assertEqualMessage(MenuRows.value(Settings.SHOW_STATS, lite), 1, "low / avg / high on");
         Test.assertEqualMessage(MenuRows.value(Settings.LAYOUT, lite), 1, "the timeline as the gauge");
         Test.assertEqualMessage(MenuRows.value(Settings.COLOURS, lite), 0, "Ember");
+        Test.assertEqualMessage(MenuRows.value(Settings.INTERVAL_NAMES, lite), 0, "the short names");
         Test.assertEqualMessage(MenuRows.value(Settings.THEME, lite), 1, "the theme as stored: Lite's to choose");
         var premium = Settings.derive(stored, true);
         Test.assertEqualMessage(MenuRows.value(Settings.PERIOD, premium), 3, "Premium shows the week stored");
         Test.assertEqualMessage(MenuRows.value(Settings.COLOURS, premium), Colours.ICE, "and Ice");
+        Test.assertEqualMessage(MenuRows.value(Settings.INTERVAL_NAMES, premium), 1, "and the long names");
         Test.assertEqualMessage(MenuRows.value(Settings.CLEAR_HISTORY, premium), -1, "the action shows no value");
         return true;
     }
@@ -207,7 +242,7 @@ class SettingsMenuTest {
         return true;
     }
 
-    // The menu this build shows: the fourteen rows in order, of the kinds its edition gives them.
+    // The menu this build shows: the fifteen rows in order, of the kinds its edition gives them.
     (:test)
     static function theMenuHasTheRowsOfThisEdition(logger as Test.Logger) as Boolean {
         var menu = SettingsMenu.build();

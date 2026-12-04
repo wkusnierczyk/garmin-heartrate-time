@@ -169,39 +169,45 @@ class PlotTest {
         return true;
     }
 
-    // The face's own hand-off (#16): Plot gives TimelineDraw the bottom lines' font and the face
-    // to draw through, so the gauge drawn by Plot.draw records the six texts of the two bottom
-    // lines in the GaugeEnds font, the values white and " to " dim, awake through the buffer and
-    // drawn directly.
+    // The face's own hand-off (#16, #75): Plot gives TimelineDraw the bottom line's font, the
+    // interval names the settings choose and the face to draw through, so the gauge drawn by
+    // Plot.draw records the bottom line's texts in the BottomLine font, white, the short name's
+    // number and unit apart or the long name whole, then the bounds, and its heart, awake through
+    // the buffer and drawn directly.
     (:test)
-    static function theGaugeDrawsItsBottomLinesThroughTheFace(logger as Test.Logger) as Boolean {
+    static function theGaugeDrawsItsBottomLineThroughTheFace(logger as Test.Logger) as Boolean {
         var d = dc();
         if (d == null) {
             return false;
         }
         var frame = Layout.frame(120, 120, Layout.GAUGE, false);
-        var s = settings(Period.LAST_24H);
-        var ends = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
+        var bottom = WatchUi.loadResource(Rez.Fonts.BottomLine) as Graphics.FontType;
         var axis = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
-        for (var direct = 0; direct < 2; direct++) {
+        for (var k = 0; k < 4; k++) {
+            var direct = k % 2;
+            var s = settings(Period.LAST_24H);
+            s.intervalNames = (k < 2) ? Settings.NAMES_SHORT : Settings.NAMES_LONG;
             var face = new RecordingFace();
             var plot = new Plot(new FakeSource(NOW - 100, 3), new Period.Clock());
-            plot.endsFont = ends;
+            plot.bottomFont = bottom;
             plot.setSink(face);
             var heavy = plot.update(s, NOW, 0);
             plot.draw(d, frame, s, false, axis, NOW, 0, false, heavy, direct == 1);
-            var drawn = [] as Array<DrawnText>;
+            var drawn = "";
+            var count = 0;
             for (var i = 0; i < face.texts.size(); i++) {
-                if (face.texts[i].font == ends) {
-                    drawn.add(face.texts[i]);
+                if (face.texts[i].font == bottom) {
+                    drawn += "|" + face.texts[i].text;
+                    count++;
+                    Test.assertEqualMessage(face.texts[i].colour, Colours.WHITE, "'" + face.texts[i].text + "' white");
                 }
             }
-            Test.assertEqualMessage(drawn.size(), 6, "the two bottom lines, three texts each, in GaugeEnds"
+            var data = plot.data();
+            var sc = (data != null) ? Timeline.scale(data.lowest, data.highest, false) : [0, 0];
+            var want = ((k < 2) ? "|24|h|" : "|24 hours|") + sc[0] + "–" + sc[1];
+            Test.assertMessage(drawn.equals(want), "the bottom line drew " + drawn + ", not " + want
                 + ((direct == 1) ? ", drawn directly" : ", into the buffer"));
-            for (var i = 0; i < drawn.size(); i++) {
-                var want = (i % 3 == 1) ? Colours.dim(false) : Colours.WHITE;
-                Test.assertEqualMessage(drawn[i].colour, want, "'" + drawn[i].text + "' in its colour");
-            }
+            Test.assertEqualMessage(face.hearts.size(), 1, "and its heart");
         }
         return true;
     }

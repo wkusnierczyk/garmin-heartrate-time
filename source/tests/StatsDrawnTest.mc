@@ -11,10 +11,11 @@ import Toybox.Lang;
 // RecordingFace (LineDrawnTest), whose colourAt, fillRectangleAt and drawTextAt record what is
 // drawn, with the face's own fonts, on the screen the suite runs on, in both layouts.
 //
-// What is expected is worked out here from the design, not from Stats: each item 14 px of symbol
-// (0.034 of s), 7 px (0.017) and its value's digits, a cell each, the cell measured here as the
-// widest digit of the values' font, loaded by its own id (Rez.Fonts.Axis, the plot's small
-// texts' font, #52); 26 px (0.0625) between the items; the group centred on cx on the frame's low / avg / high baseline. Every bar
+// What is expected is worked out here from the design, not from Stats: each item 20 px of symbol
+// (0.04712 of s), 10 px (0.02356) and its value's digits, a cell each, the cell measured here as
+// the widest digit of the values' font, loaded by its own id (Rez.Fonts.BottomLine, the gauge's
+// bottom line's font, #75); twice the 10 px between the items; the group centred on cx on the
+// frame's low / avg / high baseline. Every bar
 // at its x, its top and height, in its colour: unlit #4A4F4C, the lit one (bottom, middle, top for
 // the lowest, the average, the highest) white, or green, yellow and red when coloured; on MIP the
 // palette's. Every digit centred in its cell, in the values' font, #DFE5E1 (#FFFFFF on MIP), on
@@ -44,17 +45,18 @@ class StatsDrawnTest {
     static function symbolLefts(f as Layout.Frame, values as Array<Number>, cell as Number) as Array<Number> {
         var widths = [] as Array<Number>;
         var total = 0;
+        var between = 2 * len(0.02356, f.s);
         for (var i = 0; i < 3; i++) {
-            var w = len(0.034, f.s) + len(0.017, f.s) + values[i].format("%d").length() * cell;
+            var w = len(0.04712, f.s) + len(0.02356, f.s) + values[i].format("%d").length() * cell;
             widths.add(w);
             total += w;
         }
-        total += 2 * len(0.0625, f.s);
+        total += 2 * between;
         var x = f.cx - total / 2;
         var out = [] as Array<Number>;
         for (var i = 0; i < 3; i++) {
             out.add(x);
-            x += widths[i] + len(0.0625, f.s);
+            x += widths[i] + between;
         }
         return out;
     }
@@ -67,15 +69,15 @@ class StatsDrawnTest {
         var fw = fontsAndWidths(dc);
         var face = new RecordingFace();
         face.drawStatsWith(dc, f, values, coloured, mip, fw[0], fw[1]);
-        var font = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+        var font = WatchUi.loadResource(Rez.Fonts.BottomLine) as Graphics.FontType;
         var cell = Face.widestDigit(dc, font);
         var ascent = Graphics.getFontAscent(font);
         var lefts = symbolLefts(f, values, cell);
-        var base = f.statsBase;
-        var symbol = len(0.034, f.s);
-        var barH = len(0.0072, f.s);
+        var base = f.gauge ? Stats.gaugeBase(f, cell) : f.statsBase;
+        var symbol = len(0.04712, f.s);
+        var barH = len(0.0101, f.s);
         barH = (barH < 1) ? 1 : barH;
-        var top = len(0.034, f.s);
+        var top = len(0.04712, f.s);
         var rises = [top, (top + barH) / 2, barH] as Array<Number>;
         var litColours = mip ? [0x00AA00, 0xFFFF00, 0xFF0000] : [0x4CD964, 0xFFD60A, 0xFF3B30];
         var unlit = mip ? 0x555555 : 0x4A4F4C;
@@ -98,9 +100,9 @@ class StatsDrawnTest {
                         + " in " + colour.format("%06X"));
                 }
             }
-            // The value, a digit to a cell, from 7 px after the symbol.
+            // The value, a digit to a cell, from 10 px after the symbol.
             var text = values[i].format("%d");
-            var x = lefts[i] + symbol + len(0.017, f.s);
+            var x = lefts[i] + symbol + len(0.02356, f.s);
             for (var k = 0; k < text.length(); k++) {
                 if (digits >= face.texts.size()) {
                     problems.add(what + ": too few digits drawn");
@@ -129,7 +131,7 @@ class StatsDrawnTest {
             problems.add(what + ": the values' font is another's");
         }
         // Centred on cx within a pixel: the first symbol's left and the last value's right.
-        var right = lefts[2] + symbol + len(0.017, f.s) + values[2].format("%d").length() * cell;
+        var right = lefts[2] + symbol + len(0.02356, f.s) + values[2].format("%d").length() * cell;
         if ((lefts[0] + right - 2 * f.cx).abs() > 1) {
             problems.add(what + ": the group " + lefts[0] + ".." + right + " is not centred on " + f.cx);
         }
@@ -168,7 +170,8 @@ class StatsDrawnTest {
             return true;
         }
         Test.assertEqual(f.statsBase, 342);
-        Test.assertEqual(frame(Layout.GAUGE).statsBase, 278);
+        Test.assertEqualMessage(frame(Layout.GAUGE).statsBase, 272, "6 px above the 278 of #48 (#75)");
+        Test.assertEqualMessage(Stats.gaugeBase(frame(Layout.GAUGE), 17), 272, "where the widest group fits at 416");
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             return false;
@@ -178,21 +181,25 @@ class StatsDrawnTest {
         face.drawStatsWith(dc, f, [52, 78, 164] as Array<Number>, false, false, fw[0], fw[1]);
         var cell = fw[1].valueCell;
         logger.debug("value cell " + cell + " px");
-        var width = 3 * 21 + 7 * cell + 2 * 26;
+        var width = 3 * 30 + 7 * cell + 2 * 20;
         Test.assertEqualMessage(face.rects[0].x, 208 - width / 2, "the lowest's symbol");
-        Test.assertEqualMessage(face.rects[0].y, 342 - 14, "its top bar 14 px above the baseline");
+        Test.assertEqualMessage(face.rects[0].y, 342 - 20, "its top bar 20 px above the baseline");
+        Test.assertEqualMessage(face.rects[0].w, 20, "20 px wide");
+        Test.assertEqualMessage(face.rects[0].h, 4, "4 px high");
         Test.assertEqualMessage(face.rects[2].colour, 0xFFFFFF, "its bottom bar lit");
-        Test.assertEqualMessage(face.rects[3].x, 208 - width / 2 + 21 + 2 * cell + 26, "the average's symbol");
+        Test.assertEqualMessage(face.rects[3].x, 208 - width / 2 + 30 + 2 * cell + 20, "the average's symbol");
         Test.assertEqualMessage(face.rects[4].colour, 0xFFFFFF, "its middle bar lit");
         Test.assertEqualMessage(face.rects[6].colour, 0xFFFFFF, "the highest's top bar lit");
-        Test.assertEqualMessage(face.texts[0].x, 208 - width / 2 + 21 + cell / 2, "the lowest's first digit");
+        Test.assertEqualMessage(face.texts[0].x, 208 - width / 2 + 30 + cell / 2, "the lowest's first digit");
+        Test.assertEqualMessage(Layout.em(Graphics.getFontAscent(face.texts[0].font)), 28, "the values at 28 px");
         return true;
     }
 
     // The widest group (three three-digit values, as wide as any) on this screen: inside the
     // gauge's inside (GR - GD) and under AM/PM and BPM in the gauge layout; on the screen and under
     // the plot's end labels and band limits in the centre layout; from the symbols' tops, or the
-    // digits' if taller, to the baseline.
+    // digits' if taller, to the baseline; in the gauge layout on its own baseline (Stats.gaugeBase,
+    // raised for it, #75). tools/check-font-config.py measures the same by ink on every family.
     (:test)
     static function theWidestGroupFits(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
@@ -210,10 +217,11 @@ class StatsDrawnTest {
             var right = last.x + fw[1].valueCell / 2;
             var cap = Layout.cap(Graphics.getFontAscent(fw[0][4]) * 1000 / 1135);
             var symbolTop = face.rects[0].y;
-            var top = (f.statsBase - cap < symbolTop) ? f.statsBase - cap : symbolTop;
+            var base = f.gauge ? Stats.gaugeBase(f, fw[1].valueCell) : f.statsBase;
+            var top = (base - cap < symbolTop) ? base - cap : symbolTop;
             var room = f.gauge ? (f.gaugeR - f.gaugeD) : f.s / 2;
             var far = 0.0;
-            var corners = [[left, top], [right, top], [left, f.statsBase], [right, f.statsBase]] as Array<Array<Number> >;
+            var corners = [[left, top], [right, top], [left, base], [right, base]] as Array<Array<Number> >;
             for (var i = 0; i < 4; i++) {
                 var dx = corners[i][0] - f.cx;
                 var dy = corners[i][1] - f.cy;
@@ -222,7 +230,7 @@ class StatsDrawnTest {
             }
             var inside = (f.gauge || round) ? far <= room : (left >= 0 && right <= f.width);
             var above = f.gauge ? f.lineLabelBase : f.plotY + f.plotH + Geometry.len(Timeline.HLABEL_DY, f.s);
-            logger.debug((f.gauge ? "gauge" : "centre") + ": " + left + ".." + right + ", " + top + " to " + f.statsBase
+            logger.debug((f.gauge ? "gauge" : "centre") + ": " + left + ".." + right + ", " + top + " to " + base
                 + ", " + (room - far).format("%.1f") + " px to spare, " + (top - above) + " under what is above");
             Test.assertMessage(inside, "the widest group leaves its room in the " + (f.gauge ? "gauge" : "centre") + " layout");
             Test.assertMessage(top > above, "and runs into what is above it");

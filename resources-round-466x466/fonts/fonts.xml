@@ -6,7 +6,7 @@
         <font id="LineLabels" filename="HeartrateSemiCondensed-Medium-29.fnt" antialias="true" />
         <font id="Labels" filename="HeartrateSemiCondensed-Medium-25.fnt" antialias="true" />
         <font id="Axis" filename="HeartrateSemiCondensed-Medium-24.fnt" antialias="true" />
-        <font id="GaugeEnds" filename="HeartrateSemiCondensed-Medium-27.fnt" antialias="true" />
+        <font id="BottomLine" filename="HeartrateSemiCondensed-Medium-31.fnt" antialias="true" />
         <font id="AlwaysOnFigures" filename="HeartrateSemiCondensed-SemiBold-101.fnt" antialias="true" />
         <font id="AlwaysOnLabels" filename="HeartrateSemiCondensed-SemiBold-50.fnt" antialias="true" />
     </fonts>

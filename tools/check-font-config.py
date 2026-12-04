@@ -17,8 +17,8 @@ manifest.xml to a family with fonts and the production list (design/production-p
 to exactly the targets. Pure Python, no SDK, no font tools.
 
 Every text is Saira Semi Condensed (owner, 2026-12-03, #43, #52): the time and the heart rate,
-and, Medium, AM/PM and BPM at half the line's size, the date, the plots' small texts and the
-gauge's two bottom lines. Saira's ascender
+and, Medium, AM/PM and BPM at half the line's size, the date, the plots' small texts, and the
+gauge's bottom line and low / avg / high's values (#75). Saira's ascender
 and the digits' cap height, which the heart's height follows, are read from its TTF and held to
 Layout.ASCENDER and Layout.CAP; the cap height is measured in every bitmap of the time and the
 figures, and the em the face reads back from each line font's ascent (Layout.em) is checked.
@@ -59,10 +59,10 @@ CHARSETS = {
     # The plot's axis (#16): the end labels' weekdays, months and times, the scale's values, the
     # distribution's durations and zone names (#17), and the empty-history text.
     'Axis': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw',
-    # The gauge's two bottom lines (#16, owner 2026-12-03): the period's ends (the week's months,
-    # times, AM and PM; no weekday since #52), the scale's values, and " to " between them: no
-    # more than that (#52's review), so the capitals no month or AM/PM has are left out.
-    'GaugeEnds': 'ABCDEFGJLMNOPRSTUVY0123456789: ot',
+    # The gauge's bottom line (owner, 2026-12-04, #75): the interval's short and long names (1h,
+    # 1 hour, 1 day, 24 hours, 1 week), the scale's bounds with an en dash between them; and low /
+    # avg / high's values, drawn in the same font: no more than that.
+    'BottomLine': '0123456789 \u2013adehkorsuwy',
     # Always-on (#67, owner's pick 2026-12-04): the time and the heart rate, the dashes of a
     # missing one included, weight 600; AM, PM and BPM after them, weight 600.
     'AlwaysOnFigures': '0123456789:-',
@@ -75,10 +75,10 @@ CHARSETS = {
 SAIRA = 'SairaSemiCondensed'
 NAME = 'HeartrateSemiCondensed'
 FACES = {'Time': f'{NAME}-SemiBold', 'Figures': f'{NAME}-Medium', 'LineLabels': f'{NAME}-Medium',
-         'Labels': f'{NAME}-Medium', 'Axis': f'{NAME}-Medium', 'GaugeEnds': f'{NAME}-Medium',
+         'Labels': f'{NAME}-Medium', 'Axis': f'{NAME}-Medium', 'BottomLine': f'{NAME}-Medium',
          'AlwaysOnFigures': f'{NAME}-SemiBold', 'AlwaysOnLabels': f'{NAME}-SemiBold'}
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
-          'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE', 'AlwaysOnFigures': 'ALWAYS_ON_SIZE',
+          'Axis': 'AXIS_SIZE', 'BottomLine': 'BOTTOM_SIZE', 'AlwaysOnFigures': 'ALWAYS_ON_SIZE',
           'AlwaysOnLabels': 'ALWAYS_ON_LABEL_SIZE'}
 LICENCES = [f'resources/fonts/OFL-{SAIRA}.txt']
 # Connect IQ's deviceFamily shapes; any other spelling makes a directory the compiler never
@@ -484,30 +484,31 @@ for text, var in measured:
         ok(set(text) <= set(CHARSETS[font_of[var]]), f"Face.mc measures {text!r} in {font_of[var]}, which must hold it")
 # Which font each part is drawn in: Face.fontIds' order, and Face.fontFor's index per role.
 ids = re.findall(r'Rez\.Fonts\.(\w+)', re.search(r'function fontIds\(\)[^{]*\{(.*?)\n    \}', face, re.S).group(1))
-ok(ids == ['Time', 'Figures', 'LineLabels', 'Labels', 'Axis'],
-   f"Face.fontIds must load Time, Figures, LineLabels, Labels and Axis (low / avg / high's values), in order ({ids})")
+ok(ids == ['Time', 'Figures', 'LineLabels', 'Labels', 'BottomLine'],
+   f"Face.fontIds must load Time, Figures, LineLabels, Labels and BottomLine (low / avg / high's values), in order ({ids})")
 aod_ids = re.findall(r'Rez\.Fonts\.(\w+)', re.search(r'function alwaysOnFontIds\(\)[^{]*\{(.*?)\n    \}', face, re.S).group(1))
 ok(aod_ids == ['AlwaysOnFigures', 'AlwaysOnLabels'],
    f"Face.alwaysOnFontIds must load AlwaysOnFigures and AlwaysOnLabels, in order ({aod_ids})")
 fontfor = dict(re.findall(r'case LineLayout\.(\w+): return (\d);', face))
 ok(fontfor == {'RATE': '1', 'MERIDIEM': '2', 'BPM': '2', 'DATE': '3', 'VALUE': '4'},
    f"Face.fontFor must draw the rate in Figures, AM/PM and BPM in LineLabels, the date in Labels, "
-   f"low / avg / high's values in Axis ({fontfor})")
+   f"low / avg / high's values in BottomLine ({fontfor})")
 drawn = {
     'Labels': re.findall(r'"([A-Z]{3})"', read('source/utils/DateText.mc')),
     'LineLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
                   re.findall(r'"(BPM)"', read('source/utils/LineLayout.mc')),
     'Figures': re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
+    # The gauge's bottom line (#75): every string literal of BottomLine (the interval's short and
+    # long names, the en dash) and the bounds' digits; and low / avg / high's whole numbers of
+    # beats a minute, formatted "%d" (Stats.group).
+    'BottomLine': [s for s in re.findall(r'"([^"]*)"', re.sub(r'//[^\n]*', '', read('source/utils/BottomLine.mc')))
+                   if not s.startswith('%')] + ['0123456789'] +
+                  (['0123456789'] if '.format("%d")' in read('source/utils/Stats.mc') else ['?']),
     # Always-on (#67): the time's digits and colon, the heart rate's digits and HeartRate.NONE;
     # AM, PM and BPM.
     'AlwaysOnFigures': ['0123456789:'] + re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
     'AlwaysOnLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
                       re.findall(r'"(BPM)"', read('source/utils/AlwaysOn.mc')),
-    # The gauge's two bottom lines (#16): the ends' months and AM or PM, digits and the colon,
-    # and Timeline.TO.
-    'GaugeEnds': re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', read('source/utils/DateText.mc'), re.S).group(1)) +
-                 re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
-                 re.findall(r'const TO = "([^"]*)"', read('source/utils/Timeline.mc')) + ['0123456789:'],
     # The plot's axis (#16): the end labels' weekdays, months, times and AM or PM, the scale's
     # values, and the empty-history text.
     'Axis': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
@@ -517,9 +518,7 @@ drawn = {
             # The distribution (#17): the zones' names, the durations' units and decimal point, and
             # the scale's 0; every string literal of the two files but the format strings.
             [t for p in ('source/utils/Distribution.mc', 'source/DistributionDraw.mc')
-             for t in re.findall(r'"([^"]+)"', read(p)) if not t.startswith('%')] +
-            # Low / avg / high (#48): whole numbers of beats a minute, formatted "%d" (Stats.group).
-            (['0123456789'] if '.format("%d")' in read('source/utils/Stats.mc') else ['?']),
+             for t in re.findall(r'"([^"]+)"', read(p)) if not t.startswith('%')],
 }
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
 ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
@@ -530,11 +529,11 @@ for fid in ('AlwaysOnFigures', 'AlwaysOnLabels'):
     _drawn_chars = {c for t in drawn[fid] for c in t}
     ok(set(CHARSETS[fid]) == _drawn_chars, f"{fid} must hold no glyph always-on never draws"
        + ("" if set(CHARSETS[fid]) == _drawn_chars else f" (extra {sorted(set(CHARSETS[fid]) - _drawn_chars)})"))
-ok(len(drawn['GaugeEnds']) == 12 + 2 + 1 + 1 and ' to ' in drawn['GaugeEnds'],
-   f"the months, AM, PM and Timeline.TO must be found in the source ({len(drawn['GaugeEnds'])} texts)")
-_ends_drawn = {c for t in drawn['GaugeEnds'] for c in t}
-ok(set(CHARSETS['GaugeEnds']) == _ends_drawn, "GaugeEnds must hold no glyph the bottom lines never draw"
-   + ("" if set(CHARSETS['GaugeEnds']) == _ends_drawn else f" (extra {sorted(set(CHARSETS['GaugeEnds']) - _ends_drawn)})"))
+ok({'1', 'h', 'd', '24', 'w', '1 hour', '1 day', '24 hours', '1 week', '\u2013'} <= set(drawn['BottomLine']),
+   f"the interval's short and long names and the en dash must be found in BottomLine.mc ({drawn['BottomLine']})")
+_bottom_drawn = {c for t in drawn['BottomLine'] for c in t}
+ok(set(CHARSETS['BottomLine']) == _bottom_drawn, "BottomLine must hold no glyph the bottom line and low / avg / high never draw"
+   + ("" if set(CHARSETS['BottomLine']) == _bottom_drawn else f" (extra {sorted(set(CHARSETS['BottomLine']) - _bottom_drawn)})"))
 ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
    and len({t for t in drawn['Axis'] if t.startswith('recording')}) >= 2,
    f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and OFF_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
@@ -790,26 +789,34 @@ ok(not aod_ink, "AlwaysOn's ink margins (DIGIT_RIGHT, LEFT_A, LEFT_BP) must be e
 ok(not aod_over, "the widest always-on block must stay on the screen on every family"
    + (f" (it does not on {aod_over})" if aod_over else ""))
 
-# ------------------------------------------------------------ the gauge's bottom lines
-# The two lines under the gauge (#16, owner 2026-12-03): the period's ends and the scale, each
-# " to " centred on cx (Timeline.toLeft), the part before ending at its left and the part after
-# starting at its right. Every text a side can be is measured in each target's bitmap, by its
-# ink (alpha of half or more, the glyphs' own pixels, not their boxes): any minute alone in 12 and
-# in 24 hours (the last 24 hours and the hour; no weekday, owner 2026-12-03, #52), the day's
-# midnights, a day and month (the week), and a scale's tens, each before " to " and after it. The
-# ink must stay on the screen (inside the round screen; inside the width on a rectangle), and the
-# first line a pixel clear of the gauge where it ends (its bars and base arc at 45 and 135
-# degrees). Printed: the widest side of each line and its ink's least room to the edge.
-print("\nGAUGE ENDS (the widest side of each bottom line, its ink's least room to the screen's edge, px)")
-datetext = read('source/utils/DateText.mc')
-MONTHS = re.findall(r'"([A-Z]{3})"', re.search(r'MONTHS = \[(.*?)\]', datetext).group(1))
-E = {n: const(layout, n) for n in ('GAUGE_ENDS', 'GAUGE_SCALE')}
-MARK_DR = const(read('source/utils/Timeline.mc'), 'MARK_DR')
-# The labels' cap height per em, Saira Semi Condensed's (0.688), from its TTF, and how far below
-# the baseline their ink reaches (Layout.DESCENT).
-_upm, _, _cap = ttf_metrics(f'resources/fonts/{SAIRA}-Medium.ttf')
-LABEL_CAP = (_cap or 0) / _upm
-LABEL_DESCENT = const(layout, 'DESCENT')
+# ------------------------------------------------------------ the gauge's bottom line
+# One line under the gauge (owner, 2026-12-04, #75): the interval, a heart and the scale's bounds,
+# centred on cx, with the face's arithmetic (BottomLine.place: the short name's number and unit
+# UNIT_GAP em apart, NAME_GAP em to the heart's box, HEART_BOX hs wide with hs half of HEART_CAP
+# em, RANGE_GAP em to the bounds; Monkey C's half-up rounding and truncating division). Every
+# period's short and long name is drawn with every scale's bounds a heart rate can give (lo from 0
+# to 220, hi from lo + 40 to 260, the highest a value under 255 rounds up to), measured in each
+# target's bitmap by its ink (alpha of half or more, the glyphs' own pixels, not their boxes) and
+# the heart by its box. The ink must stay on the screen (inside the round screen; inside the width
+# on a rectangle), and the line a pixel clear of the gauge where it ends (its bars and base arc at
+# 45 and 135 degrees). Printed: the widest line, its ink's least room to the edge, and its
+# clearance from the gauge's ends.
+print("\nBOTTOM LINE (the widest line; its ink's least room to the screen's edge and to the gauge's ends, px)")
+bl = read('source/utils/BottomLine.mc')
+B = {n: const(bl, n) for n in ('UNIT_GAP', 'NAME_GAP', 'RANGE_GAP', 'HEART_CAP', 'HEART_BOX')}
+_short = re.search(r'const SHORT = \[(.*?)\] as', bl, re.S)
+_long = re.search(r'const LONG = \[(.*?)\] as', bl, re.S)
+_dash = re.search(r'const DASH = "([^"]*)"', bl)
+SHORT_NAMES = [list(p) for p in re.findall(r'\["([^"]*)", "([^"]*)"\]', _short.group(1))] if _short else []
+LONG_NAMES = re.findall(r'"([^"]*)"', _long.group(1)) if _long else []
+DASH = _dash.group(1) if _dash else '?'
+G_BOTTOM = const(layout, 'GAUGE_BOTTOM')
+ok(None not in B.values() and G_BOTTOM is not None and len(SHORT_NAMES) == 4 and len(LONG_NAMES) == 4 and DASH == '–',
+   "BottomLine's gaps, heart, names and en dash and Layout.GAUGE_BOTTOM must be read")
+HEART_HALF = const(read('source/utils/Heart.mc'), 'HALF_WIDTH')
+HEART_TIP = const(read('source/utils/Heart.mc'), 'TIP')
+HEART_TOP = const(read('source/utils/Heart.mc'), 'TOP')
+BOUNDS = [f"{lo}{DASH}{hi}" for lo in range(0, 230, 10) for hi in range(lo + 40, 270, 10)]
 
 
 def ink(path):
@@ -852,71 +859,59 @@ def ray_clearance(cx, cy, a, r0, r1, box):
     return best
 
 
-def clocks(minutes):
-    """The clock texts of the ends (Timeline.clock): 24 hours, and 12 hours with AM or PM."""
-    out = []
-    for hh in range(24):
-        for mm in minutes:
-            out.append(f"{hh:02d}:{mm:02d}")
-            out.append(f"{hh % 12 or 12}:{mm:02d} {'PM' if hh >= 12 else 'AM'}")
-    return out
-
-
-DATES = [f"{n} {m}" for n in range(1, 32) for m in MONTHS]
-# The first line's texts on a 24-hour watch and on a 12-hour one: the last 24 hours' and the
-# hour's times alone (owner, 2026-12-03, #52: no weekday, in either), the day's midnights, the
-# week's dates.
-SIDES1 = {'24h': [c for c in clocks(range(60)) if not c.endswith('M')] + ['00:00', '24:00'] + DATES,
-          '12h': [c for c in clocks(range(60)) if c.endswith('M')] + DATES}
-SIDES2 = [str(v) for v in range(30, 260, 10)]
-ends_over = []
+bottom_over, bottom416 = [], None
 for w, h, shape in targets:
     d = f"resources-{shape}-{w}x{h}/fonts"
-    size = size_at('GaugeEnds', w, h)
+    size = size_at('BottomLine', w, h)
     try:
-        _, adv, pix = ink(f"{d}/{refsize['GaugeEnds'][0]}-{size}.fnt")
+        fbase, adv, pix = ink(f"{d}/{refsize['BottomLine'][0]}-{size}.fnt")
         width = lambda t: sum(adv[c] for c in t)
-        to = width(' to ')
+        widest_b = max(map(width, BOUNDS))
     except (OSError, KeyError) as e:
-        ok(False, f"{shape}-{w}x{h}: the gauge's bottom lines cannot be measured ({e})")
+        ok(False, f"{shape}-{w}x{h}: the gauge's bottom line cannot be measured ({e})")
         continue
+    em = int(fbase / ASC)
     s_ = min(w, h)
     cx, cy = w // 2, h // 2
-    left = cx - to // 2
-    cap = half_up(LABEL_CAP * size)
+    base = (h - s_) // 2 + frac_len(G_BOTTOM, s_)
+    unit_gap, name_gap, range_gap = (frac_len(B[n], em) for n in ('UNIT_GAP', 'NAME_GAP', 'RANGE_GAP'))
+    cap = B['HEART_CAP'] * em
+    hs = cap / 2
+    box = half_up(B['HEART_BOX'] * hs)
+    gr, gd = frac_len(L['GAUGE_R'], s_), frac_len(L['GAUGE_D'], s_)
 
     def room(px, py):
         """How far a pixel's centre is inside the screen."""
         return (s_ / 2 - math.hypot(px + 0.5 - w / 2, py + 0.5 - h / 2)) if shape == 'round' else min(px, w - 1 - px)
 
-    def spare_of(texts, base):
-        """The least room of any inked pixel of the widest texts (those within 12 px of the
-        widest), each as the part before " to " (right-aligned at left) and after it."""
-        most = max(map(width, texts))
-        least = 999
-        for t in (t for t in texts if width(t) >= most - 12):
-            for x0 in (left - width(t), left + to):
-                for px, py in ink_points(t, x0, base, adv, pix):
-                    least = min(least, room(px, py))
-        return math.floor(least), most
-
-    base1 = (h - s_) // 2 + frac_len(E['GAUGE_ENDS'], s_)
-    base2 = (h - s_) // 2 + frac_len(E['GAUGE_SCALE'], s_)
-    sp24, w24 = spare_of(SIDES1['24h'], base1)
-    sp12, w12 = spare_of(SIDES1['12h'], base1)
-    sp2, w2 = spare_of(SIDES2, base2)
-    # Clear of the gauge where it ends, at 45 and 135 degrees: its bars and base arc, from GR - GD
-    # to GR, against the box of the first line, from a capital's top to its ink's foot.
-    gr, gd = frac_len(L['GAUGE_R'], s_), frac_len(L['GAUGE_D'], s_)
-    side1 = max(w24, w12)
-    box1 = (left - side1, base1 - cap, left + to + side1, base1 + math.ceil(LABEL_DESCENT * size))
-    clear = min(ray_clearance(cx, cy, a, gr - gd, gr, box1) for a in (math.pi / 4, 3 * math.pi / 4))
-    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}: first line 24h {w24:>3} px wide, {sp24:>3} px to "
-          f"the edge; 12h {w12:>3}, {sp12:>3}; scale {w2:>2}, {sp2:>3}; {clear:4.1f} px clear of the gauge's ends")
-    if min(sp24, sp12, sp2) < 0 or clear < 1:
-        ends_over.append(f"{shape}-{w}x{h}" + (f" (24h by {-sp24} px)" if sp24 < 0 else "") + (f" (12h by {-sp12} px)" if sp12 < 0 else ""))
-ok(not ends_over, "the gauge's bottom lines must stay on the screen and a pixel clear of the gauge's ends on every family"
-   + (f" (they do not on {ends_over})" if ends_over else ""))
+    least, clear, widest = 999.0, 999.0, (0, '')
+    for names in [[n] for n in LONG_NAMES] + SHORT_NAMES:
+        name_w = sum(width(n) for n in names) + unit_gap * (len(names) - 1)
+        for b in (b for b in BOUNDS if width(b) >= widest_b - 6):
+            total = name_w + name_gap + box + range_gap + width(b)
+            left = cx - total // 2
+            pts, x = [], left
+            for n in names:
+                pts += ink_points(n, x, base, adv, pix)
+                x += width(n) + unit_gap
+            hx = left + name_w + name_gap + box // 2
+            hy = base - cap / 2
+            heart = [(hx - HEART_HALF * hs, hy - HEART_TOP * hs), (hx + HEART_HALF * hs, hy + HEART_TIP * hs)]
+            pts += [(px, py) for px in (heart[0][0], heart[1][0]) for py in (heart[0][1], heart[1][1])]
+            pts += ink_points(b, left + name_w + name_gap + box + range_gap, base, adv, pix)
+            least = min(least, min(room(px, py) for px, py in pts))
+            ink_box = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts) + 1, max(p[1] for p in pts) + 1)
+            clear = min(clear, min(ray_clearance(cx, cy, a, gr - gd, gr, ink_box) for a in (math.pi / 4, 3 * math.pi / 4)))
+            if total > widest[0]:
+                widest = (total, ''.join(names) + ' ' + b)
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}: widest {widest[0]:>3} px ({widest[1]}), "
+          f"{math.floor(least):>3} px to the edge, {clear:4.1f} px clear of the gauge's ends")
+    if least < 0 or clear < 1:
+        bottom_over.append(f"{shape}-{w}x{h}")
+    if (w, h) == (416, 416):
+        bottom416 = widest[0]
+ok(not bottom_over, "the gauge's bottom line must stay on the screen and a pixel clear of the gauge's ends on every family"
+   + (f" (it does not on {bottom_over})" if bottom_over else ""))
 
 # ------------------------------------------------------------- the timeline's end labels
 # In the centre layout the times at the axis's ends stand under the marks along it (#52: at 21 px
@@ -1049,18 +1044,24 @@ ok(not dist_over, "the distribution's labels must be a pixel apart and on the sc
 
 # ------------------------------------------------------------------ low / avg / high
 # The three items (#48, DESIGN.md §11), with the face's arithmetic (Stats.group, Layout.frame) and
-# each family's Axis bitmap, the values' font: the widest group a screen can show, three three-digit values, each
-# item the symbol, the gap and a cell per digit (the widest digit's advance), the items apart by
-# ITEM_GAP, centred on cx, from the symbol's top or the digits' ink, whichever is higher, down to
-# the baseline (digits and bars reach nothing below it). In the gauge layout it must stay inside
-# the gauge's inside (GR - GD), under AM/PM and BPM (their baseline) and over the bottom lines'
-# first (its capitals' top); in the centre layout on the screen, and under the plot's end labels
-# and band limits (their baseline: none of their glyphs reaches below it). Printed: the room to
-# each, in pixels.
-print("\nLOW / AVG / HIGH (the widest group; px to spare to its room, to what is above, to what is below)")
+# each family's BottomLine bitmap, the values' font (#75): the widest group a screen can show, three
+# three-digit values, each item the symbol, the gap and a cell per digit (the widest digit's
+# advance), the items apart by ITEMS_PER_GAP times the gap, centred on cx. Its room is measured by
+# ink, as the bottom line's: the bars' pixels, and every digit's inked pixels (alpha of half or
+# more) drawn centred in every cell, each pixel's centre against the gauge's inside (GR - GD) in
+# the gauge layout, where the highest bars at the sweep's two ends can reach, and against the
+# round screen (or the rectangle's sides) in the centre layout. Above and below, by the symbol's
+# top or the digits' ink, whichever is higher, down to the baseline (digits and bars reach nothing
+# below it): under AM/PM and BPM (their baseline) and over the bottom line (its ink's top) in the
+# gauge layout; under the plot's end labels and band limits (their baseline) in the centre layout.
+# The gauge layout's row is raised 6 px at 416 (owner, 2026-12-04, #75, mock round 5), and further
+# where a screen needs it (Stats.gaugeBase: the lowest baseline where the widest group's box is
+# inside GR - GD), so that the widest group clears the gauge's inside on every family. Printed:
+# the room to each, in pixels, and the gauge layout's baseline.
+print("\nLOW / AVG / HIGH (the widest group, by ink; px to spare to its room, to what is above, to what is below)")
 stats_src = read('source/utils/Stats.mc')
-S = {n: const(stats_src, n) for n in ('SYMBOL_W', 'BAR_H', 'TOP_RISE', 'GAP', 'ITEM_GAP')}
-Q = {n: const(layout, n) for n in ('GAUGE_STATS', 'CENTRE_STATS', 'GAUGE_ENDS')}
+S = {n: const(stats_src, n) for n in ('SYMBOL_W', 'BAR_H', 'TOP_RISE', 'GAP', 'ITEMS_PER_GAP')}
+Q = {n: const(layout, n) for n in ('GAUGE_STATS', 'CENTRE_STATS', 'GAUGE_BOTTOM')}
 ok(None not in S.values() and None not in Q.values(), "Stats' and Layout's constants for low / avg / high must be read")
 
 
@@ -1082,42 +1083,56 @@ def ink_top(path, chars):
 
 
 stats_over = []
-print(f"        {'family':22} {'size':>4} {'cell':>4} {'width':>5}   {'gauge: room':>11} {'above':>5} {'below':>5}"
+print(f"        {'family':22} {'size':>4} {'cell':>4} {'width':>5}   {'gauge: base':>11} {'room':>5} {'above':>5} {'below':>5}"
       f"   {'centre: room':>12} {'above':>5}")
 for w, h, shape in targets:
     d = f"resources-{shape}-{w}x{h}/fonts"
-    size = size_at('Axis', w, h)
-    path = f"{d}/{refsize['Axis'][0]}-{size}.fnt"
+    size = size_at('BottomLine', w, h)
+    path = f"{d}/{refsize['BottomLine'][0]}-{size}.fnt"
     try:
-        _, _, adv = fnt(path)
+        _, adv, pix = ink(path)
         cell = max(adv[c] for c in '0123456789')
         digits_top = ink_top(path, '0123456789')
-        ends_path = f"{d}/{refsize['GaugeEnds'][0]}-{size_at('GaugeEnds', w, h)}.fnt"
-        ends_top = ink_top(ends_path, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
+        # The bottom line's highest ink: its letters' and digits' (h, d and k reach highest).
+        ends_top = ink_top(path, CHARSETS['BottomLine'])
     except (OSError, KeyError, AttributeError) as e:
         ok(False, f"{shape}-{w}x{h}: low / avg / high cannot be measured ({e})")
         continue
     s_ = min(w, h)
     cx, cy = w // 2, h // 2
     y0 = (h - s_) // 2
-    symbol, gap, between = frac_len(S['SYMBOL_W'], s_), frac_len(S['GAP'], s_), frac_len(S['ITEM_GAP'], s_)
+    symbol, gap = frac_len(S['SYMBOL_W'], s_), frac_len(S['GAP'], s_)
+    between = int(S['ITEMS_PER_GAP']) * gap
     width = 3 * (symbol + gap + 3 * cell) + 2 * between
     left = cx - width // 2
     right = left + width
     rise = max(frac_len(S['TOP_RISE'], s_), digits_top)
+    bar = max(1, frac_len(S['BAR_H'], s_))
+    rises = [frac_len(S['TOP_RISE'], s_), (frac_len(S['TOP_RISE'], s_) + bar) // 2, bar]
     row = []
+    gr_in = frac_len(L['GAUGE_R'], s_) - frac_len(L['GAUGE_D'], s_)
+    _room = gr_in * gr_in - (width / 2) ** 2
+    gauge_base = min(y0 + frac_len(Q['GAUGE_STATS'], s_), cy + math.floor(math.sqrt(_room)) if _room > 0 else cy)
     for gauge in (True, False):
-        base = y0 + frac_len(Q['GAUGE_STATS' if gauge else 'CENTRE_STATS'], s_)
+        base = gauge_base if gauge else y0 + frac_len(Q['CENTRE_STATS'], s_)
         top = base - rise
-        corners = [(x, y) for x in (left, right) for y in (top, base)]
+        pts, x = [], left
+        for _item in range(3):
+            for rr in rises:
+                pts += [(px, py) for px in (x, x + symbol - 1) for py in (base - rr, base - rr + bar - 1)]
+            for k_ in range(3):
+                centre = x + symbol + gap + k_ * cell + cell // 2
+                for dg in '0123456789':
+                    pts += ink_points(dg, centre - adv[dg] // 2, base, adv, pix)
+            x += symbol + gap + 3 * cell + between
         if gauge or shape == 'round':
             r = (frac_len(L['GAUGE_R'], s_) - frac_len(L['GAUGE_D'], s_)) if gauge else s_ / 2
-            room = math.floor(r - max(math.hypot(x - cx, y - cy) for x, y in corners))
+            room = round(r - max(math.hypot(px + 0.5 - cx, py + 0.5 - cy) for px, py in pts), 1)
         else:
-            room = min(left, w - right, h - base)
+            room = min(min(px for px, _ in pts), w - 1 - max(px for px, _ in pts), h - base)
         if gauge:
             above = top - (y0 + frac_len(L['GAUGE_LINE'], s_) + frac_len(L['LABEL_DROP'], s_))
-            below = (y0 + frac_len(Q['GAUGE_ENDS'], s_) - ends_top) - base
+            below = (y0 + frac_len(Q['GAUGE_BOTTOM'], s_) - ends_top) - base
         else:
             plot_base = y0 + frac_len(P['CENTRE_PLOT_Y'], s_) + frac_len(P['CENTRE_PLOT_H_STATS'], s_)
             above = top - (plot_base + frac_len(T['HLABEL_DY'], s_))
@@ -1126,10 +1141,10 @@ for w, h, shape in targets:
         if room < 0 or above < 1 or (below is not None and below < 1):
             stats_over.append(f"{shape}-{w}x{h} {'gauge' if gauge else 'centre'}")
     g, c = row
-    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {size:>4} {cell:>4} {width:>5}   {g[0]:>11} {g[1]:>5} {g[2]:>5}"
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {size:>4} {cell:>4} {width:>5}   {gauge_base:>11} {g[0]:>5} {g[1]:>5} {g[2]:>5}"
           f"   {c[0]:>12} {c[1]:>5}")
-ok(not stats_over, "low / avg / high's widest group must stay in its room and clear of what is above and below it "
-   "on every family" + (f" (it does not on {stats_over})" if stats_over else ""))
+ok(not stats_over, "low / avg / high's widest group must stay in its room, by ink, and clear of what is above and below "
+   "it on every family" + (f" (it does not on {stats_over})" if stats_over else ""))
 
 # ------------------------------------------------------------------- the tables
 print("\nTABLES")

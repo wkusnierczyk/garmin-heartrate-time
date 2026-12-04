@@ -1,7 +1,7 @@
 <settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
-    <!-- Premium's settings on the phone (DESIGN.md §15.1, #18): all fourteen, in §15.1's
+    <!-- Premium's settings on the phone (DESIGN.md §15.1, #18): all fifteen, in §15.1's
          order, with the names and the values of the watch's menu (SettingsMenu, MenuRows).
          Clear history is a switch here: whichever process first finds it set clears the
          history and sets it back (§17.2), once the recorder (#15) exists. -->
@@ -47,6 +47,12 @@
         <settingConfig type="list">
             <listEntry value="0">@Strings.LayoutCentre</listEntry>
             <listEntry value="1">@Strings.LayoutGauge</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.intervalNames" title="@Strings.SettingIntervalNames">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.NamesShort</listEntry>
+            <listEntry value="1">@Strings.NamesLong</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.colours" title="@Strings.SettingColours">

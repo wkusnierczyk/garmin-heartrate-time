@@ -9,7 +9,7 @@ import Toybox.Lang;
 
 // The face's settings on the watch (DESIGN.md §15.2, §15.3; #18, #57), what getSettingsView()
 // returns in every edition: the watch's own menu, a WatchUi.Menu2, with one row per setting, the
-// fourteen of §15.1 in that order (MenuRows), the name and under it the value the face draws by.
+// fifteen of §15.1 in that order (MenuRows), the name and under it the value the face draws by.
 // Select steps a list, flips a switch, and on Clear history asks first. The phone and the watch
 // read and write the same properties.
 //
@@ -156,7 +156,7 @@ class SettingsMenuView extends WatchUi.Menu2 {
         }
     }
 
-    // The face's rows, the first fourteen, as the settings are now.
+    // The face's rows, the first fifteen, as the settings are now.
     function refresh() as Void {
         var premium = Edition.isPremium();
         var drawn = Settings.derive(Settings.read(), premium);

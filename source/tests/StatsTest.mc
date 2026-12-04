@@ -10,24 +10,38 @@ class StatsTest {
 
     static const SCREENS = [260, 280, 320, 360, 390, 416, 448, 454, 466] as Array<Number>;
 
-    // §11 at 416: the symbol 14 px wide, bars 3 px high with their tops 14, 8 (the design's 8.5,
-    // rounded down) and 3 px above the baseline, 7 px to the value and 26 between the items.
+    // §11 at 416, the values at 28 px and the symbols scaled with them (owner, 2026-12-04, #75):
+    // the symbol 20 px wide, bars 4 px high with their tops 20, 12 and 4 px above the baseline,
+    // 10 px to the value and twice that, 20, between the items.
     (:test)
     static function at416TheDesignsFigures(logger as Test.Logger) as Boolean {
-        Test.assertEqual(Stats.symbolWidth(416), 14);
-        Test.assertEqual(Stats.barHeight(416), 3);
+        Test.assertEqual(Stats.symbolWidth(416), 20);
+        Test.assertEqual(Stats.barHeight(416), 4);
         var r = Stats.rises(416);
-        Test.assertMessage(r[0] == 14 && r[1] == 8 && r[2] == 3, "the bars' tops 14, 8 and 3 above the baseline: "
+        Test.assertMessage(r[0] == 20 && r[1] == 12 && r[2] == 4, "the bars' tops 20, 12 and 4 above the baseline: "
             + r[0] + " " + r[1] + " " + r[2]);
-        // Values 52, 78 and 164 in cells of 11: items 14 + 7 + 22, 14 + 7 + 22 and 14 + 7 + 33
-        // wide, 26 between, 192 in all, from 208 - 96.
-        var g = Stats.group(208, 416, [52, 78, 164] as Array<Number>, 11);
-        Test.assertEqual(g.width, 192);
-        Test.assertMessage(g.symbolX[0] == 112 && g.symbolX[1] == 181 && g.symbolX[2] == 250,
-            "the symbols at 112, 181, 250: " + g.symbolX[0] + " " + g.symbolX[1] + " " + g.symbolX[2]);
-        Test.assertMessage(g.valueX[0] == 133 && g.valueX[1] == 202 && g.valueX[2] == 271,
-            "the values at 133, 202, 271: " + g.valueX[0] + " " + g.valueX[1] + " " + g.valueX[2]);
+        // Values 52, 78 and 164 in cells of 17: items 20 + 10 + 34, 20 + 10 + 34 and 20 + 10 + 51
+        // wide, 20 between, 249 in all, from 208 - 124.
+        var g = Stats.group(208, 416, [52, 78, 164] as Array<Number>, 17);
+        Test.assertEqual(g.width, 249);
+        Test.assertMessage(g.symbolX[0] == 84 && g.symbolX[1] == 168 && g.symbolX[2] == 252,
+            "the symbols at 84, 168, 252: " + g.symbolX[0] + " " + g.symbolX[1] + " " + g.symbolX[2]);
+        Test.assertMessage(g.valueX[0] == 114 && g.valueX[1] == 198 && g.valueX[2] == 282,
+            "the values at 114, 198, 282: " + g.valueX[0] + " " + g.valueX[1] + " " + g.valueX[2]);
         Test.assertMessage(g.texts[0].equals("52") && g.texts[1].equals("78") && g.texts[2].equals("164"), "the texts");
+        return true;
+    }
+
+    // The gauge layout's baseline (#75): the frame's, 272 at 416, where the widest group in cells of
+    // 17 px fits; at 280, in cells of 12, raised to 177 from the frame's 183, the lowest where its
+    // box (196 px wide) is inside the gauge's inside (105).
+    (:test)
+    static function theGaugeRowClearsTheGaugesInside(logger as Test.Logger) as Boolean {
+        Test.assertEqual(Stats.gaugeBase(Layout.frame(416, 416, Layout.GAUGE, true), 17), 272);
+        var f = Layout.frame(280, 280, Layout.GAUGE, true);
+        Test.assertEqual(f.statsBase, 183);
+        Test.assertEqual(Stats.gaugeBase(f, 12), 177);
+        Test.assertEqualMessage(Stats.gaugeBase(f, 8), 183, "a narrower group stays on the frame's baseline");
         return true;
     }
 
@@ -59,7 +73,8 @@ class StatsTest {
     }
 
     // On every screen family: the three bars a pixel or more apart, in order, the bottom one
-    // ending on or above the baseline, and the items in order, the value after its symbol.
+    // ending on or above the baseline, the items in order, the value after its symbol, and the
+    // gap between the items twice the gap between a symbol and its value (#75).
     (:test)
     static function theSymbolHoldsOnEveryScreen(logger as Test.Logger) as Boolean {
         for (var i = 0; i < SCREENS.size(); i++) {
@@ -69,8 +84,8 @@ class StatsTest {
             var ok = r[0] - h > r[1] && r[1] - h > r[2] && r[2] >= h && h >= 1 && Stats.symbolWidth(s) > h;
             var g = Stats.group(s / 2, s, [254, 254, 254] as Array<Number>, 10);
             for (var k = 0; k < 3; k++) {
-                ok = ok && g.valueX[k] > g.symbolX[k] + Stats.symbolWidth(s)
-                    && (k == 0 || g.symbolX[k] > g.valueX[k - 1] + 3 * 10);
+                var gap = g.valueX[k] - g.symbolX[k] - Stats.symbolWidth(s);
+                ok = ok && gap > 0 && (k == 0 || g.symbolX[k] - (g.valueX[k - 1] + 3 * 10) == 2 * gap);
             }
             if (!ok) {
                 Test.assertMessage(false, "the symbol or the items do not hold at " + s + ": rises " + r[0] + " " + r[1]

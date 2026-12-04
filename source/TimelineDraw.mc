@@ -20,9 +20,11 @@ class TimelineDraw {
     var colours as Number = Colours.EMBER;
     var mip as Boolean = false;
     var font as Graphics.FontType?;
-    // The gauge's two bottom lines' font (Saira Semi Condensed Medium, 24 at 416), and the
-    // face whose drawTextAt draws them and the axis's texts, when there is one.
-    var endsFont as Graphics.FontType?;
+    // The gauge's bottom line's font (Saira Semi Condensed Medium, 28 at 416; #75), whether it
+    // names the interval in full (Settings.intervalNames), and the face whose drawTextAt and
+    // fillPolygonAt draw it and the axis's texts, when there is one.
+    var bottomFont as Graphics.FontType?;
+    var longNames as Boolean = false;
     var sink as Face?;
     // The texts at the axis's ends, and the marks along it as fractions of it (§8.1).
     var ends as [String, String] = ["", ""];
@@ -105,12 +107,12 @@ class TimelineDraw {
         }
         antiAlias(dc, false);
 
-        // The day's "now" mark, at the right edge of the open bucket unless it is the last.
+        // The day's "now" mark: the red disk over the open bucket (#75).
         var open = window.openBucket();
-        if (window.period == Period.DAY && open >= 0 && open < n - 1) {
-            dc.setColor(Colours.WHITE, Graphics.COLOR_TRANSPARENT);
-            var up = Geometry.len(Timeline.NOW_UP, f.s);
-            dc.fillRectangle(Timeline.edge(x, w, n, open + 1), base - up, 1, up + Geometry.len(Timeline.NOW_DOWN, f.s));
+        if (window.period == Period.DAY && open >= 0 && open < n) {
+            antiAlias(dc, true);
+            nowDisk(dc, Timeline.nowCentre(x, w, n, open, means[open], lo, hi, top, h, f.s));
+            antiAlias(dc, false);
         }
 
         // Five ticks on the left, hi at the top and lo at the bottom.
@@ -196,14 +198,10 @@ class TimelineDraw {
         }
 
         dc.setPenWidth(1);
-        // The day's "now" mark, along the radius at the end of the open bucket.
+        // The day's "now" mark: the red disk inside the open bucket (#75).
         var open = window.openBucket();
-        if (window.period == Period.DAY && open >= 0 && open < n - 1) {
-            var a = Timeline.angle(n, open + 1);
-            var p0 = Timeline.point(cx, cy, a, (gr + Geometry.len(Timeline.NOW_OUT, f.s)).toFloat());
-            var p1 = Timeline.point(cx, cy, a, (gr - Geometry.len(Timeline.NOW_IN, f.s)).toFloat());
-            dc.setColor(Colours.WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(p0[0], p0[1], p1[0], p1[1]);
+        if (window.period == Period.DAY && open >= 0 && open < n) {
+            nowDisk(dc, Timeline.nowGauge(cx, cy, n, open, means[open], lo, hi, gr, gd, inset, f.s));
         }
 
         // The marks along the sweep, outside the base arc.
@@ -217,28 +215,61 @@ class TimelineDraw {
 
         antiAlias(dc, false);
 
-        // The period's ends and the scale, as two lines at the bottom, each "to" centred on the
-        // screen's centre (owner, 2026-12-03): in place of the end labels and the ruler.
-        spans(dc, f.endsBase, ends[0], ends[1]);
-        spans(dc, f.scaleBase, lo.format("%d"), hi.format("%d"));
+        // The interval, a heart and the scale's bounds, one line at the bottom (#75): in place
+        // of the end labels and the ruler, and of the two lines of #16.
+        bottomLine(dc, lo, hi);
     }
 
-    // One of the gauge's bottom lines: `before`, white, ending where " to ", dim, starts; " to "
-    // centred on cx; `after`, white, starting where it ends (Timeline.toLeft). Drawn in the
-    // ends' font through the face's drawTextAt when there is a face to draw through, so that
-    // the test of the drawing sees exactly what is drawn.
-    private function spans(dc as Graphics.Dc, base as Number, before as String, after as String) as Void {
-        var font = endsFont;
+    // The gauge's bottom line, where BottomLine.place puts its parts: the interval's one or two
+    // texts and the bounds white, the heart dim, in the bottom line's font and through the
+    // face's drawTextAt and fillPolygonAt when there is a face to draw through, so that the test
+    // of the drawing sees exactly what is drawn.
+    private function bottomLine(dc as Graphics.Dc, lo as Number, hi as Number) as Void {
+        var font = bottomFont;
         if (font == null) {
             return;
         }
-        var top = Layout.top(base, Graphics.getFontAscent(font));
-        var toWidth = dc.getTextWidthInPixels(Timeline.TO, font);
-        var left = Timeline.toLeft(frame.cx, toWidth);
+        var texts = BottomLine.interval(window.period, longNames);
+        var widths = [] as Array<Number>;
+        for (var i = 0; i < texts.size(); i++) {
+            widths.add(dc.getTextWidthInPixels(texts[i], font));
+        }
+        var bounds = BottomLine.bounds(lo, hi);
+        var ascent = Graphics.getFontAscent(font);
+        var base = frame.bottomBase;
+        var p = BottomLine.place(frame.cx, base, Layout.em(ascent), widths, dc.getTextWidthInPixels(bounds, font));
+        var top = Layout.top(base, ascent);
         var white = Colours.WHITE;
-        put(dc, left, top, font, before, Graphics.TEXT_JUSTIFY_RIGHT, white);
-        put(dc, left, top, font, Timeline.TO, Graphics.TEXT_JUSTIFY_LEFT, Colours.dim(mip));
-        put(dc, left + toWidth, top, font, after, Graphics.TEXT_JUSTIFY_LEFT, white);
+        for (var i = 0; i < texts.size(); i++) {
+            put(dc, p.textX[i], top, font, texts[i], Graphics.TEXT_JUSTIFY_LEFT, white);
+        }
+        var heart = Heart.outline(p.heartX.toFloat(), p.heartY, p.heartUnit);
+        var face = sink;
+        antiAlias(dc, true);
+        if (face != null) {
+            face.colourAt(dc, Colours.dim(mip));
+            face.fillPolygonAt(dc, heart);
+        } else {
+            dc.setColor(Colours.dim(mip), Graphics.COLOR_TRANSPARENT);
+            dc.fillPolygon(heart);
+        }
+        antiAlias(dc, false);
+        put(dc, p.boundsX, top, font, bounds, Graphics.TEXT_JUSTIFY_LEFT, white);
+    }
+
+    // The day's "now" disk, red, centred on c (Timeline.nowCentre, nowGauge); the caller has
+    // anti-aliasing on. Through the face's colourAt and fillCircleAt when there is a face, so that
+    // the tests see it (NowDiskTest).
+    private function nowDisk(dc as Graphics.Dc, c as [Float, Float]) as Void {
+        var r = Timeline.nowRadius(frame.s);
+        var face = sink;
+        if (face != null) {
+            face.colourAt(dc, Colours.now(mip));
+            face.fillCircleAt(dc, c[0], c[1], r);
+        } else {
+            dc.setColor(Colours.now(mip), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(c[0], c[1], r);
+        }
     }
 
     private function put(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, s as String,

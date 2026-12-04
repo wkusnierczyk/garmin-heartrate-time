@@ -18,6 +18,7 @@
     <string id="SettingShowStats">Low/avg/high</string>
     <string id="SettingStatColours">Low/avg/high colours</string>
     <string id="SettingLayout">Layout</string>
+    <string id="SettingIntervalNames">Interval names</string>
     <string id="SettingColours">Colours</string>
     <string id="SettingRangeArc">Range arc</string>
     <string id="SettingRangeArcEnds">Range arc ends</string>
@@ -37,6 +38,8 @@
     <string id="RangeFixed">Fixed, 40 to max HR</string>
     <string id="LayoutCentre">Plot in the centre</string>
     <string id="LayoutGauge">Plot as a gauge</string>
+    <string id="NamesShort">Short</string>
+    <string id="NamesLong">Long</string>
     <string id="ColoursEmber">Ember</string>
     <string id="ColoursIce">Ice</string>
     <string id="ColoursMono">Mono</string>

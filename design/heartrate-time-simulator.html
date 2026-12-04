@@ -132,6 +132,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ]],
     ['Look', [
       ['layout', 'Layout', ['Plot in the centre', 'Plot as a gauge']],
+      ['names', 'Interval names', ['Short', 'Long']],
       ['colours', 'Colours', ['Ember', 'Zones', 'Ice', 'Mono']],
       ['gauge', 'Range arc', ['Off', 'On']],
       ['range', 'Range arc ends', ['40 to 190', '50 to 170', 'Adaptive']]
@@ -148,19 +149,19 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ]]
   ];
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var user = { edition: 0, plot: 0, period: 2, theme: 0, bands: 0, drange: 0, stats: 0, statcol: 0, layout: 0, colours: 0, gauge: 0, range: 0, hours: 0, date: 0, mode: 0, scenario: 0, speed: reduce ? 0 : 1, now: NOW0 };
+  var user = { edition: 0, plot: 0, period: 2, theme: 0, bands: 0, drange: 0, stats: 0, statcol: 0, layout: 0, names: 0, colours: 0, gauge: 0, range: 0, hours: 0, date: 0, mode: 0, scenario: 0, speed: reduce ? 0 : 1, now: NOW0 };
   var state = user, aodDirty = true;
   // Lite: the last 24 hours only, Ember only, no date, low / avg / high always shown and uncoloured,
   // the timeline as the gauge and the distribution in the centre with its fixed range.
   function derive() {
     var o = {}, k; for (k in user) o[k] = user[k];
-    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.range = 0; o.layout = o.plot === 0 ? 1 : 0; }
+    if (o.edition === 1) { o.period = 2; o.colours = 0; o.date = 1; o.stats = 1; o.statcol = 0; o.drange = 0; o.gauge = 0; o.range = 0; o.layout = o.plot === 0 ? 1 : 0; o.names = 0; }
     if (o.plot === 1) o.layout = 0;          // the gauge is for the timeline only
     return o;
   }
   // What Lite fixes. While the edition is Lite these switches are disabled and show the value Lite uses,
   // and their rows in the settings menu carry the amber star at the right.
-  var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, colours: 1, gauge: 1, range: 1, date: 1 };
+  var LOCKED = { period: 1, drange: 1, stats: 1, statcol: 1, layout: 1, names: 1, colours: 1, gauge: 1, range: 1, date: 1 };
   function sync() {
     GROUPS.forEach(function (g) {
       g[1].forEach(function (row) {
@@ -253,9 +254,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // SemiBold, the heart rate Medium (LINEFACE).
   var BASEDIG = '"Saira Semi Condensed", "Arial Narrow", sans-serif', DIG = BASEDIG, DIM = '#8f9a94', TICK = '#5f6763';
   // The plots' small texts at 21 px, 1.5 times the former 14, their baseline 33 px under the plot's so that they
-  // stand under the marks along the axis, and the plot 16 px shorter for them; the gauge's bottom lines at 24 px
-  // (owner, on the wrist, 2026-12-03, #52).
-  var AX = 21, AXDY = 33, ENDSPX = 24;
+  // stand under the marks along the axis, and the plot 16 px shorter for them (owner, on the wrist, 2026-12-03,
+  // #52). The gauge's bottom line is bottomLine's, at 28 px (#75).
+  var AX = 21, AXDY = 33;
   function font(px, w) { ctx.font = (w || 500) + ' ' + px + 'px ' + DIG; }
   function txt(s, x, y, px, fill, align, w) { font(px, w); ctx.textAlign = align || 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = fill; ctx.fillText(s, x, y); }
   function heart(x, y, s, fill) {
@@ -368,18 +369,21 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     var ds = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()];
     txt(ds, TIMERIGHT !== null ? TIMERIGHT : cx, y, px, DIM, TIMERIGHT !== null ? 'right' : 'center', 500);   // right-aligned to the minutes (owner, #43)
   }
-  // Low, average, high: three stacked bars with one lit (bottom, middle, top), then the value.
+  // Low, average, high: three stacked bars with one lit (bottom, middle, top), then the value. At the gauge's bottom
+  // line's size, 28 px, the symbols scaled with it by 1.4 from their former size at 20, and the gap between the
+  // items twice the gap between a symbol and its value (owner, 2026-12-04, #75).
   var STATC = ['#ff3b30', '#ffd60a', '#4cd964'];   // by lit bar from the top: high, average, low
+  var STATPX = 28;
   function drawStats(cx, y, se) {
     if (state.stats === 0 || !se.tot) return;
-    var items = [[2, String(se.lo)], [1, String(Math.round(se.avg))], [0, String(se.hi)]], gapW = 26, w = [], total = 0, i, b;
-    font(20, 500);
-    for (i = 0; i < 3; i++) { w[i] = 14 + 7 + ctx.measureText(items[i][1]).width; total += w[i] + (i ? gapW : 0); }
+    var k = STATPX / 20, items = [[2, String(se.lo)], [1, String(Math.round(se.avg))], [0, String(se.hi)]], gapW = 2 * 7 * k, w = [], total = 0, i, b;
+    font(STATPX, 500);
+    for (i = 0; i < 3; i++) { w[i] = (14 + 7) * k + ctx.measureText(items[i][1]).width; total += w[i] + (i ? gapW : 0); }
     var x = cx - total / 2;
     for (i = 0; i < 3; i++) {
       var on = state.statcol === 1 ? STATC[items[i][0]] : '#ffffff';
-      for (b = 0; b < 3; b++) { ctx.fillStyle = b === items[i][0] ? on : '#4a4f4c'; ctx.fillRect(x, y - 14 + b * 5.5, 14, 3); }
-      txt(items[i][1], x + 21, y, 20, '#dfe5e1', 'left');
+      for (b = 0; b < 3; b++) { ctx.fillStyle = b === items[i][0] ? on : '#4a4f4c'; ctx.fillRect(x, y - 14 * k + b * 5.5 * k, 14 * k, 3 * k); }
+      txt(items[i][1], x + 21 * k, y, STATPX, '#dfe5e1', 'left');
       x += w[i] + gapW;
     }
   }
@@ -390,6 +394,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     for (var i = 0; i <= 4; i++) ctx.fillRect(x - 5, Math.round(y + h - h * i / 4), 4, 1);
     txt(top, x - 9, y + 8, AX, DIM, 'right'); txt(bottom, x - 9, y + h + 8, AX, DIM, 'right');
   }
+  var NOWRED = '#ff3b30', NOWR = 3.5, NOWGAP = 9;   // the day's "now" dot (owner, 2026-12-04, #75)
   function timelineRect(x, y, w, h, se) {
     var n = se.n, bw = w / n, sc = se.sc, k, b, th = state.theme;
     function Y(v) { return y + h - (v - sc.lo) / (sc.hi - sc.lo) * h; }
@@ -409,7 +414,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
         prev = { x: cx, y: Y(b.mean) };
       }
     }
-    if (state.period === 1 && se.nowK < n - 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + (se.nowK + 1) * bw, y + h - 6, 1, 10); }
+    // The day's "now" (owner, 2026-12-04, #75): a red dot a little above the current bucket's bar or curve, or just
+    // above the baseline when that bucket has no data yet.
+    if (state.period === 1) { var nb = se.b[se.nowK], ny = (nb ? Y(nb.mean) : y + h) - NOWGAP; disk(x + (se.nowK + 0.5) * bw, ny, NOWR, NOWRED); }
     vTicks(x, y, h, String(sc.hi), String(sc.lo));
     var E = ends(se), F = tickFracs(se);
     for (k = 0; k < F.length; k++) disk(x + F[k] * w, y + h + 14, 2, TICK);
@@ -464,13 +471,28 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   function wedge(r0, r1, a0, a1, fill) { ctx.beginPath(); ctx.arc(C, C, r1, a0, a1); ctx.arc(C, C, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   function pol(a, r) { return [C + Math.cos(a) * r, C + Math.sin(a) * r]; }
   function baseArc() { ctx.beginPath(); ctx.arc(C, C, GR, GA0, GA0 + GSW); ctx.strokeStyle = '#3a3f3c'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke(); }
-  // One of the gauge's two bottom lines (owner, 2026-12-03, #16): the parts in Saira Semi Condensed (#52), the middle
-  // one (" to ") centred on cx, so the two lines' "to" stand one above the other at the screen's centre; the parts
-  // before and after hang from it.
-  function spans(cx, base, px, parts) {
+  // The gauge's bottom line (owner, 2026-12-04, #75): one line, "{interval} {heart}{lo}–{hi}", centred on cx, where
+  // the upper of the two lines it replaced stood (#16's "{start} to {end}" over "{lo} to {hi}"), in Saira Semi
+  // Condensed Medium 28 (BOTTOMPX). The interval names the period, white: short (the default, and Lite's) with the
+  // number and the unit set apart by a narrow gap, not a full space, or long (the setting Interval names, Premium);
+  // then a heart in the dim grey, and the scale's bounds with an en dash and no spaces, white.
+  var BOTTOMPX = 28, BOTTOMBASE = 370, RANGEBASE = 384;
+  var SHORTNAMES = [['1', 'h'], ['1', 'd'], ['24', 'h'], ['1', 'w']], LONGNAMES = ['1 hour', '1 day', '24 hours', '1 week'];
+  // The range arc's bounds use it too, on a baseline of their own (owner, mock round 7): `at`.
+  function bottomLine(sc, at) {
+    var px = BOTTOMPX, base = at || BOTTOMBASE, range = sc.lo + '\u2013' + sc.hi;
     ctx.font = '500 ' + px + 'px ' + BASEDIG; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    var x = cx - ctx.measureText(parts[1][0]).width / 2 - ctx.measureText(parts[0][0]).width;
-    parts.forEach(function (p) { ctx.fillStyle = p[1]; ctx.fillText(p[0], x, base); x += ctx.measureText(p[0]).width; });
+    var short = state.names === 0, parts = short ? SHORTNAMES[state.period] : [LONGNAMES[state.period]], gapU = Math.round(px * 0.08);
+    var wName = short ? ctx.measureText(parts[0]).width + gapU + ctx.measureText(parts[1]).width : ctx.measureText(parts[0]).width;
+    var wRange = ctx.measureText(range).width;
+    var cap = px * 0.70, hs = cap * 0.5, wHeart = hs * 1.64, gapA = px * 0.55, gapH = px * 0.22;
+    var total = wName + gapA + wHeart + gapH + wRange, x = C - total / 2;
+    ctx.fillStyle = '#ffffff';
+    if (short) { ctx.fillText(parts[0], x, base); ctx.fillText(parts[1], x + ctx.measureText(parts[0]).width + gapU, base); }
+    else ctx.fillText(parts[0], x, base);
+    x += wName + gapA;
+    heart(x + wHeart / 2, base - cap / 2, hs, DIM); x += wHeart + gapH;
+    ctx.fillStyle = '#ffffff'; ctx.fillText(range, x, base);
   }
   function timelineGauge(se) {
     var n = se.n, da = GSW / n, sc = se.sc, th = state.theme, prev = null, k, g = n <= 96 ? 0.003 : 0, p, q;
@@ -492,13 +514,14 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
         prev = cur;
       }
     }
-    if (state.period === 1 && se.nowK < n - 1) { p = pol(GA0 + (se.nowK + 1) * da, GR + 5); q = pol(GA0 + (se.nowK + 1) * da, GR - 8); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
-    var E = ends(se), F = tickFracs(se);
+    // The day's "now" (#75): the red dot a little towards the centre from the current bucket's bar or curve, or just
+    // inside the round edge when that bucket has no data yet.
+    if (state.period === 1) { var nb = se.b[se.nowK]; p = pol(GA0 + (se.nowK + 0.5) * da, (nb ? R(nb.mean) : GR) - NOWGAP); disk(p[0], p[1], NOWR, NOWRED); }
+    var F = tickFracs(se);
     for (k = 0; k < F.length; k++) { p = pol(GA0 + F[k] * GSW, GR + 5); disk(p[0], p[1], 2, TICK); }
-    // The gauge's ends and its scale as two centred lines at the bottom, the values white and "to" dim, in Saira
-    // a little larger than the axis labels; in place of the end labels and the ruler (owner, 2026-12-03).
-    spans(C, 398 - Math.round(ENDSPX * 1.2), ENDSPX, [[E[0], '#ffffff'], [' to ', DIM], [E[1], '#ffffff']]);
-    spans(C, 398, ENDSPX, [[String(sc.lo), '#ffffff'], [' to ', DIM], [String(sc.hi), '#ffffff']]);
+    // The interval, a heart and the scale's bounds, one centred line at the bottom (owner, 2026-12-04, #75): in place
+    // of the end labels and the ruler, and of the two lines that replaced them (#16).
+    bottomLine(sc);
   }
   // ---- the range arc: an arc of 270 degrees, open at the bottom, from a low to a high heart rate ----
   function gaugeRange() {
@@ -522,8 +545,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (se.tot) { a = A(se.avg); ctx.beginPath(); ctx.moveTo(C + Math.cos(a) * 190, C + Math.sin(a) * 190); ctx.lineTo(C + Math.cos(a) * 206, C + Math.sin(a) * 206); ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke(); }
     var cur = val(Math.floor(state.now));
     if (cur === cur) { a = A(cur); disk(C + Math.cos(a) * r, C + Math.sin(a) * r, 8, '#000000'); disk(C + Math.cos(a) * r, C + Math.sin(a) * r, 6, '#ffffff'); }
-    txt(String(g[0]), C + Math.cos(a0) * 178 + 4, C + Math.sin(a0) * 178 + 8, 12, DIM);
-    txt(String(g[1]), C + Math.cos(a0 + sweep) * 178 - 4, C + Math.sin(a0 + sweep) * 178 + 8, 12, DIM);
+    // The arc's bounds (owner, 2026-12-04, #75, mock round 7): the gauge's bottom line, the period and the arc's
+    // bounds, under low/avg/high, in place of the small labels at the arc's ends, which collided with it.
+    bottomLine({ lo: g[0], hi: g[1] }, RANGEBASE);
   }
 
   // ---- the settings menu sketch ----------------------------------------------
@@ -608,14 +632,18 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
         var lcap = lineCap(), extra = labelDrop(), gb = Math.round(C + lcap / 2 - extra / 2);
         drawLine(C, gb);
         drawDate(C, gb - lcap - 12, 22);
-        drawStats(C, gb + extra + 40, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM);
+        // Raised 6 px (owner, 2026-12-04, #75, mock round 5), so that three three-digit values clear the gauge's inside.
+        drawStats(C, gb + extra + 34, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM);
       } else {
         // The digits' top at 85 (the baseline at 121), the date 10 above it, the plot from 22 under the labels' baseline
         // (167) to where it ended before.
         var ccap = lineCap(), cb = 85 + ccap, ptop = cb + labelDrop() + 22;
         drawLine(C, cb);
         drawDate(C, cb - ccap - 10, 22);
-        (state.plot === 0 ? timelineRect : distRect)(62, ptop, 296, ph - (ptop - 140) - 16, se);
+        // With the range arc on, the plot is inset 16 px each side, so that its scale labels clear the arc (owner,
+        // 2026-12-04, #75, mock round 9).
+        var inset = state.gauge === 1 ? 16 : 0;
+        (state.plot === 0 ? timelineRect : distRect)(62 + inset, ptop, 296 - 2 * inset, ph - (ptop - 140) - 16, se);
         drawStats(C, 342, se); if (state.gauge === 1) drawGauge(se);
       }
       if (state.mode === 0) {

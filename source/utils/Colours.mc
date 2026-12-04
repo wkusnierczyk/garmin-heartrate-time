@@ -18,7 +18,7 @@ module Colours {
     }
 
     const BLACK = 0x000000;
-    const WHITE = 0xFFFFFF;         // the time, the heart rate, the day's "now" mark
+    const WHITE = 0xFFFFFF;         // the time, the heart rate
     const DIM = 0x8F9A94;           // labels, the date and the axis's texts
     const DIM_MIP = 0xAAAAAA;
     const NO_RATE = 0x777777;       // the dashes of a missing heart rate
@@ -28,6 +28,10 @@ module Colours {
     const TICK = 0x5F6763;          // ticks, disks, the ruler
     const BASELINE = 0x3A3F3C;      // the baseline and the base arc
     const LINES_MIP = 0x555555;     // all of those on MIP (§10.3)
+    // The day's "now" mark (#75): a red disk, the red of the highest's symbol; on MIP the
+    // palette's red.
+    const NOW = 0xFF3B30;
+    const NOW_MIP = 0xFF0000;
     // Low / avg / high (§10.2, §10.3, #48): the values, the unlit bars, and the lit bar coloured
     // (Premium), by item: green for the lowest, yellow for the average, red for the highest.
     // Uncoloured, the lit bar is white on both display types.
@@ -78,6 +82,10 @@ module Colours {
 
     function baseline(mip as Boolean) as Number {
         return mip ? LINES_MIP : BASELINE;
+    }
+
+    function now(mip as Boolean) as Number {
+        return mip ? NOW_MIP : NOW;
     }
 
     function statValue(mip as Boolean) as Number {

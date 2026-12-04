@@ -8,14 +8,14 @@ import Toybox.Lang;
 
 // The plots' texts at the sizes the owner chose on the wrist (2026-12-03, #52): every label in
 // Saira Semi Condensed Medium, the plots' small texts at 21 px at 416 (Axis, 1.5 times the
-// former 14) and the gauge's bottom lines at 24 (GaugeEnds). On the screen the suite runs on,
-// the timeline and the distribution are drawn by TimelineDraw and DistributionDraw through a
-// RecordingFace (LineDrawnTest), and every recorded text is measured in the font it was drawn
-// in: in the centre layout no two of the axis's texts overlap, for the widest ends of every
-// period and the distribution's every range, and the end labels stay under the marks along the
-// axis; in the gauge the two bottom lines' texts stand clear of each other and each " to " is
-// centred on cx (GaugeEndsTest.line). tools/check-font-config.py works the same out from every
-// screen family's bitmaps.
+// former 14), and the gauge's bottom line at 28 (BottomLine, owner 2026-12-04, #75). On the
+// screen the suite runs on, the timeline and the distribution are drawn by TimelineDraw and
+// DistributionDraw through a RecordingFace (LineDrawnTest), and every recorded text is measured
+// in the font it was drawn in: in the centre layout no two of the axis's texts overlap, for the
+// widest ends of every period and the distribution's every range, and the end labels stay under
+// the marks along the axis; in the gauge the bottom line's texts stand clear of each other, for
+// every period and both interval names (its layout is BottomLineTest's). tools/check-font-config.py
+// works the same out from every screen family's bitmaps.
 (:test)
 class PlotTextsTest {
 
@@ -58,10 +58,10 @@ class PlotTextsTest {
 
     // Through Plot.draw, as the face draws (#52's review): the timeline in both layouts and the
     // distribution, into the buffer and straight to the screen, with the fonts the face loads
-    // (Face.plotFontIds) and a RecordingFace as the plot's face. Every text but the gauge's two
-    // bottom lines is in the axis font, at Layout.AXIS_SIZE as the scaler rounds it here; the
-    // bottom lines, six texts on their two baselines, at ENDS_SIZE. A text in the wrong font, a
-    // font id swapped in Face.plotFontIds, or a bottom line off its baseline fails here.
+    // (Face.plotFontIds) and a RecordingFace as the plot's face. Every text but the gauge's bottom
+    // line is in the axis font, at Layout.AXIS_SIZE as the scaler rounds it here; the bottom line,
+    // three texts on its baseline (24, h and the bounds), at BOTTOM_SIZE. A text in the wrong font,
+    // a font id swapped in Face.plotFontIds, or the bottom line off its baseline fails here.
     (:test)
     static function thePlotsAreDrawnInTheirFonts(logger as Test.Logger) as Boolean {
         var settings = System.getDeviceSettings();
@@ -69,7 +69,7 @@ class PlotTextsTest {
         var height = settings.screenHeight;
         var s = Geometry.side(width, height);
         var axisEm = LayoutTest.scalerSize(Layout.AXIS_SIZE, s);
-        var endsEm = LayoutTest.scalerSize(Layout.ENDS_SIZE, s);
+        var endsEm = LayoutTest.scalerSize(Layout.BOTTOM_SIZE, s);
         var buffer = Graphics.createBufferedBitmap({ :width => 16, :height => 16 }).get();
         if (buffer == null) {
             return false;
@@ -94,7 +94,7 @@ class PlotTextsTest {
                 // 150 minutes: under Plot.BIG_BUILD, so a buffered draw draws at once.
                 var plot = new Plot(new FakeSource(PlotTest.NOW - 150, 3), new Period.Clock());
                 var axis = WatchUi.loadResource(ids[0]) as Graphics.FontType;
-                plot.endsFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
+                plot.bottomFont = WatchUi.loadResource(ids[1]) as Graphics.FontType;
                 plot.setSink(face);
                 var heavy = plot.update(st, PlotTest.NOW, 0);
                 plot.draw(dc, f, st, false, axis, PlotTest.NOW, 0, false, heavy, direct == 1);
@@ -105,7 +105,7 @@ class PlotTextsTest {
                     var ascent = Graphics.getFontAscent(t.font);
                     var em = Layout.em(ascent);
                     var base = t.top + ascent;
-                    var bottomLine = f.gauge && (base == f.endsBase || base == f.scaleBase);
+                    var bottomLine = f.gauge && base == f.bottomBase;
                     if (bottomLine) {
                         endsTexts++;
                     } else {
@@ -118,8 +118,8 @@ class PlotTextsTest {
                 }
                 // The scale's two and the ends' two, or the scale's two and at least two limits.
                 var wantAxis = f.gauge ? 0 : 4;
-                if (endsTexts != (f.gauge ? 6 : 0) || axisTexts < wantAxis) {
-                    problems.add(what + ": " + axisTexts + " axis texts and " + endsTexts + " on the bottom lines");
+                if (endsTexts != (f.gauge ? 3 : 0) || axisTexts < wantAxis) {
+                    problems.add(what + ": " + axisTexts + " axis texts and " + endsTexts + " on the bottom line");
                 }
             }
         }
@@ -141,11 +141,11 @@ class PlotTextsTest {
         var settings = System.getDeviceSettings();
         var s = Geometry.side(settings.screenWidth, settings.screenHeight);
         var axis = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
-        var ends = WatchUi.loadResource(Rez.Fonts.GaugeEnds) as Graphics.FontType;
+        var bottom = WatchUi.loadResource(Rez.Fonts.BottomLine) as Graphics.FontType;
         // The chosen sizes, as the scaler rounds them here.
         if (Layout.em(Graphics.getFontAscent(axis)) != LayoutTest.scalerSize(Layout.AXIS_SIZE, s)
-            || Layout.em(Graphics.getFontAscent(ends)) != LayoutTest.scalerSize(Layout.ENDS_SIZE, s)) {
-            problems.add("the axis and the bottom lines are not at Layout.AXIS_SIZE and ENDS_SIZE");
+            || Layout.em(Graphics.getFontAscent(bottom)) != LayoutTest.scalerSize(Layout.BOTTOM_SIZE, s)) {
+            problems.add("the axis and the bottom line are not at Layout.AXIS_SIZE and BOTTOM_SIZE");
         }
         var rec = new RecordingFace();
         var w = Period.window(Period.LAST_24H, NOW, 0, 0);
@@ -200,30 +200,19 @@ class PlotTextsTest {
             }
         }
 
-        // The gauge: the two bottom lines, each "to" centred, clear of each other.
+        // The gauge: the bottom line's texts clear of each other, for every period and both names,
+        // over the widest scale.
         var g = Layout.frame(settings.screenWidth, settings.screenHeight, Layout.GAUGE, true);
-        for (var i = 0; i < pairs.size(); i++) {
-            var p = new TimelineDraw(g, w);
-            p.data = data(w, 30, 250);
-            p.font = axis;
-            p.endsFont = ends;
-            p.sink = rec;
-            p.ends = pairs[i];
-            rec.reset();
-            p.drawGauge(dc);
-            var what = pairs[i][0];
-            if (rec.texts.size() != 6) {
-                problems.add(what + ": " + rec.texts.size() + " texts drawn in the gauge, not 6");
-                continue;
-            }
-            GaugeEndsTest.line(dc, rec.texts, 0, g, ends, pairs[i][0], pairs[i][1], g.endsBase, problems);
-            GaugeEndsTest.line(dc, rec.texts, 3, g, ends, "30", "250", g.scaleBase, problems);
-            for (var a = 0; a < 3; a++) {
-                for (var b = 3; b < 6; b++) {
-                    if (!apart(box(dc, rec.texts[a]), box(dc, rec.texts[b]))) {
-                        problems.add(what + ": '" + rec.texts[a].text + "' and '" + rec.texts[b].text + "' overlap");
-                    }
+        var hf = new HeartColourFace();
+        for (var period = Period.HOUR; period <= Period.WEEK; period++) {
+            for (var long = 0; long < 2; long++) {
+                BottomLineTest.draw(dc, g, hf, axis, bottom, period, long == 1, 30, 250);
+                var what = "the bottom line, period " + period + ((long == 1) ? ", long" : ", short");
+                if (hf.texts.size() != 3 - long) {
+                    problems.add(what + ": " + hf.texts.size() + " texts drawn in the gauge, not " + (3 - long));
+                    continue;
                 }
+                allApart(dc, hf.texts, what, problems);
             }
         }
         for (var i = 0; i < problems.size(); i++) {

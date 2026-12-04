@@ -4,7 +4,7 @@
     <!-- Lite's settings on the phone (DESIGN.md §15.3, #18): its own five, in §15.1's order.
          Premium's are not listed: a setting that can be changed and does nothing would be a
          defect, so the teaser of Premium's settings is the watch menu's alone. This directory is
-         on Lite's resource path only (lite.jungle): Premium's screen lists all fourteen in one
+         on Lite's resource path only (lite.jungle): Premium's screen lists all fifteen in one
          order, which a second file merged after this one could not give. On the watch, the
          same settings are SettingsMenu's rows. -->
     <setting propertyKey="@Properties.plot" title="@Strings.SettingPlot">

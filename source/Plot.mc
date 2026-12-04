@@ -56,9 +56,10 @@ class Plot {
     // The texts at the axis's ends when the plot was last drawn, for the same log.
     var lastEnds as [String, String] = ["", ""];
 
-    // The gauge's bottom lines' font, and the face that draws their texts (Face.drawTextAt),
-    // both set by the face; the face by a weak reference, since the face holds the plot.
-    var endsFont as Graphics.FontType?;
+    // The gauge's bottom line's font (#75), and the face that draws its texts and heart
+    // (Face.drawTextAt, fillPolygonAt), both set by the face; the face by a weak reference, since
+    // the face holds the plot.
+    var bottomFont as Graphics.FontType?;
     private var _sink as WeakReference?;
 
     // The source of the plot data: the face's own recording (RecorderSource, #15).
@@ -311,7 +312,8 @@ class Plot {
         p.colours = settings.colours;
         p.mip = mip;
         p.font = font;
-        p.endsFont = endsFont;
+        p.bottomFont = bottomFont;
+        p.longNames = settings.intervalNames == Settings.NAMES_LONG;
         var ref = _sink;
         p.sink = (ref != null) ? ref.get() as Face? : null;
         p.marks = Timeline.marks(window, (window.period == Period.WEEK)
