@@ -33,6 +33,10 @@ make beta       # the development build's bundle for its store beta, under the b
 make help       # every target and variable
 ```
 
+`make run` and `make test` use a Connect IQ simulator that is already running, whoever started it,
+and start one (`make sim`, `tools/sim.sh`) only when none answers. The simulator listens on the first
+free port from 1234 up, so they look on 1234 to 1238, as `monkeydo` does; they never stop it.
+
 ## Editions in the build
 
 One source tree builds three apps, each with its own manifest, application id and name. `EDITION`
