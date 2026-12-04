@@ -45,6 +45,9 @@ EDITION ?= dev
 ifneq ($(findstring environment,$(origin EDITION)),)
   override EDITION := dev
 endif
+# Set here alone, below for the development build: override, so that a DEVICE_LOG in the
+# environment or on the command line cannot give a store edition a log (#68).
+override DEVICE_LOG :=
 ifeq ($(EDITION),lite)
   MANIFEST := manifest.xml
   APP := HeartrateTime
@@ -54,6 +57,9 @@ else ifeq ($(EDITION),premium)
 else ifeq ($(EDITION),dev)
   MANIFEST := manifest-dev.xml
   APP := HeartrateTimeDev
+  # The development build's device log, GARMIN/Apps/LOGS/<prg name>.TXT, which make
+  # sideload creates on the watch if it is not there (#68); the store editions keep none.
+  override DEVICE_LOG := $(APP).TXT
 else
   $(error EDITION must be lite, premium or dev, not "$(EDITION)")
 endif
@@ -160,7 +166,7 @@ EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
-        check-store check-capture check-capture-day check-release test-release test-checks check-settings check-garmin-graphics-generator \
+        check-store check-capture check-capture-day check-release test-release test-checks test-sideload check-settings check-garmin-graphics-generator \
         install-garmin-graphics-generator graphics preview icons check-icons clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
@@ -218,7 +224,14 @@ test:
 #     DEVICE, at once and unconfirmed, which is the way out those errors advertise;
 #   - no watch answers (exit 2): retried, then fatal whatever DEVICE says.
 # Without DEVICE both failures are retried with the backoff.
-## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
+#
+# The development build then gets its device log (#68): a sideloaded app's System.println
+# lines reach GARMIN/Apps/LOGS/HeartrateTimeDev.TXT only if that file exists, so an empty
+# one is created when it is not there; one that is there is left as it is. Retried only
+# when no watch answered (exit 2), as detect is: any other failure, and every failure
+# after the file was sent, is final, since a retry would find the file it had just sent
+# and pass without the check. The face is installed by then, so a failure says so.
+## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff; for the development build, also create its device log if absent (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
 sideload:
 	$(require_sdk)
 	$(require_key)
@@ -249,6 +262,17 @@ sideload:
 	until tools/sideload.sh install $(OUTPUT); do \
 	  test $$n -lt $(TRIES) || { echo "Install failed after $(TRIES) attempts."; exit 1; }; \
 	  echo "Install attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
+	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
+	done; \
+	test -n "$(DEVICE_LOG)" || exit 0; \
+	n=1; gap=$(BACKOFF); \
+	while :; do \
+	  tools/sideload.sh log "$(DEVICE_LOG)" && rc=0 || rc=$$?; \
+	  test $$rc -ne 0 || break; \
+	  test $$rc -eq 2 || { echo "$(OUTPUT) is installed, but its device log was not created (above)."; exit 1; }; \
+	  test $$n -lt $(TRIES) || { \
+	    echo "$(OUTPUT) is installed, but the watch did not answer the device log step after $(TRIES) attempts."; exit 1; }; \
+	  echo "Device log attempt $$n of $(TRIES) found no watch; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done
 
@@ -565,6 +589,15 @@ test-checks:
 	@echo "Testing the id checks..."
 	@python3 tools/test-checks.py
 
+# tools/sideload.sh log, which make sideload runs on the watch and nothing else exercises:
+# the development build's device log is created empty when absent, and one that is there,
+# in any case, is never sent again nor touched (#68). Played against stubs of the libmtp
+# tools on a made-up listing, so no watch is reached. Needs sh, awk and perl; no SDK.
+## Test the device log step of sideload against a made-up watch
+test-sideload:
+	@echo "Testing the device log step of sideload..."
+	@python3 tools/test-sideload.py
+
 # DESIGN.md §15.1's table against the three builds' properties and phone settings, and the
 # watch's menu rows (#18). Pure Python, no SDK.
 ## Check the settings' properties, phone screens and menu rows against the design's table
@@ -579,8 +612,8 @@ check-capture-day:
 	@echo "Checking the capture build's day..."
 	@python3 tools/make-graphics.py --check-day
 
-## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the capture day, the tests of the release and id checks, and the help
-check: check-manifests check-fonts check-settings check-dev-leak check-capture-day test-release test-checks check-help
+## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the capture day, the tests of the release and id checks and of sideload's device log, and the help
+check: check-manifests check-fonts check-settings check-dev-leak check-capture-day test-release test-checks test-sideload check-help
 
 # The store and README images (#21), captured by garmin-graphics-generator: the Connect IQ
 # simulator in a container under Xvfb, so Docker and nothing else -- no desktop simulator,

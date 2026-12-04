@@ -102,7 +102,7 @@ class RecordingFace extends Face {
 // glyph is drawn centred and inside its cell, on the line's baseline; AM/PM ends at the
 // minutes' right edge, BPM at the heart rate's and the date at the minutes', on their own
 // baselines; AM/PM and BPM are in the line labels' font, the date in the date's. Always-on: the
-// time centred alone, AM/PM ending at the minutes.
+// time centred alone, AM/PM ending at the minutes, and everything drawn inside the mask's box.
 (:test)
 class LineDrawnTest {
 
@@ -352,10 +352,42 @@ class LineDrawnTest {
                         problems.add(what + ": the mask's box " + box[0] + ".." + box[1] + " misses a part");
                     }
                 }
+                masked(dc, face, ops, fonts, w, what, problems);
             }
         }
         Test.assertEqualMessage(problems.size(), 0, problems.toString());
         return true;
+    }
+
+    // §14.2: every text the always-on line draws, its whole box (its width in its font by its
+    // justification, its font's height from its top), lies inside the box the face masks over the
+    // time (LineLayout.lowPowerBox), even unpadded: a pixel outside it would stay lit all minute
+    // after minute, and the burn-in protector blanks the screen after three.
+    static function masked(
+        dc as Graphics.Dc, face as RecordingFace, ops as Array<LineLayout.Op>, fonts as Array<Graphics.FontType>,
+        w as LineLayout.Widths, what as String, problems as Array<String>
+    ) as Void {
+        var timeFont = fonts[Face.fontFor(LineLayout.TIME)];
+        var labelFont = fonts[Face.fontFor(LineLayout.MERIDIEM)];
+        var box = LineLayout.lowPowerBox(ops, w,
+            [Graphics.getFontAscent(timeFont), dc.getFontHeight(timeFont)] as [Number, Number],
+            [Graphics.getFontAscent(labelFont), dc.getFontHeight(labelFont)] as [Number, Number], 0);
+        face.reset();
+        face.drawOps(dc, ops, w, fonts, null, true);
+        if (face.texts.size() == 0) {
+            problems.add(what + ": nothing drawn");
+        }
+        for (var i = 0; i < face.texts.size(); i++) {
+            var t = face.texts[i];
+            var width = dc.getTextWidthInPixels(t.text, t.font);
+            var left = (t.justify == Graphics.TEXT_JUSTIFY_RIGHT) ? t.x - width
+                : (t.justify == Graphics.TEXT_JUSTIFY_CENTER) ? t.x - width / 2 : t.x;
+            var bottom = t.top + dc.getFontHeight(t.font);
+            if (left < box[0] || left + width > box[0] + box[2] || t.top < box[1] || bottom > box[1] + box[3]) {
+                problems.add(what + ": '" + t.text + "' at " + left + "," + t.top + ".." + (left + width) + "," + bottom
+                    + " outside the mask's box " + box.toString());
+            }
+        }
     }
 
 }

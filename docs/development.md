@@ -25,7 +25,7 @@ then `git lfs install`) before cloning.
 make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over
+make sideload   # build for the watch connected by USB and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
 make icons      # regenerate the launcher icons, their mapping and the store covers (needs garmin-graphics-generator): docs/graphics.md
@@ -96,8 +96,13 @@ The development build is the face with three additions, none of which is in a st
 - a **measurements page** that shows the figures on the watch.
 
 [`measurements.md`](measurements.md) is the procedure for a day of wear: how to open the
-page, what to do, and what to read off after each step. The development build also goes to the store
-as a beta, so that its settings can be seen in the phone app: [The store beta](beta.md).
+page, what to do, and what to read off after each step. Its one-line summaries also go to the device
+log, `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT`, which the watch writes only if the file exists: `make
+sideload` creates it, empty, after installing the development build when it is not on the watch, and
+leaves one that is there as it is (`tools/sideload.sh log`, tested against a made-up watch by `make
+test-sideload`, part of `make check`). The store editions keep no log. The development build also
+goes to the store as a beta, so that its settings can be seen in the phone app: [The store
+beta](beta.md).
 
 ## CI
 
@@ -122,6 +127,17 @@ the three manifests list it alone, and `make build DEVICE=<another product>` is 
 for its nine screen families. Restoring it is #42. That list and the permissions the manifests ask for are provisional
 until the design settles. The launcher icons are generated from the manifests' products ([Graphics](graphics.md)):
 after #42, `make icons` draws the sizes the production list needs.
+
+## Always-on burn-in
+
+[`tools/aod-burnin-sim.py`](../tools/aod-burnin-sim.py) reconstructs the always-on scene of every minute
+of a day at 416 px and reports the lit share, the luminance and the longest any pixel stays lit
+(`design/DESIGN.md` §14.2). It needs numpy and Pillow. It reads the face's fonts and mask bitmap, and
+the geometry the face computes from [`tools/aod-geometry-416.txt`](../tools/aod-geometry-416.txt). That
+file is printed by a one-off unit test, [`tools/aod-geometry-dump.mc`](../tools/aod-geometry-dump.mc), which
+is not compiled where it is: its header says how to run it and refresh the file after a change to the
+layout, the fonts or the always-on drawing. The checks of record stay the Connect IQ simulator's heat
+map and the wrist (`design/DESIGN.md` §20, item 16).
 
 ## Releases
 

@@ -157,8 +157,9 @@ is in [`design/devices.md`](design/devices.md), and the build side in
 
 Heartrate Time is not in the Connect IQ store yet; its listing comes with the release (#21, #22).
 Until then, **sideload** the development build from a checkout, with the watch connected by USB:
-`make sideload` ([Development](docs/development.md)). A sideloaded face has its settings on the watch
-only.
+`make sideload` ([Development](docs/development.md)), which also creates the development build's
+device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
+has its settings on the watch only.
 
 The development build is the face with a switch between Lite and Premium (*Edition* on the watch,
 *Premium edition* in the phone app) and a page of measurements;
@@ -208,7 +209,7 @@ make build      # the development build for the epix Pro (Gen 2) 47 mm
 make build EDITION=lite   # ... or a store edition, lite or premium
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over
+make sideload   # build for the watch connected by USB and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make help       # every target and variable
 ```

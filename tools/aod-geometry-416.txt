@@ -1,0 +1,82 @@
+AOD stroke 3 3 3
+AOD fonts 60 82 30 41
+AOD frame 0 0 416 416 208 208 121 145 62 167 296 117 0 0 60 165 300 122
+AOD case 0 0 4 12 153 59 110 99
+AOD text time 170 61 1 9
+AOD text time 192 61 1 :
+AOD text time 214 61 1 5
+AOD text time 245 61 1 2
+AOD text label 261 115 0 AM
+AOD case 0 0 5 12 138 59 141 99
+AOD text time 155 61 1 1
+AOD text time 186 61 1 0
+AOD text time 208 61 1 :
+AOD text time 230 61 1 0
+AOD text time 261 61 1 8
+AOD text label 277 115 0 PM
+AOD case 0 0 5 24 138 59 141 86
+AOD text time 155 61 1 2
+AOD text time 186 61 1 0
+AOD text time 208 61 1 :
+AOD text time 230 61 1 0
+AOD text time 261 61 1 8
+AOD frame 0 1 416 416 208 208 214 238 0 0 0 0 200 44 0 0 416 416
+AOD case 0 1 4 12 153 152 110 99
+AOD text time 170 154 1 9
+AOD text time 192 154 1 :
+AOD text time 214 154 1 5
+AOD text time 245 154 1 2
+AOD text label 261 208 0 AM
+AOD case 0 1 5 12 138 152 141 99
+AOD text time 155 154 1 1
+AOD text time 186 154 1 0
+AOD text time 208 154 1 :
+AOD text time 230 154 1 0
+AOD text time 261 154 1 8
+AOD text label 277 208 0 PM
+AOD case 0 1 5 24 138 152 141 86
+AOD text time 155 154 1 2
+AOD text time 186 154 1 0
+AOD text time 208 154 1 :
+AOD text time 230 154 1 0
+AOD text time 261 154 1 8
+AOD frame 1 0 416 416 208 208 121 145 62 167 296 97 0 0 60 165 300 102
+AOD case 1 0 4 12 153 59 110 99
+AOD text time 170 61 1 9
+AOD text time 192 61 1 :
+AOD text time 214 61 1 5
+AOD text time 245 61 1 2
+AOD text label 261 115 0 AM
+AOD case 1 0 5 12 138 59 141 99
+AOD text time 155 61 1 1
+AOD text time 186 61 1 0
+AOD text time 208 61 1 :
+AOD text time 230 61 1 0
+AOD text time 261 61 1 8
+AOD text label 277 115 0 PM
+AOD case 1 0 5 24 138 59 141 86
+AOD text time 155 61 1 2
+AOD text time 186 61 1 0
+AOD text time 208 61 1 :
+AOD text time 230 61 1 0
+AOD text time 261 61 1 8
+AOD frame 1 1 416 416 208 208 214 238 0 0 0 0 200 44 0 0 416 416
+AOD case 1 1 4 12 153 152 110 99
+AOD text time 170 154 1 9
+AOD text time 192 154 1 :
+AOD text time 214 154 1 5
+AOD text time 245 154 1 2
+AOD text label 261 208 0 AM
+AOD case 1 1 5 12 138 152 141 99
+AOD text time 155 154 1 1
+AOD text time 186 154 1 0
+AOD text time 208 154 1 :
+AOD text time 230 154 1 0
+AOD text time 261 154 1 8
+AOD text label 277 208 0 PM
+AOD case 1 1 5 24 138 152 141 86
+AOD text time 155 154 1 2
+AOD text time 186 154 1 0
+AOD text time 208 154 1 :
+AOD text time 230 154 1 0
+AOD text time 261 154 1 8
