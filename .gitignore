@@ -12,6 +12,12 @@ export/
 HeartrateTime*-settings.json
 test_build-settings.json
 
+# make graphics' hero drafts, placed at random on every run. The published hero,
+# <App>Hero.png, is composed separately by an image model from make preview's frames, with
+# tools/hero-prompt.txt (#21), as in Climber Time.
+store/lite/graphics/*-draft*.png
+store/premium/graphics/*-draft*.png
+
 # Python's bytecode caches, from running the tools.
 __pycache__/
 
@@ -27,3 +33,6 @@ __pycache__/
 
 # Developer key (CRITICAL: never commit this)
 developer_key*
+
+# make fonts links the typefaces under the bitmaps' name here for its run (#50), and removes it.
+.fonts-stage/
