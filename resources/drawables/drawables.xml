@@ -3,7 +3,9 @@
     <!-- A placeholder, so that the project builds. The real icons, one size per product,
          come with #20. -->
     <bitmap id="LauncherIcon" filename="launcher_icon.png" dithering="none"/>
-    <!-- The placeholder always-on scene's checkerboard, as in Climber Time: black on even
-         (x + y), transparent on odd, 258 x 130, drawn over the time. It goes with #19. -->
+    <!-- The always-on mask (DESIGN.md §14.2, #19), as in Climber Time: black on even (x + y),
+         transparent on odd, 258 x 130 (both sides even, so that tiles keep the phase), drawn
+         over the always-on scene by Face.mask, its origin moved by Scene.checkerOrigin so that
+         the lit pixels swap every minute. -->
     <bitmap id="Checker" filename="checker.png" dithering="none"/>
 </drawables>

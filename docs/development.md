@@ -120,6 +120,17 @@ the three manifests list it alone, and `make build DEVICE=<another product>` is 
 for its nine screen families. Restoring it is #42. That list and the permissions the manifests ask for are provisional
 until the design settles. The launcher icon is a placeholder (#20).
 
+## Always-on burn-in
+
+[`tools/aod-burnin-sim.py`](../tools/aod-burnin-sim.py) reconstructs the always-on scene of every minute
+of a day at 416 px and reports the lit share, the luminance and the longest any pixel stays lit
+(`design/DESIGN.md` §14.2). It needs numpy and Pillow. It reads the face's fonts and mask bitmap, and
+the geometry the face computes from [`tools/aod-geometry-416.txt`](../tools/aod-geometry-416.txt). That
+file is printed by a one-off unit test, [`tools/aod-geometry-dump.mc`](../tools/aod-geometry-dump.mc), which
+is not compiled where it is: its header says how to run it and refresh the file after a change to the
+layout, the fonts or the always-on drawing. The checks of record stay the Connect IQ simulator's heat
+map and the wrist (`design/DESIGN.md` §20, item 16).
+
 ## Releases
 
 A `v*` tag is a release of the repository: one tag, one draft GitHub release, one `CHANGELOG.md`

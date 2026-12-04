@@ -65,7 +65,10 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
 - **Always-on** (AMOLED): the time in grey and the plot as a thin grey line (the timeline's curve, or
   the outline of the distribution's bars as one stepped line), through a
   checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
-  watch `AM` or `PM` stands under the time, as awake.
+  watch `AM` or `PM` stands under the time, as awake. When the watch turns the display off (for
+  example in sleep mode, once its display timeout has passed) the face draws nothing, so the watch's own sleep-mode
+  display settings hold. A MIP screen has no always-on scene: with the wrist down it keeps the whole
+  face, redrawn once a minute.
 
 ## The settings menu
 

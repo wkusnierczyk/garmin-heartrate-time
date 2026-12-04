@@ -222,4 +222,25 @@ class LineLayoutTest {
         return true;
     }
 
+    // §14.2: the mask's box over the always-on time, with a time font of ascent 60 and height
+    // 82 and a labels' font of 30 and 41 (the real ones at 416): across, the time's cells;
+    // down, from the time's top (121 - 60) to the bottom of AM/PM's box (145 - 30 + 41), or of
+    // the time's (61 + 82) without it; padded by 2.
+    (:test)
+    static function theAlwaysOnMaskCoversTheTimeAndAmOrPm(logger as Test.Logger) as Boolean {
+        var w = widths();
+        var timeFont = [60, 82] as [Number, Number];
+        var labelFont = [30, 41] as [Number, Number];
+        var q = LineLayout.lowPowerBox(LineLayout.lowPower(208, 121, 145, "9:05", "AM", w), w, timeFont, labelFont, 2);
+        Test.assertEqualMessage(q.toString(), [160, 59, 97, 99].toString(), "12-hour: the time and AM under it");
+        var p = LineLayout.lowPowerBox(LineLayout.lowPower(208, 121, 145, "09:05", null, w), w, timeFont, labelFont, 2);
+        Test.assertEqualMessage(p.toString(), [146, 59, 124, 86].toString(), "24-hour: the time's box alone");
+        var tight = LineLayout.lowPowerBox(LineLayout.lowPower(208, 121, 145, "09:05", null, w), w, timeFont, labelFont, 0);
+        Test.assertEqualMessage(tight.toString(), [148, 61, 120, 82].toString(), "no padding");
+        // A label font whose box ends above the time's leaves the bottom at the time's.
+        var short = LineLayout.lowPowerBox(LineLayout.lowPower(208, 121, 125, "9:05", "PM", w), w, timeFont, labelFont, 0);
+        Test.assertEqualMessage(short.toString(), [162, 61, 93, 82].toString(), "AM/PM inside the time's box");
+        return true;
+    }
+
 }
