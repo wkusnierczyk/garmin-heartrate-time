@@ -10,7 +10,11 @@ recommended below (`h`, `d`, `w`, with buckets, masks and cursors) is kept as th
 was considered, with its figures and with its
 [known limits](#known-limits-of-the-ring-layout); where the two differ, `design/DESIGN.md` holds.
 
-**Nothing here was built or run.** Every figure is marked:
+**Nothing here was built or run** as this note's design; the development build (#29, #33) ran part of
+its measurements on the owner's epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4, on
+2026-12-04. Those results are marked **measured** where they answer a question, and listed by M
+number in [Measured on the watch, 2026-12-04](#measured-on-the-watch-2026-12-04); the screens and log
+lines are in `design/measurements/2026-12-04.md`. Every other figure is marked:
 
 - **documented**: stated by the Connect IQ SDK documentation (page named; paths are relative to the
   SDK's `doc/` folder). SDK read: 9.3.0, the one `current-sdk.cfg` pointed at on 2026-12-02.
@@ -69,7 +73,7 @@ it says so.
 |---|---|---|
 | What it is | Key-value store on the device's file system, private to the app, written on every `setValue()` | documented (`docs/Core_Topics/Persisting_Data.html`) |
 | Available | API 2.4.0; from a background process since API 3.2.0 | documented (`Toybox/Application/Storage.html`) |
-| Value types | Number, Float, Long, Double, String, Boolean, Char, **ByteArray**, Array and Dictionary of those, null | documented by the `Storage.ValueType` typedef in `Toybox/Application/Storage.html` only: the list in `Persisting_Data.html` has no `ByteArray`. M2 stores one |
+| Value types | Number, Float, Long, Double, String, Boolean, Char, **ByteArray**, Array and Dictionary of those, null | documented by the `Storage.ValueType` typedef in `Toybox/Application/Storage.html` only: the list in `Persisting_Data.html` has no `ByteArray`. **Measured** (M2): a 372-byte `ByteArray` is stored and read back unchanged on the epix Pro |
 | Limit per value | **32 KB**; whether that is the payload or its serialised form is not said | documented (`Storage.setValue()`) |
 | Limit per app | "can vary between devices"; no figure in the documentation | documented |
 | Limit per app, figure | `appStorageCapacity` = **10,485,760 bytes** in the `simulator.json` of all 89 definitions that carry the key (the five without it are CIQ 1.x devices) | definitions. That it is per app is read from the key's name only, and that the watch enforces the same figure is **assumed**; neither is measured, as the need is 0.08% of it |
@@ -82,7 +86,12 @@ it says so.
 API having none). So the cost of a change is the size of the value it sits in, not the size of the
 change, and a value that changes every minute should be small. The time one write takes, and whether
 the serialiser needs a second copy of the value in memory while it runs, are **not documented**:
-measure (M3, M4).
+measure (M3, M4). **Measured** on the epix Pro: about 18 ms a write and 14 ms a read, for 372 bytes
+and for four numbers alike (M3); and a `setValue()` of a 5,000-byte `ByteArray` **ended the face
+with an out-of-memory error** that `try` did not catch (M4). The free memory at that moment was not
+recorded; the figures either side are about 27 to 40 KB. Why it failed is not established: a
+transient several times the value's size, or no free block large enough; the transient of a write is
+still unmeasured.
 
 ### `Application.Properties`
 
@@ -124,7 +133,9 @@ samples*; its step 7 measures it). What the face had not yet archived at that mo
 - **Not known:** whether `onUpdate` runs at all on an AMOLED watch while the display is off (always-on
   display disabled, sleep mode, battery saver). If it does not, sampling in `onUpdate` records only the
   minutes the wearer looked at the watch. **Assumed to be the case until measured** (M6), which is the
-  main reason not to rely on sampling.
+  main reason not to rely on sampling. **Measured** (M6): by day, with the wrist down, `onUpdate`
+  runs every minute (60 minutes of 60 in an hour, nearly all of them asleep); in sleep mode it does
+  not run at all (no minute from 23:00 to 05:59). Always-on display off is not measured.
 - The face does not run while a widget, an app or an activity is on screen (**assumed**: the
   documentation describes a face only as the home screen; M7 shows it).
 
@@ -136,10 +147,10 @@ samples*; its step 7 measures it). What the face had not yet archived at that mo
 | When does it run for a face? | Only for the **currently selected** face | documented (`docs/Connect_IQ_FAQ/How_Do_I_Create_a_Connect_IQ_Background_Service.html`) |
 | Minimum interval | **5 minutes** since the last temporal event; one registration at a time; a `Duration` repeats | documented (`Background.registerForTemporalEvent()`) |
 | Run time | Terminated after **30 seconds**; may be stopped at any time to free memory | documented (`docs/Core_Topics/Backgrounding.html`) |
-| Runs during an activity? | "allowed to run at any time, including while the user is in an activity" | documented (same page); M7 |
-| Memory | **65,536 bytes** on 73 of the 76 watches with a background type; **32,768** on `instinct3solar45mm`, `instincte40mm`, `instincte45mm` | definitions (`compiler.json`, `appTypes[type=background].memoryLimit`) |
+| Runs during an activity? | "allowed to run at any time, including while the user is in an activity" | documented (same page); M7, not yet measured. **Measured**: it runs while the face is not drawn, in sleep mode at night |
+| Memory | **65,536 bytes** on 73 of the 76 watches with a background type; **32,768** on `instinct3solar45mm`, `instincte40mm`, `instincte45mm` | definitions (`compiler.json`, `appTypes[type=background].memoryLimit`). **Measured** on the epix Pro: the development build's service used 12,936 B and had 48,448 B free (M7) |
 | What counts against that memory | The code annotated `(:background)` and its data | documented (`Backgrounding.html`, *Application Scope*) |
-| Heart-rate calls it may make | `SensorHistory.getHeartRateHistory()`, `ActivityMonitor.getHeartRateHistory()` and `Activity.getActivityInfo()` carry no `disableBackground`. `Toybox.Sensor` is disabled for a watch face but not for the background, and a face may ask for the `Sensor` permission with `dependsOn="Background"`, the same form as `Communications`, which a face's service is documented to use: so a face's service can probably call `Sensor.getInfo()` | definitions (`api.mir`; `projectInfo.xml`, `permissionMap appType="watchface"`); that any of them returns data in a face's background process is **assumed**, M7 |
+| Heart-rate calls it may make | `SensorHistory.getHeartRateHistory()`, `ActivityMonitor.getHeartRateHistory()` and `Activity.getActivityInfo()` carry no `disableBackground`. `Toybox.Sensor` is disabled for a watch face but not for the background, and a face may ask for the `Sensor` permission with `dependsOn="Background"`, the same form as `Communications`, which a face's service is documented to use: so a face's service can probably call `Sensor.getInfo()` | definitions (`api.mir`; `projectInfo.xml`, `permissionMap appType="watchface"`). **Measured** (M7): the first three return data in the face's service on the epix Pro, 360 samples from each history. `Sensor.getInfo()` is not tried |
 | Writing storage | `Storage.setValue()` works from the background since API 3.2.0, and the foreground, if running, gets `AppBase.onStorageChanged()` | documented (`Persisting_Data.html`, `AppBase.onStorageChanged()`) |
 | Handing data over instead | `Background.exit(data)`: about **8 KB** at most (`ExitDataSizeLimitException`); delivered to `AppBase.onBackgroundData()` at once if the face runs, else when it next starts; **only the last payload is kept** unless the service merges with `Background.getBackgroundData()`; the types listed do not include `ByteArray` | documented (`Toybox/Background.html`; the last-payload statement is in the FAQ page named above) |
 
@@ -165,6 +176,7 @@ The depth and behaviour of the system history are the subject of #1: `design/sys
   | 67 s | 215 to 218 | 4 h | 3 CIQ 1.x watches (two more CIQ 1.x watches have no entry) |
 
   That the watch holds what its simulator definition says is **assumed**: #1's probe measures it.
+  **Measured** on the epix Pro (M10): 360 samples, 60 s apart, the oldest 359 minutes old.
 - **A watch face may call it.** The module table in `docs/Connect_IQ_Basics/App_Types.html` ticks
   `Toybox.SensorHistory` for Watch Face, `projectInfo.xml` lists the `SensorHistory` permission for
   `watchface` with no dependency, and `api.mir` has no `disableWatchFace` on the module. Only the
@@ -229,6 +241,11 @@ measured (M1):
 | `Array` of n Numbers (or Floats, Booleans, nulls) | about 15 + **5**·n bytes: a type tag and a 32-bit value per element | assumed |
 | `Array` of n objects (Arrays, Longs, Strings) | 5·n for the references plus each object's own allocation | assumed; the layout uses none, M1 includes it for completeness |
 | `Dictionary` | more per entry than an Array, plus keys | assumed; the layout uses none, M1 includes it for completeness |
+
+Two single points **measured** on the epix Pro, not M1's procedure: a 372-byte `ByteArray` read back
+from storage took about 400 B (`m +408` while holding it, against +8 after the writes), and an `Array`
+of four `Number`s read back 48 B (the lease, `mem=0/48`). One size each, so header and slope are not
+separated; both are a little above the assumed costs (15 + 372 = 387 B; 15 + 4 × 5 = 35 B).
 
 In storage the serialised size is **assumed** to follow the same pattern (5 bytes per Number, 1 per
 byte of a `ByteArray`, plus the key and a small header). The "stored" column below is the payload;
@@ -600,6 +617,36 @@ watch that needs an empty `GARMIN/APPS/LOGS/<prg name>.TXT` created over USB fir
 | M11 | Do the leases keep the face and the service apart? | A probe face that every second writes `f` with the time and reads `b`, and a service on a 5-minute temporal event that writes `b`, reads `f`, loads and stores a 4,712 B value to take some time, and writes `b` = 0; each stores what it read and when. Read back: whether each side ever read the other's lease older than the other's last write (a `setValue()` not yet seen across processes), and whether the face got `onStorageChanged()` for each of the service's writes. In the simulator (*Simulation > Trigger Background*, many times) and for a day on the watch |
 | M12 | Can a `setValue()` be torn? | A probe that writes a 4,712 B `ByteArray` in a loop, every byte of one write holding the same counter value. While it writes, force the watch off (hold the power button until it resets), 20 times; after each restart the probe checks that the stored value has its full length and one value in every byte, or is absent, and counts anything else. Also once with the battery run down to empty while it writes. A count of zero does not prove a write is all-or-nothing, it only fails to show otherwise: the cursor at both ends stays whatever M12 finds |
 
+### Measured on the watch, 2026-12-04
+
+The owner's epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4 (from the crash log), with the
+development build: about 42 hours from 2026-12-02 16:15 to 2026-12-04 10:27, then the storage steps.
+Screens and log lines: `design/measurements/2026-12-04.md`; what each field means:
+`docs/measurements.md`. "Step" is `docs/measurements.md`'s. The development build is not this note's
+recorder, so its figures answer the questions about the watch, not the rings' own costs.
+
+| # | State | Measured | Where | Still to measure, and how |
+|---|---|---|---|---|
+| M1 | Two points, not the procedure | A 372-byte `ByteArray` read back: about 400 B held; an `Array` of four `Number`s read back: 48 B | Screen 11 after *Store 372 B*, `m +8 +408`; log `HRT probe 0B ... mem=0/48` | The procedure as written (sizes 100 and 1,000, each container): a step the development build does not have |
+| M2 | **`ByteArray` storable: yes** | 372 B stored four times and read back unchanged (`ok`). A 5,000 B value was never stored: the face ran out of memory first (M4) | Screen 11, `372 ok`; log `HRT probe 372B code=1` | The stored size on the file system, and the per-value limit. The 32 KB limit cannot be reached by a value built in the face's memory if 5,000 B already fails |
+| M3 | **Answered for 372 B and a lease** | 372 B: 70 ms for four writes, 57 ms for four reads; four `Number`s: 74 ms and 56 ms. About 18 ms a write and 14 ms a read whatever the size, at these sizes. The development build's own store of its figures: 76 ms, at most 411 ms, 950 times with no failure | Screen 11; screen 8, `took 76ms max 411`, `saves 950 fail 0`; log `w4=70ms r4=57ms`, `w4=74ms r4=56ms` | 3,308 B and 4,712 B (this note's rings; `design/DESIGN.md`'s values are 372 to 696 B) |
+| M4 | **Not measured; one failure** | `Storage.setValue()` of a 5,000-byte `ByteArray`: `Out Of Memory Error`, twice, not caught by its `try`; the array itself had been allocated. Free memory at that moment not recorded: about 40 KB on the page at 10:27 and after each restart, 27 to 30 KB in the log's history summaries. 372 B left 8 B in use after four writes | `CIQ_LOG.YML`, 09:41:34Z and 09:42:44Z, `DevStats.mc` line 500; screen 7; log `HRT start`, `HRT S` | The bisection as written, for 372 B and for 696 B (`design/DESIGN.md`'s largest value): a step the development build does not have |
+| M5 | **In part** | The face's storage survives the face stopping and starting: 64 starts and 62 stops since the reset (the cable stops the face), and the figures since 2026-12-02 16:15 were all there | Screen 7, `start 64 stop 62`; screen 8, `reset 12-02 16:15` | A watch restart (step 8); another face (step 5); a sideload over the build; an uninstall; a store update (a second beta version) |
+| M6 | **Answered for always-on by day and sleep mode at night** | Every minute by day with the wrist down (60/60 in six hours, 55/55 and 43/43 in two more; the second figure is asleep); **none in sleep mode** (0 from 23:00 to 05:59; 5/1 at 00 and 10/1 at 22, the owner in sleep mode from about 22:10). 52,830 updates, 43,881 asleep; 43,076 in the low-power display mode, 9 with the display off | Screens 4 and 5; the owner | Always-on display off: the optional repeat of step 7 |
+| M7 | **Answered but for an activity and another face** | Registered (`reg 2`, already); the last five runs every 2 hours on the dot (01:14 to 09:14, `late +0`), the last numbered 18, and 16 seen by the face. Each run: the current value, and 360 samples from each history call, `ok val`; 12,936 B used and 48,448 B free in the service; storage readable (`st 1`); a property readable but **not writable** (`pr 1`, error `prop set: Background`); 310 ms in all, to the end (`stage 9`). `Background.getLastTemporalEventTime()` names the run being run (`ev +0`). The face got `onStorageChanged()` and `onBackgroundData()` 16 times each. The runs at 01:14, 03:14 and 05:14 fell in sleep mode, when the face was not drawn | Screens 8, 9, 10 | A recorded activity (step 6) and another face (step 5); a widget left open; `Sensor.getInfo()`, which the build does not try |
+| M8 | **The development build's figures** | The face: at most 104,792 B used of 126,920 (least free 22,128 B); 102,392 to 102,608 B while redrawing the plot; a screen-sized `BufferedBitmap` took **448 B** of the face's memory. The service: 12,936 B used, 48,448 B free | Screens 7 and 9; log `HRT plot redraw`, `buffer 448 B` | With the recorder (#15) and its pages loaded |
+| M9 | **Not measured** | A floor only: no trip in 42 hours of 360-sample walks in the face, and 720 samples (both calls) in one service run. Wall time: 360 samples 329 to 353 ms; 180 samples 125 to 137 ms; a plot redraw 103 to 155 ms of an update of 151 to 209 ms | Screens 2, 3, 10, 11 (`wd try 0`); log | The *Watchdog step* (step 9), until the face stops with `IQ!`; the recorder's own loop when it exists |
+| M10 | **Depth and interval answered** | 360 samples, every interval 60 s, oldest 359 minutes, from both calls, which agree; the depth with no limit 359 minutes; invalid minutes are entries (8 of 360, no interval but 60 s) | Screens 2, 3, 12, 13; log `HRT S`, `HRT A`, `HRT depth` | An activity (step 6) and a restart (step 8) |
+| M11 | **In part** | The face got `onStorageChanged()` for each of the service's 16 runs it saw; the service read the face's last stored key, 132 s old | Screen 8, `changed 16`; screen 9, `face key +132 old`; screen 10, `n 16` | Whether one process's `setValue()` is seen by the other's next `getValue()` at once: its own probe, not in the development build |
+| M12 | **Not measured** | | | Its own probe, not in the development build |
+
+What these change in this note's reasoning: the 6-hour, one-minute history holds on the epix Pro, so
+archiving it is the recorder (preference 1) and sampling stays a fallback; the night in sleep mode
+has no `onUpdate` at all, so the background sweep (preference 2) is what records it; and a
+`setValue()` of 5,000 bytes failed in the face where one of 372 bytes passed, so this note's 3.3 and
+4.7 KB ring writes cannot be assumed safe until M4 is measured, which counts for `design/DESIGN.md`'s
+372-byte pages.
+
 ## Recommendation
 
 1. Keep the recordings in `Application.Storage` as three `ByteArray` rings (`h` only if needed, `d`,
@@ -614,7 +661,9 @@ watch that needs an empty `GARMIN/APPS/LOGS/<prg name>.TXT` created over USB fir
 3. Run M1, M4, M6, M7, M10 and M11 before the design is fixed: they can each change it (M1 and M4
    the memory figures, M6 and M10 the recorder, M7 whether the sweeper exists and fits, M11 whether
    the leases work or the service must hand its minutes to the face instead of writing). The others
-   confirm.
+   confirm. *As of 2026-12-04: M6 and M7 are answered but for an activity, another face and
+   always-on off; M10's depth and interval are; M1, M4 and M11 are not (see
+   [Measured on the watch](#measured-on-the-watch-2026-12-04)).*
 
 ## Open decisions for the owner
 
