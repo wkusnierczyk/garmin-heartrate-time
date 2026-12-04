@@ -47,8 +47,18 @@ die() {
   exit 1
 }
 
+# Once the log step has sent its file, losing the watch is no longer "no watch
+# answered": make sideload retries only on exit 2, and a retry that found the file it
+# had just sent would report success without the check, or, with a listing that does
+# not show it yet, send a second one. So after a send it exits 1, and says why.
+AFTER_SEND=
+
 die_no_watch() {
   for line in "$@"; do printf '%s\n' "$line"; done >&2
+  if [ -n "$AFTER_SEND" ]; then
+    printf '%s\n' "$AFTER_SEND" >&2
+    exit 1
+  fi
   exit 2
 }
 
@@ -121,8 +131,32 @@ load_listing() {
 # folder is written LOGS here and in the docs, but the watch's own spelling of it has
 # not been read off the listing, and the file system there ignores case, so "Logs"
 # would be the same folder, not a missing one.
-folder_id() {
-  bounded 60 mtp-folders 2>&1 | quiet | awk -F'\t' -v want="$1" -v ci="${2:-}" '
+#
+# The id is left in FOLDER, for the reason LISTING is: a listing that failed has to end
+# the run as "no watch answered", and inside a command substitution it would only end
+# the subshell, leaving the caller to report the folder as missing and to advise
+# creating one that is there. mtp-folders's status is taken as load_listing takes
+# mtp-files's, and a listing with no folder at all is no watch either: an answering
+# watch always has GARMIN.
+FOLDER=
+
+load_folder() {
+  status=0
+  raw=$(bounded 60 mtp-folders 2>&1) || status=$?
+  if [ "$status" -ge 128 ]; then
+    die_no_watch "The watch did not finish listing its folders within 60 s (mtp-folders was stopped)." \
+                 "Reconnect the watch by USB and try again."
+  elif [ "$status" -ne 0 ]; then
+    die_no_watch "Listing the folders on the watch failed (mtp-folders exited $status)." \
+                 "Reconnect the watch by USB and try again."
+  fi
+  folders=$(printf '%s\n' "$raw" | quiet)
+  case $folders in
+    *"	"*) ;;
+    *) die_no_watch "No watch found: libmtp lists no folders on a device." \
+                    "Connect the watch by USB and try again." ;;
+  esac
+  FOLDER=$(printf '%s\n' "$folders" | awk -F'\t' -v want="$1" -v ci="${2:-}" '
     NF < 2 { next }
     {
       name = $2
@@ -132,14 +166,14 @@ folder_id() {
       full = ""
       for (d = 0; d <= depth; d += 2) full = full "/" path[d]
       if (full == want || (ci == "ci" && tolower(full) == tolower(want))) { print $1; exit }
-    }'
+    }')
 }
 
 # Object ids of the files named $2 directly inside folder id $1, newest last.
 # Filename is read off the rest of the line rather than as a field, so a name
 # containing spaces still matches; it precedes Parent ID in each record, so the
 # decision waits for the parent. A third argument "ci" matches the name regardless
-# of case, as folder_id does.
+# of case, as load_folder does.
 ids_in_folder() {
   printf '%s\n' "$LISTING" | awk -v parent="$1" -v want="$2" -v ci="${3:-}" '
     /^File ID:/ { id = $3; fname = "" }
@@ -348,7 +382,8 @@ cmd_install() {
   # Everything below is scoped to this one folder. Resolving it first also turns a
   # watch with no Apps folder into a refusal here, before anything is deleted or
   # sent, rather than into the silent skip mtp-sendfile would answer with.
-  apps=$(folder_id "$APPS")
+  load_folder "$APPS"
+  apps=$FOLDER
   [ -n "$apps" ] || die \
     "$APPS does not exist on the watch, so there is nowhere to install to." \
     "Connect a watch that runs Connect IQ apps."
@@ -426,7 +461,8 @@ cmd_log() {
   require_libmtp
   load_listing
 
-  logs=$(folder_id "$LOGS" ci)
+  load_folder "$LOGS" ci
+  logs=$FOLDER
   [ -n "$logs" ] || die \
     "$LOGS does not exist on the watch, so the device log $name cannot be created there." \
     "Create the folder, and an empty $name in it, with an MTP client (OpenMTP, for one)."
@@ -439,8 +475,7 @@ cmd_log() {
       echo "The device log $LOGS/$name is on the watch already ($(size_of "$first") bytes); left as it is."
     else
       # Not tidied up, and not a failure: the build logs to one of them either way, which
-      # one is not known, and deleting the wrong one would lose what it logged. Also what
-      # a retry finds after a send that left a second object (below).
+      # one is not known, and deleting the wrong one would lose what it logged.
       # shellcheck disable=SC2086 # split on purpose: the ids, one per line, on one line
       echo "Warning: the device log $LOGS/$name is on the watch $count times (object ids" $have");" \
            "left as they are. Keep one, with an MTP client."
@@ -457,7 +492,10 @@ cmd_log() {
 
   # mtp-sendfile resolves the folder's path itself. Should it not find the folder spelled
   # $LOGS where the lookup above found it only regardless of case, it refuses, prints no
-  # new id, and that is reported below; nothing is sent elsewhere.
+  # new id, and that is reported below; nothing is sent elsewhere. From here on every
+  # failure is a failure, never "no watch" (AFTER_SEND, above): make sideload does not
+  # retry it.
+  AFTER_SEND="The empty $name may have been sent before this: look at $LOGS with an MTP client before running again."
   out=$(bounded 60 mtp-sendfile "$dir/$name" "$LOGS" 2>&1 | quiet)
   newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
   if [ -z "$newid" ]; then

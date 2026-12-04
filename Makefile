@@ -45,6 +45,9 @@ EDITION ?= dev
 ifneq ($(findstring environment,$(origin EDITION)),)
   override EDITION := dev
 endif
+# Set here alone, below for the development build: override, so that a DEVICE_LOG in the
+# environment or on the command line cannot give a store edition a log (#68).
+override DEVICE_LOG :=
 ifeq ($(EDITION),lite)
   MANIFEST := manifest.xml
   APP := HeartrateTime
@@ -56,7 +59,7 @@ else ifeq ($(EDITION),dev)
   APP := HeartrateTimeDev
   # The development build's device log, GARMIN/Apps/LOGS/<prg name>.TXT, which make
   # sideload creates on the watch if it is not there (#68); the store editions keep none.
-  DEVICE_LOG := $(APP).TXT
+  override DEVICE_LOG := $(APP).TXT
 else
   $(error EDITION must be lite, premium or dev, not "$(EDITION)")
 endif
@@ -224,8 +227,10 @@ test:
 #
 # The development build then gets its device log (#68): a sideloaded app's System.println
 # lines reach GARMIN/Apps/LOGS/HeartrateTimeDev.TXT only if that file exists, so an empty
-# one is created when it is not there; one that is there is left as it is. Retried like
-# the install; the face is installed by then, so a failure says so.
+# one is created when it is not there; one that is there is left as it is. Retried only
+# when no watch answered (exit 2), as detect is: any other failure, and every failure
+# after the file was sent, is final, since a retry would find the file it had just sent
+# and pass without the check. The face is installed by then, so a failure says so.
 ## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff; for the development build, also create its device log if absent (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
 sideload:
 	$(require_sdk)
@@ -261,10 +266,13 @@ sideload:
 	done; \
 	test -n "$(DEVICE_LOG)" || exit 0; \
 	n=1; gap=$(BACKOFF); \
-	until tools/sideload.sh log "$(DEVICE_LOG)"; do \
+	while :; do \
+	  tools/sideload.sh log "$(DEVICE_LOG)" && rc=0 || rc=$$?; \
+	  test $$rc -ne 0 || break; \
+	  test $$rc -eq 2 || { echo "$(OUTPUT) is installed, but its device log was not created (above)."; exit 1; }; \
 	  test $$n -lt $(TRIES) || { \
-	    echo "$(OUTPUT) is installed, but its device log could not be created after $(TRIES) attempts."; exit 1; }; \
-	  echo "Device log attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
+	    echo "$(OUTPUT) is installed, but the watch did not answer the device log step after $(TRIES) attempts."; exit 1; }; \
+	  echo "Device log attempt $$n of $(TRIES) found no watch; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done
 
