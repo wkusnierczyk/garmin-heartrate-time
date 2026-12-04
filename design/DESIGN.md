@@ -1775,8 +1775,9 @@ free.
     not kept off the store by a face that cannot write;
   - **the service runs retention after every run in which it won the turn**, whether or not its copy
     could be written, and never without the turn (its sweep could delete a page the face has just
-    written into a shared slot); the face runs retention only when it is due (after a run that
-    completed), as before. **A trimmed page that cannot be written is deleted** instead: R6 holds, at
+    written into a shared slot); the face runs retention after every run that completed or was
+    stopped by a write not made, taking the turn again for it after a stopped one, so that expired
+    bytes do not wait for the service. **A trimmed page that cannot be written is deleted** instead: R6 holds, at
     the price of that page's minutes after keepFrom;
   - ***Clear history* and *Record history* set on the watch stay pending** when their write (`"t"`
     and `"k"`; `"w"`) is not made: the face tries them again at every update and once more at

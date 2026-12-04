@@ -133,8 +133,12 @@ class RecorderSource extends PlotSource {
                 _forced = true;
             } else if (out == Recorder.STOPPED) {
                 // A write not made (the free memory): the lease goes, so that the service is not
-                // kept off the store by a face that cannot write (finding 2).
+                // kept off the store by a face that cannot write (finding 2). Retention is due all
+                // the same: it takes the turn again first, and its erasures need no free memory
+                // (a trim it cannot write deletes the page), so expired bytes do not wait for the
+                // service (Codex on #74).
                 rec.release();
+                _retainDue = true;
             } else {
                 ran = true;
                 _fresh = false;

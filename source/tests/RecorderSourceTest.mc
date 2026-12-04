@@ -408,6 +408,24 @@ class RecorderSourceTest {
         return true;
     }
 
+    // Codex on #74: the face whose page writes are not made (the free memory), with no service run,
+    // still keeps nothing older than the window: retention is due after a stopped copy too, and a
+    // trim it cannot write deletes the page.
+    (:test)
+    static function aStoppedCopyStillRetains(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        fillByFace(s);
+        settle(s, NOW, 20);
+        s.fake.refuse = "p";
+        var last = NOW + 6 * 60 + 3;   // 16:45 UTC: a run's minute, past a move of the window
+        for (var now = NOW + 1; now <= last; now++) {
+            tick(s, now);
+        }
+        var plan = s.rec.plan;
+        Test.assertMessage(!s.fake.anyBefore(plan, plan.keepFrom(last, null)), "nothing before keepFrom at the last run");
+        return true;
+    }
+
 }
 
 
