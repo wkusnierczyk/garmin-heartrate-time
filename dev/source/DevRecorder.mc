@@ -109,6 +109,9 @@ module DevRec {
         return out;
     }
 
+    // The store's figures begun: the small values now, the pages one slot an update (scanSlot),
+    // since reading every byte of 29 pages in one call is 10,440 iterations, too near the
+    // watchdog (review of PR #74, finding 8). OLDEST and NEWEST are minutes ago, -1 for none.
     function store() as Array<Number> {
         var out = DevStats.zeros(STORE_SIZE);
         var nowSec = Time.now().value();
@@ -116,44 +119,6 @@ module DevRec {
         out[AT] = nowSec;
         out[OLDEST] = -1;
         out[NEWEST] = -1;
-        var plan = new Retention.Plan(Retention.week());
-        var oldest = null;
-        var newest = null;
-        for (var slot = 0; slot < plan.pages; slot++) {
-            var v = null;
-            try {
-                v = Storage.getValue(Recorder.slotKey(slot));
-            } catch (e) {
-                v = null;
-            }
-            if (v == null) {
-                continue;
-            }
-            var p = Page.numberOf(v);
-            if (p == null) {
-                out[OTHER] += 1;
-                continue;
-            }
-            out[PAGES] += 1;
-            var b = v as ByteArray;
-            var first = Page.first(p);
-            for (var i = 0; i < Page.MINUTES; i++) {
-                if (b[Page.HEAD + i] != 0) {
-                    out[MINUTES] += 1;
-                    var m = first + i;
-                    if (oldest == null || m < oldest) {
-                        oldest = m;
-                    }
-                    if (newest == null || m > newest) {
-                        newest = m;
-                    }
-                }
-            }
-        }
-        if (oldest != null && newest != null) {
-            out[OLDEST] = now - oldest;
-            out[NEWEST] = now - newest;
-        }
         var keys = [Recorder.KEEP_FLOOR, Recorder.COPY_FLOOR, Recorder.OFF_SINCE] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             var n = number(keys[i]);
@@ -165,6 +130,45 @@ module DevRec {
             out[CLEARED + i] = (n == null) ? -1 : n;
         }
         return out;
+    }
+
+    // The slots a store's figures go over.
+    function slots() as Number {
+        return new Retention.Plan(Retention.week()).pages;
+    }
+
+    // One slot's page into the store's figures.
+    function scanSlot(out as Array<Number>, slot as Number) as Void {
+        var v = null;
+        try {
+            v = Storage.getValue(Recorder.slotKey(slot));
+        } catch (e) {
+            v = null;
+        }
+        if (v == null) {
+            return;
+        }
+        var p = Page.numberOf(v);
+        if (p == null) {
+            out[OTHER] += 1;
+            return;
+        }
+        out[PAGES] += 1;
+        var now = out[AT] / 60;
+        var b = v as ByteArray;
+        var first = Page.first(p);
+        for (var i = 0; i < Page.MINUTES; i++) {
+            if (b[Page.HEAD + i] != 0) {
+                out[MINUTES] += 1;
+                var ago = now - (first + i);
+                if (out[OLDEST] < 0 || ago > out[OLDEST]) {
+                    out[OLDEST] = ago;
+                }
+                if (out[NEWEST] < 0 || ago < out[NEWEST]) {
+                    out[NEWEST] = ago;
+                }
+            }
+        }
     }
 
     function number(key as String) as Number? {

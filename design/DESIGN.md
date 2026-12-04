@@ -1267,12 +1267,16 @@ the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `g
   entries stamped with the old, later time.)
 - **The walk has reached the cursor** when it meets a sample whose minute is before the cursor, or
   when the iterator ends before `count` entries. It stops there.
-- **If it has not reached the cursor and count was under 360** (the history holds more than one
-  entry a minute, so the newest `count` entries did not go back far enough): the samples read are
-  placed, the cursor does not advance, and `"d"` is stored, so that the next run and every later
-  one asks for 360. The read is not repeated in the same call: two walks in one call could pass
+- **If it has not reached the cursor and count was under 360**: the samples read are placed and the
+  cursor does not advance. If two of the samples read share a minute (the history holds more than
+  one entry a minute, so the newest `count` entries did not go back far enough), `"d"` is stored,
+  so that the next run and every later one asks for 360; otherwise the entries were stamped after
+  `now` (the clock set back) or carried no time, nothing is stored, and a later run, asking for more,
+  reaches the cursor. The read is not repeated in the same call: two walks in one call could pass
   `fr255`'s watchdog (below). After a read of 360 the walk counts as having reached as far as the
-  design goes (R10).
+  design goes (R10), and a read of 360 in which no two samples share a minute deletes `"d"`: the
+  history is back to one entry a minute. (As built, #15: the first version stored `"d"` for any
+  read that fell short, so a clock set back left every later read at 360.)
 - **N is the minute after the newest sample at or before `now`**, valid or not: a sample whose
   value is `null` (or 255, the older call's marker) stores nothing, but its minute counts as taken
   in. So N is at most now + 1, and the cursor never passes it. If the walk saw no sample at or
@@ -1300,7 +1304,10 @@ minute of page P − 1 gives N = the first minute of P, the second branch, and `
 one in the first minute of P gives `upto`(P) = 1.
 
 **7. Write** page P − 1 if it changed, then page P if it changed: one `setValue()` each, the older
-first; in Premium then `"r"` (§16.7).
+first; in Premium then `"r"` (§16.7). **If the slot of either held another page's remains** (stale,
+§16.2: in Lite, the page of a day before, whose last minutes may still be counted by a plot data
+that has not been slid since), writing over it erases them: `"t"` is raised first, as for any
+erasure (as built, #15).
 
 **8. Retain** (§16.5). In the face, the plot data is brought up to date between steps 7 and 8
 (§16.7), because retention erases bytes the plot data still has to take off; and while the plot
@@ -1708,8 +1715,27 @@ free.
   later, when Premium's week makes a start's rebuild 34 updates long.
 - **`"r"` is not built**: only the range arc's adaptive ends read it, and the range arc is #56.
 - **Every write is guarded by the free memory**: none is tried with less than 8,192 bytes free
-  (`StorageStore.MIN_FREE`); a write not made stops the run where it is, which §16.4's table shows to
-  be safe, and the system's history still holds what it would have written.
+  (`StorageStore.MIN_FREE`). A page write not made stops the copy where it is, which §16.4's table
+  shows to be safe, and the system's history still holds what it would have written. Three more
+  rules make the other writes safe too:
+  - the face, its run stopped, **deletes its lease `"f"`** (a delete needs no free memory), so that the
+    service is not kept off the store by a face that cannot write;
+  - **retention runs even after a copy that stopped**, in the service and the face alike, and **a
+    trimmed page that cannot be written is deleted** instead: R6 holds, at the price of that page's
+    minutes after keepFrom;
+  - ***Clear history* and *Record history* set on the watch stay pending** when their write (`"t"`
+    and `"k"`; `"w"`) is not made, and are tried again at every update, the floor for the minute the
+    clearing was confirmed in.
+- **A rebuild that completes is not followed by retention in the same update**: the slide and the
+  add come first, at the next update (§16.7's order), so that retention never erases bytes the new
+  plot data still counts and forces a second rebuild.
+- **§16.4, steps 4 and 7, are corrected** (the review of #74): `"d"` is stored only when two samples
+  of a read share a minute, and lapses when a read of 360 finds one entry a minute; and a run that
+  writes a page into a slot holding another page's remains raises `"t"` first, an erasure like any
+  other.
+- **The face also sweeps when the clock goes back** (Pk or P earlier than at its last retention):
+  pages after the present one, which §16.5's sweep deletes, are otherwise left by a face that sees
+  the setback alone.
 - A page made new takes as `from` the keep floor's offset in it, where §16.4 makes it 0 and the
   trim sets it later: the same page, one write fewer.
 - The trim does nothing new while keepFrom has not moved since the process last trimmed (the reads

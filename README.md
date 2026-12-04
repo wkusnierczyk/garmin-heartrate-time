@@ -142,9 +142,10 @@ as on the watch; a sideloaded face has none there.
   is in [`design/DESIGN.md`](design/DESIGN.md) §15.2. In the phone app Lite lists its own five
   settings only.
 * **Record history** off stops the copying, in the face and in the service; what is stored stays and
-  ages out, and once nothing is left the plot reads `recording is off`. **Clear history** erases the
+  ages out, and once nothing is left the plot reads `recording is off`. **Clear history** ends the
   recording at once and for good: nothing from before it is drawn or copied again, the watch's own
-  six hours included, and the plot reads `recording starts now`.
+  six hours included, and the plot reads `recording starts now`; the stored pages themselves are
+  deleted at the face's next run.
 * **Not working yet**: the range arc and its ends (#56). Its settings are stored, and take effect when
   it lands.
 * The 12 or 24 hour format is the watch's own setting, not the face's.

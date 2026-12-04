@@ -158,6 +158,11 @@ class Recorder {
 
     private var _raised as Boolean = false;
     private var _stopped as Boolean = false;
+    // Whether the slots of P and P - 1 held another page's remains when the run loaded them: writing
+    // over them erases those minutes (review of PR #74, finding 1).
+    private var _staleP as Boolean = false;
+    private var _staleQ as Boolean = false;
+    private var _stale as Boolean = false;
     // keepFrom at the last trim of this process: the trim has nothing new to do until it moves.
     private var _trimmed as Number = -1;
 
@@ -203,6 +208,11 @@ class Recorder {
     // The lease cleared: the service at its end, the face when it is left (onHide, onStop).
     function release() as Void {
         _store.put(service ? SERVICE_LEASE : FACE_LEASE, 0);
+    }
+
+    // The lease deleted, which needs no free memory: after a run that could not write.
+    function dropLease() as Void {
+        _store.remove(service ? SERVICE_LEASE : FACE_LEASE);
     }
 
     // ---- Steps 0 to 7 ----
@@ -320,7 +330,9 @@ class Recorder {
     private function findCursor(now as Number, copy as Number) as Boolean {
         var p = at;
         pageP = load(p);
+        _staleP = _stale;
         pageQ = load(p - 1);
+        _staleQ = _stale;
         if (_stopped) {
             return false;
         }
@@ -404,6 +416,9 @@ class Recorder {
         var firstP = Page.first(p);
         var reached = false;
         var newest = null;
+        // Two entries of one minute: the history holds more than one entry a minute.
+        var dense = false;
+        var last = null;
         var dirtyP = false;
         var dirtyQ = false;
         var c = cursor;
@@ -428,6 +443,10 @@ class Recorder {
                     reached = true;
                     break;
                 }
+                if (last != null && m == last) {
+                    dense = true;
+                }
+                last = m;
                 if (newest == null || m + 1 > newest) {
                     newest = m + 1;
                 }
@@ -470,11 +489,20 @@ class Recorder {
         }
         if (count >= MOST) {
             reached = true;
+            if (!dense && present(DENSE)) {
+                // One entry a minute again: every read asks for what it needs (§16.11).
+                _store.remove(DENSE);
+            }
         }
         if (!reached) {
-            // More than one entry a minute: the newest `count` did not go back far enough. Every
-            // later read asks for 360 (§16.4, step 4).
-            put(DENSE, 1);
+            // The newest `count` entries did not go back to the cursor. If two of them shared a
+            // minute, the history holds more than one entry a minute, and every later read asks for
+            // 360 until one finds it is no longer so (§16.4, step 4). Otherwise they were stamped
+            // in the future (the clock set back) or untimed: the cursor stays, and a later run,
+            // asking for more, reaches it.
+            if (dense) {
+                put(DENSE, 1);
+            }
         } else if (newest != null && newest > c) {
             // Step 6: on the page the newest sample lies in.
             if (newest - 1 >= firstP) {
@@ -502,6 +530,16 @@ class Recorder {
         }
         // Step 7: the older page first, so that a run stopped between the two leaves the cursor
         // where page P - 1 put it, and the next run reads the same minutes again.
+        if ((dirtyQ && _staleQ) || (dirtyP && _staleP)) {
+            // The slot held another page: writing over it erases that page's minutes. Mark first.
+            if (!raise()) {
+                pageQ = null;
+                pageP = null;
+                return outcome;
+            }
+            unsafe = true;
+            erased++;
+        }
         if (dirtyQ) {
             if (!put(slotKey(plan.slot(p - 1)), pageQ as ByteArray)) {
                 pageQ = null;
@@ -590,10 +628,14 @@ class Recorder {
                     }
                     Page.setFrom(b, off);
                     dropInHand(pk);
-                    if (!put(key, b)) {
-                        return;
+                    if (_store.put(key, b)) {
+                        written++;
+                    } else {
+                        // The trimmed page cannot be written (the free memory): it is deleted, so
+                        // that R6 holds, at the price of its minutes after keepFrom (§16.11).
+                        _store.remove(key);
+                        unsafe = true;
                     }
-                    written++;
                     erased++;
                     if (keep > guard) {
                         unsafe = true;
@@ -679,6 +721,7 @@ class Recorder {
         var key = slotKey(plan.slot(p));
         var v = _store.get(key);
         var state = Page.check(v, p);
+        _stale = state == Page.STALE;
         if (state == Page.GOOD) {
             return v as ByteArray;
         }

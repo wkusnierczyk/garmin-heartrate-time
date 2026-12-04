@@ -212,7 +212,7 @@ in Lite, up to 34 with Premium's week).
 6. ***Record history* off** (the menu), wait 10 minutes, then on again. Send: screens 14 (`off`
    while off) and 15 (`o` while off; after on, `c` and `o -`). The 10 minutes are a gap in the plot.
 7. ***Clear history*** (the menu, *yes*). The plot reads `recording starts now`. Send: screen 15
-   (`pg 1`, `min` 0 or a few, `k 0m`), and a photograph an hour later.
+   (`pg 1`, `min` 0 or a few, `k 0m`, or `k -1m` within the minute of the clearing: the floor is the minute after it), and a photograph an hour later.
 
 ## What this cannot measure
 

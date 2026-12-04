@@ -26,9 +26,8 @@ class RecorderTest {
         hist.now = now;
         var out = rec.record(now, now * 60 + 30, true, sw);
         if (out != Recorder.GAVE_WAY) {
-            if (!rec.stopped()) {
-                rec.retain(now, true, now + 1);
-            }
+            // Retention whether or not the copy could be written: erasing needs no free memory.
+            rec.retain(now, true, now + 1);
             rec.release();
         }
         return out;
@@ -454,6 +453,117 @@ class RecorderTest {
         Test.assertMessage(rec.unsafe, "the plot data is to be rebuilt");
         Test.assertEqualMessage(Page.check(store.get("p2"), P), Page.GOOD, "a whole page again");
         return holds(store, plan, NOW - 359 + 1, NOW + 1);
+    }
+
+    // Review of PR #74, finding 4: a clock set back does not store "d": entries stamped in the
+    // future are not more than one a minute.
+    (:test)
+    static function aClockSetBackIsNotDense(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        var back = NOW - 60;
+        hist.now = back;
+        hist.ahead = 60;
+        rec.record(back, back * 60, false, on());
+        hist.now = back + 5;
+        rec.record(back + 5, (back + 5) * 60, false, on());
+        Test.assertEqualMessage(store.numberAt(Recorder.DENSE), -1, "\"d\" not stored by a clock set back");
+        Test.assertMessage(hist.opened < 360, "nor 360 asked for");
+        return true;
+    }
+
+    // "d" lapses once a read of 360 finds one entry a minute again.
+    (:test)
+    static function denseLapses(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        hist.per = 2;
+        hist.now = NOW + 5;
+        rec.record(NOW + 5, (NOW + 5) * 60, false, on());
+        Test.assertEqualMessage(store.numberAt(Recorder.DENSE), 1, "dense: stored");
+        hist.per = 1;
+        hist.now = NOW + 6;
+        rec.record(NOW + 6, (NOW + 6) * 60, false, on());
+        Test.assertMessage(store.get(Recorder.DENSE) == null, "one a minute again: gone");
+        hist.now = NOW + 11;
+        rec.record(NOW + 11, (NOW + 11) * 60, false, on());
+        Test.assertEqualMessage(hist.opened, 6, "and reads are small again");
+        return true;
+    }
+
+    // Finding 1: a run that writes a page into a slot holding another page's remains raises "t"
+    // first: that is an erasure of the other page's minutes.
+    (:test)
+    static function writingOverASlotRaisesT(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        store.put(Recorder.VERSION_KEY, 1);
+        var old = Page.make(P - 5, 0);
+        old[Page.HEAD + 300] = 77;
+        Page.setUpto(old, 360);
+        store.put(Recorder.slotKey(plan.slot(P)), old);
+        var hist = new FakeHistory(NOW);
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        Test.assertEqualMessage(rec.raisedFrom, 0, "\"t\" raised before page P took the slot");
+        Test.assertMessage(rec.unsafe, "an erasure the plot data may count");
+        return true;
+    }
+
+    // Every erasure of retention raises "t" first: the trim of page Pk, the deletion of Pk - 1, and
+    // the sweep, each alone.
+    (:test)
+    static function everyErasureRaisesT(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var keep = plan.keepFrom(NOW, null);
+        var pk = keep / Page.MINUTES;
+        for (var c = 0; c < 3; c++) {
+            var store = new FakeStore();
+            store.put(Recorder.VERSION_KEY, 1);
+            store.put(Recorder.ERASURES, 5);
+            var b = Page.make(pk, (c == 0) ? 0 : keep - Page.first(pk));
+            b[Page.HEAD + 1] = (c == 0) ? 70 : 0;
+            store.put(Recorder.slotKey(plan.slot(pk)), b);
+            if (c == 1) {
+                store.put(Recorder.slotKey(plan.slot(pk - 1)), Page.make(pk - 1, 0));
+            }
+            if (c == 2) {
+                store.put(Recorder.slotKey(plan.slot(pk + 2)), "torn");
+            }
+            var rec = new Recorder(plan, store, new FakeHistory(NOW), false);
+            rec.take(NOW * 60);
+            rec.retain(NOW, c == 2, NOW + 1);
+            var what = ["the trim", "the page before Pk", "the sweep"][c];
+            Test.assertMessage(rec.erased > 0, what + " erased");
+            Test.assertEqualMessage(store.numberAt(Recorder.ERASURES), 6, what + ": \"t\" raised");
+        }
+        return true;
+    }
+
+    // A trim whose write is not made deletes the page instead: R6 holds, at the price of that
+    // page's later minutes.
+    (:test)
+    static function aTrimNotWrittenDeletes(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var keep = plan.keepFrom(NOW, null);
+        var pk = keep / Page.MINUTES;
+        var store = new FakeStore();
+        store.put(Recorder.VERSION_KEY, 1);
+        var b = Page.make(pk, 0);
+        b[Page.HEAD + 1] = 70;
+        store.put(Recorder.slotKey(plan.slot(pk)), b);
+        store.refuse = "p";
+        var rec = new Recorder(plan, store, new FakeHistory(NOW), false);
+        rec.take(NOW * 60);
+        rec.retain(NOW, false, NOW + 1);
+        Test.assertMessage(!store.anyBefore(plan, keep), "nothing before keepFrom");
+        return true;
     }
 
 }

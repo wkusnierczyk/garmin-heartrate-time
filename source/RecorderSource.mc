@@ -68,6 +68,15 @@ class RecorderSource extends PlotSource {
     private var _sweepDue as Boolean = true;
     private var _lastK as Number? = null;
     private var _lastPk as Number = -1;
+    private var _lastP as Number = -1;
+    // A rebuild completed in this update: the slide and the add come at the next, and retention
+    // after them (review of PR #74, finding 5).
+    private var _built as Boolean = false;
+    // A switch set on the watch whose write was not made, retried at every update until it is
+    // (finding 3): the minute Clear history was confirmed in, or -1; Record history's mirror, 1
+    // off, 2 on, or 0.
+    private var _clearAt as Number = -1;
+    private var _watchRecord as Number = 0;
     // Record history as the last run found it, and Clear history as the face last saw it.
     private var _off as Boolean = false;
     private var _clearSeen as Boolean = false;
@@ -100,8 +109,10 @@ class RecorderSource extends PlotSource {
     function step(now as Number, due as Boolean, window as Period.Window) as Number {
         walked = 0;
         built = 0;
+        _built = false;
         var ran = false;
         var nowSec = seconds(now);
+        retryWatch();
         if (due || _forced) {
             _forced = false;
             var sw = switches();
@@ -115,7 +126,11 @@ class RecorderSource extends PlotSource {
             if (out == Recorder.GAVE_WAY) {
                 gaveWay++;
                 _forced = true;
-            } else if (out != Recorder.STOPPED) {
+            } else if (out == Recorder.STOPPED) {
+                // A write not made (the free memory): the lease goes, so that the service is not
+                // kept off the store by a face that cannot write (finding 2).
+                rec.dropLease();
+            } else {
                 ran = true;
                 _fresh = false;
                 runs++;
@@ -137,7 +152,7 @@ class RecorderSource extends PlotSource {
             _changed = false;
             changed = upkeep(now, window, ran, heavy);
         }
-        if (_retainDue && _scan == null && _work != null) {
+        if (_retainDue && _scan == null && _work != null && !_built) {
             retain(now, nowSec, ran);
         }
         // The pages the run had in hand are not kept between updates: 800 bytes.
@@ -237,6 +252,7 @@ class RecorderSource extends PlotSource {
             _snap = null;
             _changed = true;
             _retainDue = true;
+            _built = true;
             rebuildSteps = scan.steps;
             rebuildMs = _scanMs;
         }
@@ -251,8 +267,13 @@ class RecorderSource extends PlotSource {
         }
         var k = rec.numberAt(Recorder.KEEP_FLOOR);
         var pk = rec.plan.keepFrom(now, k) / Page.MINUTES;
+        var p = now / Page.MINUTES;
         var lastK = _lastK;
-        var sweep = _sweepDue || (k != null && (lastK == null || k != lastK)) || (_lastPk >= 0 && pk - _lastPk > 1);
+        // At start, after the keep floor moved, when Pk moved on by more than a page, and when the
+        // clock went back (Pk or P earlier than before: pages after the present one may be left,
+        // finding 6).
+        var sweep = _sweepDue || (k != null && (lastK == null || k != lastK)) || (_lastPk >= 0 && pk - _lastPk > 1)
+            || pk < _lastPk || p < _lastP;
         var work = _work;
         rec.retain(now, sweep, (work != null) ? work.from : now + 1);
         if (rec.stopped()) {
@@ -262,6 +283,7 @@ class RecorderSource extends PlotSource {
         _sweepDue = false;
         _lastK = k;
         _lastPk = pk;
+        _lastP = p;
         erasures += rec.erased;
         if (rec.swept) {
             sweeps++;
@@ -301,6 +323,7 @@ class RecorderSource extends PlotSource {
     // the watch's "w" goes; Clear history arriving set where the face had it unset is a new request,
     // so a "q" left behind goes. Then a run, at the next update.
     function settingsChanged() as Void {
+        _watchRecord = 0;
         store.remove(Recorder.WATCH_RECORD);
         var clear = PropertyUtils.getBoolean(PropertySwitches.CLEAR, false);
         if (clear && !_clearSeen) {
@@ -314,9 +337,28 @@ class RecorderSource extends PlotSource {
     // turn or no turn; the pages go at the next run, which sweeps because the floor moved. The plot
     // data, no longer good for "t", is rebuilt, empty.
     function clearNow(now as Number) as Void {
-        rec.clearFloor(now);
+        _clearAt = now;
+        retryWatch();
         _changed = true;
         _forced = true;
+    }
+
+    // Record history set on the watch (§17.4): mirrored in "w" before the property; a mirror not
+    // stored is tried again at every update.
+    function recordOnWatch(on as Boolean) as Void {
+        _watchRecord = on ? 2 : 1;
+        retryWatch();
+        _forced = true;
+    }
+
+    // The watch's switches whose write is still to be made.
+    private function retryWatch() as Void {
+        if (_clearAt >= 0 && rec.clearFloor(_clearAt)) {
+            _clearAt = -1;
+        }
+        if (_watchRecord != 0 && store.put(Recorder.WATCH_RECORD, _watchRecord)) {
+            _watchRecord = 0;
+        }
     }
 
 }
@@ -419,9 +461,11 @@ module Recording {
     // property set by the app is saved only at onStop, and the service must not read the old one.
     function recordOnWatch(on as Boolean) as Void {
         var s = source;
-        var store = (s != null) ? s.store : new StorageStore();
-        store.put(Recorder.WATCH_RECORD, on ? 2 : 1);
-        force();
+        if (s != null) {
+            s.recordOnWatch(on);
+        } else {
+            new StorageStore().put(Recorder.WATCH_RECORD, on ? 2 : 1);
+        }
     }
 
     // The service's temporal event, every 2 hours (R11): registered once, since registering again

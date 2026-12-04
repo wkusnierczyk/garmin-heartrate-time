@@ -729,7 +729,7 @@ class DevStatsTest {
             }
             Test.assertMessage(!s.pending(), "the step ended");
         }
-        Test.assertEqualMessage(count, 7, "seven steps");
+        Test.assertEqualMessage(count, 5, "five steps");
         Test.assertMessage(s.counters[DevStats.RESET_TIME] > 0, "the last of them is the reset");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         clearKeys();

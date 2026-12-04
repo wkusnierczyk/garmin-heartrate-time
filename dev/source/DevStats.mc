@@ -164,6 +164,8 @@ class DevStats {
     private var _lowTime as Number = 0;
     private var _lowValue as Number = 0;
     private var _wokeAt as Number = 0;
+    // The next slot the store's figures read, or -1 when they are read.
+    private var _storeSlot as Number = -1;
 
     function initialize() {
         counters = zeros(COUNTERS);
@@ -404,10 +406,24 @@ class DevStats {
             recorder = DevRec.face();
             if (withStore) {
                 stored = DevRec.store();
+                _storeSlot = 0;
+            } else if (_storeSlot >= 0) {
+                // One slot an update, until every slot is read.
+                DevRec.scanSlot(stored, _storeSlot);
+                _storeSlot++;
+                if (_storeSlot >= DevRec.slots()) {
+                    _storeSlot = -1;
+                }
             }
         } catch (e) {
+            _storeSlot = -1;
             fault(e);
         }
+    }
+
+    // Whether the store's figures are still being read, a slot an update.
+    function scanning() as Boolean {
+        return _storeSlot >= 0;
     }
 
     // Clears every measurement, in memory and in storage, the service's included. What is

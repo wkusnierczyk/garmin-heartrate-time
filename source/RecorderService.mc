@@ -33,9 +33,9 @@ class RecorderService extends System.ServiceDelegate {
         var now = moment / 60;
         var outcome = rec.record(now, moment, true, new PropertySwitches());
         if (outcome != Recorder.GAVE_WAY) {
-            if (!rec.stopped()) {
-                rec.retain(now, true, now + 1);
-            }
+            // Retention whether or not the copy could be written: its deletions need no free
+            // memory, and R6 must hold (review of PR #74, finding 2).
+            rec.retain(now, true, now + 1);
             rec.release();
         }
         return rec;

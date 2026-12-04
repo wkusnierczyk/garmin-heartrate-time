@@ -36,7 +36,7 @@ class DevPageView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         DevPages.draw(dc, DevPages.lines(_page, _stats));
-        if (_stats.pending()) {
+        if (_stats.pending() || _stats.scanning()) {
             WatchUi.requestUpdate();
         }
     }
