@@ -7,15 +7,17 @@
 #   monkeyc -f "monkey.jungle;premium.jungle"    Premium, the paid edition
 #   monkeyc -f "monkey.jungle;dev.jungle"        the development build, never in the store
 #
+# make graphics layers graphics.jungle between this file and the edition's jungle, for its
+# capture builds only (graphics.jungle, docs/graphics.md).
+#
 # The manifest cannot live here and be overridden per edition: monkeyc refuses to set
 # project.manifest twice in one build ("Attempting to reset project property 'manifest'"),
 # where every other property is simply overridden by the later file. Built alone, this
 # file fails loudly ("no manifest") rather than building one edition by default. The
 # Makefile's EDITION variable picks the edition jungle.
 #
-# No launcher icon mapping yet: the icons, and the per-product block that
-# garmin-graphics-generator writes here, come with #20. Until then every product takes
-# the placeholder in resources/drawables.
+# The launcher icons are mapped per product at the end of this file (#20), so all three
+# builds take them.
 
 # Type checking level, set explicitly rather than left to the default.
 #
@@ -27,3 +29,14 @@ project.typecheck = 3
 # The default sourcePath globs recursively from the project root, which sweeps in any
 # .mc file under .dev/ (scratch code, other worktrees). Name the directory explicitly.
 base.sourcePath = source
+
+# The launcher icons, one resource path per product (#20): the icon size is per device,
+# not per device family. Generated from the products manifest.xml names, which the other
+# two manifests repeat (make check-manifests). Regenerate with make icons, which runs the
+# command recorded below in GRAPHICS_PYTHON, with the Pillow the icons are checked against.
+
+# BEGIN generated launcher icon mapping -- garmin-graphics-generator
+# Launcher icon size is per device, not per device family.
+# Regenerate with: garmin-graphics-generator icons -R tools/launcher_icon.py --readme docs/graphics.md --readme-anchor 'Each supported product is mapped to the icon its device asks for'
+epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-icon-60
+# END generated launcher icon mapping

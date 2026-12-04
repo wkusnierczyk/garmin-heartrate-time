@@ -9,7 +9,8 @@ development build has [a page of its own](beta.md); the day of measurements on t
 
 Requirements: macOS or Linux, the [Connect IQ SDK](https://developer.garmin.com/connect-iq/sdk/) with
 the device definitions of the products in `manifest.xml`, a developer key, `make` and Python 3; for
-`make sideload`, `libmtp` (`brew install libmtp`). The SDK is the one selected in the SDK manager: its
+`make sideload`, `libmtp` (`brew install libmtp`); on Linux, for `make run` and `make test`, `pgrep`
+and `nc` (Debian and Ubuntu: `procps`, `netcat-openbsd`), which macOS has. The SDK is the one selected in the SDK manager: its
 path is read from the manager's `current-sdk.cfg`, and no version is written down in this repository.
 That default is the macOS one. On Linux, pass `CIQ_HOME=/path/to/ConnectIQ`, the SDK manager's
 directory there (the one holding `current-sdk.cfg` and `Devices/`): the SDK follows from it, and
@@ -24,14 +25,25 @@ then `git lfs install`) before cloning.
 make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over
+make sideload   # build for the watch connected by USB and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
-make check-store  # build the three editions and check that the store ones hold nothing of the development build
+make icons      # regenerate the launcher icons, their mapping and the store covers (needs garmin-graphics-generator): docs/graphics.md
+make check-icons  # check them, and their pixels against the renderer
+make check-store  # build the three editions and check that the store ones hold nothing of the development build;
+                  # then compile the capture builds of make graphics (make check-capture)
 make export EDITION=lite  # the store bundle of an edition, lite or premium
+make graphics   # the store and README images, captured in a container (needs Docker): docs/graphics.md
+make preview    # the same frames at full size, on a contact sheet
 make beta       # the development build's bundle for its store beta, under the beta's own id
 make help       # every target and variable
 ```
+
+`make run` and `make test` use a Connect IQ simulator that is already running, whoever started it,
+and start one (`make sim`, `tools/sim.sh`) only when none runs; one that is starting is waited for.
+The simulator listens on the first free port from 1234 up, so they look on 1234 to 1238, as
+`monkeydo` does; they never stop it. A simulator started this way writes its output to
+`$TMPDIR/connectiq-simulator.log` (`/tmp` without `TMPDIR`), not to the terminal.
 
 ## Editions in the build
 
@@ -87,8 +99,13 @@ flipping the switch changes what is drawn, not what is kept; its service runs th
 measures.
 
 [`measurements.md`](measurements.md) is the procedure for a day of wear: how to open the
-page, what to do, and what to read off after each step. The development build also goes to the store
-as a beta, so that its settings can be seen in the phone app: [The store beta](beta.md).
+page, what to do, and what to read off after each step. Its one-line summaries also go to the device
+log, `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT`, which the watch writes only if the file exists: `make
+sideload` creates it, empty, after installing the development build when it is not on the watch, and
+leaves one that is there as it is (`tools/sideload.sh log`, tested against a made-up watch by `make
+test-sideload`, part of `make check`). The store editions keep no log. The development build also
+goes to the store as a beta, so that its settings can be seen in the phone app: [The store
+beta](beta.md).
 
 ## CI
 
@@ -111,7 +128,19 @@ the three manifests list it alone, and `make build DEVICE=<another product>` is 
 64-colour MIP from 260 px), is kept in
 [`design/production-products.txt`](../design/production-products.txt), and the fonts are still generated
 for its nine screen families. Restoring it is #42. That list and the permissions the manifests ask for are provisional
-until the design settles. The launcher icon is a placeholder (#20).
+until the design settles. The launcher icons are generated from the manifests' products ([Graphics](graphics.md)):
+after #42, `make icons` draws the sizes the production list needs.
+
+## Always-on burn-in
+
+[`tools/aod-burnin-sim.py`](../tools/aod-burnin-sim.py) reconstructs the always-on scene of every minute
+of a day at 416 px and reports the lit share, the luminance and the longest any pixel stays lit
+(`design/DESIGN.md` §14.2). It needs numpy and Pillow. It reads the face's fonts and mask bitmap, and
+the geometry the face computes from [`tools/aod-geometry-416.txt`](../tools/aod-geometry-416.txt). That
+file is printed by a one-off unit test, [`tools/aod-geometry-dump.mc`](../tools/aod-geometry-dump.mc), which
+is not compiled where it is: its header says how to run it and refresh the file after a change to the
+layout, the fonts or the always-on drawing. The checks of record stay the Connect IQ simulator's heat
+map and the wrist (`design/DESIGN.md` §20, item 16).
 
 ## Releases
 

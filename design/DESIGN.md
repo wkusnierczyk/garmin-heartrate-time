@@ -391,8 +391,9 @@ the trial of #52, 2026-12-03): the time weight 600 and the heart rate 500; every
 that is not their digits, weight 500: `AM`/`PM`, `BPM`, the date, the gauge's two bottom lines with
 their ` to `, the axis's labels and values, the end labels, the band limits and zone names, the
 empty-history text and low/avg/high's values. It is under the SIL Open Font License, with
-the licence beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open, #50:
-`docs/considerations.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
+the licence beside the TTFs in `resources/fonts/`. The bitmaps made from them are a Modified Version
+under it and so do not carry its reserved name, "Saira": they are `HeartrateSemiCondensed-*` (#50,
+`docs/fonts.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
 from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md`).
 
 | Font | Typeface | Size at 416 | Glyphs |
@@ -876,8 +877,17 @@ font's box to the bottom of the time's or the labels' box, whichever is lower, a
 rectangle with its baseline, each padded by 2 px; in the gauge layout the whole screen, once the
 timeline's line is drawn. The
 bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
-**[measure]**. A unit test draws two consecutive minutes into a recorder and asserts that no pixel
-is lit in both.
+**[measure]**. What the tests check (#19): `SceneTest` that the tiled bitmap, from the origin
+`Scene.checkerOrigin` gives, leaves lit exactly the pixels of the rule, pixel by pixel over four
+consecutive minutes, so that none is lit two minutes running; `TimelineTest` the same phase over the
+plot's box, and that every point the plot's line can reach lies inside that box;
+`DistributionDrawnTest` that the outline does. The time's box is `LineLayout.lowPowerBox`, and
+`LineDrawnTest` checks that every text the always-on line draws, in the real fonts, lies inside it
+even unpadded. `LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then
+`onUpdate` on a 416 buffer, in both layouts, for both plots, low/avg/high on and off) and checks
+that every text and rectangle it draws lies inside a box it passes to `Face.maskAt`, the one call
+that masks: without the mask it fails. Whatever lies inside a masked box is lit one minute at most,
+by construction; a pixel outside every box would be the only way to fail the 3-minute limit.
 
 **Measured in the simulator** [mock], for this document, every minute of a simulated day from
 10:42, counting any pixel brighter than 24 of 255 in any channel, against the round screen:
@@ -897,6 +907,48 @@ Every scene is far inside the 10 % by pixel count, and so by luminance. These fi
 browser's, with its anti-aliasing; the face's bitmap font and strokes will differ a little, and the
 build is checked in the Connect IQ simulator's heat map and on the wrist (§20). **Whether the masked
 scene reads well on the wrist is the owner's to judge**: what to look at is in §20.
+
+**The face-geometry simulation** (#19, 2026-12-03, `epix2pro47mm`; `tools/aod-burnin-sim.py`): a
+reconstruction, not the check of record. Every minute of a day from 10:42, in 12 and 24 hours, is
+drawn from the face's own bitmap fonts at 416 and its `checker.png`, at the positions and in the
+mask's boxes the face itself computes (`tools/aod-geometry-416.txt`, printed in the Connect IQ
+simulator by the one-off test `tools/aod-geometry-dump.mc`: the frame, the texts `Face.drawOps` draws,
+`LineLayout.lowPowerBox` and `Timeline.lowPowerBox`), with the plot's line and outline as
+`TimelineDraw` and `DistributionDraw` draw them in always-on (a 3 px line with a 1 px anti-aliased
+fringe counted as lit), and the mask tiled as `Face.maskAt` tiles it. Lit is any pixel that is not
+black; the share is of the round screen's 135,948 pixels; the luminance is the scene's grey summed
+against a screen all white. A plausible day: 52 bpm at night, about 75 by day, a run to 165 at
+18:00. The worst case for the line's length: buckets alternating between 45 and 185. Lite's frame
+has low/avg/high on (the plot 97 px high in the centre); Premium's default has them off (117 px).
+
+| Scene | Lit, lowest to highest | Luminance | Longest any pixel stayed lit | Drawn outside the mask |
+|---|--:|--:|--:|--:|
+| Lite: timeline as the gauge, last 24 hours | 2.3 to 2.8 % | 1.1 % | 1 min | 0 |
+| Lite: the same, buckets alternating 45 and 185 | 6.0 to 6.5 % | 2.6 % | 1 min | 0 |
+| Lite: distribution, 10 bpm | 1.1 to 1.6 % | 0.8 % | 1 min | 0 |
+| Lite: distribution, zones | 1.1 to 1.6 % | 0.8 % | 1 min | 0 |
+| Lite: distribution, 10 bpm, alternating | 1.3 to 1.8 % | 0.9 % | 1 min | 0 |
+| Premium: timeline in the centre, last 24 hours | 1.6 to 2.1 % | 0.9 % | 1 min | 0 |
+| Premium: timeline in the centre, week | 3.1 to 3.6 % | 1.5 % | 1 min | 0 |
+| Premium: timeline in the centre, hour | 1.1 to 1.7 % | 0.7 % | 1 min | 0 |
+| Premium: distribution, 10 bpm | 1.2 to 1.7 % | 0.8 % | 1 min | 0 |
+| Premium: timeline in the centre, last 24 hours, alternating | **11.2 to 11.7 %** | 5.2 % | 1 min | 0 |
+| Premium: timeline in the centre, week, alternating every hour | **12.9 to 13.4 %** | 6.7 % | 1 min | 0 |
+| Premium: timeline in the centre, hour, alternating every minute | 8.4 to 8.9 % | 3.8 % | 1 min | 0 |
+| Premium: timeline as the gauge, week, alternating every hour | 8.9 to 9.4 % | 3.9 % | 1 min | 0 |
+| Premium, low/avg/high on: centre, last 24 hours, alternating | 9.5 to 10.0 % | 4.4 % | 1 min | 0 |
+| Premium, low/avg/high on: centre, week, alternating | **10.9 to 11.4 %** | 5.7 % | 1 min | 0 |
+
+The same scenes without the mask keep pixels lit the whole day (the base arc, the colon), so the
+check sees what it is for. **Lite is inside both limits with room**: 2.8 % on a plausible day,
+6.5 % at worst, no pixel lit two minutes running. **Premium's timeline in the centre fails the
+pixel-count rule this section chose** (10 % of the pixels, any that is not black) in its worst case:
+11.7 % over the last 24 hours and 13.4 % over the week with low/avg/high off, the default, and
+11.4 % over the week with them on, when every bucket swings between 45 and 185 bpm. By luminance it
+stays under 7 %. On a plausible day it lights under 4 %. What to do about it (a thinner or sparser
+always-on line, or judging by luminance) is the owner's decision, recorded in #67; nothing is
+changed for it now. **The checks of record are still to do**: the Connect IQ simulator's heat map
+over 24 hours and the wrist, §20, item 16, both the owner's.
 
 ### 14.3 MIP, wrist down
 

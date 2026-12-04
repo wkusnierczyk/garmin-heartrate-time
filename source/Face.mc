@@ -53,9 +53,10 @@ class Face extends WatchUi.WatchFace {
     private var _axisFont as Graphics.FontType?;
     private var _widths as LineLayout.Widths?;
 
-    // The plot, timeline or distribution: its input, the face's recording, the buffer it is
-    // drawn into, and when each is brought up to date.
-    private var _plot as Plot;
+    // The plot, timeline or distribution: its input, the face's recording (Now.plotSource), the
+    // buffer it is drawn into, and when each is brought up to date. Hidden, not private:
+    // LowPowerTest's face gives it a source of its own.
+    hidden var _plot as Plot = new Plot(Now.plotSource(), new GregorianClock());
     // The hour the wearer's heart-rate zones were last read in (§9.2): at start, after a change
     // of the settings, and once an hour.
     private var _zonesHour as Number = -1;
@@ -72,10 +73,7 @@ class Face extends WatchUi.WatchFace {
         WatchFace.initialize();
         _mip = !(System has :getDisplayMode);
         _settings = new Settings();
-        _heartRate = new HeartRateSource();
-        var source = new RecorderSource(new StorageStore(), new SensorHistoryOpener());
-        Recording.source = source;
-        _plot = new Plot(source, new GregorianClock());
+        _heartRate = Now.heartRateSource();
     }
 
     // The settings changed, on the phone or on the watch: read at the next update.
@@ -151,13 +149,14 @@ class Face extends WatchUi.WatchFace {
 
         // getDisplayMode is on the AMOLED products only: guarded, whatever minApiLevel says.
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
-        var scene = Scene.choose(mode, _asleep);
+        var scene = Scene.choose(mode, Now.asleep(_asleep));
 
         var frame = prepare(dc);
-        var clock = System.getClockTime();
+        // Through Now, which the capture build for the store images answers from a fixed moment.
+        var clock = Now.clockTime();
         // The absolute UTC minute, and the local time's offset from UTC in minutes: the time
         // zone's with daylight saving time, as ClockTime gives it [assumed].
-        var now = Time.now().value() / 60;
+        var now = Now.moment().value() / 60;
         var offset = clock.timeZoneOffset / 60;
         // The plot's input first, in every scene, the display off included: the recorder runs
         // whether or not anything is drawn (§16.4), and a read takes the update's budget.
@@ -172,7 +171,7 @@ class Face extends WatchUi.WatchFace {
             return;
         }
 
-        var is24Hour = System.getDeviceSettings().is24Hour;
+        var is24Hour = Now.is24Hour();
         var time = TimeText.hoursAndMinutes(clock.hour, clock.min, is24Hour);
         var meridiem = is24Hour ? null : TimeText.meridiem(clock.hour);
         var sample = lineSample(is24Hour);
@@ -202,9 +201,15 @@ class Face extends WatchUi.WatchFace {
         var rate = HeartRate.text(bpm);
         var ops = LineLayout.awake(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, rate, widths);
         if (_settings.showDate) {
-            ops.add(LineLayout.date(frame.cx, frame.dateBase, _date.text(Time.now()), time, rate, widths));
+            ops.add(LineLayout.date(frame.cx, frame.dateBase, _date.text(Now.moment()), time, rate, widths));
         }
         drawOps(dc, ops, widths, fonts, bpm, false);
+    }
+
+    // The settings the face draws by: the stored ones, as the edition allows them. LowPowerTest's
+    // recording face answers with settings of its own.
+    function readSettings() as Settings {
+        return Settings.derive(Settings.read(), Edition.isPremium());
     }
 
     // The settings, the frame and the fonts, each made when it is first needed and again
@@ -213,7 +218,7 @@ class Face extends WatchUi.WatchFace {
         var frame = _frame;
         if (_stale || frame == null || frame.width != dc.getWidth() || frame.height != dc.getHeight()) {
             _stale = false;
-            _settings = Settings.derive(Settings.read(), Edition.isPremium());
+            _settings = readSettings();
             frame = Layout.frame(dc.getWidth(), dc.getHeight(), _settings.layout, _settings.showStats);
             _frame = frame;
             _heart = null;
@@ -455,10 +460,12 @@ class Face extends WatchUi.WatchFace {
     // the plot as a grey line over a dim baseline or base arc (the timeline's curve, the
     // distribution's outline), and over it all the
     // checkerboard that swaps its black and clear pixels every minute. Half the drawn pixels
-    // are lit, far below the burn-in protector's 10 % of the screen, and none is lit two
-    // minutes running, where the protector allows three. No date, no heart, no heart rate,
-    // nothing of the plot but its line. The mask covers the whole screen in the gauge layout,
-    // and in the centre layout the time's box and the plot's rectangle, each padded by MASK_PAD.
+    // are lit, and none two minutes running, where the protector allows three. Lit, the scene
+    // takes at most 6.5 % of the round screen in Lite; Premium's timeline in the centre can pass
+    // 10 % by pixel count when every bucket swings between extremes (DESIGN.md §14.2, #67).
+    // No date, no heart, no heart rate, nothing of the plot but its line. The mask covers the
+    // whole screen in the gauge layout, and in the centre layout the time's box and the plot's
+    // rectangle, each padded by MASK_PAD, every box through maskAt.
     private function drawLowPower(
         dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths, fonts as Array<Graphics.FontType>,
         time as String, meridiem as String?, minute as Number, offset as Number, heavy as Boolean
@@ -466,29 +473,25 @@ class Face extends WatchUi.WatchFace {
         _plot.drawLowPower(dc, frame, _settings, minute, offset, heavy);
         var ops = LineLayout.lowPower(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, widths);
         drawOps(dc, ops, widths, fonts, null, true);
-        var box = LineLayout.extent(ops, widths);
-        var timeFont = fonts[fontFor(LineLayout.TIME)];
-        var labelFont = fonts[fontFor(LineLayout.MERIDIEM)];
-        var top = Layout.top(frame.lineBase, Graphics.getFontAscent(timeFont));
-        var bottom = top + dc.getFontHeight(timeFont);
-        if (meridiem != null) {
-            var below = Layout.top(frame.lineLabelBase, Graphics.getFontAscent(labelFont)) + dc.getFontHeight(labelFont);
-            if (below > bottom) {
-                bottom = below;
-            }
-        }
         var plotBox = Timeline.lowPowerBox(frame, MASK_PAD);
         if (frame.gauge) {
-            mask(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
+            maskAt(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
             return;
         }
-        mask(dc, box[0] - MASK_PAD, top - MASK_PAD, box[1] - box[0] + 2 * MASK_PAD, bottom - top + 2 * MASK_PAD, minute);
-        mask(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
+        var timeFont = fonts[fontFor(LineLayout.TIME)];
+        var labelFont = fonts[fontFor(LineLayout.MERIDIEM)];
+        var box = LineLayout.lowPowerBox(ops, widths,
+            [Graphics.getFontAscent(timeFont), dc.getFontHeight(timeFont)] as [Number, Number],
+            [Graphics.getFontAscent(labelFont), dc.getFontHeight(labelFont)] as [Number, Number], MASK_PAD);
+        maskAt(dc, box[0], box[1], box[2], box[3], minute);
+        maskAt(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
     }
 
     // Blacks out every other pixel of a box, as a checkerboard fixed to the screen: a pixel
-    // stays lit only where x + y + minute is even, and the other half the next minute.
-    private function mask(dc as Graphics.Dc, x as Number, y as Number, w as Number, h as Number, minute as Number) as Void {
+    // stays lit only where x + y + minute is even, and the other half the next minute. The
+    // always-on scene's one call that masks, as drawTextAt is the one that draws a text:
+    // LowPowerTest's recording face overrides it to see which boxes are masked.
+    function maskAt(dc as Graphics.Dc, x as Number, y as Number, w as Number, h as Number, minute as Number) as Void {
         var checker = _checker;
         if (checker == null) {
             checker = WatchUi.loadResource(Rez.Drawables.Checker) as Graphics.BitmapType;

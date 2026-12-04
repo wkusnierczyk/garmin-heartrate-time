@@ -13,7 +13,8 @@ page nor the switch below is in the Lite or the Premium build (`make check-store
 
 The same build reaches the watch two ways:
 
-- **Sideloaded**, `make sideload`: no settings in the Connect IQ phone app, only on the watch.
+- **Sideloaded**, `make sideload`: no settings in the Connect IQ phone app, only on the watch;
+  `make sideload` also creates the device log (*The device log*, below).
 - **From the store beta**, *Heartrate Time Dev (beta)*: `make beta` builds the bundle,
   `export/HeartrateTimeDev-<version>-beta.iq`, under the beta's own application id. Installed from
   the store, its settings are expected to show in the phone app too: the Connect IQ app, the watch,
@@ -44,7 +45,9 @@ the store install rather than `make sideload`.
 
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
-(section 8).
+(section 8). The results so far are under `design/measurements/`, one file a day of measurements
+(the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; steps 4, 5, 6, 8 and 9
+still to run).
 
 ## The menu and the page
 
@@ -132,12 +135,23 @@ and 1,350 on `epix2pro47mm`. So for the **Watchdog step**, which walks 360 sampl
 in one call, expect on the epix Pro `ok 2` and a trip at `try 4`, if the watch counts as the
 simulator does; `ok 1` or `ok 4` there would say it does not.
 
-## The device log (optional)
+## The device log
 
-One-line summaries also go to the device log. On a sideloaded app the watch writes them only if the
-file exists: with the watch connected, create an empty `HeartrateTimeDev.TXT` in `GARMIN/Apps/LOGS`.
-An app installed from the store is in `GARMIN/Apps` under a name the store gives it, not
-`HeartrateTimeDev.PRG`, and its log file takes that name; not tried with the beta yet.
+One-line summaries also go to the device log, `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT`, and it is part
+of the day: the page shows the latest figures, the log every summary in full. The watch writes to it
+only if the file exists, and nothing on the watch creates it, so **`make sideload` does**: after
+installing the development build it creates an empty `HeartrateTimeDev.TXT` in `GARMIN/Apps/LOGS`
+when there is none, and says so (`Created the device log ...`). One that is there already, of any
+size and in any case of its name, is left exactly as it is (`... on the watch already (N bytes); left
+as it is`), so a sideload never empties the log of a day under way. Should it fail, the build is
+installed all the same and `make sideload` says so: create the empty file by hand with an MTP client.
+The store editions keep no log, and `make sideload EDITION=lite` or `premium` creates none.
+
+**For the store beta**, the log is not created by anything: an app installed from the store is in
+`GARMIN/Apps` under a name the store gives it, not `HeartrateTimeDev.PRG`, and its log file is
+expected to take that name (`<that name>.TXT`); unverified, not tried with the beta yet. Create it by
+hand, empty, in `GARMIN/Apps/LOGS`.
+
 It holds about 5 KB before it rotates into `.BAK`. Connecting the cable stops the face, so photograph
 the page first.
 
@@ -146,7 +160,10 @@ the page first.
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
 the screens named; when in doubt, photograph all fifteen.
 
-1. **Install and check.** `make sideload` (or install the store beta, above), and select *Heartrate Time Dev* as the watch face. Note the
+1. **Install and check.** `make sideload` (or install the store beta, above, and create its device
+   log by hand: *The device log*), and select *Heartrate Time Dev* as the watch face. `make sideload`
+   ends by naming the device log it created or found; if it did neither, create the log by hand
+   before the day starts. Note the
    watch's software version and Connect IQ version (*Settings › System › About*). Open the menu, flip
    **Edition** to *Premium*, back out: the face says `DEV Premium`. Flip it back. Open the page, run
    **Reset everything**, note the time, and stay on the page for five seconds: the reset takes a

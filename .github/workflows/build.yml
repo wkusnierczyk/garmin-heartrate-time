@@ -82,15 +82,39 @@ jobs:
 
       # Every check the Makefile has that needs no SDK: the three manifests against
       # each other, the bitmap fonts against their configuration (LFS objects, hence
-      # lfs: true above), the jungles, the tests of the release and id checks, and a
-      # "## " help line for every target in .PHONY and every ?= variable. Pure Python,
-      # which the runner carries.
+      # lfs: true above), the jungles, the tests of the release and id checks and of
+      # sideload's device log step (tools/sideload.sh against stubbed libmtp tools), and
+      # a "## " help line for every target in .PHONY and every ?= variable. Python, sh,
+      # awk and perl, which the runner carries.
       - name: Consistency checks
         run: make check
 
       # make help must work with no SDK, and this runner has none.
       - name: Make help
         run: make help
+
+      # check-icons checks the launcher icons, their mapping, docs/graphics.md's table and
+      # the icons' pixels against tools/launcher_icon.py (#20), with
+      # garmin-graphics-generator, which is not on PyPI, so it is installed from GitHub.
+      # Only its icons command runs here, and that imports Pillow and nothing else, so the
+      # package goes in without its dependencies: rembg and onnxruntime are hundreds of
+      # megabytes the check never loads. Pillow is pinned to the version the icons were
+      # drawn with, the venv's on the owner's Mac, so the pixels compare like with like.
+      #
+      # Pinned to a commit SHA, with the release it was published as trailing, for the
+      # reason the actions are. Keep it in step with GRAPHICS_TOOL_VERSION, and Pillow
+      # with GRAPHICS_PILLOW_VERSION, in the Makefile (install-garmin-graphics-generator).
+      # A venv, because the runner's own Python is externally managed; make runs the tool
+      # through it as GRAPHICS_PYTHON, which overrides the Makefile's default.
+      - name: garmin-graphics-generator
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --quiet --no-deps \
+            'garmin-graphics-generator @ git+https://github.com/wkusnierczyk/garmin-graphics-generator@9d37f5487d3684452cc468a8944bc83132277040'  # v0.8.1
+          "$RUNNER_TEMP/tools/bin/pip" install --quiet Pillow==11.3.0
+
+      - name: Launcher icons
+        run: make check-icons GRAPHICS_PYTHON="$RUNNER_TEMP/tools/bin/python"
 
   build:
     name: build and export
@@ -213,7 +237,9 @@ jobs:
       # binary holds any of the development build's strings, with the development
       # binary as the control that must hold them all. make check runs the same
       # search without building, so on the bare runner above it sees the jungles
-      # alone; this is where it sees binaries.
+      # alone; this is where it sees binaries. It then compiles make graphics'
+      # capture builds of Lite and Premium (make check-capture), which nothing else
+      # builds, so a change that breaks capture/ fails here.
       #
       # DEVICE is named rather than left to the Makefile's default, which is a
       # developer's convenience and free to change.
@@ -297,19 +323,20 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # make, git and git-lfs for the reasons the build job gives. Two more:
+      # make, git and git-lfs for the reasons the build job gives. Three more:
       #
-      #   - netcat, which ubuntu:jammy does not carry. make sim probes port 1234
-      #     until the simulator accepts connections and gives up after sixty
+      #   - netcat and procps (pgrep), which ubuntu:jammy does not carry. make sim
+      #     (tools/sim.sh) probes ports 1234 to 1238 while a simulator process runs,
+      #     until the simulator accepts connections, and gives up after sixty
       #     seconds: a deterministic wait rather than a flat sleep;
       #   - xauth, which xvfb only Recommends and --no-install-recommends
       #     therefore skips; xvfb-run exits non-zero without it. xvfb itself is
       #     already in the image; naming it makes the dependency ours.
-      - name: Install make, git, git-lfs, netcat and xvfb
+      - name: Install make, git, git-lfs, netcat, procps and xvfb
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
-            make git git-lfs netcat-openbsd xvfb xauth
+            make git git-lfs netcat-openbsd procps xvfb xauth
 
       # lfs: true, and the SHA pin, for the reasons given in the checks job. The
       # test build compiles the same resources the app does.
@@ -350,3 +377,10 @@ jobs:
                                 DEVICE=epix2pro47mm \
                                 SDK_BIN=/connectiq/bin \
                                 DEV_KEY=/tmp/ci_key
+
+      # tools/sim.sh writes the simulator's own output to a file rather than to the
+      # job's log (a simulator holding make's stderr would hold any caller capturing
+      # it), so a failed run shows it here.
+      - name: The simulator's output
+        if: failure()
+        run: cat /tmp/connectiq-simulator.log || true

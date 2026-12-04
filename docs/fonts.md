@@ -10,9 +10,47 @@ commit `659809eda7ec80537c26fcc286990c183a71dab0`: `SairaSemiCondensed-SemiBold.
 [`ofl/sairasemicondensed`](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0/ofl/sairasemicondensed),
 with its licence beside them,
 [`resources/fonts/OFL-SairaSemiCondensed.txt`](../resources/fonts/OFL-SairaSemiCondensed.txt). The
-bitmap fonts made from them are a Modified Version of the font and are distributed under the same
-licence; it reserves the name "Saira", and whether these bitmap conversions may carry it is open
-(#50, [`considerations.md`](considerations.md)).
+bitmap fonts made from them are a Modified Version of the font, distributed under the same licence,
+and named **Heartrate Semi Condensed** (`HeartrateSemiCondensed-*`), because the licence reserves the
+name "Saira" ([below](#the-bitmaps-name)).
+
+## The bitmaps' name
+
+Saira Semi Condensed is Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with
+reserved font name "Saira" (the first line of its licence). The SIL Open Font License lets anyone
+modify the font, but a Modified Version may not use a Reserved Font Name, and the
+[OFL FAQ](https://openfontlicense.org/ofl-faq/) counts a conversion to another format as a
+modification: "A change in font format normally is considered modification, and Reserved Font Names
+(RFNs) cannot be used" (FAQ 2.2; the one exception is a WOFF file whose font data is otherwise
+unchanged). A bitmap font is a rasterisation of the outlines at one size into a `.fnt` and a `.png`,
+so the face's bitmaps are a Modified Version (owner, 2026-12-03, #50). The FAQ says the same of fonts
+built into a device's software: "If you do transform the fonts and change their formats when you
+include them in your firmware you must respect any names reserved by the font authors via the RFN
+mechanism and pick your own font name" (FAQ 1.21).
+
+So they carry another name: **`HeartrateSemiCondensed`**, after the face they are made for, with the
+typeface's width kept so that the name still says what they are, and the weight and size after it
+(`HeartrateSemiCondensed-Medium-52.fnt`). The name is in the bitmaps' file names, in the `info face=`
+line inside each `.fnt` (`face="HeartrateSemiCondensed-Medium.ttf"`, as `ttf2bmp` writes it) and in its
+`page file=` line. It follows the FAQ: FAQ 5.4 forbids using a whole word of the reserved name and
+allows parts of one, while not recommending them; the name uses neither. It also neither looks nor
+sounds like the original (FAQ 5.2), so no one is led to take the bitmaps for the original. The original's name stays where it identifies the original: the unchanged
+TTFs, `SairaSemiCondensed-SemiBold.ttf` and `SairaSemiCondensed-Medium.ttf`, and the licence keep
+their names, and this page and the README credit the design to Saira Semi Condensed and its
+authors, which the FAQ welcomes as acknowledgement (FAQ 5.2: "The best way to
+acknowledge the source of the design is to thank the original authors"). In this repository the
+copyright notice and the licence go with the bitmaps unchanged, beside them in `resources/fonts/`. The
+store build, the `.prg` a watch installs, carries neither; giving the credit where the face's users
+can see it is #66.
+
+`make fonts` makes the name, nothing renames the files afterwards: the scaler reads a bitmap's TTF
+by the bitmap's name, and `ttf2bmp` names its files and the `face=` line after the TTF it reads, so
+the run reads the unchanged TTFs through links named `HeartrateSemiCondensed-<weight>.ttf` in a
+staging directory it removes after (the Makefile's `FONT_NAME`, `TYPEFACE` and `FONT_STAGE`). The
+renaming changed nothing on the watch: every `.png` came out byte for byte the same as under the old
+name, and every `.fnt` the same but for its `face=` and `page file=` lines. `make check-fonts` fails if
+any bitmap, its `.fnt` lines, its PNG's metadata or a `fonts.xml` filename carries the reserved name,
+which it reads from the licence.
 
 ## The fonts
 
@@ -47,8 +85,8 @@ The design gives every size as a fraction of the shorter side of the screen, whi
 factor from a square reference too, so each derived size is the design's; `make check-fonts` holds
 them to it.
 
-`make fonts` regenerates all of it (`make install-ttf2bmp` and `make install-garmin-font-scaler`
-install the two tools), and `make check-fonts`, which needs neither, checks the result against the
+`make fonts` regenerates all of it, under the bitmaps' own name ([above](#the-bitmaps-name);
+`make install-ttf2bmp` and `make install-garmin-font-scaler` install the two tools), and `make check-fonts`, which needs neither, checks the result against the
 configuration. The bitmaps and the typefaces are stored with [Git LFS](https://git-lfs.com), and their
 SHA-256 recorded in [`fonts.sha256`](../fonts.sha256).
 
@@ -59,14 +97,14 @@ Every font's size on every screen family the fonts are made for, by element. The
 resolution, and copied here by `make fonts`; never edit it by hand.
 
 <!-- fonts.md: start -->
-|   Element   |            Font             | round<br/>416x416 | round<br/>260x260 | round<br/>280x280 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
-| :---------- | :-------------------------- | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
-| Time        | SairaSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
-| Figures     | SairaSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
-| Line labels | SairaSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
-| Labels      | SairaSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
-| Axis        | SairaSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
-| Gauge ends  | SairaSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
+|   Element   |              Font               | round<br/>416x416 | round<br/>260x260 | round<br/>280x280 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
+| :---------- | :------------------------------ | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
+| Time        | HeartrateSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
+| Figures     | HeartrateSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
+| Line labels | HeartrateSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
+| Labels      | HeartrateSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
+| Axis        | HeartrateSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
+| Gauge ends  | HeartrateSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
 <!-- fonts.md: end -->
 
 ## The fit

@@ -6,7 +6,7 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time, the current heart rate, and a plot of the heart rate over the last hour, the day, the last 24
 hours or the week.
 
-<!-- TODO (#21): the hero image goes here, made from the face's own captures; the capture targets come with #21. -->
+![Heartrate Time on five watches: the timeline as a gauge, the distribution, always-on, the timeline in the centre and the distribution by zones](store/lite/graphics/HeartrateTimeHero-small.png)
 
 Not released yet: Heartrate Time is in development, towards its first release, Lite 0.1.0. Until then
 it is built from this repository and sideloaded (see [Installation](#installation)). What changes between releases will be in
@@ -87,7 +87,8 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
 
-<!-- TODO (#21): a capture of each layout and plot goes beside these, from the capture targets #21 adds. -->
+<img src="store/lite/graphics/HeartrateTime1.png" align="right" width="200" alt="Heartrate Time at 10:08 AM, the last 24 hours as a gauge round the bezel, with the lowest, average and highest heart rate">
+<img src="store/premium/graphics/HeartrateTimePremium1.png" align="right" width="200" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the last 24 hours as bars in the centre">
 
 * **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52 px
   high on a 416 px screen. `AM` or `PM` under the time on a 12-hour watch, `BPM` under the heart rate.
@@ -163,8 +164,9 @@ is in [`design/devices.md`](design/devices.md), and the build side in
 
 Heartrate Time is not in the Connect IQ store yet; its listing comes with the release (#21, #22).
 Until then, **sideload** the development build from a checkout, with the watch connected by USB:
-`make sideload` ([Development](docs/development.md)). A sideloaded face has its settings on the watch
-only.
+`make sideload` ([Development](docs/development.md)), which also creates the development build's
+device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
+has its settings on the watch only.
 
 The development build is the face with a switch between Lite and Premium (*Edition* on the watch,
 *Premium edition* in the phone app) and a page of measurements;
@@ -180,7 +182,8 @@ watch's own, in the watch's fonts):
 * [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), SemiBold for the
   time and Medium for everything else, under the SIL Open Font License 1.1
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). The
-  licence reserves the name "Saira"; whether the bitmap conversions may carry it is open (#50).
+  licence reserves the name "Saira", so the face's bitmap conversions of it are named Heartrate Semi
+  Condensed ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)).
 
 > The development of Garmin watch faces motivated the implementation of two useful tools:
 > * A TTF to FNT+PNG converter ([`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp)).  
@@ -213,7 +216,7 @@ make build      # the development build for the epix Pro (Gen 2) 47 mm
 make build EDITION=lite   # ... or a store edition, lite or premium
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over
+make sideload   # build for the watch connected by USB and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make help       # every target and variable
 ```
@@ -222,15 +225,17 @@ One source tree builds three apps: Lite, Premium, and the **development build**,
 face is in development, which adds a switch between Lite and Premium and a page of measurements, and
 is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
 are in [Development](docs/development.md); the development build's store beta in
-[The store beta](docs/beta.md).
+[The store beta](docs/beta.md); the store and README images, the hero, the store covers and the
+launcher icon in [Graphics](docs/graphics.md).
 
 ## Licence
 
 The code is under the [MIT License](LICENSE). The typeface, Saira Semi Condensed, is under the
 [SIL Open Font License 1.1](resources/fonts/OFL-SairaSemiCondensed.txt), its TTFs taken unchanged
 from google/fonts ([Fonts](docs/fonts.md)). The bitmap fonts made from them (the `.fnt` and `.png`
-pairs) are a Modified Version of the font, and are distributed under the same licence; whether they
-may carry the reserved name "Saira" is open (#50).
+pairs) are a Modified Version of the font, distributed under the same licence and, since the licence
+reserves the name "Saira", named `HeartrateSemiCondensed` instead; the design is Saira Semi
+Condensed's, by The Saira Project Authors ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)).
 
 ## More
 
