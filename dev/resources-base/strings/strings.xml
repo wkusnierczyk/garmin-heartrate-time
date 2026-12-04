@@ -7,9 +7,4 @@
     <!-- The master switch between Lite and Premium (#29). -->
     <string id="DevPremiumTitle">Premium edition</string>
 
-    <!-- The line's sample (#43), as DevLine.sampleLabel names its values. -->
-    <string id="DevSampleTitle">Line sample</string>
-    <string id="DevSample0">Current time</string>
-    <string id="DevSample1">Widest line</string>
-
 </resources>

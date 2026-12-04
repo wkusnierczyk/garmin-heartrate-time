@@ -13,12 +13,10 @@ import Toybox.Lang;
 // checkerboard, and nothing else (§14.2, #67). The arithmetic and the decisions are pure
 // modules under source/utils; this class reads the watch and draws.
 //
-// What the later issues add, and where:
-//   - the recorder (#15): a step at the top of onUpdate, before the scene is chosen, since
-//     it runs in every case, the display off included; it replaces the plot's source
-//     (Plot, PlotSource), which reads the system's history for now;
-//   - the settings menu (#18, SettingsMenu) calls settingsChanged() below after a change made
-//     on the watch, as App.onSettingsChanged does after one made on the phone.
+// The plot's input is the face's own recording (#15, RecorderSource): the recorder's step is
+// taken at the top of onUpdate, before the scene is chosen, since it runs in every case, the
+// display off included. The settings menu (#18, SettingsMenu) calls settingsChanged() below after
+// a change made on the watch, as App.onSettingsChanged does after one made on the phone.
 //
 // Named Face, not View: a class that extends an application class named View overflows
 // the stack in its initialiser (SDK 9.3.0), and the development build's DevView extends
@@ -59,8 +57,9 @@ class Face extends WatchUi.WatchFace {
     private var _aodFonts as [Graphics.FontType, Graphics.FontType]?;
     private var _aod as AlwaysOn.Measures?;
 
-    // The plot, timeline or distribution: its input, the buffer it is drawn into, and when each
-    // is brought up to date. Hidden, not private: LowPowerTest's face gives it a source of its own.
+    // The plot, timeline or distribution: its input, the face's recording (Now.plotSource), the
+    // buffer it is drawn into, and when each is brought up to date. Hidden, not private:
+    // LowPowerTest's face gives it a source of its own.
     hidden var _plot as Plot = new Plot(Now.plotSource(), new GregorianClock());
     // The hour the wearer's heart-rate zones were last read in (§9.2): at start, after a change
     // of the settings, and once an hour.
@@ -166,19 +165,27 @@ class Face extends WatchUi.WatchFace {
         // getDisplayMode is on the AMOLED products only: guarded, whatever minApiLevel says.
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         var scene = Scene.choose(mode, Now.asleep(_asleep));
+
+        var frame = prepare(dc);
+        // Through Now, which the capture build for the store images answers from a fixed moment.
+        var clock = Now.clockTime();
+        // The absolute UTC minute, and the local time's offset from UTC in minutes: the time
+        // zone's with daylight saving time, as ClockTime gives it [assumed].
+        var now = Now.moment().value() / 60;
+        var offset = clock.timeZoneOffset / 60;
+        // The plot's input first, in every scene, the display off included: the recorder runs
+        // whether or not anything is drawn (§16.4), and a read takes the update's budget.
+        var heavy = _plot.update(_settings, now, offset);
         if (scene == Scene.OFF) {
             return;
         }
 
-        var frame = prepare(dc);
         var widths = _widths;
         var fonts = _fonts;
         if (widths == null || fonts == null) {
             return;
         }
 
-        // Through Now, which the capture build for the store images answers from a fixed moment.
-        var clock = Now.clockTime();
         var is24Hour = clock24();
         var time = TimeText.hoursAndMinutes(clock.hour, clock.min, is24Hour);
         var meridiem = is24Hour ? null : TimeText.meridiem(clock.hour);
@@ -187,16 +194,10 @@ class Face extends WatchUi.WatchFace {
             time = sample[0];
             meridiem = is24Hour ? null : sample[1];
         }
-        // The absolute UTC minute, and the local time's offset from UTC in minutes: the time
-        // zone's with daylight saving time, as ClockTime gives it [assumed].
-        var now = Now.moment().value() / 60;
-        var offset = clock.timeZoneOffset / 60;
         if (_zonesHour != now / 60) {
             _zonesHour = now / 60;
             Colours.setZones(ZoneSource.read());
         }
-        // The plot's input first, in every scene: a read takes the update's budget (§16.4).
-        var heavy = _plot.update(_settings, now, offset);
         // The current heart rate. In always-on it is read once a minute, at the first update of
         // each absolute minute, so that the scene is the minute's alone however often updates come
         // (§14.1); the value read there is live (measured on the epix Pro (Gen 2), screen 6,
@@ -587,6 +588,19 @@ class Face extends WatchUi.WatchFace {
             }
         }
         dc.clearClip();
+    }
+
+    // Shown again: the recorder runs at the next update, whatever the minute (§16.4).
+    function onShow() as Void {
+        WatchFace.onShow();
+        _plot.force();
+    }
+
+    // Left: the recorder's lease is released, so that a service run right after is not turned
+    // away (§16.4, step 0).
+    function onHide() as Void {
+        WatchFace.onHide();
+        Recording.hide();
     }
 
     // The callbacks only keep the flag and ask for a redraw: onUpdate decides the scene.

@@ -110,6 +110,10 @@ module SettingsMenu {
         }
         tried = key;
         var value = MenuRows.next(key, Settings.read());
+        if (key.equals(Settings.RECORD_HISTORY)) {
+            // Mirrored in storage first: the property is saved only at onStop (§17.4).
+            Recording.recordOnWatch(value == 1);
+        }
         try {
             if (kind == MenuRows.SWITCH) {
                 Properties.setValue(key, value == 1);
@@ -125,10 +129,11 @@ module SettingsMenu {
         return true;
     }
 
-    // Clear history, confirmed on the watch (§17.2). The face keeps no history of its own yet:
-    // the recorder (#15) brings the store this erases, the keep floor and the acknowledgement of
-    // a request from the phone, and takes this call over. Until then there is nothing to erase.
+    // Clear history, confirmed on the watch (§17.2): the recorder raises its erasure count and sets
+    // the keep floor at once, so that nothing recorded before it is drawn or copied again; the
+    // pages go at its next run.
     function clearHistory() as Void {
+        Recording.clearOnWatch();
         Face.settingsChanged();
     }
 

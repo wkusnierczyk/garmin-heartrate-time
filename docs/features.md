@@ -51,12 +51,17 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   green, yellow and red (*Low/avg/high colours*), both on the watch and in the phone app. The values
   are as large as the line under the gauge, 28 px on a 416 px screen, the symbols scaled with them, and
   the items twice as far apart as a symbol from its value (#75). The values
-  are drawn a digit to a cell, so they never shift as they change. They come from the same data as the plot, so until the
-  face's own recording (#15) they cover only the six hours the watch's history holds.
-- **Where the plot comes from, for now**: the watch's own heart-rate history, which holds about six
-  hours, so the last six hours are drawn and the older buckets are gaps, and the distribution counts
-  those six hours. The face's own recording, which covers the whole period, comes with #15 and
-  replaces it.
+  are drawn a digit to a cell, so they never shift as they change. They come from the same data as the plot.
+- **Where the plot comes from**: the face's own recording (#15), one value a minute, copied from the
+  watch's heart-rate history (which holds the last six hours) by the face every five minutes while it
+  is shown, and by a background service every two hours while it is not; kept for the edition's
+  longest period, 24 hours in Lite and a week in Premium, and erased after it while this is the
+  selected face. The plot is worked out from it again when the face starts, which takes a few
+  updates, the plot empty meanwhile. Stretches the watch did not hold when the face or the service
+  last copied are gaps.
+- **Record history** and **Clear history**: off stops the copying and lets what is stored age out
+  (`recording is off` once nothing is left); clearing erases everything recorded until then, and the
+  watch's own last six hours are not copied back (`recording starts now`).
 - **Colours** (Premium): Ember, Garmin's zone colours (from the wearer's own zones), Ice and Mono; on a
   64-colour screen each in a few palette steps.
 - **Two layouts**: the line near the top with the timeline under it, or the line in the middle with the

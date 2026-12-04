@@ -1,5 +1,6 @@
 using Toybox.Application;
 using Toybox.Application.Properties;
+using Toybox.Application.Storage;
 using Toybox.Graphics;
 using Toybox.Math;
 using Toybox.Test;
@@ -12,6 +13,40 @@ import Toybox.Lang;
 // values, what select does through the delegate, which rows Lite locks and the star they carry.
 (:test)
 class SettingsMenuTest {
+
+    // Codex on #74, second round: the settings view running without the face (no getInitialView)
+    // still tries a switch it could not store again when the app stops. Here a clearing is pending;
+    // the app's onStop stores its floor. A new App, not the running one, whose getInitialView the
+    // test runner has called. What it writes to storage is put back.
+    (:test)
+    static function theSettingsViewAloneRetriesAtStop(logger as Test.Logger) as Boolean {
+        var app = new App();
+        var source = Recording.source;
+        var k = Storage.getValue(Recorder.KEEP_FLOOR);
+        var t = Storage.getValue(Recorder.ERASURES);
+        Recording.source = null;
+        Recording.pendingClear = 29936802;
+        app.getSettingsView();
+        SettingsMenu.close();
+        app.onStop(null);
+        var stored = Storage.getValue(Recorder.KEEP_FLOOR) as Number?;
+        var pending = Recording.pendingClear;
+        Recording.source = source;
+        Recording.pendingClear = -1;
+        if (k == null) {
+            Storage.deleteValue(Recorder.KEEP_FLOOR);
+        } else {
+            Storage.setValue(Recorder.KEEP_FLOOR, k);
+        }
+        if (t == null) {
+            Storage.deleteValue(Recorder.ERASURES);
+        } else {
+            Storage.setValue(Recorder.ERASURES, t);
+        }
+        Test.assertMessage(pending == -1 && stored == 29936803, "the pending clearing stored at onStop");
+        return true;
+    }
+
 
     // §15.1's order, spelt out.
     static function designOrder() as Array<String> {
@@ -247,6 +282,7 @@ class SettingsMenuTest {
         var theme = PropertyUtils.getChoice(Settings.THEME, 0, 2);
         var record = PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true);
         var period = PropertyUtils.getChoice(Settings.PERIOD, 2, 4);
+        var mirrored = Storage.getValue(Recorder.WATCH_RECORD);
         var menu = SettingsMenu.build();
         var delegate = new SettingsMenuDelegate();
 
@@ -271,12 +307,19 @@ class SettingsMenuTest {
         if (row != null) {
             delegate.onSelect(row);
             Test.assertEqualMessage(PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true), !record, "the switch flips");
+            Test.assertMessage((Storage.getValue(Recorder.WATCH_RECORD) as Number?) == (record ? 1 : 2),
+                "and is mirrored in storage for the recorder, 1 off and 2 on (§17.4)");
             row = menu.getItem(at);
             Test.assertMessage(row != null && shows(row, record ? "Off" : "On"), "and its row reads the other way");
             if (row != null) {
                 delegate.onSelect(row);
             }
             Test.assertEqual(PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true), record);
+        }
+        if (mirrored == null) {
+            Storage.deleteValue(Recorder.WATCH_RECORD);
+        } else {
+            Storage.setValue(Recorder.WATCH_RECORD, mirrored);
         }
 
         Test.assertMessage(!SettingsMenu.step(Settings.CLEAR_HISTORY), "Clear history is never stepped");

@@ -233,9 +233,10 @@ class FakeSource extends PlotSource {
         _walk = walk;
     }
 
-    function step(now as Number, isDue as Boolean) as Number {
+    function step(now as Number, isDue as Boolean, window as Period.Window) as Number {
         calls++;
         walked = 0;
+        built = 0;
         if (!isDue) {
             return IDLE;
         }

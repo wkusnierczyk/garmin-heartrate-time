@@ -513,7 +513,7 @@ drawn = {
     # values, and the empty-history text.
     'Axis': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
             re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
-            re.findall(r'const EMPTY_TEXT = "([^"]*)"', read('source/utils/Timeline.mc')) +
+            re.findall(r'const (?:EMPTY|OFF)_TEXT = "([^"]*)"', read('source/utils/Timeline.mc')) +
             re.findall(r'"([0-9: ]+(?: AM)?)"', read('source/utils/Timeline.mc')) + ['0123456789:'] +
             # The distribution (#17): the zones' names, the durations' units and decimal point, and
             # the scale's 0; every string literal of the two files but the format strings.
@@ -535,8 +535,8 @@ _bottom_drawn = {c for t in drawn['BottomLine'] for c in t}
 ok(set(CHARSETS['BottomLine']) == _bottom_drawn, "BottomLine must hold no glyph the bottom line and low / avg / high never draw"
    + ("" if set(CHARSETS['BottomLine']) == _bottom_drawn else f" (extra {sorted(set(CHARSETS['BottomLine']) - _bottom_drawn)})"))
 ok(len(drawn['Axis']) >= 7 + 12 + 2 + 1 and {'00:00', '24:00', '12:00 AM'} <= set(drawn['Axis'])
-   and any(t.startswith('recording') for t in drawn['Axis']),
-   f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
+   and len({t for t in drawn['Axis'] if t.startswith('recording')}) >= 2,
+   f"the weekdays, the months, AM, PM, Timeline.EMPTY_TEXT and OFF_TEXT and the day's ends must be found in the source ({len(drawn['Axis'])} texts)")
 ok({'<Z1', 'Z5', 'm', 'h', '.', '0'} <= set(drawn['Axis']),
    "the distribution's zone names, the durations' m, h and decimal point, and its 0 must be found in the source")
 for fid, texts in drawn.items():

@@ -52,12 +52,15 @@ a heart and the current heart rate, the face plots the heart rate of a period in
 
 Under the plot, or under the line, stand the period's **lowest, average and highest** heart rate.
 
-**Where the data comes from.** The face is to keep its own recording, one value a minute, cleared
-once older than the edition's longest period: that recorder (#15) is not built yet. Until it lands the face draws from the
-watch's own heart-rate history, which holds about six hours, so the last six hours are drawn and the
-older buckets are gaps. By design nothing leaves the watch: no network, no companion app, no
-analytics ([`design/DESIGN.md`](design/DESIGN.md) §17); the full data statement comes with the
-release (#21).
+**Where the data comes from.** The face keeps its own recording, one value a minute, copied from the
+watch's own heart-rate history, which holds only the last six hours, before the watch forgets it:
+while the face is shown, and every two hours from a background service while it is not (in sleep
+mode the watch does not draw the face at all, so the service is what records the night). What is
+older than the edition's longest period, 24 hours in Lite and a week in Premium, is erased, but only
+while this is the selected face. After installing, the plot starts with the six hours the watch
+holds. By design nothing leaves the watch: no network, no companion app, no analytics
+([`design/DESIGN.md`](design/DESIGN.md) §16, §17); the full data statement comes with the release
+(#21).
 
 ## Editions
 
@@ -144,9 +147,13 @@ as on the watch; a sideloaded face has none there.
   settings only.
 * **Interval names** name the period in the line under the gauge, so it has an effect in the gauge
   layout only.
-* **Not working yet**: the range arc and its ends (#56), and the two history rows: the face keeps no
-  recording of its own until #15, so *Record history* has nothing to stop and *Clear history* nothing
-  to erase. Their settings are stored, and take effect when those parts land.
+* **Record history** off stops the copying, in the face and in the service; what is stored stays and
+  ages out, and once nothing is left the plot reads `recording is off`. **Clear history** ends the
+  recording at once and for good: nothing from before it is drawn or copied again, the watch's own
+  six hours included, and the plot reads `recording starts now`; the stored pages themselves are
+  deleted at the face's next run.
+* **Not working yet**: the range arc and its ends (#56). Its settings are stored, and take effect when
+  it lands.
 * The 12 or 24 hour format is the watch's own setting, not the face's.
 
 ## Devices

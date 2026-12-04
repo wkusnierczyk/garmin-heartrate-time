@@ -83,17 +83,20 @@ id, the version and the builds in it, one for each part number.
 The development build is the face with three additions, none of which is in a store build
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
-- the face's settings menu with three rows of its own after *Clear history*: the **Edition** switch
+- the face's settings menu with two rows of its own after *Clear history*: the **Edition** switch
   (*Premium edition* in the phone app, for the store beta),
   which makes the build behave as Lite or as Premium (as Lite, Premium's rows are starred,
   as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
-  everything else; **Measurements**, the page below; and **Line sample** (#43;
-  [`measurements.md`](measurements.md)), which draws the widest line the watch can show in
-  place of the time and heart rate, so that its fit can be judged at any hour;
+  everything else; and **Measurements**, the page below;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
-  history holds, how often the face runs with the wrist down, what the storage costs;
+  history holds, how often the face runs with the wrist down, what the storage costs, and what the
+  recorder (#15) does: its runs, writes and rebuilds in the face and in the service;
 - a **measurements page** that shows the figures on the watch.
+
+It records as the store builds do, with Premium's week whatever its edition switch says, so that
+flipping the switch changes what is drawn, not what is kept; its service runs the recorder and then
+measures.
 
 [`measurements.md`](measurements.md) is the procedure for a day of wear: how to open the
 page, what to do, and what to read off after each step. Its one-line summaries also go to the device

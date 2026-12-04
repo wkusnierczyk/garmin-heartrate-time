@@ -8,7 +8,7 @@ import Toybox.Lang;
 // The measurements page (issue #29; design/DESIGN.md, section 19): screens of plain text,
 // one at a time. Up and down, or a swipe, step through them; select opens the steps that
 // run only on demand; back returns to the menu. A step that takes several updates (a
-// summary, the full walk) is run from this view's own, which it asks for until it is done.
+// summary) is run from this view's own, which it asks for until it is done.
 class DevPageView extends WatchUi.View {
 
     private var _stats as DevStats;
@@ -21,6 +21,7 @@ class DevPageView extends WatchUi.View {
 
     function onShow() as Void {
         _stats.refreshService();
+        _stats.refreshRecorder(true);
     }
 
     // Leaving the page stores what its steps produced, as the face's own onHide does.
@@ -31,10 +32,11 @@ class DevPageView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         // A summary asked for from this page has no face update to run it.
         _stats.pump();
+        _stats.refreshRecorder(false);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         DevPages.draw(dc, DevPages.lines(_page, _stats));
-        if (_stats.pending()) {
+        if (_stats.pending() || _stats.scanning()) {
             WatchUi.requestUpdate();
         }
     }
@@ -89,9 +91,7 @@ module DevActions {
 
     const SUMMARY = "Summary now";
     const PROBE_PAGE = "Store 372 B";
-    const PROBE_BIG = "Store 5000 B";
     const PROBE_LEASE = "Store a lease";
-    const FULL_WALK = "Full history walk";
     const WATCHDOG = "Watchdog step";
     const RESET = "Reset everything";
 
@@ -99,9 +99,7 @@ module DevActions {
         var menu = new WatchUi.Menu2({ :title => "Run a step" });
         menu.addItem(new WatchUi.MenuItem(SUMMARY, "Both history calls", SUMMARY, null));
         menu.addItem(new WatchUi.MenuItem(PROBE_PAGE, "Write, read, time", PROBE_PAGE, null));
-        menu.addItem(new WatchUi.MenuItem(PROBE_BIG, "Write, read, time", PROBE_BIG, null));
         menu.addItem(new WatchUi.MenuItem(PROBE_LEASE, "Four numbers", PROBE_LEASE, null));
-        menu.addItem(new WatchUi.MenuItem(FULL_WALK, "All of it, in parts", FULL_WALK, null));
         menu.addItem(new WatchUi.MenuItem(WATCHDOG, "Doubles; will crash", WATCHDOG, null));
         menu.addItem(new WatchUi.MenuItem(RESET, "Clears all figures", RESET, null));
         return menu;
@@ -117,17 +115,9 @@ module DevActions {
             stats.probeStorage(DevStats.PAGE_CODE, stats.PAGE_BYTES);
             return DevPages.PROBES;
         }
-        if (PROBE_BIG.equals(id)) {
-            stats.probeStorage(DevStats.BIG_CODE, stats.BIG_BYTES);
-            return DevPages.PROBES;
-        }
         if (PROBE_LEASE.equals(id)) {
             stats.probeStorage(DevStats.LEASE_CODE, 0);
             return DevPages.PROBES;
-        }
-        if (FULL_WALK.equals(id)) {
-            stats.requestFullWalk();
-            return DevPages.DEPTH;
         }
         if (WATCHDOG.equals(id)) {
             stats.watchdogStep();

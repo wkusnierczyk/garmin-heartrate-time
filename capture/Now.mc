@@ -10,9 +10,9 @@ import Toybox.Lang;
 // graphics.jungle, which also excludes source/Now.mc's (:live) definitions, and never shipped.
 //
 // Only the inputs are fixed. What is drawn comes from the face's own code in the real
-// simulator, reading these exactly as it reads the watch: the line, the plot built by the face's
-// PlotBuilder from minutes of heart rate, low / avg / high, and in always-on the face's own
-// low-power scene and checkerboard.
+// simulator, reading these exactly as it reads the watch: the line, the plot worked out by the
+// face's own Rebuild from minutes of heart rate held as pages (CapturePages), low / avg / high, and
+// in always-on the face's own low-power scene and checkerboard.
 module Now {
 
     // The moment, a real UTC instant. The capture runs the simulator at UTC (make-graphics.py
@@ -55,11 +55,11 @@ module Now {
 }
 
 
-// The plot's input in the capture build: the fixed day of Day.mc, the same every day, as minutes
-// of heart rate, given to the face's own PlotBuilder as HistorySource gives what it holds. The
-// minute of the day is UTC's, which is the local one in the capture (Now.moment). One read,
-// done at the first update; a minute of 0 is a gap (the watch off the wrist), as in the system's
-// history.
+// The plot's input in the capture build: the fixed day of Day.mc, the same every day, for the day
+// before and the day of the window's current minute, as the pages the recorder (#15) would hold;
+// the face's own rebuild (Rebuild, PlotWork) works the plot data out from them. The minute of the
+// day is UTC's, which is the local one in the capture (Now.moment). One read, done at the first
+// update; a minute of 0 is a gap (the watch off the wrist).
 class CaptureSource extends PlotSource {
 
     private var _read as Boolean = false;
@@ -68,8 +68,9 @@ class CaptureSource extends PlotSource {
         PlotSource.initialize();
     }
 
-    function step(now as Number, due as Boolean) as Number {
+    function step(now as Number, due as Boolean, window as Period.Window) as Number {
         walked = 0;
+        built = 0;
         if (_read) {
             return IDLE;
         }
@@ -77,21 +78,44 @@ class CaptureSource extends PlotSource {
         return DONE;
     }
 
-    // The day before and the day of the window's current minute: every period up to the last 24
-    // hours. PlotBuilder takes nothing after the current minute.
+    // Every period up to the last 24 hours. Nothing after the current minute.
     function plotData(window as Period.Window) as PlotData? {
         if (!_read) {
             return null;
         }
-        var b = new PlotBuilder(window);
-        var today = (window.now / Day.MINUTES) * Day.MINUTES;
+        var scan = new Rebuild(window, window.now + 1, 0, window.start);
+        var pages = new CapturePages(window.now);
         built = 0;
-        for (var midnight = today - Day.MINUTES; midnight <= today; midnight += Day.MINUTES) {
-            for (var h = 0; h < Day.HOURS.size(); h++) {
-                built += b.addBytes(Day.HOURS[h], midnight + h * 60);
+        while (!scan.done()) {
+            built += scan.step(pages, Day.MINUTES);
+        }
+        return scan.result().snapshot(false);
+    }
+
+}
+
+
+// Day.mc's day as pages: the day before and the day of `now`; nothing on any other day.
+class CapturePages extends PageReader {
+
+    private var _today as Number;
+
+    function initialize(now as Number) {
+        PageReader.initialize();
+        _today = (now / Day.MINUTES) * Day.MINUTES;
+    }
+
+    function page(p as Number) as ByteArray? {
+        var b = Page.make(p, 0);
+        var first = Page.first(p);
+        for (var i = 0; i < Page.MINUTES; i++) {
+            var m = first + i;
+            if (m >= _today - Day.MINUTES && m < _today + Day.MINUTES) {
+                var dayMinute = m % Day.MINUTES;
+                b[Page.HEAD + i] = Day.HOURS[dayMinute / 60][dayMinute % 60];
             }
         }
-        return b.finish();
+        return b;
     }
 
 }

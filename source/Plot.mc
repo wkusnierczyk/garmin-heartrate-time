@@ -62,7 +62,7 @@ class Plot {
     var bottomFont as Graphics.FontType?;
     private var _sink as WeakReference?;
 
-    // The source of the plot data. #15 replaces the system history with the recorder.
+    // The source of the plot data: the face's own recording (RecorderSource, #15).
     private var _source as PlotSource;
     private var _clock as Period.Clock;
     private var _data as PlotData?;
@@ -110,10 +110,11 @@ class Plot {
 
     // Brings the plot's input up to date, before anything is drawn: a step of the source (a
     // read is due at every fifth minute, every minute for the hour, Period.readDue), and the
-    // plot data worked out again when the read finished or the window moved. A read that fails
-    // keeps what was held, and is not tried again before the next due minute. Returns whether
-    // the step took the update (more than SHARE samples). now is the current UTC minute;
-    // offset the local time's offset from UTC, in minutes.
+    // plot data taken again when the step changed it or the window moved. A read that fails
+    // keeps what was held, and is not tried again before the next due minute; while the source
+    // rebuilds its plot data, there is none to draw (§16.7). Returns whether the step took the
+    // update (more than SHARE samples). now is the current UTC minute; offset the local time's
+    // offset from UTC, in minutes.
     function update(settings as Settings, now as Number, offset as Number) as Boolean {
         var window = windowFor(settings.period, now, offset);
         var due = Period.readDue(_lastRead, now, settings.period);
@@ -121,7 +122,7 @@ class Plot {
             _lastRead = now;
         }
         var started = System.getTimer();
-        var status = _source.step(now, due);
+        var status = _source.step(now, due, window);
         lastWalked = _source.walked;
         if (status != PlotSource.IDLE) {
             readMs = System.getTimer() - started;
@@ -131,19 +132,30 @@ class Plot {
             _rebuild = true;
         }
         var heavy = lastWalked > SHARE;
-        _bigBuild = false;
+        // The source's own work in this update: minutes added or scanned.
+        lastBuilt = _source.built;
+        _bigBuild = lastBuilt > BIG_BUILD;
         if (_rebuild && !heavy) {
             var fresh = _source.plotData(window);
-            lastBuilt = _source.built;
-            _bigBuild = lastBuilt > BIG_BUILD;
+            if (_source.built > lastBuilt) {
+                lastBuilt = _source.built;
+                _bigBuild = lastBuilt > BIG_BUILD;
+            }
             if (fresh != null) {
                 _rebuild = false;
                 if (!fresh.sameAs(data)) {
                     _data = fresh;
                 }
+            } else if (_source.rebuilding()) {
+                _data = null;
             }
         }
         return heavy;
+    }
+
+    // A read at the next update, whatever the minute: the face is shown again.
+    function force() as Void {
+        _source.force();
     }
 
     // The plot, awake, before anything else is drawn (the buffer is the whole screen, black where

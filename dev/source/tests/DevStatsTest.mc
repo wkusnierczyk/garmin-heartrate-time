@@ -112,22 +112,25 @@ class DevStatsTest {
             s.probes[i] = 1234;
         }
         s.probes[DevStats.PAGE_CODE] = DevStats.PROBE_WRITE_THREW;
-        s.probes[DevStats.BIG_CODE] = DevStats.PROBE_READ_THREW;
         s.probes[DevStats.LEASE_CODE] = DevStats.PROBE_DIFFERENT;
-        s.probes[DevStats.BIG_WRITE_MEM] = 12345;
-        s.probes[DevStats.BIG_READ_MEM] = 12345;
         s.probes[DevStats.WATCHDOG_TRYING] = 64;
         s.probes[DevStats.WATCHDOG_PASSED] = 32;
         s.probes[DevStats.WATCHDOG_SAMPLES] = 360;
         s.probes[DevStats.WATCHDOG_TIME] = now;
-        s.probes[DevStats.FULL_STATE] = DevStats.FULL_DONE;
-        s.probes[DevStats.FULL_CALLS] = 17;
-        s.probes[DevStats.FULL_STARTED_AT] = now;
         for (var run = 0; run < DevKeys.RUNS_KEPT; run++) {
             var r = [run + 100, now, 9, -7199, 7200, DevCalls.OK_NO_VALUE, DevCalls.OK_NO_VALUE, 360,
                 DevCalls.OK_NO_VALUE, 360, 65536, 65536, 65536, 1, 86400, 3, 1234] as Array<Number>;
             s.service.addAll(r);
         }
+        // The recorder's screens (#15) at their widest: a week of minutes, the most memory.
+        var rec = [9999, 99, now, 999, Recorder.NO_HISTORY, 360, 360, 360, 360, 360, 9999, 9999, 99, 999, 131072,
+            131072, 99, 99, 34, 9999, 999, 999, 99] as Array<Number>;
+        for (var i = 0; i < DevRec.SIZE && i < rec.size(); i++) {
+            s.recorder[i] = rec[i];
+        }
+        s.recorder[DevRec.LAST_RUN] = now;
+        s.stored = [29, 29, 10080, 10080, 360, -10080, 10080, 10080, 2, 2, 1, 1, now] as Array<Number>;
+        s.serviceRecorder = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999] as Array<Number>;
         s.error = "set xc: Out Of Memory Error, and then some more text";
         s.serviceError = "S: Permission Required, and then some more";
         return s;
@@ -144,10 +147,7 @@ class DevStatsTest {
         var round = settings.screenShape == System.SCREEN_SHAPE_ROUND;
         var dc = (Graphics.createBufferedBitmap({ :width => 8, :height => 8 }).get() as Graphics.BufferedBitmap).getDc();
         var fontHeight = dc.getFontHeight(DevPages.FONT);
-        // The third is a full walk that never ended, which has a screen of its own wording.
-        var cut = full();
-        cut.probes[DevStats.FULL_STATE] = DevStats.FULL_STARTED;
-        var sets = [new DevStats(), full(), cut] as Array<DevStats>;
+        var sets = [new DevStats(), full()] as Array<DevStats>;
         for (var which = 0; which < sets.size(); which++) {
             for (var page = 0; page < DevPages.COUNT; page++) {
                 var text = DevPages.lines(page, sets[which]);
@@ -227,31 +227,6 @@ class DevStatsTest {
         Test.assertEqualMessage(s.lines.size(), 2, "one line per summary");
         Test.assertMessage(s.counters[DevStats.AGREE] != Hist.UNKNOWN || !DevCalls.worked(s.history[Hist.MONITOR * Hist.SIZE + Hist.CODE]),
             "the two calls were compared");
-        // The full walk: one call to open it, then 180 samples a call, then it is done.
-        s.requestFullWalk();
-        s.pump();
-        Test.assertEqualMessage(s.probes[DevStats.FULL_STATE], DevStats.FULL_STARTED, "the walk is stored as started");
-        var bracket = Storage.getValue(DevKeys.PROBES);
-        Test.assertMessage(bracket instanceof Lang.Array && (bracket as Array<Number>)[DevStats.FULL_STATE] == DevStats.FULL_STARTED,
-            "in storage, before a sample is read");
-        var calls = 1;
-        for (var i = 0; i < 40 && s.pending(); i++) {
-            s.requestFullWalk();    // asking again while it runs changes nothing
-            s.pump();
-            calls++;
-            Test.assertMessage(s.history[Hist.FULL * Hist.SIZE + Hist.N] == 0 || !s.walking(), "no summary before the end");
-        }
-        var walked = s.history[Hist.FULL * Hist.SIZE + Hist.N];
-        Test.assertMessage(!s.pending() && !s.walking(), "the walk ended");
-        Test.assertEqualMessage(s.probes[DevStats.FULL_STATE], DevStats.FULL_DONE, "and says so");
-        Test.assertMessage(s.history[Hist.FULL * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "with its summary");
-        Test.assertEqualMessage(s.probes[DevStats.FULL_CALLS], walked / s.FULL_CHUNK + 1,
-            "in calls of 180 samples at most: " + walked + " samples");
-        // 360 on a product with a six-hour history; all 2,880 on a 48-hour one (venu3, venusq2).
-        Test.assertMessage(walked >= s.history[Hist.SENSOR * Hist.SIZE + Hist.N] && walked <= s.MAX_FULL_WALK,
-            "all of the history, which is at least the capped walk's: " + walked);
-        Storage.deleteValue(DevKeys.PROBES);
-        logger.debug("full walk: " + walked + " samples in " + calls + " calls");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         logger.debug("S: " + s.lines[0]);
         logger.debug("A: " + s.lines[1]);
@@ -333,7 +308,6 @@ class DevStatsTest {
 
     // A call that ends the same way twice still changed its count and its time: both are
     // stored by the next save, although the save between them found nothing else changed.
-    // So are the calls of a full walk under way.
     (:test)
     static function aRepeatedOutcomeIsStoredToo(logger as Test.Logger) as Boolean {
         var s = new DevStats();
@@ -358,21 +332,6 @@ class DevStatsTest {
         Test.assertEqualMessage(total, 3, "all three reads are in storage, the two after the first save included");
         Test.assertEqualMessage(back.calls[at + DevStats.CALL_TIME], now + 180, "with the time of the last");
 
-        // A summary the half hour may have queued runs first.
-        for (var i = 0; i < 6 && s.pending(); i++) {
-            s.pump();
-        }
-        s.requestFullWalk();
-        s.pump();
-        s.pump();
-        Test.assertEqualMessage(s.probes[DevStats.FULL_CALLS], 1, "one part of the full walk read");
-        s.onEnterSleep();
-        back = new DevStats();
-        back.load();
-        Test.assertEqualMessage(back.probes[DevStats.FULL_CALLS], 1, "and stored by a save that came mid-walk");
-        for (var i = 0; i < 40 && s.pending(); i++) {
-            s.pump();
-        }
         clearKeys();
         return true;
     }
@@ -518,15 +477,13 @@ class DevStatsTest {
     static function theStorageProbesRunAndCleanUp(logger as Test.Logger) as Boolean {
         var s = new DevStats();
         s.probeStorage(DevStats.PAGE_CODE, s.PAGE_BYTES);
-        s.probeStorage(DevStats.BIG_CODE, s.BIG_BYTES);
         s.probeStorage(DevStats.LEASE_CODE, 0);
         Test.assertEqualMessage(s.probes[DevStats.PAGE_CODE], DevStats.PROBE_OK, "372 bytes: " + s.error);
-        Test.assertEqualMessage(s.probes[DevStats.BIG_CODE], DevStats.PROBE_OK, "5000 bytes: " + s.error);
         Test.assertEqualMessage(s.probes[DevStats.LEASE_CODE], DevStats.PROBE_OK, "a lease: " + s.error);
         Test.assertMessage(s.probes[DevStats.PAGE_TIME] > 0, "with the time it ran");
         Test.assertMessage(Storage.getValue(DevKeys.SCRATCH) == null, "the probe leaves nothing behind");
         logger.debug("372 B: write x4 " + s.probes[DevStats.PAGE_WRITE_MS] + " ms, read x4 " + s.probes[DevStats.PAGE_READ_MS]
-            + " ms; 5000 B: " + s.probes[DevStats.BIG_WRITE_MS] + " / " + s.probes[DevStats.BIG_READ_MS] + " ms");
+            + " ms");
 
         s.watchdogStep();
         Test.assertEqualMessage(s.probes[DevStats.WATCHDOG_PASSED], 1, "the first watchdog step is one walk");
@@ -600,23 +557,17 @@ class DevStatsTest {
         Test.assertMessage(menu.getItem(keys.size() + ids.size()) == null, "the last");
         Test.assertEqualMessage(DevMenu.valueOf(DevMenu.EDITION), DevMenu.editionLabel(Edition.isPremium()),
             "the switch shows the edition");
-        Test.assertEqualMessage(DevMenu.valueOf(DevMenu.LINE_SAMPLE), DevLine.sampleLabel(DevLine.sample()),
-            "the sample shows the setting");
         Test.assertMessage(DevMenu.pageFor(DevMenu.EDITION) == null, "the switch opens nothing");
-        Test.assertMessage(DevMenu.pageFor(DevMenu.LINE_SAMPLE) == null, "nor the sample, which select steps");
         Test.assertMessage(DevMenu.pageFor(DevMenu.MEASUREMENTS) != null, "the page opens");
         Test.assertMessage(DevMenu.pageFor(Settings.SHOW_DATE) == null, "a setting of the face's opens nothing here");
         var before = Edition.isPremium();
         Test.assertEqualMessage(DevMenu.toggleEdition(), !before, "select flips the switch");
         Test.assertEqualMessage(Edition.isPremium(), !before, "and the build follows");
         Test.assertEqualMessage(DevMenu.toggleEdition(), before, "and back");
-        Test.assertEqualMessage(DevMenu.faceLabel(false, false, false), "DEV Lite", "what the face shows as Lite");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, false, false), "DEV Premium", "and as Premium");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, true, false), "DEV Premium · wide",
+        Test.assertEqualMessage(DevMenu.faceLabel(false, false), "DEV Lite", "what the face shows as Lite");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, false), "DEV Premium", "and as Premium");
+        Test.assertEqualMessage(DevMenu.faceLabel(true, true), "DEV Premium · wide",
             "and a line wider than its room (#43)");
-        Test.assertEqualMessage(DevMenu.faceLabel(false, false, true), "SAMPLE Lite",
-            "and the widest line in place of the time (#43)");
-        Test.assertEqualMessage(DevMenu.faceLabel(true, true, true), "SAMPLE Prem · wide", "and both, short");
         Properties.setValue(Edition.DEV_PREMIUM, before);
         SettingsMenu.close();
         return true;
@@ -713,12 +664,12 @@ class DevStatsTest {
         var w = settings.screenWidth;
         var h = settings.screenHeight;
         var height = dc.getFontHeight(Graphics.FONT_XTINY);
-        // The widest of every label the face can show: both editions, wide or not, sample or not.
+        // The widest of every label the face can show: both editions, wide or not.
         var width = 0;
         var widest = "";
         var flags = [false, true] as Array<Boolean>;
-        for (var i = 0; i < 8; i++) {
-            var label = DevMenu.faceLabel(flags[i % 2], flags[(i / 2) % 2], flags[i / 4]);
+        for (var i = 0; i < 4; i++) {
+            var label = DevMenu.faceLabel(flags[i % 2], flags[i / 2]);
             var lw = dc.getTextWidthInPixels(label, Graphics.FONT_XTINY);
             if (lw > width) {
                 width = lw;
@@ -742,8 +693,8 @@ class DevStatsTest {
             if (f.gauge) {
                 var top = DevMenu.faceLabelTop(f, height);
                 var ri = f.gaugeR - f.gaugeD;
-                for (var i = 0; i < 8; i++) {
-                    var label = DevMenu.fittedLabel(dc, f, Graphics.FONT_XTINY, flags[i % 2], flags[(i / 2) % 2], flags[i / 4]);
+                for (var i = 0; i < 4; i++) {
+                    var label = DevMenu.fittedLabel(dc, f, Graphics.FONT_XTINY, flags[i % 2], flags[i / 2]);
                     var half = (dc.getTextWidthInPixels(label, Graphics.FONT_XTINY) + 1) / 2;
                     for (var y = top; y <= top + height; y += height) {
                         var dy = y - f.cy;
@@ -778,7 +729,7 @@ class DevStatsTest {
             }
             Test.assertMessage(!s.pending(), "the step ended");
         }
-        Test.assertEqualMessage(count, 7, "seven steps");
+        Test.assertEqualMessage(count, 5, "five steps");
         Test.assertMessage(s.counters[DevStats.RESET_TIME] > 0, "the last of them is the reset");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         clearKeys();

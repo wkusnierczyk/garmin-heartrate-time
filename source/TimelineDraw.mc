@@ -63,7 +63,7 @@ class TimelineDraw {
             return;
         }
         if (d.isEmpty()) {
-            text(dc, x + w / 2, top + h / 2, Timeline.EMPTY_TEXT, Graphics.TEXT_JUSTIFY_CENTER);
+            text(dc, x + w / 2, top + h / 2, Timeline.emptyText(d), Graphics.TEXT_JUSTIFY_CENTER);
             return;
         }
         var sc = Timeline.scale(d.lowest, d.highest, false);
@@ -154,7 +154,7 @@ class TimelineDraw {
             return;
         }
         if (d.isEmpty()) {
-            text(dc, cx, f.emptyBase, Timeline.EMPTY_TEXT, Graphics.TEXT_JUSTIFY_CENTER);
+            text(dc, cx, f.emptyBase, Timeline.emptyText(d), Graphics.TEXT_JUSTIFY_CENTER);
             return;
         }
         var sc = Timeline.scale(d.lowest, d.highest, false);
