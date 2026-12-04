@@ -14,7 +14,10 @@ import Toybox.Lang;
 // The interval's names are a Premium setting (Settings.intervalNames): short, `1h`, `1d`,
 // `24h`, `1w`, the default and Lite's, with the number and the unit drawn apart by a narrow gap
 // (0.08 em: the font's space is a quarter of an em, and it has no thinner one); or long, `1 hour`,
-// `1 day`, `24 hours`, `1 week`, one text with its space.
+// `1 day`, `24 hours`, `1 week`, one text with its space. The long names are drawn only on a
+// screen of LONG_MIN px and more (owner, 2026-12-04, #42): on the 260 px screens the widest long
+// line, `24 hours ♥ 200–240`, reaches past the round screen's edge, so there the short names are
+// drawn whatever the setting says (drawsLong()).
 //
 // What to draw, with no screen: TimelineDraw measures the texts in the font, asks place() where
 // each goes, and draws exactly that; BottomLineTest measures the same through a recording face.
@@ -36,6 +39,15 @@ module BottomLine {
     // The interval's names, by Period: short, each [number, unit], drawn apart; long, one text.
     const SHORT = [["1", "h"], ["1", "d"], ["24", "h"], ["1", "w"]] as Array<[String, String]>;
     const LONG = ["1 hour", "1 day", "24 hours", "1 week"] as Array<String>;
+
+    // The smallest screen, min(width, height) in px, that draws the long names.
+    const LONG_MIN = 280;
+
+    // Whether the long names are drawn: the setting asks for them and the screen, of side s
+    // (Layout.Frame's s), has room for them.
+    function drawsLong(setting as Boolean, s as Number) as Boolean {
+        return setting && s >= LONG_MIN;
+    }
 
     // The interval's texts for a period: the short name's number and unit, or the long name
     // alone.

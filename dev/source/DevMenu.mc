@@ -22,10 +22,12 @@ module DevMenu {
     // layout from just under low / avg / high, in the gauge layout centred between the
     // gauge's inside at the top and the date (the gauge's bottom line leaves no room under
     // the empty-history text). LABEL_GAP is the space kept
-    // above it, LABEL_MAX the tallest label the band is made for (FONT_XTINY is 0.08 of the
-    // screen at most among the device definitions); DevStatsTest checks both.
+    // above it, LABEL_MAX the tallest label the band is made for: FONT_XTINY is 0.08 of the
+    // screen or less on every product but the Venu Sq 2's, where it is 39 px, 0.122 of its 320
+    // (#42, CI on venusq2). Only the band's depth follows it, not where the label stands: in the
+    // centre layout from the band's top, in the gauge's from its foot. DevStatsTest checks both.
     const LABEL_GAP = 0.015;
-    const LABEL_MAX = 0.09;
+    const LABEL_MAX = 0.125;
 
     // The build's rows, in the order they follow the face's.
     function rows() as Array<String> {

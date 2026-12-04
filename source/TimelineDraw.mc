@@ -229,7 +229,7 @@ class TimelineDraw {
         if (font == null) {
             return;
         }
-        var texts = BottomLine.interval(window.period, longNames);
+        var texts = BottomLine.interval(window.period, BottomLine.drawsLong(longNames, frame.s));
         var widths = [] as Array<Number>;
         for (var i = 0; i < texts.size(); i++) {
             widths.add(dc.getTextWidthInPixels(texts[i], font));

@@ -146,7 +146,9 @@ as on the watch; a sideloaded face has none there.
   is in [`design/DESIGN.md`](design/DESIGN.md) §15.2. In the phone app Lite lists its own five
   settings only.
 * **Interval names** name the period in the line under the gauge, so it has an effect in the gauge
-  layout only.
+  layout only, and on larger screens only: from 280 px. On the 260 px watches (the fēnix 7, 7 Pro, 8
+  Solar 47 mm and 9 Pro Solar 47 mm, the Forerunner 255, 255 Music and 955) the names are always
+  short, since the long ones would reach the screen's edge.
 * **Record history** off stops the copying, in the face and in the service; what is stored stays and
   ages out, and once nothing is left the plot reads `recording is off`. **Clear history** ends the
   recording at once and for good: nothing from before it is drawn or copied again, the watch's own
