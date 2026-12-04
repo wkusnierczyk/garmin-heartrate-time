@@ -391,8 +391,9 @@ the trial of #52, 2026-12-03): the time weight 600 and the heart rate 500; every
 that is not their digits, weight 500: `AM`/`PM`, `BPM`, the date, the gauge's two bottom lines with
 their ` to `, the axis's labels and values, the end labels, the band limits and zone names, the
 empty-history text and low/avg/high's values. It is under the SIL Open Font License, with
-the licence beside the TTFs in `resources/fonts/` (Saira's reserved-name question is open, #50:
-`docs/considerations.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
+the licence beside the TTFs in `resources/fonts/`. The bitmaps made from them are a Modified Version
+under it and so do not carry its reserved name, "Saira": they are `HeartrateSemiCondensed-*` (#50,
+`docs/fonts.md`). On the watch: bitmap fonts made with `ttf2bmp` and `garmin-font-scaler`
 from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md`).
 
 | Font | Typeface | Size at 416 | Glyphs |

@@ -1,0 +1,8 @@
+info face="HeartrateSemiCondensed-Medium.ttf" size=26 bold=0 italic=0 charset="" unicode=0 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,1
+common lineHeight=41 base=30 scaleW=76 scaleH=41 pages=1 packed=0
+page id=0 file="HeartrateSemiCondensed-Medium-26.png"
+chars count=4
+char id=65 x=0 y=0 width=16 height=41 xoffset=0 yoffset=0 xadvance=16 page=0 chnl=15
+char id=66 x=18 y=0 width=16 height=41 xoffset=0 yoffset=0 xadvance=16 page=0 chnl=15
+char id=77 x=36 y=0 width=21 height=41 xoffset=0 yoffset=0 xadvance=21 page=0 chnl=15
+char id=80 x=59 y=0 width=15 height=41 xoffset=0 yoffset=0 xadvance=15 page=0 chnl=15
