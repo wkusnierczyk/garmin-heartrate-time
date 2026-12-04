@@ -28,7 +28,7 @@ make test       # the unit tests, in the simulator
 make sideload   # build for the watch connected by USB and copy it over
 make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
-make icons      # regenerate the launcher icons and their mapping (needs garmin-graphics-generator): docs/graphics.md
+make icons      # regenerate the launcher icons, their mapping and the store covers (needs garmin-graphics-generator): docs/graphics.md
 make check-icons  # check them, and their pixels against the renderer
 make check-store  # build the three editions and check that the store ones hold nothing of the development build;
                   # then compile the capture builds of make graphics (make check-capture)

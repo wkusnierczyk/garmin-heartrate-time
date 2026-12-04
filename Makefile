@@ -1,9 +1,9 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
 # sideload, fonts, export, beta, check, clean and help. CI runs them from .github/workflows/build.yml
 # (#11), and a v* tag exports the release from .github/workflows/release.yml (#12). The
-# launcher icons are drawn by icons and checked by check-icons (#20); the store gallery, the
-# README's screenshots, the store covers and the hero draft are captured by graphics and
-# preview (#21).
+# launcher icons and the store covers are drawn by icons and checked by check-icons (#20);
+# the store gallery, the README's screenshots and the hero draft are captured by graphics
+# and preview (#21).
 #
 # CIQ_HOME and SDK_BIN are macOS defaults read from the SDK manager's own pointer, so they
 # follow whichever SDK is selected there and no version is written down here; on another
@@ -658,9 +658,9 @@ install-garmin-graphics-generator:
 # On the reference product, epix2pro47mm, whatever DEVICE says: the images show what CI
 # builds and tests. Writes store/lite/graphics/ and store/premium/graphics/: <App>Capture.png,
 # the first frame's raw screen; <App>1.png and on, the gallery at 200 px, which the README
-# uses too; <App>Cover.png, 500 x 500; and <App>Hero-draft.png with its 900 x 450 banner.
-# Never <App>Hero.png, the name a published hero takes (tools/hero-prompt.txt).
-## Capture the store gallery, the cover and a draft hero into store/<edition>/graphics [PLATFORM GRAPHICS_PYTHON]
+# uses too; and <App>Hero-draft.png with its 900 x 450 banner. Never <App>Hero.png, the name a
+# published hero takes (tools/hero-prompt.txt), nor <App>Cover.png, which make icons draws.
+## Capture the store gallery and a draft hero into store/<edition>/graphics [PLATFORM GRAPHICS_PYTHON]
 graphics:
 	$(require_graphics_tool)
 	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py $(if $(PLATFORM),--platform $(PLATFORM),)
@@ -683,33 +683,39 @@ preview:
 # owner's pick, a heart of Ember bars, drawn at each size. The command writes
 # resources-icon-<size>/, the fallback resources/drawables/launcher_icon.png (the largest
 # size), the block between the markers in monkey.jungle, and the size table in
-# docs/graphics.md that follows the sentence in ICONS_README. The three manifests name the
+# docs/graphics.md that follows the sentence in ICONS_README. The store covers,
+# store/lite/graphics/HeartrateTimeCover.png and store/premium/graphics/HeartrateTimePremiumCover.png,
+# are the same drawing at 500 x 500, Premium's with a gold star (owner, 2026-12-04); the
+# command knows nothing about them, so the renderer, run as a script, writes and checks them.
+# The three manifests name the
 # same products (check-manifests) and monkey.jungle serves all three builds, so Lite's
 # manifest, the default, maps them all: after a change to the products, make icons is all
 # it takes. --check needs no SDK: it cross-checks the mapping with the device definitions
 # when they are there, and skips that when not (CI).
 #
 # Both go through GRAPHICS_PYTHON, not through the tool's own garmin-graphics-generator
-# script, which may belong to another interpreter: so the Pillow that drew the icons is the
-# one that checks them.
+# script, which may belong to another interpreter: so one Pillow draws the icons and the
+# covers, and checks them.
 ICONS_TOOL = "$(GRAPHICS_PYTHON)" -c 'import sys; from garmin_graphics_generator.cli import main; \
   sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
 ICONS_README := --readme docs/graphics.md --readme-anchor 'Each supported product is mapped to the icon its device asks for'
 
-## Regenerate the launcher icons, their mapping in monkey.jungle and docs/graphics.md's table [GRAPHICS_PYTHON]
+## Regenerate the launcher icons, their mapping in monkey.jungle, docs/graphics.md's table and the store covers [GRAPHICS_PYTHON]
 icons:
 	$(require_graphics_tool)
 	@echo "Generating the launcher icons..."
 	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README)
+	@echo "Generating the store covers..."
+	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py cover
 
 # Not in make check, which needs Python alone: this needs the generator and its Pillow. CI
 # runs it in the checks job, with both installed.
-## Check the launcher icons, their mapping and docs/graphics.md's table, and the icons' pixels against the renderer [GRAPHICS_PYTHON]
+## Check the launcher icons, their mapping, docs/graphics.md's table and the store covers, and their pixels against the renderer [GRAPHICS_PYTHON]
 check-icons:
 	$(require_graphics_tool)
 	@echo "Checking the launcher icons..."
 	@$(ICONS_TOOL) icons $(ICONS_README) --check
-	@echo "Checking the icons' pixels against the renderer..."
+	@echo "Checking the icons' and the store covers' pixels against the renderer..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
 
 ## Remove build output

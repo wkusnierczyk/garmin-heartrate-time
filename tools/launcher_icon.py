@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Heartrate Time's launcher icons: a heart cut into Ember bars, some cut short, on black.
+"""Heartrate Time's launcher icons and store covers: a heart cut into Ember bars, on black.
 
 As a module, this is the renderer garmin-graphics-generator draws the icons with. `make
 icons` runs the shared icons command with it (#20), and with ICONS_README from the
@@ -10,9 +10,15 @@ resources/drawables/, the mapping block in monkey.jungle and that table. The lau
 size is a per-device property, not a per-family one, which is why the mapping is per
 product.
 
-As a script, it checks what that command does not, the pixels:
+As a script, it does what that command does not -- the store covers, and the pixels' checks:
 
+  tools/launcher_icon.py cover
   tools/launcher_icon.py check
+
+The store covers (owner, 2026-12-04, #20) are the same drawing at the store's 500 x 500 on
+black: Lite's as it is, and Premium's with the family's Premium mark, a five-point gold star
+on a black disc in the top-right corner (Matrix Time's, #189: the same proportions and gold).
+The launcher icons carry no star: Lite and Premium share them.
 
 The artwork is the owner's pick on #20, candidate F of the second icon mock, "a chipped
 heart of bars" (2026-12-03): the heart cut into the face's vertical bars, some of them
@@ -34,7 +40,9 @@ Where Pillow cannot do what the mock's canvas does, it is matched like this:
 - The mock draws each size at 4 x on an anti-aliased canvas and lets the browser average it
   down. Pillow's fills are not anti-aliased, so each pixel of that 4 x image takes its
   coverage from 4 x 4 samples: the icon is drawn at 16 x and averaged down by whole blocks
-  (Image.reduce), which is the exact coverage of each pixel, byte-reproducible.
+  (Image.reduce), which is the exact coverage of each pixel, byte-reproducible. The covers,
+  where 16 x would be an 8000 px image, are drawn at COVER_SUPERSAMPLE (8 x): 64 levels of
+  coverage on a 500 px edge.
 
 Rendering needs Pillow; it must be the one the icons were drawn with (the Makefile's
 GRAPHICS_PILLOW_VERSION), since `check` compares pixels.
@@ -84,6 +92,26 @@ BEZIER_STEPS = 256
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FALLBACK = os.path.join(ROOT, 'resources/drawables/launcher_icon.png')
+
+# The store covers: 500 x 500 is the size the store's dashboard asks for, and it allows
+# 300 KB. Paths from the repository root, so the script works from any directory.
+COVERS = {
+    'lite': os.path.join(ROOT, 'store/lite/graphics/HeartrateTimeCover.png'),
+    'premium': os.path.join(ROOT, 'store/premium/graphics/HeartrateTimePremiumCover.png'),
+}
+COVER_SIZE = 500
+COVER_LIMIT = 300 * 1000
+COVER_SUPERSAMPLE = 8
+
+# Premium's mark, as fractions of the cover's edge: Matrix Time's star (#189), the family's.
+GOLD = (0xFF, 0xC4, 0x2E)
+STAR_RADIUS = 0.19
+# From the top and right edges to the star's bounding circle.
+STAR_INSET = 0.04
+# The inner vertices, as a fraction of the outer radius.
+STAR_INNER = 0.45
+# The black disc behind the star, as a multiple of its radius, so it reads against the bars.
+STAR_DISC = 1.12
 
 
 # ------------------------------------------------------------------------ the drawing
@@ -184,11 +212,11 @@ def ember(t):
     return tuple(math.floor(a + (b - a) * f + 0.5) for a, b in zip(EMBER[i], EMBER[i + 1]))
 
 
-def render(size):
-    """The icon, `size` pixels square."""
+def render(size, supersample=SUPERSAMPLE):
+    """The icon, `size` pixels square, drawn at `supersample` times and averaged down."""
     from PIL import Image, ImageDraw
 
-    big = size * SUPERSAMPLE
+    big = size * supersample
     unit = big / BOX                    # pixels of the supersampled image per box unit
 
     mask = Image.new('L', (big, big), 0)
@@ -205,7 +233,44 @@ def render(size):
 
     image = Image.new('RGB', (big, big), BACKGROUND)
     image.paste(layer, (0, 0), mask)
-    return image.reduce(SUPERSAMPLE)
+    return image.reduce(supersample)
+
+
+def star_points(cx, cy, r):
+    """The star's outline: ten points from the top one clockwise, outer and inner by turns."""
+    return [(cx + (r if k % 2 == 0 else r * STAR_INNER) * math.cos(-math.pi / 2 + k * math.pi / 5),
+             cy + (r if k % 2 == 0 else r * STAR_INNER) * math.sin(-math.pi / 2 + k * math.pi / 5))
+            for k in range(10)]
+
+
+def cover(edition):
+    """An edition's store cover: the icon at COVER_SIZE, and on Premium's the gold star."""
+    from PIL import Image, ImageDraw
+
+    image = render(COVER_SIZE, COVER_SUPERSAMPLE)
+    if edition == 'premium':
+        big = COVER_SIZE * COVER_SUPERSAMPLE
+        r = big * STAR_RADIUS
+        cx, cy = big - r - big * STAR_INSET, r + big * STAR_INSET
+        d = r * STAR_DISC
+        # Drawn on its own at COVER_SUPERSAMPLE: white where it covers, as a mask, so the
+        # disc and the star are both averaged down exactly before they go over the icon.
+        mask = Image.new('L', (big, big), 0)
+        ImageDraw.Draw(mask).ellipse((cx - d, cy - d, cx + d, cy + d), fill=255)
+        star = Image.new('L', (big, big), 0)
+        ImageDraw.Draw(star).polygon(star_points(cx, cy, r), fill=255)
+        mask, star = mask.reduce(COVER_SUPERSAMPLE), star.reduce(COVER_SUPERSAMPLE)
+        image.paste(BACKGROUND, (0, 0, COVER_SIZE, COVER_SIZE), mask)
+        image.paste(GOLD, (0, 0, COVER_SIZE, COVER_SIZE), star)
+    return image
+
+
+def write_covers():
+    for edition, path in COVERS.items():
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        cover(edition).save(path, optimize=True)
+        print(f"  {COVER_SIZE}x{COVER_SIZE}  {os.path.relpath(path, ROOT)}  "
+              f"({os.path.getsize(path)} bytes, {edition}'s store cover)")
 
 
 # --------------------------------------------------------------------------- the check
@@ -219,18 +284,19 @@ def png_size(path):
     return int.from_bytes(head[16:20], 'big'), int.from_bytes(head[20:24], 'big')
 
 
-def same_pixels(path, size):
-    """Whether the PNG at `path` holds exactly what render(size) draws: decoded pixels, not
-    file bytes, so zlib's output on another platform does not matter."""
+def same_pixels(path, drawn):
+    """Whether the PNG at `path` holds exactly the image `drawn`: decoded pixels, not file
+    bytes, so zlib's output on another platform does not matter."""
     from PIL import Image
     with Image.open(path) as image:
-        return image.convert('RGB').tobytes() == render(size).tobytes()
+        return image.convert('RGB').tobytes() == drawn.tobytes()
 
 
 def check():
-    """What garmin-graphics-generator icons --check does not check: every icon and the
-    fallback hold what the renderer draws now (the tool checks sizes, the mapping and the
-    table only). Needs the Pillow the icons were drawn with: another may draw differently."""
+    """What garmin-graphics-generator icons --check does not check: every icon, the
+    fallback and the two store covers hold what the renderer draws now (the tool checks
+    sizes, the mapping and the table only), and the covers' size and weight. Needs the
+    Pillow the icons were drawn with: another may draw differently."""
     fail = []
 
     def ok(cond, msg):
@@ -242,14 +308,30 @@ def check():
     ok(icons, "resources-icon-*/ holds icons")
     for icon in icons + [FALLBACK]:
         got = png_size(icon) if os.path.exists(icon) else None
-        ok(got is not None and got[0] == got[1] and same_pixels(icon, got[0]),
+        ok(got is not None and got[0] == got[1] and same_pixels(icon, render(got[0])),
            f"{os.path.relpath(icon, ROOT)} is what the renderer draws; else run make icons")
+
+    for edition, path in COVERS.items():
+        name = os.path.relpath(path, ROOT)
+        got = png_size(path) if os.path.exists(path) else None
+        ok(got == (COVER_SIZE, COVER_SIZE),
+           f"{name} is {COVER_SIZE}x{COVER_SIZE}"
+           + ("" if got == (COVER_SIZE, COVER_SIZE) else
+              f" (it is {got[0]}x{got[1]})" if got else " (missing, or not a PNG)"))
+        weight = os.path.getsize(path) if got else None
+        ok(weight is not None and weight <= COVER_LIMIT,
+           f"{name} is at most {COVER_LIMIT // 1000} KB" + (f" ({weight} bytes)" if weight is not None else ""))
+        ok(got == (COVER_SIZE, COVER_SIZE) and same_pixels(path, cover(edition)),
+           f"{name} is what the renderer draws; else run make icons")
 
     print(f"\n{'ALL CONSISTENT' if not fail else f'{len(fail)} PROBLEM(S)'}\n")
     return 1 if fail else 0
 
 
 if __name__ == '__main__':
-    if sys.argv[1:] == ['check']:
+    if sys.argv[1:] == ['cover']:
+        write_covers()
+    elif sys.argv[1:] == ['check']:
         sys.exit(check())
-    sys.exit(__doc__)
+    else:
+        sys.exit(__doc__)

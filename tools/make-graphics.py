@@ -24,7 +24,6 @@ face's own code in the real simulator, so the captures are deterministic.
     HeartrateTimeCapture.png              the first frame's raw screen, nothing composited
     HeartrateTime1.png .. 3.png           watch renders at 200px, for the store gallery and
                                           the README
-    HeartrateTimeCover.png                the first frame's screen on a 500x500 black square
     HeartrateTimeHero-draft.png           Lite's frames scattered across 1440x720
     HeartrateTimeHero-draft-small.png     the same composition at 900x450
   store/premium/graphics/
@@ -35,6 +34,9 @@ target writes <App>Hero.png, the name a published hero takes, so an adopted one 
 capture run (wkusnierczyk/garmin-matrix-time#130). tools/hero-prompt.txt is the prompt for an
 image model's hero, with the gallery's first five frames at full size as its inputs, in order
 (make preview writes them).
+
+The store covers are not captures: tools/launcher_icon.py draws them from the launcher icon,
+through make icons (#20), and this script leaves them alone.
 
 --preview DIR writes no store image. It captures the same frames, keeps each watch render at
 full size, and lays them out on DIR/contact-sheet.png for review.
@@ -174,16 +176,13 @@ APP = {"lite": "HeartrateTime", "premium": "HeartrateTimePremium"}
 # Not <App>Hero.png: that is the published hero's name, which this never writes.
 CAPTURE_NAME = "{app}Capture.png"
 GALLERY_NAME = "{app}{index}.png"
-COVER_NAME = "{app}Cover.png"
 HERO_NAME = "{app}Hero-draft.png"
 HERO_SMALL_NAME = "{app}Hero-draft-small.png"
 
 # The family's sizes. The gallery's 200px is the width of Matrix Time's and Climber Time's
-# listings; the hero's 1440x720 is the only size the store takes; the cover is 500x500, at
-# most 300 KB (playbook, reference/graphics.md, Store imagery).
+# listings; the hero's 1440x720 is the only size the store takes (playbook,
+# reference/graphics.md, Store imagery). The cover is tools/launcher_icon.py's.
 GALLERY_WIDTH = 200
-COVER_SIZE = 500
-COVER_LIMIT = 300 * 1024
 HERO_SIZE = (1440, 720)
 HERO_SMALL_SIZE = (900, 450)
 SIZE_VARIATION = 5
@@ -430,7 +429,7 @@ def report(path: str, quiet: bool) -> None:
 
 
 def write_edition(tools, edition, frames, arguments):
-    """One edition's raw capture, gallery, cover and draft hero, into its graphics."""
+    """One edition's raw capture, gallery and draft hero, into its graphics."""
     from PIL import Image
 
     directory = GRAPHICS[edition]
@@ -461,16 +460,6 @@ def write_edition(tools, edition, frames, arguments):
             )
         flatten(resized, arguments.background).save(path)
         report(path, quiet)
-
-    # The cover until the launcher icon (#20) gives the face a drawing of its own: the first
-    # frame's screen, its own pixels unscaled, centred on black.
-    cover = Image.new("RGB", (COVER_SIZE, COVER_SIZE), "black")
-    cover.paste(raw, ((COVER_SIZE - raw.width) // 2, (COVER_SIZE - raw.height) // 2))
-    path = os.path.join(directory, COVER_NAME.format(app=app))
-    cover.save(path, optimize=True)
-    if os.path.getsize(path) > COVER_LIMIT:
-        sys.exit(f"{path} is over the store's {COVER_LIMIT // 1024} KB")
-    report(path, quiet)
 
     # The banner is the hero scaled, not composed again: the placement is random, and
     # the banner is meant to be the same picture, smaller. generate_resized_files is not
