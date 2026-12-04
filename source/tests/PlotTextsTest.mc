@@ -208,8 +208,10 @@ class PlotTextsTest {
             for (var long = 0; long < 2; long++) {
                 BottomLineTest.draw(dc, g, hf, axis, bottom, period, long == 1, 30, 250);
                 var what = "the bottom line, period " + period + ((long == 1) ? ", long" : ", short");
-                if (hf.texts.size() != 3 - long) {
-                    problems.add(what + ": " + hf.texts.size() + " texts drawn in the gauge, not " + (3 - long));
+                // The long names only from 280 px (#42): below, the short ones' two texts.
+                var want = (long == 1 && g.s >= 280) ? 2 : 3;
+                if (hf.texts.size() != want) {
+                    problems.add(what + ": " + hf.texts.size() + " texts drawn in the gauge, not " + want);
                     continue;
                 }
                 allApart(dc, hf.texts, what, problems);
