@@ -22,5 +22,13 @@
     {
         "fontCharset": "ABCDEFGJLMNOPRSTUVY0123456789: ot",
         "fontId": "GaugeEnds"
+    },
+    {
+        "fontCharset": "0123456789:-",
+        "fontId": "AlwaysOnFigures"
+    },
+    {
+        "fontCharset": "ABMP",
+        "fontId": "AlwaysOnLabels"
     }
 ]

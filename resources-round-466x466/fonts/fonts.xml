@@ -7,5 +7,7 @@
         <font id="Labels" filename="SairaSemiCondensed-Medium-25.fnt" antialias="true" />
         <font id="Axis" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
         <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-27.fnt" antialias="true" />
+        <font id="AlwaysOnFigures" filename="SairaSemiCondensed-SemiBold-101.fnt" antialias="true" />
+        <font id="AlwaysOnLabels" filename="SairaSemiCondensed-SemiBold-50.fnt" antialias="true" />
     </fonts>
 </resources>

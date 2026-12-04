@@ -4,10 +4,10 @@ import Toybox.Lang;
 
 
 // Draws the distribution (DESIGN.md §9) into a Dc, always in the centre layout's plot
-// rectangle: the plot's buffer awake, the screen itself in always-on (§14.2). Thin: the bands,
+// rectangle: the plot's buffer, or the screen itself where there is none (Plot). Thin: the bands,
 // their minutes, every position and colour are asked of source/utils (Distribution, Timeline,
 // Colours); this class only holds what one drawing needs and makes the calls. Plot fills in the
-// fields and calls awake or lowPower.
+// fields and calls awake.
 //
 // Everything it draws is a rectangle or a text, and both go through the face it is given
 // (Face.colourAt, fillRectangleAt and drawTextAt), so that a test's recording face sees
@@ -109,46 +109,6 @@ class DistributionDraw {
             } else if (font == null || Distribution.clearOf(at, dc.getTextWidthInPixels(label, font), lastLeft)) {
                 text(dc, at, ly, label, Graphics.TEXT_JUSTIFY_CENTER, dim);
             }
-        }
-    }
-
-    // §14.2: the outline of the bars as one stepped grey line, AOD_W thick and centred on its
-    // path: up from the baseline at the plot's left edge, along the top of each band, down to
-    // the baseline at its right edge, each step at a band boundary. Nothing filled, no colour,
-    // no text, over the dim baseline. Every rectangle lies within the plot rectangle padded by
-    // half the line, which the face's mask covers (Timeline.lowPowerBox).
-    function lowPower(dc as Graphics.Dc) as Void {
-        var f = frame;
-        var x = f.plotX;
-        var w = f.plotW;
-        var h = f.plotH;
-        var base = f.plotY + h;
-        rect(dc, x, base, w, 1, Colours.BASELINE_AOD);
-        var d = data;
-        if (d == null || d.isEmpty()) {
-            return;
-        }
-        var limits = Distribution.limits(bands, range, zones, d.lowest, d.highest);
-        var mins = Distribution.minutes(d.counts, bands, limits, zones);
-        var nb = mins.size();
-        var most = Distribution.largest(mins);
-        var pen = Geometry.stroke(Timeline.AOD_W, f.s);
-        var half = pen / 2;
-        var grey = Colours.ALWAYS_ON;
-        var prev = base;
-        for (var k = 0; k <= nb; k++) {
-            var xk = Timeline.edge(x, w, nb, k);
-            var yk = (k < nb) ? base - Distribution.height(mins[k], most, h) : base;
-            if (yk != prev) {
-                var y0 = (yk < prev) ? yk : prev;
-                var y1 = (yk < prev) ? prev : yk;
-                rect(dc, xk - half, y0 - half, pen, y1 - y0 + pen, grey);
-            }
-            if (k < nb) {
-                rect(dc, xk - half, yk - half, Timeline.edge(x, w, nb, k + 1) - xk + pen, pen, grey);
-                drawn++;
-            }
-            prev = yk;
         }
     }
 

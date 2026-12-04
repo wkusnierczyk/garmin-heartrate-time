@@ -237,9 +237,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // Garmin's zone colours: grey, blue, green, orange, red; below zone 1 a darker grey.
   var ZC = ['#6e6e6e', '#b4b4b4', '#2f8fff', '#4cd964', '#ff9500', '#ff3b30'].map(hex);
   var RAMP = [['#6b5a1e', '#c9a227', '#ff9f1c', '#ff5a1f', '#ff2d2d'].map(hex), null, ['#12305c', '#1565c0', '#29b6f6', '#80deea', '#e8fbff'].map(hex), ['#4a4a4a', '#9a9a9a', '#ffffff'].map(hex)];
-  var GREY = [138, 138, 138];
-  // Always-on: the plot's line, in pixels. The time is filled (the owner's choice, 2026-12-02), not outlined.
-  // Half of every lit pixel is masked (see mask()).
+  // Always-on's grey (the owner's pick, 2026-12-04, #67; #8A8A8A before). Half of every lit pixel is masked
+  // (see mask()).
+  var GREY = [168, 168, 168];
   var AOD_P = 2.6;
   function col(v) {
     if (state.colours === 1) return ZC[zoneOf(v)];
@@ -331,6 +331,34 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     DIG = BASEDIG;
     if (ap) txt(ap, tx + wm, lb, hp, DIM, 'right');
     txt('BPM', x, lb, hp, DIM, 'right');
+    DIG = keep;
+  }
+  // Always-on (the owner's pick, 2026-12-04, #67, mock round 2): the time over the heart rate, both SemiBold at 90 px,
+  // right-aligned to one edge, in the face's cells; AM/PM (12-hour only) and BPM SemiBold at 45 px on their figure's
+  // baseline, in one column 13 px after that edge; a heart before the heart rate; all filled in grey and centred on the
+  // screen on what is drawn: across from the first glyph's own left edge (or the heart's) to BPM's end, down from the
+  // digits' top to the heart rate's baseline. As the face's AlwaysOn.ops; no plot, no date, nothing else.
+  var AODPX = 90, AODLPX = 45;
+  function drawAlwaysOn(cx, cy) {
+    var now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
+    var ap = state.hours === 1 ? (dateAt(now).getHours() >= 12 ? 'PM' : 'AM') : '';
+    var keep = DIG; DIG = LINEFACE;
+    var cell = dw(AODPX, 600), cap = Math.round(AODPX * 0.688), gl = Math.round(AODPX * 0.22), gx = Math.round(AODLPX * 0.28);
+    var hh = Math.round(AODPX * 0.4836), hs = hh / 1.5328125, hw = 2 * Math.ceil(0.8173828125 * hs), hg = Math.round(AODPX * 0.17);
+    font(AODPX, 600);
+    function lead(t) { return /[0-9]/.test(t[0]) ? cell / 2 - ctx.measureText(t[0]).width / 2 : 0; }
+    var tw = monoW(main, AODPX, 600), rw = monoW(hv, AODPX, 600), rl = lead(hv);
+    font(AODLPX, 600);
+    var lw = Math.max(ctx.measureText('BPM').width, ap ? ctx.measureText(ap).width : 0);
+    font(AODPX, 600);
+    var fw = Math.max(tw - lead(main), rw - rl + hg + hw);
+    var right = cx - (fw + gx + lw) / 2 + fw, b1 = cy - (2 * cap + gl) / 2 + cap, b2 = b1 + gl + cap;
+    mono(main, right - tw, b1, AODPX, css(GREY), 600);
+    mono(hv, right - rw, b2, AODPX, css(GREY), 600);
+    heart(right - rw + rl - hg - hw / 2, b2 - cap / 2 + hh / 2 - 0.8 * hs, hs, css(GREY));
+    DIG = BASEDIG;
+    if (ap) txt(ap, right + gx, b1, AODLPX, css(GREY), 'left', 600);
+    txt('BPM', right + gx, b2, AODLPX, css(GREY), 'left', 600);
     DIG = keep;
   }
   function drawDate(cx, y, px) {
@@ -574,6 +602,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, S, S);
     var cap = CAP[state.mode] || '', aod = state.mode === 1;
     if (state.mode === 2) drawMenu();
+    else if (aod) drawAlwaysOn(C, C);
     else {
       var se = series(), ph = state.stats === 1 ? 140 : 160, ring = state.layout === 1;
       if (ring) {
@@ -611,7 +640,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ctx.restore();
     if (aod) {
       measure();
-      cap = 'Always-on: the time filled in grey and the plot as a grey line, through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
+      cap = 'Always-on: the time over the heart rate, large, filled in grey and centred, the same in every layout, through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
     } else { lastMin = null; aodDirty = true; }
     document.getElementById('caption').textContent = cap;
   }
@@ -629,7 +658,8 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // Load both weights of the line's typeface before measuring, or the digit cells are measured in a fallback: once,
   // at the start, not at every tick of the clock (which would reset the always-on count each time).
   if (document.fonts && document.fonts.load) {
-    Promise.all([500, 600].map(function (w) { return document.fonts.load(w + ' 52px "Saira Semi Condensed"'); }))
+    Promise.all([500, 600].map(function (w) { return document.fonts.load(w + ' 52px "Saira Semi Condensed"'); })
+      .concat([document.fonts.load('600 90px "Saira Semi Condensed"')]))
       .then(function () { dwCache = {}; aodDirty = true; draw(); }, function () { dwCache = {}; draw(); });
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { dwCache = {}; aodDirty = true; draw(); });

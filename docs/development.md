@@ -113,12 +113,15 @@ until the design settles. The launcher icon is a placeholder (#20).
 ## Always-on burn-in
 
 [`tools/aod-burnin-sim.py`](../tools/aod-burnin-sim.py) reconstructs the always-on scene of every minute
-of a day at 416 px and reports the lit share, the luminance and the longest any pixel stays lit
-(`design/DESIGN.md` §14.2). It needs numpy and Pillow. It reads the face's fonts and mask bitmap, and
-the geometry the face computes from [`tools/aod-geometry-416.txt`](../tools/aod-geometry-416.txt). That
-file is printed by a one-off unit test, [`tools/aod-geometry-dump.mc`](../tools/aod-geometry-dump.mc), which
-is not compiled where it is: its header says how to run it and refresh the file after a change to the
-layout, the fonts or the always-on drawing. The checks of record stay the Connect IQ simulator's heat
+of a day at 416 px, in 12 and 24 hours, and reports the lit share, the luminance and the longest any
+pixel stays lit (`design/DESIGN.md` §14.2). It needs numpy and Pillow. It reads the face's always-on
+fonts (by their ids in `fonts.xml`, so a rename of the files needs no change) and its mask bitmap, and
+the measures the face takes of those fonts, with a few blocks as the face draws them, from
+[`tools/aod-geometry-416.txt`](../tools/aod-geometry-416.txt). It works out every minute's block with a
+port of `AlwaysOn.ops`, and stops unless the port gives those blocks exactly. That file is printed by a
+one-off unit test, [`tools/aod-geometry-dump.mc`](../tools/aod-geometry-dump.mc), which is not compiled
+where it is: its header says how to run it and refresh the file after a change to the block, the
+fonts or the always-on drawing. The checks of record stay the Connect IQ simulator's heat
 map and the wrist (`design/DESIGN.md` §20, item 16).
 
 ## Releases

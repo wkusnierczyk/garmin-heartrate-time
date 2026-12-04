@@ -7,7 +7,8 @@ import Toybox.Lang;
 
 // Plot (#16) stepped through minutes as Face steps it, with a made-up source: when the source
 // is read, when the plot data is worked out, when the buffer is drawn, and that a read never
-// starves the drawing, on AMOLED and on MIP, awake and with the wrist down.
+// starves the drawing, on AMOLED and on MIP, awake and with the wrist down. In always-on the
+// plot is not drawn (§14.2, #67), but its input is read all the same.
 (:test)
 class PlotTest {
 
@@ -24,20 +25,19 @@ class PlotTest {
         return (b == null) ? null : (b as Graphics.BufferedBitmap).getDc();
     }
 
-    // One update: the step, then the drawing, as Face.onUpdate does.
+    // One update: the step, then the drawing, as Face.onUpdate does: none in always-on.
     static function tick(plot as Plot, dc as Graphics.Dc, frame as Layout.Frame, s as Settings, now as Number,
                          mip as Boolean, asleep as Boolean) as Void {
         var font = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
         var heavy = plot.update(s, now, 0);
-        if (asleep && !mip) {
-            plot.drawLowPower(dc, frame, s, now, 0, heavy);
-        } else {
+        if (!asleep || mip) {
             plot.draw(dc, frame, s, mip, font, now, 0, false, heavy, mip && asleep);
         }
     }
 
     // The hour, a minute at a time, with a source that reads a few samples a minute: in every
-    // combination, every minute's update ends with the plot drawn for that minute's window.
+    // combination, every minute's update ends with the plot data of that minute's window and,
+    // but in always-on, with the plot drawn from it.
     (:test)
     static function theHourIsDrawnEveryMinute(logger as Test.Logger) as Boolean {
         var d = dc();
@@ -58,7 +58,7 @@ class PlotTest {
                     Test.assertMessage(false, "minute " + (now - NOW) + ", mip " + mip + ", asleep " + asleep + ": the data is not this minute's");
                     return false;
                 }
-                var want = (asleep || plot.bufferBytes < 0) ? Plot.DIRECT : Plot.REDRAW;
+                var want = (asleep && !mip) ? Plot.NONE : (asleep || plot.bufferBytes < 0) ? Plot.DIRECT : Plot.REDRAW;
                 if (plot.lastAction != want) {
                     Test.assertMessage(false, "minute " + (now - NOW) + ", mip " + mip + ", asleep " + asleep + ": " + plot.lastAction);
                     return false;

@@ -11,6 +11,10 @@
          the plots' small texts at 1.5 times the former 14 (Axis, 21) and the gauge's two
          bottom lines (GaugeEnds, 24).
 
+         Always-on (owner's pick, 2026-12-04, #67): the time over the heart rate, both SemiBold at
+         90 (AlwaysOnFigures), and AM/PM and BPM SemiBold at half that (AlwaysOnLabels, 45). Loaded
+         only while always-on is drawn (Face.alwaysOnFontIds).
+
          The settings menu (#18, #57) is the watch's own Menu2, drawn in the watch's fonts: it
          needs none of these. -->
     <fonts>
@@ -20,6 +24,8 @@
         <font id="Labels" filename="SairaSemiCondensed-Medium-22.fnt" antialias="true" />
         <font id="Axis" filename="SairaSemiCondensed-Medium-21.fnt" antialias="true" />
         <font id="GaugeEnds" filename="SairaSemiCondensed-Medium-24.fnt" antialias="true" />
+        <font id="AlwaysOnFigures" filename="SairaSemiCondensed-SemiBold-90.fnt" antialias="true" />
+        <font id="AlwaysOnLabels" filename="SairaSemiCondensed-SemiBold-45.fnt" antialias="true" />
     </fonts>
 
     <jsonData id="FontCharsets" filename="charsets.json"/>
