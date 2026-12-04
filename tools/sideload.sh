@@ -7,11 +7,13 @@
 # "Garmin EPIX Pro ... Device recognized as MTP". So the transfer goes through
 # libmtp rather than cp.
 #
-# Three subcommands. The first two are split apart because the target has to know
+# Four subcommands. The first two are split apart because the target has to know
 # which device to build for before it builds:
 #
 #   detect            print the Connect IQ device id of the attached watch
 #   install <prg>     replace <prg> in GARMIN/Apps, then verify what landed
+#   log <name>        make sure GARMIN/Apps/LOGS/<name> exists: create it empty when
+#                     it is not there, leave it as it is when it is (#68)
 #   wait <spec> [n]   block until a watch is connected, at most <spec> seconds,
 #                     looking every n seconds (default 60)
 #
@@ -25,6 +27,11 @@ set -eu
 # Where Connect IQ apps live on the watch. Over MTP the folder is spelled "Apps",
 # not the "APPS" of the mass-storage layout.
 APPS=/GARMIN/Apps
+
+# Where a sideloaded app's System.println lines go: GARMIN/Apps/LOGS/<prg name>.TXT, and
+# only if that file already exists, which nothing on the watch creates (playbook,
+# reference/testing.md). The crash log, CIQ_LOG.YAML, is kept there too.
+LOGS=$APPS/LOGS
 
 # The SDK's per-device definitions, used to turn the watch's part number into a
 # Connect IQ device id. Same default as the Makefile's CIQ_HOME, which passes its
@@ -109,8 +116,13 @@ load_listing() {
 # two spaces per level of nesting, so the path is rebuilt from the indent depth
 # rather than assumed. Needed because mtp-files reports a Parent ID but no folder
 # names, and scoping a delete to a folder is the whole point of having it.
+#
+# A second argument "ci" compares regardless of case. The log's lookup uses it: the
+# folder is written LOGS here and in the docs, but the watch's own spelling of it has
+# not been read off the listing, and the file system there ignores case, so "Logs"
+# would be the same folder, not a missing one.
 folder_id() {
-  bounded 60 mtp-folders 2>&1 | quiet | awk -F'\t' -v want="$1" '
+  bounded 60 mtp-folders 2>&1 | quiet | awk -F'\t' -v want="$1" -v ci="${2:-}" '
     NF < 2 { next }
     {
       name = $2
@@ -119,19 +131,28 @@ folder_id() {
       path[depth] = name
       full = ""
       for (d = 0; d <= depth; d += 2) full = full "/" path[d]
-      if (full == want) { print $1; exit }
+      if (full == want || (ci == "ci" && tolower(full) == tolower(want))) { print $1; exit }
     }'
 }
 
 # Object ids of the files named $2 directly inside folder id $1, newest last.
 # Filename is read off the rest of the line rather than as a field, so a name
 # containing spaces still matches; it precedes Parent ID in each record, so the
-# decision waits for the parent.
+# decision waits for the parent. A third argument "ci" matches the name regardless
+# of case, as folder_id does.
 ids_in_folder() {
-  printf '%s\n' "$LISTING" | awk -v parent="$1" -v want="$2" '
+  printf '%s\n' "$LISTING" | awk -v parent="$1" -v want="$2" -v ci="${3:-}" '
     /^File ID:/ { id = $3; fname = "" }
     $1 == "Filename:" { fname = $0; sub(/^[ \t]*Filename:[ \t]*/, "", fname) }
-    $1 == "Parent" && $2 == "ID:" && fname == want && $3 == parent { print id }'
+    $1 == "Parent" && $2 == "ID:" && $3 == parent &&
+      (fname == want || (ci == "ci" && tolower(fname) == tolower(want))) { print id }'
+}
+
+# The size of object id $1 in the listing, or nothing if it is not listed.
+size_of() {
+  printf '%s\n' "$LISTING" | awk -v want="$1" '
+    /^File ID:/                                     { found = $3 }
+    found == want && $1 == "File" && $2 == "size"   { print $3; exit }'
 }
 
 # How long "WAIT=1" waits. A bare 1 is the plain "yes, please wait" spelling
@@ -376,9 +397,7 @@ cmd_install() {
   # short file means the transfer stopped partway, and a half-written .prg fails
   # on the watch rather than at install time, so it is removed instead of left.
   load_listing
-  landed=$(printf '%s\n' "$LISTING" | awk -v want="$newid" '
-    /^File ID:/                                     { found = $3 }
-    found == want && $1 == "File" && $2 == "size"   { print $3; exit }')
+  landed=$(size_of "$newid")
   if [ "$landed" != "$size" ]; then
     bounded 60 mtp-delfile -n "$newid" >/dev/null 2>&1 || true
     die "Transfer of $base was incomplete: $size bytes sent, ${landed:-nothing} on the watch." \
@@ -388,10 +407,82 @@ cmd_install() {
   echo "Installed $base ($size bytes) to $APPS."
 }
 
+# The device log of a sideloaded app (#68). The watch writes an app's System.println
+# lines to GARMIN/Apps/LOGS/<prg name>.TXT only if that file is already there, and a day
+# of measurements once ran without it and logged nothing. So make sideload calls this
+# after installing the development build; the store editions keep no log.
+#
+# A log that is there is left exactly as it is, whatever its size: it holds what the
+# build logged so far, and sending would not replace it anyway but add a second object
+# of the same name (as for the .prg above). It is looked for regardless of case, so
+# that one created by hand as "heartratetimedev.txt" is not doubled either. Only when
+# there is none is an empty file sent, and then checked: one object of that name in
+# the folder, of 0 bytes.
+cmd_log() {
+  name=$1
+  case $name in
+    ''|*/*) die "The log's name must be a file name, not \"$name\"." ;;
+  esac
+  require_libmtp
+  load_listing
+
+  logs=$(folder_id "$LOGS" ci)
+  [ -n "$logs" ] || die \
+    "$LOGS does not exist on the watch, so the device log $name cannot be created there." \
+    "Create the folder, and an empty $name in it, with an MTP client (OpenMTP, for one)."
+
+  have=$(ids_in_folder "$logs" "$name" ci)
+  if [ -n "$have" ]; then
+    count=$(printf '%s\n' "$have" | grep -c .)
+    first=$(printf '%s\n' "$have" | head -n 1)
+    if [ "$count" -eq 1 ]; then
+      echo "The device log $LOGS/$name is on the watch already ($(size_of "$first") bytes); left as it is."
+    else
+      # Not tidied up, and not a failure: the build logs to one of them either way, which
+      # one is not known, and deleting the wrong one would lose what it logged. Also what
+      # a retry finds after a send that left a second object (below).
+      # shellcheck disable=SC2086 # split on purpose: the ids, one per line, on one line
+      echo "Warning: the device log $LOGS/$name is on the watch $count times (object ids" $have");" \
+           "left as they are. Keep one, with an MTP client."
+    fi
+    return 0
+  fi
+
+  # mtp-sendfile names the file on the watch after the local file, and takes the folder
+  # as its destination (see cmd_install), so the empty file is made under that name in a
+  # directory of its own. A full template, as in cmd_detect.
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/sideload.XXXXXX") || die "Could not create a temporary directory."
+  trap 'rm -rf "$dir"' EXIT
+  : > "$dir/$name"
+
+  # mtp-sendfile resolves the folder's path itself. Should it not find the folder spelled
+  # $LOGS where the lookup above found it only regardless of case, it refuses, prints no
+  # new id, and that is reported below; nothing is sent elsewhere.
+  out=$(bounded 60 mtp-sendfile "$dir/$name" "$LOGS" 2>&1 | quiet)
+  newid=$(printf '%s\n' "$out" | sed -n 's/^New file ID: \([0-9][0-9]*\)$/\1/p')
+  if [ -z "$newid" ]; then
+    printf '%s\n' "$out" >&2
+    die "Could not create the device log: $LOGS/$name is not on the watch." \
+        "Create an empty $name in $LOGS by hand with an MTP client (OpenMTP, for one)."
+  fi
+
+  load_listing
+  now=$(ids_in_folder "$logs" "$name" ci)
+  count=$(printf '%s\n' "$now" | grep -c . || true)
+  landed=$(size_of "$newid")
+  [ "$count" -eq 1 ] && [ "$landed" = 0 ] || die \
+    "The device log was sent, but the watch now lists $count file(s) named $name in $LOGS," \
+    "and ${landed:-nothing} bytes under the new object id $newid, where one empty file was meant." \
+    "Nothing was deleted: look at $LOGS with an MTP client."
+
+  echo "Created the device log $LOGS/$name, empty: the build's System.println lines go there."
+}
+
 case ${1:-} in
   detect)  cmd_detect ;;
   install) [ $# -eq 2 ] || die "usage: $0 install <prg>"; cmd_install "$2" ;;
+  log)     [ $# -eq 2 ] || die "usage: $0 log <name>"; cmd_log "$2" ;;
   wait)    [ $# -ge 2 ] && [ $# -le 3 ] || die "usage: $0 wait <spec> [interval]"
            cmd_wait "$2" "${3:-}" ;;
-  *)       die "usage: $0 detect | install <prg> | wait <spec> [interval]" ;;
+  *)       die "usage: $0 detect | install <prg> | log <name> | wait <spec> [interval]" ;;
 esac

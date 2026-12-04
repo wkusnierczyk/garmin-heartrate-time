@@ -54,6 +54,9 @@ else ifeq ($(EDITION),premium)
 else ifeq ($(EDITION),dev)
   MANIFEST := manifest-dev.xml
   APP := HeartrateTimeDev
+  # The development build's device log, GARMIN/Apps/LOGS/<prg name>.TXT, which make
+  # sideload creates on the watch if it is not there (#68); the store editions keep none.
+  DEVICE_LOG := $(APP).TXT
 else
   $(error EDITION must be lite, premium or dev, not "$(EDITION)")
 endif
@@ -160,7 +163,8 @@ EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
-        check-store check-release test-release test-checks check-settings clean help check-help
+        check-store check-release test-release test-checks test-sideload check-settings clean help \
+        check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -217,7 +221,12 @@ test:
 #     DEVICE, at once and unconfirmed, which is the way out those errors advertise;
 #   - no watch answers (exit 2): retried, then fatal whatever DEVICE says.
 # Without DEVICE both failures are retried with the backoff.
-## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
+#
+# The development build then gets its device log (#68): a sideloaded app's System.println
+# lines reach GARMIN/Apps/LOGS/HeartrateTimeDev.TXT only if that file exists, so an empty
+# one is created when it is not there; one that is there is left as it is. Retried like
+# the install; the face is installed by then, so a failure says so.
+## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff; for the development build, also create its device log if absent (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
 sideload:
 	$(require_sdk)
 	$(require_key)
@@ -248,6 +257,14 @@ sideload:
 	until tools/sideload.sh install $(OUTPUT); do \
 	  test $$n -lt $(TRIES) || { echo "Install failed after $(TRIES) attempts."; exit 1; }; \
 	  echo "Install attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
+	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
+	done; \
+	test -n "$(DEVICE_LOG)" || exit 0; \
+	n=1; gap=$(BACKOFF); \
+	until tools/sideload.sh log "$(DEVICE_LOG)"; do \
+	  test $$n -lt $(TRIES) || { \
+	    echo "$(OUTPUT) is installed, but its device log could not be created after $(TRIES) attempts."; exit 1; }; \
+	  echo "Device log attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done
 
@@ -532,6 +549,15 @@ test-checks:
 	@echo "Testing the id checks..."
 	@python3 tools/test-checks.py
 
+# tools/sideload.sh log, which make sideload runs on the watch and nothing else exercises:
+# the development build's device log is created empty when absent, and one that is there,
+# in any case, is never sent again nor touched (#68). Played against stubs of the libmtp
+# tools on a made-up listing, so no watch is reached. Needs sh, awk and perl; no SDK.
+## Test the device log step of sideload against a made-up watch
+test-sideload:
+	@echo "Testing the device log step of sideload..."
+	@python3 tools/test-sideload.py
+
 # DESIGN.md §15.1's table against the three builds' properties and phone settings, and the
 # watch's menu rows (#18). Pure Python, no SDK.
 ## Check the settings' properties, phone screens and menu rows against the design's table
@@ -539,8 +565,8 @@ check-settings:
 	@echo "Checking the settings against the design..."
 	@python3 tools/check-settings.py
 
-## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the tests of the release and id checks, and the help
-check: check-manifests check-fonts check-settings check-dev-leak test-release test-checks check-help
+## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the tests of the release and id checks and of sideload's device log, and the help
+check: check-manifests check-fonts check-settings check-dev-leak test-release test-checks test-sideload check-help
 
 ## Remove build output
 clean:
