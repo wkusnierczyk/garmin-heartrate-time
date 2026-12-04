@@ -19,7 +19,6 @@ module Timeline {
 
     // §8.1, the centre.
     const CURVE_W = 0.0072;         // 3 px: the curve's line, and the square a run starts with
-    const AOD_W = 0.0063;           // 2.6 px, so 3: the always-on line, half of it masked (§14.2)
     const TICK_LEN = 0.0096;        // 4 px: a vertical tick, ending
     const TICK_GAP = 0.0024;        //   1 px left of the plot
     const VLABEL_DX = 0.022;        // 9 px: hi and lo, right-aligned this far left of the plot,
@@ -148,16 +147,6 @@ module Timeline {
             }
         }
         return out;
-    }
-
-    // What the always-on plot can light, as a box [x, y, w, h] for the mask (§14.2): the whole
-    // screen in the gauge layout; in the centre layout the plot rectangle with its baseline,
-    // padded by `pad` (more than half the line's width), which every point of the line lies in.
-    function lowPowerBox(f as Layout.Frame, pad as Number) as [Number, Number, Number, Number] {
-        if (f.gauge) {
-            return [0, 0, f.width, f.height];
-        }
-        return [f.plotX - pad, f.plotY - pad, f.plotW + 2 * pad, f.plotH + 1 + 2 * pad];
     }
 
     // The local time of a minute, as the end labels need it: [day of week 1 (Sunday) to 7,

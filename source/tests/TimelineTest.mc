@@ -99,55 +99,6 @@ class TimelineTest {
         return true;
     }
 
-    // §14.2: the always-on mask covers every point the plot's line can reach, half its width
-    // included, and through it no pixel of the box is lit two minutes running.
-    (:test)
-    static function theAlwaysOnMaskCoversThePlotsLine(logger as Test.Logger) as Boolean {
-        var pad = 2;
-        for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
-            var f = Layout.frame(416, 416, layout, false);
-            var box = Timeline.lowPowerBox(f, pad);
-            var half = (Geometry.stroke(Timeline.AOD_W, f.s) + 1) / 2;
-            for (var period = Period.HOUR; period <= Period.WEEK; period++) {
-                var w = Period.window(period, NOW, NOW - 642, NOW + 798);
-                for (var k = 0; k < w.n; k++) {
-                    for (var v = 40; v <= 200; v += 160) {
-                        var x;
-                        var y;
-                        if (f.gauge) {
-                            var p = Timeline.point(f.cx, f.cy, Timeline.midAngle(w.n, k), Timeline.radius(v, 40, 200, f.gaugeR, f.gaugeD, 3));
-                            x = p[0];
-                            y = p[1];
-                        } else {
-                            x = Timeline.centreX(f.plotX, f.plotW, w.n, k);
-                            y = Timeline.y(v, 40, 200, f.plotY, f.plotH);
-                        }
-                        if (x - half < box[0] || x + half > box[0] + box[2] || y - half < box[1] || y + half > box[1] + box[3]) {
-                            Test.assertMessage(false, "bucket " + k + " at " + v + " outside the mask");
-                            return false;
-                        }
-                    }
-                }
-            }
-            // The mask's phase over the box, as Face.mask tiles it from (checkerOrigin, box.y): a
-            // pixel is black where (x - origin) + (y - box.y) is even.
-            for (var minute = 1000; minute < 1002; minute++) {
-                var ox = Scene.checkerOrigin(box[0], box[1], minute);
-                for (var y = box[1]; y < box[1] + box[3]; y += 37) {
-                    for (var x = box[0]; x < box[0] + box[2]; x += 23) {
-                        var lit = ((x - ox) + (y - box[1])) % 2 != 0;
-                        var litNext = ((x - Scene.checkerOrigin(box[0], box[1], minute + 1)) + (y - box[1])) % 2 != 0;
-                        if (lit != ((x + y + minute) % 2 == 0) || (lit && litNext)) {
-                            Test.assertMessage(false, "pixel " + x + ", " + y + " lit against the rule");
-                            return false;
-                        }
-                    }
-                }
-            }
-        }
-        return true;
-    }
-
     // §8.1's end labels, as the simulator's ends().
     (:test)
     static function theTextsAtTheEnds(logger as Test.Logger) as Boolean {
@@ -215,8 +166,8 @@ class TimelineTest {
     }
 
     // Every period, theme and layout drawn end to end into a small buffer, with a full history,
-    // a gappy one, an empty one and none yet, awake and in always-on, in every colour set and on
-    // both display types: nothing throws. What it looks like is the owner's to judge.
+    // a gappy one, an empty one and none yet, in every colour set and on both display types:
+    // nothing throws. What it looks like is the owner's to judge.
     (:test)
     static function everyTimelineDrawsInTheCentre(logger as Test.Logger) as Boolean {
         return drawAll(Layout.CENTRE);
@@ -262,11 +213,6 @@ class TimelineTest {
                     p.ends = ["TUE 11:00", "WED 11:00"];
                     p.marks = Timeline.marks(w, [midnight + 360] as Array<Number>);
                     p.awake(dc, frame.gauge);
-                    if (frame.gauge) {
-                        p.gaugeLowPower(dc);
-                    } else {
-                        p.centreLowPower(dc);
-                    }
                 }
             }
         }

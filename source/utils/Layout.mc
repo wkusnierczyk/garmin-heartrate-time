@@ -55,6 +55,12 @@ module Layout {
     const TIME_SIZE = 0.125;
     const LABEL_SIZE = 0.0625;
     const DATE_SIZE = 0.053;
+    // §14.2: always-on's figures, 90 at 416, and AM/PM and BPM there, 45 (the owner's pick,
+    // 2026-12-04, #67), to five places so that they round as the scaler rounds 90 x s / 416 and
+    // 45 x s / 416 on every screen (tools/check-font-config.py). The block takes its em from its
+    // fonts, never from these.
+    const ALWAYS_ON_SIZE = 0.21635;
+    const ALWAYS_ON_LABEL_SIZE = 0.10817;
     // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
     // half size x 0.75 + 4).
     const LABEL_DROP = 0.058;

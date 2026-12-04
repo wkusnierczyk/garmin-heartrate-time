@@ -24,10 +24,9 @@ module Colours {
     const NO_RATE = 0x777777;       // the dashes of a missing heart rate
     const NO_RATE_MIP = 0xAAAAAA;
     const NO_HEART = 0x555555;      // its heart, on both display types
-    const ALWAYS_ON = 0x8A8A8A;     // the always-on time and the plot's line
+    const ALWAYS_ON = 0xA8A8A8;     // everything always-on draws (owner's pick, 2026-12-04, #67)
     const TICK = 0x5F6763;          // ticks, disks, the ruler
     const BASELINE = 0x3A3F3C;      // the baseline and the base arc
-    const BASELINE_AOD = 0x2A2A2A;  // the same, in always-on
     const LINES_MIP = 0x555555;     // all of those on MIP (§10.3)
     // The day's "now" mark (#75): a red disk, the red of the highest's symbol; on MIP the
     // palette's red.

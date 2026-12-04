@@ -33,7 +33,7 @@ class DevView extends Face {
         Face.initialize();
     }
 
-    function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
+    function lineSample(is24Hour as Boolean) as [String, String, Number?] or Null {
         if (!_sampled) {
             return null;
         }

@@ -243,7 +243,8 @@ class StatsDrawnTest {
     // and drawn directly, on AMOLED and on MIP, and the face's own drawStats (StatsFace answers
     // only for its fonts) draws the plot data's lowest, average and highest, in that order, with
     // the derived colouring and the display's colours; never while hidden (Premium's default), for
-    // an empty history, while the data is being built, or in always-on.
+    // an empty history, or while the data is being built. (In always-on the plot is not drawn at
+    // all: LowPowerTest.)
     (:test)
     static function plotAsksForItWhenShown(logger as Test.Logger) as Boolean {
         var d = PlotTest.dc();
@@ -297,9 +298,6 @@ class StatsDrawnTest {
                     }
                     Test.assertMessage(drawn.equals(digits), what + ": drew " + drawn + ", not " + digits);
                 }
-                face.calls = 0;
-                plot.drawLowPower(d, frame, s, NOW, 0, false);
-                Test.assertEqualMessage(face.calls, 0, "never in always-on");
             }
         }
         // An empty history, and the data being built: no call.

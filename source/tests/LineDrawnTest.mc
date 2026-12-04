@@ -101,8 +101,8 @@ class RecordingFace extends Face {
 // time's cells, the heart, the heart rate's cells) is centred on cx within a pixel; every
 // glyph is drawn centred and inside its cell, on the line's baseline; AM/PM ends at the
 // minutes' right edge, BPM at the heart rate's and the date at the minutes', on their own
-// baselines; AM/PM and BPM are in the line labels' font, the date in the date's. Always-on: the
-// time centred alone, AM/PM ending at the minutes, and everything drawn inside the mask's box.
+// baselines; AM/PM and BPM are in the line labels' font, the date in the date's. (Always-on draws
+// a block of its own: LowPowerTest.)
 (:test)
 class LineDrawnTest {
 
@@ -138,11 +138,11 @@ class LineDrawnTest {
     // (after checking that each is centred inside its cell); the heart by its polygon.
     static function drawn(
         dc as Graphics.Dc, face as RecordingFace, op as LineLayout.Op, base as Number,
-        fonts as Array<Graphics.FontType>, w as LineLayout.Widths, lowPower as Boolean, what as String,
+        fonts as Array<Graphics.FontType>, w as LineLayout.Widths, what as String,
         problems as Array<String>
     ) as [Number, Number] {
         face.reset();
-        face.drawOps(dc, [op] as Array<LineLayout.Op>, w, fonts, 72, lowPower);
+        face.drawOps(dc, [op] as Array<LineLayout.Op>, w, fonts, 72);
         var name = what + " role " + op.role;
         if (op.kind == LineLayout.HEART) {
             if (face.hearts.size() != 1 || face.texts.size() != 0) {
@@ -236,11 +236,11 @@ class LineDrawnTest {
             problems.add(what + ": the parts");
             return;
         }
-        var te = drawn(dc, face, t, f.lineBase, fonts, w, false, what, problems);
-        var he = drawn(dc, face, h, f.lineBase, fonts, w, false, what, problems);
-        var re = drawn(dc, face, r, f.lineBase, fonts, w, false, what, problems);
-        var be = drawn(dc, face, b, f.lineLabelBase, fonts, w, false, what, problems);
-        var de = drawn(dc, face, d, f.dateBase, fonts, w, false, what, problems);
+        var te = drawn(dc, face, t, f.lineBase, fonts, w, what, problems);
+        var he = drawn(dc, face, h, f.lineBase, fonts, w, what, problems);
+        var re = drawn(dc, face, r, f.lineBase, fonts, w, what, problems);
+        var be = drawn(dc, face, b, f.lineLabelBase, fonts, w, what, problems);
+        var de = drawn(dc, face, d, f.dateBase, fonts, w, what, problems);
         var lo = (he[0] < te[0]) ? he[0] : te[0];
         var hi = (re[1] > he[1]) ? re[1] : he[1];
         logger.debug(what + ": line " + lo + ".." + hi + " about cx " + f.cx + ", BPM " + be[0] + ".." + be[1]
@@ -255,7 +255,7 @@ class LineDrawnTest {
             problems.add(what + ": the date ends at " + de[1] + ", not at the minutes' " + te[1]);
         }
         if (m != null) {
-            var ae = drawn(dc, face, m, f.lineLabelBase, fonts, w, false, what, problems);
+            var ae = drawn(dc, face, m, f.lineLabelBase, fonts, w, what, problems);
             if (ae[1] != te[1] || ae[0] < te[0]) {
                 problems.add(what + ": AM/PM " + ae[0] + ".." + ae[1] + " does not end at the minutes' " + te[1]);
             }
@@ -311,83 +311,6 @@ class LineDrawnTest {
         }
         Test.assertEqualMessage(problems.size(), 0, problems.toString());
         return true;
-    }
-
-    (:test)
-    static function inAlwaysOnTheTimeIsCentredAndAmOrPmAligned(logger as Test.Logger) as Boolean {
-        var dc = measuringDc();
-        if (dc == null) {
-            Test.assertMessage(false, "no buffered bitmap for the fonts' measures");
-            return false;
-        }
-        var fonts = loadFonts();
-        var w = Face.measure(dc, fonts[0], fonts[1], fonts[2], fonts[4]);
-        var face = new RecordingFace();
-        var settings = System.getDeviceSettings();
-        var times = ["9:52", "10:08", "09:52", "20:08"] as Array<String>;
-        var meridiems = ["AM", "PM", null, null] as Array<String?>;
-        var problems = [] as Array<String>;
-        for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
-            var f = Layout.frame(settings.screenWidth, settings.screenHeight, layout, true);
-            for (var i = 0; i < times.size(); i++) {
-                var what = "always-on " + (f.gauge ? "gauge " : "centre ") + times[i];
-                var ops = LineLayout.lowPower(f.cx, f.lineBase, f.lineLabelBase, times[i], meridiems[i], w);
-                var t = find(ops, LineLayout.TIME);
-                var m = find(ops, LineLayout.MERIDIEM);
-                if (t == null || ops.size() != ((meridiems[i] != null) ? 2 : 1)) {
-                    problems.add(what + ": the parts");
-                    continue;
-                }
-                var te = drawn(dc, face, t, f.lineBase, fonts, w, true, what, problems);
-                if ((te[0] + te[1] - 2 * f.cx).abs() > 2) {
-                    problems.add(what + ": the time " + te[0] + ".." + te[1] + " not centred on " + f.cx);
-                }
-                if (m != null) {
-                    var ae = drawn(dc, face, m, f.lineLabelBase, fonts, w, true, what, problems);
-                    if (ae[1] != te[1]) {
-                        problems.add(what + ": AM/PM ends at " + ae[1] + ", not at the minutes' " + te[1]);
-                    }
-                    var box = LineLayout.extent(ops, w);
-                    if (box[0] > ae[0] || box[1] < ae[1] || box[0] > te[0] || box[1] < te[1]) {
-                        problems.add(what + ": the mask's box " + box[0] + ".." + box[1] + " misses a part");
-                    }
-                }
-                masked(dc, face, ops, fonts, w, what, problems);
-            }
-        }
-        Test.assertEqualMessage(problems.size(), 0, problems.toString());
-        return true;
-    }
-
-    // §14.2: every text the always-on line draws, its whole box (its width in its font by its
-    // justification, its font's height from its top), lies inside the box the face masks over the
-    // time (LineLayout.lowPowerBox), even unpadded: a pixel outside it would stay lit all minute
-    // after minute, and the burn-in protector blanks the screen after three.
-    static function masked(
-        dc as Graphics.Dc, face as RecordingFace, ops as Array<LineLayout.Op>, fonts as Array<Graphics.FontType>,
-        w as LineLayout.Widths, what as String, problems as Array<String>
-    ) as Void {
-        var timeFont = fonts[Face.fontFor(LineLayout.TIME)];
-        var labelFont = fonts[Face.fontFor(LineLayout.MERIDIEM)];
-        var box = LineLayout.lowPowerBox(ops, w,
-            [Graphics.getFontAscent(timeFont), dc.getFontHeight(timeFont)] as [Number, Number],
-            [Graphics.getFontAscent(labelFont), dc.getFontHeight(labelFont)] as [Number, Number], 0);
-        face.reset();
-        face.drawOps(dc, ops, w, fonts, null, true);
-        if (face.texts.size() == 0) {
-            problems.add(what + ": nothing drawn");
-        }
-        for (var i = 0; i < face.texts.size(); i++) {
-            var t = face.texts[i];
-            var width = dc.getTextWidthInPixels(t.text, t.font);
-            var left = (t.justify == Graphics.TEXT_JUSTIFY_RIGHT) ? t.x - width
-                : (t.justify == Graphics.TEXT_JUSTIFY_CENTER) ? t.x - width / 2 : t.x;
-            var bottom = t.top + dc.getFontHeight(t.font);
-            if (left < box[0] || left + width > box[0] + box[2] || t.top < box[1] || bottom > box[1] + box[3]) {
-                problems.add(what + ": '" + t.text + "' at " + left + "," + t.top + ".." + (left + width) + "," + bottom
-                    + " outside the mask's box " + box.toString());
-            }
-        }
     }
 
 }
