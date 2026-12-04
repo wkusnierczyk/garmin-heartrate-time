@@ -16,10 +16,11 @@ class SettingsMenuTest {
 
     // Codex on #74, second round: the settings view running without the face (no getInitialView)
     // still tries a switch it could not store again when the app stops. Here a clearing is pending;
-    // the app's onStop stores its floor. What it writes to storage is put back.
+    // the app's onStop stores its floor. A new App, not the running one, whose getInitialView the
+    // test runner has called. What it writes to storage is put back.
     (:test)
     static function theSettingsViewAloneRetriesAtStop(logger as Test.Logger) as Boolean {
-        var app = Application.getApp() as App;
+        var app = new App();
         var source = Recording.source;
         var k = Storage.getValue(Recorder.KEEP_FLOOR);
         var t = Storage.getValue(Recorder.ERASURES);
