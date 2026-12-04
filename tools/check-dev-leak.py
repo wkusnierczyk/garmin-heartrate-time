@@ -63,6 +63,7 @@ MIN_LENGTH = 6
 # Strings of the development build that a store build may hold too, each for a reason.
 ALLOWED = {
     'Edition': 'the menu label is also the name of the Edition module, which a debug build lists',
+    'Recorder': 'the measurements screen\'s title is also the name of the Recorder class, which a debug build lists',
 }
 
 fail = []

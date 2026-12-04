@@ -3,6 +3,8 @@ using Toybox.Application.Properties;
 import Toybox.Lang;
 
 
+// (:background): the recorder's service reads Record history and Clear history through it.
+(:background)
 module PropertyUtils {
 
     // Typed with Properties.ValueType, which is what Properties.getValue returns and

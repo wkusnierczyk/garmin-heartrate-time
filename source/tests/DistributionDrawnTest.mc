@@ -319,6 +319,11 @@ class DistributionDrawnTest {
             && face.texts[0].justify == Graphics.TEXT_JUSTIFY_CENTER && face.texts[0].x == f.plotX + f.plotW / 2,
             "recording starts now, centred in the plot");
         Test.assertMessage(face.rects.size() == 1 && face.rects[0].colour == Colours.BASELINE, "and the baseline");
+        var off = dataOf([] as Array<Number>);
+        off.off = true;
+        draw(face, dc, f, off, Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, font);
+        Test.assertMessage(face.texts.size() == 1 && face.texts[0].text.equals(Timeline.OFF_TEXT),
+            "with Record history off: recording is off (§13)");
         draw(face, dc, f, null, Distribution.ZONES, Distribution.FIXED, Colours.DEFAULT_ZONES, font);
         Test.assertMessage(face.texts.size() == 0 && face.rects.size() == 1, "being built: the baseline alone");
         return true;

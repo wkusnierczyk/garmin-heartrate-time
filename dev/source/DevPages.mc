@@ -134,7 +134,7 @@ module DevPages {
 
     enum {
         CALLS, SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, DEPTH,
-        SUMMARIES,
+        SUMMARIES, RECORDER, STORE,
         COUNT
     }
 
@@ -272,35 +272,51 @@ module DevPages {
                 var pr = s.probes;
                 out.add("372 " + probeLine(pr, DevStats.PAGE_CODE));
                 out.add("m " + DevText.signed(pr[DevStats.PAGE_WRITE_MEM]) + " " + DevText.signed(pr[DevStats.PAGE_READ_MEM]));
-                out.add("5000 " + probeLine(pr, DevStats.BIG_CODE));
-                out.add("m " + DevText.signed(pr[DevStats.BIG_WRITE_MEM]) + " " + DevText.signed(pr[DevStats.BIG_READ_MEM]));
                 out.add("lease " + probeLine(pr, DevStats.LEASE_CODE));
                 out.add("wd try " + pr[DevStats.WATCHDOG_TRYING] + " ok " + pr[DevStats.WATCHDOG_PASSED]
                     + " n" + pr[DevStats.WATCHDOG_SAMPLES]);
                 out.add("wd @" + DevText.stamp(pr[DevStats.WATCHDOG_TIME]));
                 break;
             case DEPTH:
-                out.add(title + "Depth, walk");
+                out.add(title + "Depth");
                 out.add("dep " + DevText.code(c[DevStats.DEPTH_CODE]) + " @" + DevText.clock(c[DevStats.DEPTH_TIME]));
                 out.add("old " + DevText.minutesAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_OLDEST])
                     + " new " + DevText.secondsAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_NEWEST]));
                 out.add("m " + DevText.signed(c[DevStats.DEPTH_MEMORY]));
-                var f = Hist.FULL * Hist.SIZE;
-                var h = s.history;
-                var walked = s.probes[DevStats.FULL_STATE];
-                if (walked == DevStats.FULL_STARTED) {
-                    // Under way, or found so after a restart: the walk ended the face.
-                    out.add(s.walking() ? "walk running" : "walk DID NOT END");
-                    out.add("calls " + s.probes[DevStats.FULL_CALLS]);
-                    out.add("@" + DevText.stamp(s.probes[DevStats.FULL_STARTED_AT]));
-                    break;
-                }
-                out.add("walk " + ((walked == DevStats.FULL_DONE) ? "done"
-                    : ((walked == DevStats.FULL_THREW) ? "threw" : "not run")) + " n" + h[f + Hist.N]);
-                out.add("old " + DevText.minutesAgo(h[f + Hist.TIME], h[f + Hist.OLDEST]) + " med " + h[f + Hist.MEDIAN]);
-                out.add("max " + h[f + Hist.MAX_GAP] + " inv " + h[f + Hist.INVALID]);
-                out.add(s.probes[DevStats.FULL_CALLS] + " calls " + h[f + Hist.MS] + "ms");
-                out.add("@" + DevText.stamp(h[f + Hist.TIME]));
+                break;
+            case RECORDER:
+                // The face's recorder (#15): its runs, the last one's read, its writes and the
+                // memory around them, retention, and the rebuilds of the plot data.
+                out.add(title + "Recorder");
+                var rf = s.recorder;
+                out.add("run " + rf[DevRec.RUNS] + " @" + DevText.clock(rf[DevRec.LAST_RUN]) + " g" + rf[DevRec.GAVE_WAY]);
+                out.add(DevRec.outcome(rf[DevRec.OUTCOME]) + " " + rf[DevRec.RUN_MS] + "ms lag " + rf[DevRec.LAG]);
+                out.add("rd " + rf[DevRec.ASKED] + "/" + rf[DevRec.WALKED] + " pl " + rf[DevRec.PLACED]);
+                out.add("mx " + rf[DevRec.MOST_WALKED] + " t " + rf[DevRec.ERASURE_COUNT]);
+                out.add("wr " + rf[DevRec.WRITES] + " " + rf[DevRec.WRITE_MS] + "ms mx " + rf[DevRec.WRITE_MS_MAX]);
+                out.add("fr " + rf[DevRec.FREE] + " mn " + rf[DevRec.FREE_MIN]);
+                out.add("sk " + rf[DevRec.SKIPPED] + " er " + rf[DevRec.ERASURES] + " sw " + rf[DevRec.SWEEPS]);
+                out.add("rb " + rf[DevRec.REBUILDS] + " u" + rf[DevRec.REBUILD_STEPS] + " " + rf[DevRec.REBUILD_MS] + "/"
+                    + rf[DevRec.STEP_MS_MAX] + "ms");
+                break;
+            case STORE:
+                // What the store holds, read when the page was shown, and the service's recorder.
+                out.add(title + "Store");
+                var st = s.stored;
+                out.add("pg " + st[DevRec.PAGES] + " " + (st[DevRec.PAGES] * Page.SIZE) + "B bad " + st[DevRec.OTHER]);
+                out.add("min " + st[DevRec.MINUTES] + " " + DevRec.flag(st[DevRec.OLDEST]) + "-"
+                    + DevRec.flag(st[DevRec.NEWEST]) + "m");
+                out.add("k " + DevRec.floor(st[DevRec.KEEP]) + " c " + DevRec.floor(st[DevRec.COPY]));
+                out.add("o " + DevRec.floor(st[DevRec.OFF_SINCE]) + " q" + DevRec.flag(st[DevRec.CLEARED]) + " w"
+                    + DevRec.flag(st[DevRec.WATCH]) + " d" + DevRec.flag(st[DevRec.DENSE]) + " v"
+                    + DevRec.flag(st[DevRec.VERSION]));
+                var sr = s.serviceRecorder;
+                out.add("bg " + DevText.clock(sr[DevRecService.TIME]) + " " + DevRec.outcome(sr[DevRecService.OUTCOME])
+                    + " " + sr[DevRecService.MS]);
+                out.add("bg rd " + sr[DevRecService.ASKED] + "/" + sr[DevRecService.WALKED] + " pl " + sr[DevRecService.PLACED]);
+                out.add("bg wr " + sr[DevRecService.WRITTEN] + " er " + sr[DevRecService.ERASED] + " sk "
+                    + sr[DevRecService.SKIPPED]);
+                out.add("bg fr " + sr[DevRecService.FREE_MIN] + " " + sr[DevRecService.WRITE_MS] + "ms");
                 break;
             case SUMMARIES:
                 out.add(title + "Summaries");

@@ -38,10 +38,13 @@ module Now {
         return flag;
     }
 
-    // The plot's input: the system's heart-rate history, until the recorder (#15).
+    // The plot's input: the face's own recording (#15), which the settings menu and the app's
+    // callbacks reach through Recording.
     (:live)
     function plotSource() as PlotSource {
-        return new HistorySource();
+        var source = new RecorderSource(new StorageStore(), new SensorHistoryOpener());
+        Recording.source = source;
+        return source;
     }
 
     (:live)

@@ -1,4 +1,3 @@
-using Toybox.Application.Properties;
 using Toybox.Graphics;
 using Toybox.System;
 using Toybox.Test;
@@ -7,10 +6,9 @@ using Toybox.WatchUi;
 import Toybox.Lang;
 
 
-// The Line sample and the fit of the settled line (#43): the sample's stepping, the widest
-// time and heart rate from the glyphs' widths, the fit's arithmetic by hand, and with the
-// real fonts the widest line's width and its overrun or spare in both layouts, in 12 and 24
-// hours, on the screen the suite runs on. The other screen families are worked out from their
+// The fit of the settled line (#43): its arithmetic by hand, and with the real fonts the widest
+// line's width and its overrun or spare in both layouts, in 12 and 24 hours, on the screen the
+// suite runs on. The other screen families are worked out from their
 // bitmaps by tools/check-font-config.py, which reads FIT below and must find the same figures
 // at 416 x 416 (DevLineFit).
 //
@@ -26,42 +24,6 @@ module DevLineFit {
 
 (:test)
 class DevLineTest {
-
-    (:test)
-    static function theSampleSteps(logger as Test.Logger) as Boolean {
-        Test.assertEqual(DevLine.sampleLabel(0), "Current time");
-        Test.assertEqual(DevLine.sampleLabel(1), "Widest line");
-        var stored = PropertyUtils.getPropertyElseDefault(DevLine.SAMPLE_PROPERTY, 0);
-        Properties.setValue(DevLine.SAMPLE_PROPERTY, 0);
-        Test.assertEqualMessage(DevLine.nextSample(), 1, "select shows the widest line");
-        Test.assertEqualMessage(DevLine.nextSample(), 0, "and the time again");
-        Properties.setValue(DevLine.SAMPLE_PROPERTY, 7);
-        Test.assertEqualMessage(DevLine.sample(), 0, "a value out of range is the current time");
-        Properties.setValue(DevLine.SAMPLE_PROPERTY, stored);
-        return true;
-    }
-
-    // The widest time and heart rate from made-up glyph widths, digit d at index d: in 12
-    // hours 10 to 12, in 24 hours 00 to 23, the minutes 00 to 59, the heart rate 100 to 254.
-    (:test)
-    static function theWidestSampleIsPickedFromTheGlyphs(logger as Test.Logger) as Boolean {
-        var digits = [20, 10, 21, 22, 19, 23, 18, 24, 25, 17] as Array<Number>;
-        // 12: 10 + 21 = 31 beats 10 (30) and 11 (20); 5 is the widest tens of minutes, 8 the widest unit.
-        Test.assertEqual(DevLine.widestTime(digits, false), "12:58");
-        // 08: 20 + 25 = 45 beats 1x (35) and 2x (21 + 22 at most, 23 being the last 2x hour).
-        Test.assertEqual(DevLine.widestTime(digits, true), "08:58");
-        // 238: 21 + 22 + 25 = 68; 25x stops at 254, and 1xx has the narrow 1.
-        Test.assertEqual(DevLine.widestRate(digits), 238);
-        var same = [20, 20, 20, 20, 20, 20, 20, 20, 20, 20] as Array<Number>;
-        Test.assertEqual(DevLine.widestTime(same, false), "10:00");
-        Test.assertEqual(DevLine.widestTime(same, true), "00:00");
-        Test.assertEqual(DevLine.widestRate(same), 100);
-        var nine = [10, 10, 10, 10, 10, 10, 10, 10, 10, 30] as Array<Number>;
-        Test.assertEqual(DevLine.widestTime(nine, false), "10:09");
-        Test.assertEqual(DevLine.widestTime(nine, true), "09:09");
-        Test.assertEqual(DevLine.widestRate(nine), 199);
-        return true;
-    }
 
     // The fit by hand at 416, with LineLayoutTest's measures: the widest line is "00:00" (or
     // "10:00" PM), 120 + 14 + 39 + 5 + 78 = 256 wide, from 80 to 336, BPM under its right end
