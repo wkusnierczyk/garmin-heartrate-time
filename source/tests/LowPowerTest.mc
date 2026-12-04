@@ -3,31 +3,39 @@ using Toybox.Math;
 using Toybox.System;
 using Toybox.Test;
 using Toybox.Time;
+using Toybox.WatchUi;
 
 import Toybox.Lang;
 
 
 // The face in always-on, driven through its own onUpdate after onEnterSleep, with settings, a
-// plot source and a time and heart rate of the test's own (lineSample), its texts and heart
-// recorded (RecordingFace) and the boxes it masks recorded at its one masking call
-// (Face.maskAt).
+// plot source, a clock mode and a time and heart rate of the test's own (clock24, lineSample),
+// its texts and heart recorded (RecordingFace) and the boxes it masks recorded at its one
+// masking call (Face.maskAt), with whatever is drawn after a mask counted.
 (:test)
 class LowPowerFace extends RecordingFace {
 
     var masks as Array<[Number, Number, Number, Number]> = [] as Array<[Number, Number, Number, Number]>;
+    var afterMask as Number = 0;
     private var _given as Settings;
     private var _sample as [String, String, Number?];
+    private var _is24 as Boolean;
 
-    function initialize(settings as Settings, sample as [String, String, Number?]) {
+    function initialize(settings as Settings, sample as [String, String, Number?], is24 as Boolean) {
         RecordingFace.initialize();
         _given = settings;
         _sample = sample;
+        _is24 = is24;
         // Five hours of made-up minutes up to now, read in one step (PlotTest's FakeSource).
         _plot = new Plot(new FakeSource(Time.now().value() / 60 - 300, 3), new Period.Clock());
     }
 
     function readSettings() as Settings {
         return _given;
+    }
+
+    function clock24() as Boolean {
+        return _is24;
     }
 
     function lineSample(is24Hour as Boolean) as [String, String, Number?] or Null {
@@ -37,14 +45,26 @@ class LowPowerFace extends RecordingFace {
     function maskAt(dc as Graphics.Dc, x as Number, y as Number, w as Number, h as Number, minute as Number) as Void {
         masks.add([x, y, w, h] as [Number, Number, Number, Number]);
     }
+
+    function drawTextAt(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
+        justify as Number) as Void {
+        afterMask += (masks.size() > 0) ? 1 : 0;
+        RecordingFace.drawTextAt(dc, x, top, font, text, justify);
+    }
+
+    function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {
+        afterMask += (masks.size() > 0) ? 1 : 0;
+        RecordingFace.fillPolygonAt(dc, points);
+    }
 }
 
 
 // §14.2 (#67): in always-on the face draws the time over the heart rate, AM or PM and BPM after
-// them and a heart before the heart rate, all in the always-on grey and the always-on fonts,
-// centred on the screen, the same block in every layout and for every plot; nothing of the
-// plot; and masks exactly the block's box, padded by Face.MASK_PAD, once. So every pixel it
-// lights lies under the checkerboard, and none is lit two minutes running.
+// them and a heart before the heart rate, all in the always-on grey and the always-on fonts, the
+// same block in every layout and for every plot, never moving within a clock mode and centred on
+// its widest form; nothing of the plot; and then masks exactly the block's box, padded by
+// Face.MASK_PAD, once, with nothing drawn after it. So every pixel it lights lies under the
+// checkerboard, and none is lit two minutes running.
 (:test)
 class LowPowerTest {
 
@@ -63,9 +83,10 @@ class LowPowerTest {
         return false;
     }
 
-    // On a 416 buffer, in both layouts and for both plots, with low/avg/high on and off, for the
-    // mock's sample (10:08 and 172 bpm), a narrow time under a wide heart rate (9:52, 72), 24-hour
-    // times and no reading (--). AM or PM is drawn on a 12-hour simulator only.
+    // On a 416 buffer, in both layouts and for both plots, with low/avg/high on and off, in both
+    // clock modes: the widest forms (10:08 and 172; 08:08 and 172, 09:52 and no reading), a
+    // narrow time under a wide heart rate with the heart leftmost (9:52 and 172), a narrow heart
+    // rate (72), no reading (--), and PM.
     (:test)
     static function inAlwaysOnTheBlockAloneUnderTheMask(logger as Test.Logger) as Boolean {
         var buffer = Graphics.createBufferedBitmap({ :width => 416, :height => 416 }).get();
@@ -74,36 +95,50 @@ class LowPowerTest {
             return false;
         }
         var dc = (buffer as Graphics.BufferedBitmap).getDc();
-        var is24 = System.getDeviceSettings().is24Hour;
         var settings = System.getDeviceSettings();
         var s = Geometry.side(settings.screenWidth, settings.screenHeight);
-        var figureEm = LayoutTest.scalerSize(Layout.ALWAYS_ON_SIZE, s);
-        var labelEm = LayoutTest.scalerSize(Layout.ALWAYS_ON_LABEL_SIZE, s);
-        var cap = Layout.cap(figureEm);
-        var samples = [["10:08", "AM", 172], ["9:52", "PM", 72], ["22:08", "PM", 108], ["09:52", "AM", null],
-                       ["12:59", "PM", null]] as Array<[String, String, Number?]>;
+        var ids = Face.alwaysOnFontIds();
+        var m = Face.measureAlwaysOn(dc, WatchUi.loadResource(ids[0]) as Graphics.FontType,
+            WatchUi.loadResource(ids[1]) as Graphics.FontType);
+        var ems = [LayoutTest.scalerSize(Layout.ALWAYS_ON_SIZE, s), LayoutTest.scalerSize(Layout.ALWAYS_ON_LABEL_SIZE, s)]
+            as [Number, Number];
+        // [time, AM or PM, heart rate, whether it is a widest form]
+        var twelve = [["10:08", "AM", 172, true], ["9:52", "AM", 172, false], ["9:52", "PM", 72, false],
+                      ["12:59", "PM", null, true], ["1:00", "PM", null, false]] as Array<Array>;
+        var twentyFour = [["08:08", "", 172, true], ["09:52", "", null, true], ["22:08", "", 108, false],
+                          ["20:08", "", 72, false]] as Array<Array>;
         var plots = [Settings.PLOT_TIMELINE, Settings.PLOT_TIMELINE, Settings.PLOT_DISTRIBUTION] as Array<Number>;
         var layouts = [Layout.GAUGE, Layout.CENTRE, Layout.CENTRE] as Array<Number>;
         var problems = [] as Array<String>;
-        for (var k = 0; k < samples.size(); k++) {
-            var first = null as String?;
-            var sample = samples[k];
-            for (var c = 0; c < plots.size(); c++) {
-                for (var stats = 0; stats <= 1; stats++) {
-                    var set = new Settings();
-                    set.plot = plots[c];
-                    set.layout = layouts[c];
-                    set.showStats = stats == 1;
-                    var face = new LowPowerFace(Settings.derive(set, true), sample);
-                    face.onEnterSleep();
-                    face.onUpdate(dc);
-                    var what = sample[0] + " " + sample[2] + ", " + (layouts[c] == Layout.GAUGE ? "gauge" : "centre")
-                        + " plot " + plots[c] + " stats " + stats;
-                    var drawn = check(dc, face, sample, is24, figureEm, labelEm, cap, what, problems);
-                    if (first == null) {
-                        first = drawn;
-                    } else if (!drawn.equals(first)) {
-                        problems.add(what + ": not the block drawn in the first layout");
+        for (var mode = 0; mode < 2; mode++) {
+            var is24 = mode == 1;
+            var cases = is24 ? twentyFour : twelve;
+            var anchor = null as String?;
+            for (var k = 0; k < cases.size(); k++) {
+                var first = null as String?;
+                var sample = [cases[k][0], cases[k][1], cases[k][2]] as [String, String, Number?];
+                for (var c = 0; c < plots.size(); c++) {
+                    for (var stats = 0; stats <= 1; stats++) {
+                        var set = new Settings();
+                        set.plot = plots[c];
+                        set.layout = layouts[c];
+                        set.showStats = stats == 1;
+                        var face = new LowPowerFace(Settings.derive(set, true), sample, is24);
+                        face.onEnterSleep();
+                        face.onUpdate(dc);
+                        var what = (is24 ? "24h " : "12h ") + sample[0] + " " + sample[2] + ", "
+                            + (layouts[c] == Layout.GAUGE ? "gauge" : "centre") + " plot " + plots[c] + " stats " + stats;
+                        var drawn = check(dc, face, sample, is24, cases[k][3] as Boolean, m, ems, what, problems);
+                        if (first == null) {
+                            first = drawn[0];
+                        } else if (!drawn[0].equals(first)) {
+                            problems.add(what + ": not the block drawn in the first layout");
+                        }
+                        if (anchor == null) {
+                            anchor = drawn[1];
+                        } else if (!drawn[1].equals(anchor)) {
+                            problems.add(what + ": the block moved: " + drawn[1] + ", not " + anchor);
+                        }
                     }
                 }
             }
@@ -113,26 +148,28 @@ class LowPowerTest {
         return true;
     }
 
-    // The checks of one face's always-on update; returns what it drew as one text.
+    // The checks of one face's always-on update; returns what it drew as one text, and where its
+    // figures end and its labels' ink starts.
     static function check(
-        dc as Graphics.Dc, face as LowPowerFace, sample as [String, String, Number?], is24 as Boolean, figureEm as Number,
-        labelEm as Number, cap as Number, what as String, problems as Array<String>
-    ) as String {
+        dc as Graphics.Dc, face as LowPowerFace, sample as [String, String, Number?], is24 as Boolean, widest as Boolean,
+        m as AlwaysOn.Measures, ems as [Number, Number], what as String, problems as Array<String>
+    ) as [String, String] {
         var masks = face.masks;
         if (masks.size() != 1) {
             problems.add(what + ": " + masks.size() + " boxes masked, not 1");
-            return "";
+            return ["", ""];
+        }
+        if (face.afterMask != 0) {
+            problems.add(what + ": " + face.afterMask + " drawn after the mask");
         }
         if (face.rects.size() != 0 || face.plot().lastAction != Plot.NONE) {
             problems.add(what + ": something of the plot drawn");
         }
         if (face.hearts.size() != 1) {
             problems.add(what + ": " + face.hearts.size() + " hearts");
-            return "";
+            return ["", ""];
         }
-        var rate = HeartRate.text(sample[2]);
-        var meridiem = is24 ? "" : sample[1];
-        var want = sample[0] + meridiem + rate + "BPM";
+        var want = sample[0] + (is24 ? "" : sample[1]) + HeartRate.text(sample[2]) + "BPM";
         var got = "";
         var out = "";
         // The union of what was drawn: every text's box (its width in its font by its
@@ -142,7 +179,8 @@ class LowPowerTest {
         var top = 99999;
         var bottom = -99999;
         var figureBase = [] as Array<Number>;
-        var labelX = [] as Array<Number>;
+        var inkX = [] as Array<Number>;
+        var timeRight = 0;
         for (var i = 0; i < face.texts.size(); i++) {
             var t = face.texts[i];
             got += t.text;
@@ -159,17 +197,21 @@ class LowPowerTest {
             }
             var em = Layout.em(Graphics.getFontAscent(t.font));
             var label = t.text.length() > 1;
-            if (em != (label ? labelEm : figureEm)) {
+            if (em != (label ? ems[1] : ems[0])) {
                 problems.add(what + ": '" + t.text + "' at " + em + " px");
             }
             if (label) {
-                labelX.add(t.x);
+                // Where its ink starts: past its first letter's left bearing.
+                inkX.add(t.x + (t.text.equals("AM") ? m.leftA : m.leftBP));
             } else if (t.justify != Graphics.TEXT_JUSTIFY_CENTER) {
                 problems.add(what + ": '" + t.text + "' not centred in its cell");
             }
             var base = t.top + Graphics.getFontAscent(t.font);
             if (!label && figureBase.indexOf(base) < 0) {
                 figureBase.add(base);
+            }
+            if (!label && base == figureBase[0] && LineLayout.isDigit(t.text.toCharArray()[0])) {
+                timeRight = t.x - m.cell / 2 + m.cell;
             }
             lo = (left < lo) ? left : lo;
             hi = (left + width > hi) ? left + width : hi;
@@ -192,23 +234,25 @@ class LowPowerTest {
             problems.add(what + ": drew " + got + ", not " + want);
         }
         // The mask is exactly the block, padded.
-        var m = masks[0];
+        var mask = masks[0];
         var block = [lo - MASK_PAD, top - MASK_PAD, hi - lo + 2 * MASK_PAD, bottom - top + 2 * MASK_PAD];
-        if (!block.toString().equals(m.toString())) {
-            problems.add(what + ": masked " + m.toString() + ", not the block " + block.toString());
+        if (!block.toString().equals(mask.toString())) {
+            problems.add(what + ": masked " + mask.toString() + ", not the block " + block.toString());
         }
-        // Centred: across on what is drawn, down on the time's digits' top and the heart rate's
-        // baseline; the two baselines, and AM/PM and BPM in one column.
-        if ((lo + hi - 2 * (dc.getWidth() / 2)).abs() > 1) {
-            problems.add(what + ": drawn from " + lo + " to " + hi + ", not centred");
+        // The widest form centred across on what is drawn; every form centred down on the time's
+        // digits' top and the heart rate's baseline; AM/PM's and BPM's ink in one column, which
+        // starts GAP_LABELS after the widest last digit's ink.
+        if (widest && (lo + hi - 2 * (dc.getWidth() / 2)).abs() > 1) {
+            problems.add(what + ": the widest form drawn from " + lo + " to " + hi + ", not centred");
         }
-        if (figureBase.size() != 2 || (figureBase[0] - cap + figureBase[1] - 2 * (dc.getHeight() / 2)).abs() > 1) {
-            problems.add(what + ": the baselines " + figureBase.toString() + " not centred with the cap height " + cap);
+        if (figureBase.size() != 2 || (figureBase[0] - m.cap + figureBase[1] - 2 * (dc.getHeight() / 2)).abs() > 1) {
+            problems.add(what + ": the baselines " + figureBase.toString() + " not centred with the cap height " + m.cap);
         }
-        if (labelX.size() != (is24 ? 1 : 2) || (labelX.size() == 2 && labelX[0] != labelX[1])) {
-            problems.add(what + ": AM/PM and BPM at " + labelX.toString());
+        if (inkX.size() != (is24 ? 1 : 2) || (inkX.size() == 2 && inkX[0] != inkX[1])
+            || inkX[0] != timeRight - m.digitRight + m.gapLabels) {
+            problems.add(what + ": the labels' ink at " + inkX.toString() + ", the figures ending at " + timeRight);
         }
-        return out;
+        return [out, timeRight + "/" + ((inkX.size() > 0) ? inkX[inkX.size() - 1] : -1)];
     }
 
 }

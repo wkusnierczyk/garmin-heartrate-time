@@ -619,50 +619,90 @@ ok(fit416 is not None and fit416 == want416,
    f"the figures at 416 ({fit416}) must be DevLineTest.FIT's ({want416}), measured on the simulator")
 
 # ------------------------------------------------------------------ always-on
-# The always-on block (#67), the widest it can be, from each target's bitmaps with the face's own
-# arithmetic (AlwaysOn.ops: the figures in cells, right-aligned; the heart before the heart rate;
-# the labels' column after them; centred on what is drawn): the widest time, four cells and the
-# colon, with its first digit the one that leaves least of its cell; the widest heart rate, three
-# cells, so; and BPM. Across, from the first glyph's left edge to BPM's end; down, from the
-# time's digits' top to the heart rate's baseline (the labels stand on the figures' baselines and
-# are shorter). Its corners must stay on the screen: inside the round screen; inside the width
-# and height on a rectangle. Printed: the block and its least room to the edge.
-print("\nALWAYS-ON (the widest block, and its corners' least room to the screen's edge, px)")
+# The always-on block (#67), from each target's bitmaps with the face's own arithmetic
+# (AlwaysOn: the figures in cells, right-aligned; the heart before the heart rate; the labels'
+# ink in one column GAP_LABELS after the ink of the widest last digit; the block placed once per
+# clock mode, centred on its widest form). First, the ink margins AlwaysOn takes as constants,
+# since the face has no ink at run time: how far short of its cell's end the furthest-reaching
+# digit's ink stops (DIGIT_RIGHT, of the figures' em), and A's and B's and P's left bearings
+# (LEFT_A, LEFT_BP, of the labels' em), each within a pixel of every bitmap's (ink: alpha of half
+# or more). Then the widest block: its corners must stay on the screen, inside the round screen,
+# inside the width and height on a rectangle. Printed: the block, its least room to the edge.
+print("\nALWAYS-ON (the ink margins, px, bitmap/AlwaysOn; the widest block and its corners' least room to the edge)")
 aodsrc = read('source/utils/AlwaysOn.mc')
-A = {n: const(aodsrc, n) for n in ('GAP_LINES', 'GAP_LABELS', 'HEART_HEIGHT', 'HEART_GAP')}
+A = {n: const(aodsrc, n) for n in ('GAP_LINES', 'GAP_LABELS', 'HEART_HEIGHT', 'HEART_GAP', 'DIGIT_RIGHT', 'LEFT_A',
+                                   'LEFT_BP')}
 hw_m = re.search(r'const HALF_WIDTH = ([\d.]+);', read('source/utils/Heart.mc'))
 ok(None not in A.values() and hw_m is not None and HEART_H is not None,
-   "AlwaysOn's gaps and heart, and Heart's HEIGHT and HALF_WIDTH, must be read")
-aod_over = []
+   "AlwaysOn's gaps, heart and ink margins, and Heart's HEIGHT and HALF_WIDTH, must be read")
+
+
+def ink_columns(path):
+    """{char: (first inked column, last inked column, width)} of a bitmap font's glyphs."""
+    text = read(path)
+    rows = png_alpha(path[:-4] + '.png')
+    out = {}
+    for cid, x, y, w, h in re.findall(r'^char id=(\d+) x=(\d+) y=(\d+) width=(\d+) height=(\d+)', text, re.M):
+        x, y, w, h = map(int, (x, y, w, h))
+        cols = [c for c in range(w) if any(rows[y + r][x + c] >= 128 for r in range(h))]
+        if cols:
+            out[chr(int(cid))] = (cols[0], cols[-1], w)
+    return out
+
+
+aod_over, aod_ink = [], []
 if None not in A.values() and hw_m is not None and HEART_H is not None:
     HALF_W = float(hw_m.group(1))
     for w, h, shape in targets:
         d = f"resources-{shape}-{w}x{h}/fonts"
         try:
-            fig = fnt(f"{d}/{refsize['AlwaysOnFigures'][0]}-{size_at('AlwaysOnFigures', w, h)}.fnt")
-            lab = fnt(f"{d}/{refsize['AlwaysOnLabels'][0]}-{size_at('AlwaysOnLabels', w, h)}.fnt")
+            fpath = f"{d}/{refsize['AlwaysOnFigures'][0]}-{size_at('AlwaysOnFigures', w, h)}.fnt"
+            lpath = f"{d}/{refsize['AlwaysOnLabels'][0]}-{size_at('AlwaysOnLabels', w, h)}.fnt"
+            fig, lab = fnt(fpath), fnt(lpath)
+            fink, link = ink_columns(fpath), ink_columns(lpath)
         except (OSError, KeyError, AttributeError) as e:
             ok(False, f"{shape}-{w}x{h}: the always-on block cannot be worked out ({e})")
             continue
         em, lem = int(fig[1] / ASC), int(lab[1] / ASC)
         cap = half_up(CAP * em)
-        digits = [fig[2][c] for c in '0123456789']
-        cell = max(digits)
-        lead = min(cell // 2 - x // 2 for x in digits)
+        digits = {c: fig[2][c] for c in '0123456789'}
+        cell = max(digits.values())
+
+        def lead_of(c):
+            return cell // 2 - digits[c] // 2
+        # The ink's margins, in the bitmaps and as AlwaysOn has them.
+        reach = max(lead_of(c) + fink[c][1] + 1 for c in digits)
+        got = (cell - reach, link['A'][0], link['B'][0], link['P'][0])
+        want = (half_up(A['DIGIT_RIGHT'] * em), half_up(A['LEFT_A'] * lem), half_up(A['LEFT_BP'] * lem),
+                half_up(A['LEFT_BP'] * lem))
+        if any(abs(g - v) > 1 for g, v in zip(got, want)):
+            aod_ink.append(f"{shape}-{w}x{h} {got} for {want}")
         heart_h = half_up(A['HEART_HEIGHT'] * em)
         heart_w = 2 * math.ceil(HALF_W * heart_h / HEART_H)
-        time_ink = 4 * cell + fig[2][':'] - lead
-        rate_ink = 3 * cell - lead + half_up(A['HEART_GAP'] * em) + heart_w
-        labels = max(lab[2]['B'] + lab[2]['P'] + lab[2]['M'], max(lab[2]['A'], lab[2]['P']) + lab[2]['M'])
-        bw = max(time_ink, rate_ink) + half_up(A['GAP_LABELS'] * lem) + labels
-        bh = 2 * cap + half_up(A['GAP_LINES'] * em)
-        if shape == 'round':
-            room = math.floor(min(w, h) / 2 - math.hypot(bw / 2, bh / 2))
-        else:
-            room = min((w - bw) // 2, (h - bh) // 2)
-        print(f"        {shape + '-' + str(w) + 'x' + str(h):22} figures {em:>3}, labels {lem:>2}: {bw:>3} x {bh:>3}, {room:>3} px to spare")
-        if room < 0:
-            aod_over.append(f"{shape}-{w}x{h} by {-room} px")
+        right_in, left_a, left_bp = want[0], want[1], want[2]
+        rows = []
+        for twelve in (True, False):
+            first = lead_of('1') if twelve else min(lead_of('0'), lead_of('1'), lead_of('2'))
+            figures = max(4 * cell + fig[2][':'] - first,
+                          3 * cell - min(lead_of('1'), lead_of('2')) + half_up(A['HEART_GAP'] * em) + heart_w)
+            bpm = lab[2]['B'] + lab[2]['P'] + lab[2]['M']
+            labels = bpm - left_bp
+            if twelve:
+                labels = max(labels, lab[2]['A'] + lab[2]['M'] - left_a, lab[2]['P'] + lab[2]['M'] - left_bp)
+            bw = figures - right_in + half_up(A['GAP_LABELS'] * lem) + labels
+            bh = 2 * cap + half_up(A['GAP_LINES'] * em)
+            if shape == 'round':
+                room = math.floor(min(w, h) / 2 - math.hypot(bw / 2, bh / 2))
+            else:
+                room = min((w - bw) // 2, (h - bh) // 2)
+            rows.append((bw, bh, room))
+            if room < 0:
+                aod_over.append(f"{shape}-{w}x{h} {'12' if twelve else '24'}h by {-room} px")
+        print(f"        {shape + '-' + str(w) + 'x' + str(h):22} figures {em:>3}, labels {lem:>2}: "
+              f"ink margins {got[0]}/{want[0]} {got[1]}/{want[1]} {got[2]}/{want[2]} {got[3]}/{want[3]}; "
+              f"12h {rows[0][0]} x {rows[0][1]}, {rows[0][2]} px to spare; 24h {rows[1][0]} x {rows[1][1]}, {rows[1][2]}")
+ok(not aod_ink, "AlwaysOn's ink margins (DIGIT_RIGHT, LEFT_A, LEFT_BP) must be every family's bitmaps' within a pixel"
+   + (f" (they are not: {aod_ink})" if aod_ink else ""))
 ok(not aod_over, "the widest always-on block must stay on the screen on every family"
    + (f" (it does not on {aod_over})" if aod_over else ""))
 

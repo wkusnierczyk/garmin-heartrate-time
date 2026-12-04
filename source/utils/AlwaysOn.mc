@@ -10,24 +10,30 @@ import Toybox.Lang;
 // always-on labels' font (SemiBold, 45) on their figure's baseline, in one column a small gap
 // after that edge; a heart before the heart rate; the whole block centred on the screen. Strings
 // and measures in, what to draw out, with no screen: the face draws exactly these operations
-// (Face.drawAlwaysOn), and LowPowerTest and AlwaysOnDrawnTest measure them in the real fonts.
+// (Face.drawAlwaysOn), and LowPowerTest draws them through the face in the real fonts.
 //
 // The figures keep the face's fixed cells (§6.3): every digit centred in a cell of the widest
 // digit's width, a colon or a dash its own width, so that a digit keeps its place whatever the
-// others are. The block is centred as the mock centres it, by what is drawn: across, from the
-// first glyph's own box (not its cell: a 1 is narrower than its cell) or the heart, whichever
-// is further left, to the end of the labels' column; down, from the time's digits' top (their
-// cap height above the baseline) to the heart rate's baseline. So the block moves by a few
-// pixels only when the first digit of the hour or of the heart rate changes, or a digit is
-// gained or lost, never with the minutes.
+// others are. The block never moves (owner, 2026-12-04, #67): it is placed once per clock mode,
+// centred on its widest form, so a shorter time or heart rate leaves it off the exact centre
+// (DESIGN.md §14.2 gives by how much). Across, the widest form runs from its first glyph's own box
+// (not its cell: a 1 is narrower than its cell) to BPM's end; down, from the time's digits' top
+// (their cap height above the baseline) to the heart rate's baseline.
+//
+// The labels stand as the mock has them, by their ink (owner, 2026-12-04): their column starts
+// GAP_LABELS after the ink of the widest last digit (the one reaching furthest right in its cell,
+// DIGIT_RIGHT short of the cell's end), and each label is drawn its first letter's left bearing
+// (LEFT_A, LEFT_BP) further left, so that the inks of AM or PM and BPM start in one column. The
+// bitmaps give no ink at run time: these are fractions of the em, which tools/check-font-config.py
+// holds to every family's bitmaps within a pixel.
 //
 // Every length follows the fonts' em, read from their ascent (Layout.em), as the line's do, so
 // the block scales with the fonts on every screen.
 module AlwaysOn {
 
     // The mock's gaps (round 2): between the time's baseline and the heart rate's digits' top,
-    // 0.22 of the figures' em (20 px at 90); from the figures' right edge to the labels' column,
-    // 0.28 of the labels' em (13 at 45).
+    // 0.22 of the figures' em (20 px at 90); from the figures' ink to the labels' ink, 0.28 of the
+    // labels' em (13 at 45).
     const GAP_LINES = 0.22;
     const GAP_LABELS = 0.28;
     // The heart: as tall as the mock's (0.62 x 0.78 of the em: 44 px at 90), its middle at half
@@ -35,6 +41,13 @@ module AlwaysOn {
     // em, 15 px at 90: the mock's 11 px gap to the heart's box and the box's 4.5 px margin).
     const HEART_HEIGHT = 0.4836;
     const HEART_GAP = 0.17;
+    // Saira Semi Condensed SemiBold's ink, measured in the bitmaps (alpha of half or more): the
+    // furthest any digit's ink reaches in its cell falls this short of the cell's end (a 4, 4 px
+    // at 90), in the figures' em; and the left bearings of A (1 px at 45) and of B and P (3 px),
+    // in the labels' em.
+    const DIGIT_RIGHT = 0.045;
+    const LEFT_A = 0.022;
+    const LEFT_BP = 0.072;
 
     // What the fonts give, measured once when they are loaded (Face.measureAlwaysOn), and the
     // lengths that follow from their em.
@@ -45,14 +58,18 @@ module AlwaysOn {
         var digits as Array<Number> = [] as Array<Number>;  // each digit's own width, 0 to 9
         var colon as Number = 0;
         var dash as Number = 0;
-        var meridiem as Number = 0;         // the wider of AM and PM, in the labels' font
-        var bpm as Number = 0;              // BPM there
+        var am as Number = 0;               // AM's, PM's and BPM's widths, in the labels' font
+        var pm as Number = 0;
+        var bpm as Number = 0;
         var gapLines as Number = 0;
         var gapLabels as Number = 0;
         var heartGap as Number = 0;
         var heartH as Number = 0;           // the heart's height, its tip to its lobes' top
         var heartUnit as Float = 0.0;       // Heart's hs for that height
         var heartW as Number = 0;           // the heart's width, its polygon's rounded up to even
+        var digitRight as Number = 0;       // DIGIT_RIGHT, LEFT_A and LEFT_BP in pixels
+        var leftA as Number = 0;
+        var leftBP as Number = 0;
 
         function initialize() {
         }
@@ -70,73 +87,85 @@ module AlwaysOn {
         m.heartH = Geometry.len(HEART_HEIGHT, em);
         m.heartUnit = Heart.unit(m.heartH);
         m.heartW = 2 * Math.ceil(Heart.HALF_WIDTH * m.heartUnit).toNumber();
+        m.digitRight = Geometry.len(DIGIT_RIGHT, em);
+        m.leftA = Geometry.len(LEFT_A, labelEm);
+        m.leftBP = Geometry.len(LEFT_BP, labelEm);
         return m;
     }
 
-    // How far into its first cell a text in cells starts to be drawn, and how far short of
-    // its last cell's end it stops: a digit is drawn centred in its cell (LineLayout.centres,
-    // Graphics.TEXT_JUSTIFY_CENTER), so from cell / 2 - width / 2 to that plus its own width; a
-    // dash or a colon fills its own.
-    function lead(text as String, m as Measures) as Number {
-        var c = text.toCharArray()[0];
-        if (!LineLayout.isDigit(c)) {
-            return 0;
-        }
-        return m.cell / 2 - m.digits[c.toNumber() - '0'.toNumber()] / 2;
+    // How far into its cell a digit starts to be drawn: it is drawn centred in its cell
+    // (LineLayout.centres, Graphics.TEXT_JUSTIFY_CENTER), from cell / 2 - width / 2.
+    function leadOf(digit as Number, m as Measures) as Number {
+        return m.cell / 2 - m.digits[digit] / 2;
     }
 
-    function trail(text as String, m as Measures) as Number {
-        var chars = text.toCharArray();
-        var c = chars[chars.size() - 1];
-        if (!LineLayout.isDigit(c)) {
-            return 0;
+    // The same for a text in cells, by its first character; 0 for a dash, which fills its own.
+    function lead(text as String, m as Measures) as Number {
+        var c = text.toCharArray()[0];
+        return LineLayout.isDigit(c) ? leadOf(c.toNumber() - '0'.toNumber(), m) : 0;
+    }
+
+    // The widest the figures can be drawn on a 12- or a 24-hour watch, from the first glyph's own
+    // box to the cells' right edge: the time with two hour digits (on a 12-hour watch a 1 first;
+    // on a 24-hour one a 0, 1 or 2), or the heart and a heart rate of three digits (a 1 or a 2
+    // first: HeartRate.valid stops below 255), whichever is wider.
+    function figuresWidest(twelve as Boolean, m as Measures) as Number {
+        var first = twelve ? leadOf(1, m) : minimum(minimum(leadOf(0, m), leadOf(1, m)), leadOf(2, m));
+        var time = 4 * m.cell + m.colon - first;
+        var rate = 3 * m.cell - minimum(leadOf(1, m), leadOf(2, m)) + m.heartGap + m.heartW;
+        return (time > rate) ? time : rate;
+    }
+
+    // How far the labels' drawn boxes reach right of their column (where their ink starts): BPM,
+    // or on a 12-hour watch AM or PM if either reached further.
+    function labelsRight(twelve as Boolean, m as Measures) as Number {
+        var r = m.bpm - m.leftBP;
+        if (twelve) {
+            r = maximum(r, maximum(m.am - m.leftA, m.pm - m.leftBP));
         }
-        var w = m.digits[c.toNumber() - '0'.toNumber()];
-        return (m.cell - m.cell / 2) - (w - w / 2);
+        return r;
     }
 
     // The block centred on (cx, cy): time "H:MM" or "HH:MM"; meridiem "AM" or "PM", or null on
-    // a 24-hour watch; rate the heart rate as drawn, digits or "--" (HeartRate.text). In the
-    // order drawn: the time, AM or PM, the heart, the heart rate, BPM. The roles are
-    // LineLayout's: TIME and RATE in the figures' font, MERIDIEM and BPM in the labels'.
+    // a 24-hour watch; rate the heart rate as drawn, digits or "--" (HeartRate.text). Placed by
+    // its widest form for the clock mode alone, so that only the drawn texts change. In the order
+    // drawn: the time, AM or PM, the heart, the heart rate, BPM. The roles are LineLayout's: TIME
+    // and RATE in the figures' font, MERIDIEM and BPM in the labels'.
     function ops(cx as Number, cy as Number, time as String, meridiem as String?, rate as String, m as Measures)
         as Array<LineLayout.Op> {
+        var twelve = meridiem != null;
+        var figures = figuresWidest(twelve, m);
+        var width = figures - m.digitRight + m.gapLabels + labelsRight(twelve, m);
+        var right = cx - width / 2 + figures;
+        var column = right - m.digitRight + m.gapLabels;
         var timeW = LineLayout.textWidth(time, m.cell, m.colon);
         var rateW = LineLayout.textWidth(rate, m.cell, m.dash);
-        var timeInk = timeW - lead(time, m);
-        var rateLead = lead(rate, m);
-        var rateInk = rateW - rateLead + m.heartGap + m.heartW;
-        var figures = (timeInk > rateInk) ? timeInk : rateInk;
-        var labels = m.bpm;
-        if (meridiem != null && m.meridiem > labels) {
-            labels = m.meridiem;
-        }
-        var right = cx - (figures + m.gapLabels + labels) / 2 + figures;
         var base = cy - (2 * m.cap + m.gapLines) / 2 + m.cap;
         var rateBase = base + m.gapLines + m.cap;
         var rateX = right - rateW;
-        var labelX = right + m.gapLabels;
         // The heart's tip, its middle at half the digits' height.
         var heartTip = rateBase - m.cap / 2 + m.heartH / 2;
         var ops = [new LineLayout.Op(LineLayout.CELLS, LineLayout.TIME, time, right - timeW, base, Graphics.TEXT_JUSTIFY_LEFT)]
             as Array<LineLayout.Op>;
         if (meridiem != null) {
-            ops.add(new LineLayout.Op(LineLayout.TEXT, LineLayout.MERIDIEM, meridiem, labelX, base, Graphics.TEXT_JUSTIFY_LEFT));
+            var left = meridiem.equals("AM") ? m.leftA : m.leftBP;
+            ops.add(new LineLayout.Op(LineLayout.TEXT, LineLayout.MERIDIEM, meridiem, column - left, base,
+                Graphics.TEXT_JUSTIFY_LEFT));
         }
-        ops.add(new LineLayout.Op(LineLayout.HEART, LineLayout.HEART_RATE, "", rateX + rateLead - m.heartGap - m.heartW / 2,
+        ops.add(new LineLayout.Op(LineLayout.HEART, LineLayout.HEART_RATE, "", rateX + lead(rate, m) - m.heartGap - m.heartW / 2,
             heartTip, Graphics.TEXT_JUSTIFY_CENTER));
         ops.add(new LineLayout.Op(LineLayout.CELLS, LineLayout.RATE, rate, rateX, rateBase, Graphics.TEXT_JUSTIFY_LEFT));
-        ops.add(new LineLayout.Op(LineLayout.TEXT, LineLayout.BPM, "BPM", labelX, rateBase, Graphics.TEXT_JUSTIFY_LEFT));
+        ops.add(new LineLayout.Op(LineLayout.TEXT, LineLayout.BPM, "BPM", column - m.leftBP, rateBase, Graphics.TEXT_JUSTIFY_LEFT));
         return ops;
     }
 
     // The box the always-on mask covers (§14.2), [x, y, w, h]: exactly what ops draws, padded
-    // by pad all round. Across, every operation as wide as it is drawn (a text in cells from its
-    // first glyph's left to its last glyph's right, lead and trail; AM or PM at the wider of the
-    // two, which BPM, under it and wider, outreaches; the heart its polygon's width about its
-    // middle); down, every text's font box (its baseline less the font's ascent, the font's
-    // height down from there) and the heart from its lobes' top to its tip. figureFont and
-    // labelFont are the two fonts as [ascent, height] (Graphics.getFontAscent, Dc.getFontHeight).
+    // by pad all round. Across, every operation as it is drawn: a text in cells from its first
+    // glyph's left (lead) to its cells' end, which BPM, after them, always outreaches; AM, PM and
+    // BPM their own widths; the heart its polygon's width about its middle. Down, every text's
+    // font box (its baseline less the font's ascent, the font's height down from there) and the
+    // heart from its lobes' top to its tip. figureFont and labelFont are the two fonts as
+    // [ascent, height] (Graphics.getFontAscent, Dc.getFontHeight).
     function box(ops as Array<LineLayout.Op>, m as Measures, figureFont as [Number, Number],
                  labelFont as [Number, Number], pad as Number) as [Number, Number, Number, Number] {
         var left = 0;
@@ -158,11 +187,10 @@ module AlwaysOn {
                 var font = (op.kind == LineLayout.CELLS) ? figureFont : labelFont;
                 if (op.kind == LineLayout.CELLS) {
                     a = op.x + lead(op.text, m);
-                    b = op.x + LineLayout.textWidth(op.text, m.cell, (op.role == LineLayout.TIME) ? m.colon : m.dash)
-                        - trail(op.text, m);
+                    b = op.x + LineLayout.textWidth(op.text, m.cell, (op.role == LineLayout.TIME) ? m.colon : m.dash);
                 } else {
                     a = op.x;
-                    b = a + ((op.role == LineLayout.BPM) ? m.bpm : m.meridiem);
+                    b = a + ((op.role == LineLayout.BPM) ? m.bpm : op.text.equals("AM") ? m.am : m.pm);
                 }
                 t = Layout.top(op.base, font[0]);
                 u = t + font[1];
@@ -173,6 +201,14 @@ module AlwaysOn {
             bottom = (i == 0 || u > bottom) ? u : bottom;
         }
         return [left - pad, top - pad, right - left + 2 * pad, bottom - top + 2 * pad];
+    }
+
+    function minimum(a as Number, b as Number) as Number {
+        return (a < b) ? a : b;
+    }
+
+    function maximum(a as Number, b as Number) as Number {
+        return (a > b) ? a : b;
     }
 
 }

@@ -67,6 +67,9 @@ class Face extends WatchUi.WatchFace {
     private var _zonesHour as Number = -1;
 
     private var _heartRate as HeartRateSource;
+    // The heart rate always-on draws, and the absolute minute it was read in.
+    private var _lowBpm as Number? = null;
+    private var _lowMinute as Number = -1;
     // The heart's outline, kept while its centre does not move.
     private var _heart as Array<Graphics.Point2D>?;
     private var _heartX as Number = -1;
@@ -175,7 +178,7 @@ class Face extends WatchUi.WatchFace {
         }
 
         var clock = System.getClockTime();
-        var is24Hour = System.getDeviceSettings().is24Hour;
+        var is24Hour = clock24();
         var time = TimeText.hoursAndMinutes(clock.hour, clock.min, is24Hour);
         var meridiem = is24Hour ? null : TimeText.meridiem(clock.hour);
         var sample = lineSample(is24Hour);
@@ -193,9 +196,22 @@ class Face extends WatchUi.WatchFace {
         }
         // The plot's input first, in every scene: a read takes the update's budget (§16.4).
         var heavy = _plot.update(_settings, now, offset);
-        // The current heart rate, in always-on too, where an update comes once a minute and the
-        // value read is live (measured on the epix Pro (Gen 2), screen 6, 2026-12-04).
-        var bpm = (sample != null) ? sample[2] : _heartRate.read();
+        // The current heart rate. In always-on it is read once a minute, at the first update of
+        // each absolute minute, so that the scene is the minute's alone however often updates come
+        // (§14.1); the value read there is live (measured on the epix Pro (Gen 2), screen 6,
+        // 2026-12-04).
+        var bpm;
+        if (sample != null) {
+            bpm = sample[2];
+        } else if (scene == Scene.LOW_POWER) {
+            if (now != _lowMinute) {
+                _lowMinute = now;
+                _lowBpm = _heartRate.read();
+            }
+            bpm = _lowBpm;
+        } else {
+            bpm = _heartRate.read();
+        }
 
         if (scene == Scene.LOW_POWER) {
             // The absolute minute, so that the checkerboard swaps at every minute's end, a
@@ -216,6 +232,12 @@ class Face extends WatchUi.WatchFace {
             ops.add(LineLayout.date(frame.cx, frame.dateBase, _date.text(Time.now()), time, rate, widths));
         }
         drawOps(dc, ops, widths, fonts, bpm);
+    }
+
+    // Whether the watch shows the time in 24 hours. LowPowerTest's recording face answers for
+    // both clock modes.
+    function clock24() as Boolean {
+        return System.getDeviceSettings().is24Hour;
     }
 
     // The settings the face draws by: the stored ones, as the edition allows them. LowPowerTest's
@@ -498,8 +520,8 @@ class Face extends WatchUi.WatchFace {
     }
 
     // What the always-on block needs of its fonts (AlwaysOn.Measures): the figures' em and the
-    // labels' (Layout.em), every digit's width and the widest, the colon's and the dash's, the
-    // wider of AM and PM and BPM's.
+    // labels' (Layout.em), every digit's width and the widest, the colon's and the dash's, and
+    // AM's, PM's and BPM's.
     static function measureAlwaysOn(dc as Graphics.Dc, aodFigures as Graphics.FontType, aodLabels as Graphics.FontType)
         as AlwaysOn.Measures {
         var m = AlwaysOn.measures(Layout.em(Graphics.getFontAscent(aodFigures)), Layout.em(Graphics.getFontAscent(aodLabels)));
@@ -513,9 +535,8 @@ class Face extends WatchUi.WatchFace {
         m.digits = digits;
         m.colon = dc.getTextWidthInPixels(":", aodFigures);
         m.dash = dc.getTextWidthInPixels("-", aodFigures);
-        var am = dc.getTextWidthInPixels("AM", aodLabels);
-        var pm = dc.getTextWidthInPixels("PM", aodLabels);
-        m.meridiem = (am > pm) ? am : pm;
+        m.am = dc.getTextWidthInPixels("AM", aodLabels);
+        m.pm = dc.getTextWidthInPixels("PM", aodLabels);
         m.bpm = dc.getTextWidthInPixels("BPM", aodLabels);
         return m;
     }

@@ -838,11 +838,11 @@ heart rate alone, larger, in every layout, without the plot's line):
 
 | Part | Rule |
 |---|---|
-| Figures | The time over the heart rate, both in Saira Semi Condensed **SemiBold at 90 px** (at 416; `AlwaysOnFigures`), **filled** in `#A8A8A8`, **right-aligned to one edge**. The digits keep the face's fixed cells (§6.3). The heart rate is the current value, read at every always-on update, once a minute (§6.6): live, as measured on the epix Pro (Gen 2) on 2026-12-04 (screen 6 of the measurements page): 1,124 low-power reads gave a value and 6 none; they stood closer to the history's next sample than to any earlier one, and within 1.2 bpm on average of the value read seconds later, awake. Without a reading it is `--`, as awake. |
-| Suffixes | `AM` or `PM` (12-hour only) after the time and `BPM` after the heart rate, SemiBold at **45 px** (`AlwaysOnLabels`), filled in `#A8A8A8`, each on its figure's baseline, in **one column** that starts 0.28 of their em (13 px) after the figures' edge. |
+| Figures | The time over the heart rate, both in Saira Semi Condensed **SemiBold at 90 px** (at 416; `AlwaysOnFigures`), **filled** in `#A8A8A8`, **right-aligned to one edge**. The digits keep the face's fixed cells (§6.3). The heart rate is the current value, read once a minute, at the first always-on update of each absolute minute, so that the scene is a function of the minute alone (§14.1, §6.6): live, as measured on the epix Pro (Gen 2) on 2026-12-04 (screen 6 of the measurements page): 1,124 low-power reads gave a value and 6 none; they stood closer to the history's next sample than to any earlier one, and within 1.2 bpm on average of the value read seconds later, awake. Without a reading it is `--`, as awake. |
+| Suffixes | `AM` or `PM` (12-hour only) after the time and `BPM` after the heart rate, SemiBold at **45 px** (`AlwaysOnLabels`), filled in `#A8A8A8`, each on its figure's baseline, placed by their ink as the mock places them (owner, 2026-12-04): their inks start in **one column**, 0.28 of their em (13 px) after the ink of the widest last digit. The face has no ink at run time, so `AlwaysOn` takes the ink's margins as constants: the furthest-reaching digit's ink stops 0.045 of the figures' em (4 px) short of its cell, and A's ink starts 0.022 of the labels' em (1 px) into its glyph, B's and P's 0.072 (3 px). `tools/check-font-config.py` holds the three to every family's bitmaps within a pixel. |
 | Heart | Before the heart rate, filled in `#A8A8A8`: the face's heart (§6.6), 0.4836 of the figures' em high (44 px), its middle at half the digits' height, 0.17 of the em (15 px) left of the heart rate's first glyph. |
 | Lines | The time's baseline and the heart rate's digits' top 0.22 of the em (20 px) apart. |
-| Place | The block **centred on the screen both ways**, by what is drawn, as the mock centres it: across, from the first glyph's own left edge (a 1 is narrower than its cell) or the heart's, whichever is further left, to `BPM`'s end; down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. So it moves by a few pixels only when the first digit of the hour or of the heart rate changes or a digit is gained or lost, never with the minutes. |
+| Place | The block **never moves** (owner, 2026-12-04): it is placed once per clock mode, **centred on the screen both ways on its widest form**. Across, the widest form runs from its first glyph's own left edge (a 1 is narrower than its cell) to `BPM`'s end. Down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. The widest form is a two-digit hour (a 1 first on a 12-hour watch; a 0, 1 or 2 on a 24-hour one), or the heart and three digits, whichever is wider. Every shorter form keeps the figures' right edge and the labels' column, so it sits right of the exact centre, by its ink (`tools/aod-burnin-sim.py`): **on a 24-hour watch 1.5 to 5 px**; **on a 12-hour watch none from 10:00 to 12:59, 6 px under a one-digit hour with a three-digit heart rate, and 23 to 27 px under a one-digit hour with a two-digit heart rate or `--`**: on a plausible day, 71 % of a 12-hour day sits more than 20 px off. Down, every form is centred. |
 | Layouts | The same block in every layout, the gauge included, and in both editions. |
 | Hidden | Everything else: the plot (its line, baseline and base arc), the date, low/avg/high, every tick, mark and label, the gauge's bottom lines, the range arc, the empty-history text (§22). |
 | **Mask** | After the block is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
@@ -886,7 +886,8 @@ pixels left lit are those of the rule (the clip starts at box.x, so the extra co
 **As built** (#67, §22): the block is `AlwaysOn.ops` (pure, `source/utils/AlwaysOn.mc`) drawn by
 `Face.drawAlwaysOn`, and the one box masked is `AlwaysOn.box`: exactly what the block draws, from
 its first glyph's left edge (or the heart's) to `BPM`'s end and from the top of the time's font
-box to the bottom of the heart rate's, padded by 2 px (at most 345 × 228 px at 416). The two fonts
+box to the bottom of the heart rate's, padded by 2 px (at most 337 × 228 px at 416). The heart rate is
+read once per absolute minute (`Face.onUpdate` keeps the minute it was read in). The two fonts
 are loaded when always-on is first drawn and kept; a loaded font costs the face's memory a few
 hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simulator
 (`tools/aod-geometry-dump.mc`). What the tests check: `SceneTest` that the tiled bitmap, from the origin
@@ -894,12 +895,15 @@ hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simu
 consecutive minutes, so that none is lit two minutes running; `AlwaysOnTest` the block's
 arithmetic against figures worked out by hand from the real fonts' measures at 416; and
 `LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then `onUpdate` on a 416
-buffer, in both layouts, for both plots, low/avg/high on and off, for five times and heart rates,
-no reading among them) and checks that it draws the time, AM or PM, the heart rate and `BPM` in the
-always-on grey and fonts, one heart and nothing of the plot; that every text and every point of the
-heart lies inside the one box it passes to `Face.maskAt`, the one call that masks; that the box is
-exactly the union of what was drawn, padded; that the block is centred and its labels in one
-column; and that every layout draws the same block. Without the mask it fails. Whatever lies inside
+buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for nine times
+and heart rates, the widest forms, a heart leftmost and no reading among them) and checks that it
+draws the time, AM or PM, the heart rate and `BPM` in the always-on grey and fonts, one heart and
+nothing of the plot; that every text and every point of the heart lies inside the one box it passes
+to `Face.maskAt`, the one call that masks, and that nothing is drawn after it; that the box is
+exactly the union of what was drawn, padded; that the widest forms are centred, every form centred
+down, and the labels' ink in one column GAP_LABELS after the widest last digit's; that the block
+stands still within a clock mode; and that every layout draws the same block. Without the mask, or
+with the block drawn after it, it fails. Whatever lies inside
 the masked box is lit one minute at most, by construction; a pixel outside it would be the only way
 to fail the 3-minute limit.
 
@@ -2054,7 +2058,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 |---|---|
 | Always-on through a checkerboard that swaps every minute, in place of the 3 px shift, which left pixels lit all day by the mock's own check. | **Seen and accepted, 2026-12-02.** |
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
-| Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2). The design simulator still draws the earlier scene; the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the reference for this one. |
+| Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2); the block anchored on its widest form and the suffixes placed by their ink decided by the owner the same day. The simulator draws it as built (`drawAlwaysOn`); the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the pick's record. |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
 | A menu of fourteen rows with *Record history* and *Clear history*; Lite's fixed settings starred. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
@@ -2124,7 +2128,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
 | 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time (§14.2). |
-| 35a | Always-on keeps the face's fixed cells for its digits (§6.3) where the mock set each figure as one string, so nothing moves with the minutes; a narrow digit keeps a full cell, which makes the mock's sample, 10:08 and 172, 324 px wide in ink where the mock drew 310. The block is centred on its glyphs' boxes (their advance widths), where the mock measured their ink: drawn from the face's own bitmaps, its ink is centred within half a pixel both ways for 10:08 AM and 172, 22:08 and 172, 9:52 PM and 72, and 12:59 PM and `--` (§14.2, #67). |
+| 35a | Always-on keeps the face's fixed cells for its digits (§6.3) where the mock set each figure as one string, so nothing moves with the minutes; a narrow digit keeps a full cell, which makes the mock's sample, 10:08 and 172, 323 px wide where the mock drew 310 in ink. The block is centred on its widest form's glyph boxes (their advance widths) where the mock measured ink, which leaves that form's ink within a pixel or two of the centre; the shorter forms sit off it by the figures in §14.2 (*Place*). |
 | 36 | Awake, the plot is drawn into a buffered bitmap when its data or a setting changes, and copied at each update; directly where no buffer can be had (§16.8). |
 
 **Settings**

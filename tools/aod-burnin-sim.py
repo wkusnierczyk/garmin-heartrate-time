@@ -73,11 +73,11 @@ def read_geometry(path):
             g['fig_asc'], g['fig_h'], g['lab_asc'], g['lab_h'] = map(int, f[2:6])
         elif f[1] == 'measures':
             v = f[2:]
-            keys = ['em', 'cap', 'cell', 'colon', 'dash', 'meridiem', 'bpm', 'gapLines', 'gapLabels', 'heartGap',
-                    'heartH', 'heartW']
+            keys = ['em', 'cap', 'cell', 'colon', 'dash', 'am', 'pm', 'bpm', 'gapLines', 'gapLabels', 'heartGap',
+                    'heartH', 'heartW', 'digitRight', 'leftA', 'leftBP']
             g['m'] = {k: int(x) for k, x in zip(keys, v)}
-            g['m']['heartUnit'] = float(v[12])
-            g['m']['digits'] = list(map(int, v[13:23]))
+            g['m']['heartUnit'] = float(v[16])
+            g['m']['digits'] = list(map(int, v[17:27]))
         elif f[1] == 'case':
             case = {'time': f[2], 'meridiem': None if f[3] == '-' else f[3], 'rate': f[4],
                     'box': tuple(map(int, f[5:9])), 'texts': [], 'heart': None}
@@ -149,37 +149,45 @@ def text_width(s, other):
     return sum(M['cell'] if is_digit(c) else other for c in s)
 
 
+def lead_of(d):
+    return M['cell'] // 2 - M['digits'][d] // 2
+
+
 def lead(s):
-    return M['cell'] // 2 - M['digits'][int(s[0])] // 2 if is_digit(s[0]) else 0
+    return lead_of(int(s[0])) if is_digit(s[0]) else 0
 
 
-def trail(s):
-    if not is_digit(s[-1]):
-        return 0
-    w = M['digits'][int(s[-1])]
-    return (M['cell'] - M['cell'] // 2) - (w - w // 2)
+def figures_widest(twelve):
+    first = lead_of(1) if twelve else min(lead_of(0), lead_of(1), lead_of(2))
+    time = 4 * M['cell'] + M['colon'] - first
+    rate = 3 * M['cell'] - min(lead_of(1), lead_of(2)) + M['heartGap'] + M['heartW']
+    return max(time, rate)
+
+
+def labels_right(twelve):
+    r = M['bpm'] - M['leftBP']
+    return max(r, M['am'] - M['leftA'], M['pm'] - M['leftBP']) if twelve else r
 
 
 def ops(cx, cy, time, meridiem, rate):
-    """AlwaysOn.ops: [(kind, role, text, x, base)]; Monkey C's integer division truncates, and
-    every value it divides here is positive."""
+    """AlwaysOn.ops: [(kind, role, text, x, base)], placed by the clock mode's widest form; Monkey
+    C's integer division truncates, and every value it divides here is positive."""
+    twelve = meridiem is not None
+    figures = figures_widest(twelve)
+    width = figures - M['digitRight'] + M['gapLabels'] + labels_right(twelve)
+    right = cx - width // 2 + figures
+    column = right - M['digitRight'] + M['gapLabels']
     time_w, rate_w = text_width(time, M['colon']), text_width(rate, M['dash'])
-    time_ink = time_w - lead(time)
-    rate_lead = lead(rate)
-    rate_ink = rate_w - rate_lead + M['heartGap'] + M['heartW']
-    figures = max(time_ink, rate_ink)
-    labels = max(M['bpm'], M['meridiem']) if meridiem is not None else M['bpm']
-    right = cx - (figures + M['gapLabels'] + labels) // 2 + figures
     base = cy - (2 * M['cap'] + M['gapLines']) // 2 + M['cap']
     rate_base = base + M['gapLines'] + M['cap']
-    rate_x, label_x = right - rate_w, right + M['gapLabels']
+    rate_x = right - rate_w
     out = [('cells', 'time', time, right - time_w, base)]
     if meridiem is not None:
-        out.append(('text', 'meridiem', meridiem, label_x, base))
-    out.append(('heart', 'heart', '', rate_x + rate_lead - M['heartGap'] - M['heartW'] // 2,
+        out.append(('text', 'meridiem', meridiem, column - (M['leftA'] if meridiem == 'AM' else M['leftBP']), base))
+    out.append(('heart', 'heart', '', rate_x + lead(rate) - M['heartGap'] - M['heartW'] // 2,
                 rate_base - M['cap'] // 2 + M['heartH'] // 2))
     out.append(('cells', 'rate', rate, rate_x, rate_base))
-    out.append(('text', 'bpm', 'BPM', label_x, rate_base))
+    out.append(('text', 'bpm', 'BPM', column - M['leftBP'], rate_base))
     return out
 
 
@@ -192,10 +200,10 @@ def box(the_ops):
             ys += [base - M['heartH'], base]
             continue
         if kind == 'cells':
-            xs += [x + lead(text), x + text_width(text, M['colon'] if role == 'time' else M['dash']) - trail(text)]
+            xs += [x + lead(text), x + text_width(text, M['colon'] if role == 'time' else M['dash'])]
             asc, h = GEO['fig_asc'], GEO['fig_h']
         else:
-            xs += [x, x + (M['bpm'] if role == 'bpm' else M['meridiem'])]
+            xs += [x, x + {'bpm': M['bpm'], 'AM': M['am'], 'PM': M['pm']}['bpm' if role == 'bpm' else text]]
             asc, h = GEO['lab_asc'], GEO['lab_h']
         ys += [base - asc, base - asc + h]
     return (min(xs) - PAD, min(ys) - PAD, max(xs) - min(xs) + 2 * PAD, max(ys) - min(ys) + 2 * PAD)
@@ -351,6 +359,29 @@ def run(name, rate_of, is24, masked=True, start=10 * 60 + 42):
           f"luminance {100 * lum_max:5.2f} %  longest {longest:4d} min  outside {outside}  {verdict}", flush=True)
 
 
+def ink_offset(time, meridiem, rate):
+    """How far the ink of a block stands right of the screen's centre (px; negative: left)."""
+    img = np.zeros((H, W))
+    draw_block(img, time, meridiem, rate)
+    xs = np.nonzero((img >= GREY / 2).any(axis=0))[0]
+    return (xs[0] + xs[-1] + 1) / 2.0 - W / 2.0
+
+
+def offsets(is24):
+    """The block stands still and is centred on its widest form: how far off the centre its ink
+    is over a day's times with heart rates of every width, the furthest, and on a plausible day."""
+    worst, case = 0.0, None
+    for minute in range(1440):
+        time, meridiem = clock(minute, is24)
+        for rate in ('--', '72', '100', '172', '208'):
+            off = ink_offset(time, meridiem, rate)
+            if abs(off) > abs(worst):
+                worst, case = off, f"{time}{' ' + meridiem if meridiem else ''}, {rate}"
+    day = [abs(ink_offset(*clock(m, is24), str(hr_day(m)))) for m in range(0, 1440, 7)]
+    print(f"{'24' if is24 else '12'} h: ink off the centre by at most {worst:+.1f} px ({case}); "
+          f"on a plausible day {min(day):.1f} to {max(day):.1f} px", flush=True)
+
+
 if __name__ == '__main__':
     check_port()
     heavy = heaviest_rate()
@@ -361,5 +392,8 @@ if __name__ == '__main__':
     for is24 in ((False,) if '--quick' in sys.argv else (False, True)):
         for name, rate_of in (scenes[:1] if '--quick' in sys.argv else scenes):
             run(f"{'24' if is24 else '12'} h, {name}", rate_of, is24)
+    if '--quick' not in sys.argv:
+        offsets(False)
+        offsets(True)
     print("calibration, without the mask (must not pass):")
     run("12 h, a plausible day, unmasked", scenes[0][1], False, masked=False)

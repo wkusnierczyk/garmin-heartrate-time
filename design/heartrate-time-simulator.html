@@ -240,7 +240,6 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // Always-on's grey (the owner's pick, 2026-12-04, #67; #8A8A8A before). Half of every lit pixel is masked
   // (see mask()).
   var GREY = [168, 168, 168];
-  var AOD_P = 2.6;
   function col(v) {
     if (state.colours === 1) return ZC[zoneOf(v)];
     var r = RAMP[state.colours], t = Math.max(0, Math.min(0.9999, (v - 45) / 130)) * (r.length - 1), i = Math.floor(t), f = t - i;
@@ -308,21 +307,13 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   var LINEFACE = '"Saira Semi Condensed", "Arial Narrow", sans-serif', LINEPX = 52, TIMERIGHT = null;
   function lineCap() { return Math.round(LINEPX * 0.70); }
   function labelDrop() { return Math.round(LINEPX / 2 * 0.75) + 4; }   // the labels' baseline under the line's: 24
-  function drawLine(cx, base, aod) {
+  function drawLine(cx, base) {
     var px = LINEPX, hp = Math.round(px / 2), cap = lineCap(), hs = cap / 1.5328125;
     var now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
     var ap = state.hours === 1 ? (dateAt(now).getHours() >= 12 ? 'PM' : 'AM') : '';
     var keep = DIG; DIG = LINEFACE;
     var gh = Math.round(px * 0.27), gr = Math.round(px * 0.091), lb = base + labelDrop();
     var wm = monoW(main, px, 600), wh = monoW(hv, px, 500), x;
-    if (aod) {
-      // Always-on: the time alone, filled (the checkerboard already halves the light), AM/PM under it as awake.
-      x = cx - wm / 2;
-      mono(main, x, base, px, css(GREY), 600);
-      DIG = BASEDIG;
-      if (ap) txt(ap, x + wm, lb, hp, css(GREY), 'right');
-      DIG = keep; return;
-    }
     x = cx - (wm + gh + hs * 1.64 + gr + wh) / 2;
     var tx = x; TIMERIGHT = tx + wm;
     mono(main, x, base, px, '#ffffff', 600); x += wm;
@@ -335,9 +326,10 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   }
   // Always-on (the owner's pick, 2026-12-04, #67, mock round 2): the time over the heart rate, both SemiBold at 90 px,
   // right-aligned to one edge, in the face's cells; AM/PM (12-hour only) and BPM SemiBold at 45 px on their figure's
-  // baseline, in one column 13 px after that edge; a heart before the heart rate; all filled in grey and centred on the
-  // screen on what is drawn: across from the first glyph's own left edge (or the heart's) to BPM's end, down from the
-  // digits' top to the heart rate's baseline. As the face's AlwaysOn.ops; no plot, no date, nothing else.
+  // baseline, their ink in one column 13 px after the ink of the widest last digit; a heart before the heart rate; all
+  // filled in grey. The block never moves: it is placed once per clock mode, centred on its widest form (owner,
+  // 2026-12-04). As the face's AlwaysOn.ops, with its ink margins (4 px short of the cell's end, A 1 px and B, P 3 px
+  // in); no plot, no date, nothing else.
   var AODPX = 90, AODLPX = 45;
   function drawAlwaysOn(cx, cy) {
     var now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
@@ -345,20 +337,25 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     var keep = DIG; DIG = LINEFACE;
     var cell = dw(AODPX, 600), cap = Math.round(AODPX * 0.688), gl = Math.round(AODPX * 0.22), gx = Math.round(AODLPX * 0.28);
     var hh = Math.round(AODPX * 0.4836), hs = hh / 1.5328125, hw = 2 * Math.ceil(0.8173828125 * hs), hg = Math.round(AODPX * 0.17);
+    var dr = Math.round(AODPX * 0.045), la = Math.round(AODLPX * 0.022), lbp = Math.round(AODLPX * 0.072);
     font(AODPX, 600);
-    function lead(t) { return /[0-9]/.test(t[0]) ? cell / 2 - ctx.measureText(t[0]).width / 2 : 0; }
-    var tw = monoW(main, AODPX, 600), rw = monoW(hv, AODPX, 600), rl = lead(hv);
+    function leadOf(d) { return cell / 2 - ctx.measureText(String(d)).width / 2; }
+    function lead(t) { return /[0-9]/.test(t[0]) ? leadOf(t[0]) : 0; }
+    var twelve = !!ap, colon = ctx.measureText(':').width;
+    var fw = Math.max(4 * cell + colon - (twelve ? leadOf(1) : Math.min(leadOf(0), leadOf(1), leadOf(2))),
+      3 * cell - Math.min(leadOf(1), leadOf(2)) + hg + hw);
+    var tw = monoW(main, AODPX, 600), rw = monoW(hv, AODPX, 600);
     font(AODLPX, 600);
-    var lw = Math.max(ctx.measureText('BPM').width, ap ? ctx.measureText(ap).width : 0);
-    font(AODPX, 600);
-    var fw = Math.max(tw - lead(main), rw - rl + hg + hw);
-    var right = cx - (fw + gx + lw) / 2 + fw, b1 = cy - (2 * cap + gl) / 2 + cap, b2 = b1 + gl + cap;
+    var lw = ctx.measureText('BPM').width - lbp;
+    if (twelve) lw = Math.max(lw, ctx.measureText('AM').width - la, ctx.measureText('PM').width - lbp);
+    var right = cx - (fw - dr + gx + lw) / 2 + fw, column = right - dr + gx;
+    var b1 = cy - (2 * cap + gl) / 2 + cap, b2 = b1 + gl + cap;
     mono(main, right - tw, b1, AODPX, css(GREY), 600);
     mono(hv, right - rw, b2, AODPX, css(GREY), 600);
-    heart(right - rw + rl - hg - hw / 2, b2 - cap / 2 + hh / 2 - 0.8 * hs, hs, css(GREY));
+    heart(right - rw + lead(hv) - hg - hw / 2, b2 - cap / 2 + hh / 2 - 0.8 * hs, hs, css(GREY));
     DIG = BASEDIG;
-    if (ap) txt(ap, right + gx, b1, AODLPX, css(GREY), 'left', 600);
-    txt('BPM', right + gx, b2, AODLPX, css(GREY), 'left', 600);
+    if (ap) txt(ap, column - (ap === 'AM' ? la : lbp), b1, AODLPX, css(GREY), 'left', 600);
+    txt('BPM', column - lbp, b2, AODLPX, css(GREY), 'left', 600);
     DIG = keep;
   }
   function drawDate(cx, y, px) {
@@ -389,26 +386,25 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     for (var i = 0; i <= 4; i++) ctx.fillRect(x - 5, Math.round(y + h - h * i / 4), 4, 1);
     txt(top, x - 9, y + 8, AX, DIM, 'right'); txt(bottom, x - 9, y + h + 8, AX, DIM, 'right');
   }
-  function timelineRect(x, y, w, h, se, aod) {
-    var n = se.n, bw = w / n, sc = se.sc, k, b, th = aod ? 1 : state.theme;
+  function timelineRect(x, y, w, h, se) {
+    var n = se.n, bw = w / n, sc = se.sc, k, b, th = state.theme;
     function Y(v) { return y + h - (v - sc.lo) / (sc.hi - sc.lo) * h; }
-    ctx.fillStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
+    ctx.fillStyle = '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
     if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, AX, DIM); return; }
     var prev = null;
     for (k = 0; k < n; k++) {
       b = se.b[k]; var bx = x + k * bw, cx = bx + bw / 2;
       if (!b) { prev = null; continue; }
-      var c = aod ? GREY : col(b.mean), fw = bw >= 3 ? bw - 1 : bw + 0.3;
+      var c = col(b.mean), fw = bw >= 3 ? bw - 1 : bw + 0.3;
       if (th === 0) { ctx.fillStyle = css(c); ctx.fillRect(bx, Y(b.mean), fw, y + h - Y(b.mean)); }
       else {
         if (prev) {
-          if (!aod) { ctx.beginPath(); ctx.moveTo(prev.x, y + h); ctx.lineTo(prev.x, prev.y); ctx.lineTo(cx, Y(b.mean)); ctx.lineTo(cx, y + h); ctx.fillStyle = css(c, 0.26); ctx.fill(); }
-          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(cx, Y(b.mean)); ctx.strokeStyle = css(c); ctx.lineWidth = aod ? AOD_P : 3; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(prev.x, y + h); ctx.lineTo(prev.x, prev.y); ctx.lineTo(cx, Y(b.mean)); ctx.lineTo(cx, y + h); ctx.fillStyle = css(c, 0.26); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(cx, Y(b.mean)); ctx.strokeStyle = css(c); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
         } else { ctx.fillStyle = css(c); ctx.fillRect(cx - 1.5, Y(b.mean) - 1.5, 3, 3); }
         prev = { x: cx, y: Y(b.mean) };
       }
     }
-    if (aod) return;
     if (state.period === 1 && se.nowK < n - 1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(x + (se.nowK + 1) * bw, y + h - 6, 1, 10); }
     vTicks(x, y, h, String(sc.hi), String(sc.lo));
     var E = ends(se), F = tickFracs(se);
@@ -431,18 +427,16 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     return f;
   }
   // The distribution is always bars: time spent per band, the bands' limits under the boundaries.
-  function distRect(x, y, w, h, se, aod) {
-    ctx.fillStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
+  function distRect(x, y, w, h, se) {
+    ctx.fillStyle = '#3a3f3c'; ctx.fillRect(x, y + h, w, 1);
     if (!se.tot) { txt('recording starts now', x + w / 2, y + h / 2, AX, DIM); return; }
     var B = bands(se), nb = B.length, bw = w / nb, mx = 0, k;
     for (k = 0; k < nb; k++) if (B[k].c > mx) mx = B[k].c;
     function Y(c) { return y + h - c / mx * h; }
     for (k = 0; k < nb; k++) {
       var bx = x + k * bw;
-      if (aod) { ctx.strokeStyle = css(GREY); ctx.lineWidth = AOD_P; ctx.beginPath(); ctx.moveTo(bx, k ? Y(B[k - 1].c) : y + h); ctx.lineTo(bx, Y(B[k].c)); ctx.lineTo(bx + bw, Y(B[k].c)); if (k === nb - 1) ctx.lineTo(bx + bw, y + h); ctx.stroke(); }
-      else if (B[k].c) { ctx.fillStyle = css(col(B[k].mid)); ctx.fillRect(bx + 1, Y(B[k].c), bw - 2, y + h - Y(B[k].c)); }
+      if (B[k].c) { ctx.fillStyle = css(col(B[k].mid)); ctx.fillRect(bx + 1, Y(B[k].c), bw - 2, y + h - Y(B[k].c)); }
     }
-    if (aod) return;
     vTicks(x, y, h, shortDur(mx), '0');
     if (state.bands === 1) { for (k = 0; k < nb; k++) txt(B[k].name, x + k * bw + bw / 2, y + h + AXDY, AX, DIM); return; }
     // The right-hand limit is always labelled; a label that would run into it is dropped: by the count of
@@ -465,7 +459,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   var GA0 = Math.PI * 0.75, GSW = Math.PI * 1.5, GR = 200, GD = 44;
   function wedge(r0, r1, a0, a1, fill) { ctx.beginPath(); ctx.arc(C, C, r1, a0, a1); ctx.arc(C, C, r0, a1, a0, true); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
   function pol(a, r) { return [C + Math.cos(a) * r, C + Math.sin(a) * r]; }
-  function baseArc(aod) { ctx.beginPath(); ctx.arc(C, C, GR, GA0, GA0 + GSW); ctx.strokeStyle = aod ? '#2a2a2a' : '#3a3f3c'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke(); }
+  function baseArc() { ctx.beginPath(); ctx.arc(C, C, GR, GA0, GA0 + GSW); ctx.strokeStyle = '#3a3f3c'; ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.stroke(); }
   // One of the gauge's two bottom lines (owner, 2026-12-03, #16): the parts in Saira Semi Condensed (#52), the middle
   // one (" to ") centred on cx, so the two lines' "to" stand one above the other at the screen's centre; the parts
   // before and after hang from it.
@@ -474,27 +468,26 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     var x = cx - ctx.measureText(parts[1][0]).width / 2 - ctx.measureText(parts[0][0]).width;
     parts.forEach(function (p) { ctx.fillStyle = p[1]; ctx.fillText(p[0], x, base); x += ctx.measureText(p[0]).width; });
   }
-  function timelineGauge(se, aod) {
-    var n = se.n, da = GSW / n, sc = se.sc, th = aod ? 1 : state.theme, prev = null, k, g = n <= 96 ? 0.003 : 0, p, q;
+  function timelineGauge(se) {
+    var n = se.n, da = GSW / n, sc = se.sc, th = state.theme, prev = null, k, g = n <= 96 ? 0.003 : 0, p, q;
     function R(v) { return GR - 3 - (v - sc.lo) / (sc.hi - sc.lo) * (GD - 3); }
-    baseArc(aod);
+    baseArc();
     if (!se.tot) return;
     for (k = 0; k < n; k++) {
       var b = se.b[k], a0 = GA0 + k * da, a1 = a0 + da, am = a0 + da / 2;
       if (!b) { prev = null; continue; }
-      var c = aod ? GREY : col(b.mean);
+      var c = col(b.mean);
       if (th === 0) wedge(R(b.mean), GR, a0 + g, a1 - g, css(c));
       else {
         var cur = { a: am, r: R(b.mean) };
         if (prev) {
           p = pol(prev.a, prev.r); q = pol(cur.a, cur.r);
-          if (!aod) { ctx.beginPath(); ctx.arc(C, C, GR, prev.a, cur.a); ctx.lineTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fillStyle = css(c, 0.26); ctx.fill(); }
-          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = css(c); ctx.lineWidth = aod ? AOD_P : 3; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.beginPath(); ctx.arc(C, C, GR, prev.a, cur.a); ctx.lineTo(q[0], q[1]); ctx.lineTo(p[0], p[1]); ctx.closePath(); ctx.fillStyle = css(c, 0.26); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = css(c); ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
         } else { p = pol(cur.a, cur.r); ctx.fillStyle = css(c); ctx.fillRect(p[0] - 1.5, p[1] - 1.5, 3, 3); }   // a bucket on its own is a dot
         prev = cur;
       }
     }
-    if (aod) return;
     if (state.period === 1 && se.nowK < n - 1) { p = pol(GA0 + (se.nowK + 1) * da, GR + 5); q = pol(GA0 + (se.nowK + 1) * da, GR - 8); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.stroke(); }
     var E = ends(se), F = tickFracs(se);
     for (k = 0; k < F.length; k++) { p = pol(GA0 + F[k] * GSW, GR + 5); disk(p[0], p[1], 2, TICK); }
@@ -606,20 +599,20 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     else {
       var se = series(), ph = state.stats === 1 ? 140 : 160, ring = state.layout === 1;
       if (ring) {
-        timelineGauge(se, aod);
+        timelineGauge(se);
         // The line's block, from the digits' top to the labels' baseline, centred on C (the baseline at 214).
         var lcap = lineCap(), extra = labelDrop(), gb = Math.round(C + lcap / 2 - extra / 2);
-        drawLine(C, gb, aod);
-        if (!aod) drawDate(C, gb - lcap - 12, 22);
-        if (!aod) { drawStats(C, gb + extra + 40, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM); }
+        drawLine(C, gb);
+        drawDate(C, gb - lcap - 12, 22);
+        drawStats(C, gb + extra + 40, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM);
       } else {
         // The digits' top at 85 (the baseline at 121), the date 10 above it, the plot from 22 under the labels' baseline
         // (167) to where it ended before.
         var ccap = lineCap(), cb = 85 + ccap, ptop = cb + labelDrop() + 22;
-        drawLine(C, cb, aod);
-        if (!aod) drawDate(C, cb - ccap - 10, 22);
-        (state.plot === 0 ? timelineRect : distRect)(62, ptop, 296, ph - (ptop - 140) - 16, se, aod);
-        if (!aod) { drawStats(C, 342, se); if (state.gauge === 1) drawGauge(se); }
+        drawLine(C, cb);
+        drawDate(C, cb - ccap - 10, 22);
+        (state.plot === 0 ? timelineRect : distRect)(62, ptop, 296, ph - (ptop - 140) - 16, se);
+        drawStats(C, 342, se); if (state.gauge === 1) drawGauge(se);
       }
       if (state.mode === 0) {
         if (state.plot === 1) cap += ' The distribution is always bars; the theme applies to the timeline.' + (state.bands === 0 && state.drange === 0 ? ' Fixed range: 40 bpm to the maximum heart rate from the watch\'s user profile, rounded up to the next 10 (' + MAXHR + ', so ' + TOP + ' here).' : '') + (state.bands === 1 ? ' Distribution range has no effect with zones.' : '');
@@ -640,7 +633,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ctx.restore();
     if (aod) {
       measure();
-      cap = 'Always-on: the time over the heart rate, large, filled in grey and centred, the same in every layout, through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
+      cap = 'Always-on: the time over the heart rate, large, filled in grey, the same in every layout and never moving (centred on its widest form), through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
     } else { lastMin = null; aodDirty = true; }
     document.getElementById('caption').textContent = cap;
   }

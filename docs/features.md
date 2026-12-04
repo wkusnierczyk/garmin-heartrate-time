@@ -64,9 +64,11 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   layout is a setting, *Layout*; the distribution is always in the centre.
 - **Always-on** (AMOLED): the time over the heart rate, both large (90 px on the epix Pro's 416 px
   screen) and right-aligned to one edge, a heart before the heart rate, and after them, in one column
-  at half their size, `AM` or `PM` (on a 12-hour watch) and `BPM`. All of it is light grey, centred on
-  the screen, the same in every layout, with nothing of the plot, and seen through a checkerboard that
-  swaps every minute, so that no pixel stays lit two minutes running. The heart rate is the current
+  at half their size, `AM` or `PM` (on a 12-hour watch) and `BPM`. All of it is light grey, the same
+  in every layout, with nothing of the plot, and seen through a checkerboard that swaps every minute,
+  so that no pixel stays lit two minutes running. The block never moves: it is centred on the screen
+  in its widest form, so a shorter time stands a little right of the centre (on a 12-hour watch, from
+  1:00 to 9:59, by about 25 px unless the heart rate has three digits). The heart rate is the current
   one, read once a minute, or `--` without a reading. When the watch turns the display off (for
   example in sleep mode, once its display timeout has passed) the face draws nothing, so the watch's own sleep-mode
   display settings hold. A MIP screen has no always-on scene: with the wrist down it keeps the whole
