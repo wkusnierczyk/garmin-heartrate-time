@@ -111,6 +111,7 @@ class RecorderSource extends PlotSource {
         built = 0;
         _built = false;
         var ran = false;
+        var stopped = false;
         var nowSec = seconds(now);
         retryWatch();
         if (due || _forced) {
@@ -139,6 +140,7 @@ class RecorderSource extends PlotSource {
                 // service (Codex on #74).
                 rec.release();
                 _retainDue = true;
+                stopped = true;
             } else {
                 ran = true;
                 _fresh = false;
@@ -163,6 +165,12 @@ class RecorderSource extends PlotSource {
         }
         if (_retainDue && _scan == null && _work != null && !_built) {
             retain(now, nowSec, ran);
+            if (stopped) {
+                // The turn retention took after a stopped copy goes again, so that a face that
+                // cannot write does not hold the service off by renewing its lease at every run
+                // (Codex on #74, second round).
+                rec.release();
+            }
         }
         // The pages the run had in hand are not kept between updates: 800 bytes.
         rec.pageP = null;

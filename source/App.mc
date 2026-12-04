@@ -22,6 +22,9 @@ class App extends Application.AppBase {
 
     // Set by getInitialView, which a background run never calls.
     private var _foreground as Boolean = false;
+    // Set by getSettingsView: the settings view runs, perhaps without the face, and a switch it
+    // could not store is tried again at onStop (Codex on #74, second round).
+    private var _settings as Boolean = false;
 
     function initialize() {
         AppBase.initialize();
@@ -34,15 +37,17 @@ class App extends Application.AppBase {
     // background run, nothing.
     (:store :typecheck(disableBackgroundCheck))
     function onStop(state as Dictionary?) as Void {
-        if (_foreground) {
+        if (_foreground || _settings) {
             Recording.stop();
         }
     }
 
     (:dev :typecheck(disableBackgroundCheck))
     function onStop(state as Dictionary?) as Void {
-        if (_foreground) {
+        if (_foreground || _settings) {
             Recording.stop();
+        }
+        if (_foreground) {
             Dev.get().onStop();
         }
     }
@@ -68,11 +73,13 @@ class App extends Application.AppBase {
     // own rows after the face's.
     (:store :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        _settings = true;
         return [ SettingsMenu.build(), new SettingsMenuDelegate() ];
     }
 
     (:dev :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        _settings = true;
         return [ DevMenu.build(), new DevMenuDelegate() ];
     }
 

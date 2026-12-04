@@ -14,6 +14,39 @@ import Toybox.Lang;
 (:test)
 class SettingsMenuTest {
 
+    // Codex on #74, second round: the settings view running without the face (no getInitialView)
+    // still tries a switch it could not store again when the app stops. Here a clearing is pending;
+    // the app's onStop stores its floor. What it writes to storage is put back.
+    (:test)
+    static function theSettingsViewAloneRetriesAtStop(logger as Test.Logger) as Boolean {
+        var app = Application.getApp() as App;
+        var source = Recording.source;
+        var k = Storage.getValue(Recorder.KEEP_FLOOR);
+        var t = Storage.getValue(Recorder.ERASURES);
+        Recording.source = null;
+        Recording.pendingClear = 29936802;
+        app.getSettingsView();
+        SettingsMenu.close();
+        app.onStop(null);
+        var stored = Storage.getValue(Recorder.KEEP_FLOOR) as Number?;
+        var pending = Recording.pendingClear;
+        Recording.source = source;
+        Recording.pendingClear = -1;
+        if (k == null) {
+            Storage.deleteValue(Recorder.KEEP_FLOOR);
+        } else {
+            Storage.setValue(Recorder.KEEP_FLOOR, k);
+        }
+        if (t == null) {
+            Storage.deleteValue(Recorder.ERASURES);
+        } else {
+            Storage.setValue(Recorder.ERASURES, t);
+        }
+        Test.assertMessage(pending == -1 && stored == 29936803, "the pending clearing stored at onStop");
+        return true;
+    }
+
+
     // §15.1's order, spelt out.
     static function designOrder() as Array<String> {
         return ["plot", "period", "theme", "bands", "distRange", "showStats", "statColours", "layout", "colours",

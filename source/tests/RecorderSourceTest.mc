@@ -426,6 +426,31 @@ class RecorderSourceTest {
         return true;
     }
 
+    // Codex on #74, second round: after a stopped copy the face's retention takes the turn again;
+    // it lets it go afterwards, so the service, with memory of its own, is never held off by a face
+    // that cannot write.
+    (:test)
+    static function aStoppedCopyLeavesNoLease(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        fillByFace(s);
+        settle(s, NOW, 20);
+        var serviceStore = FakeStore.sharing(s.fake);
+        s.fake.refuse = "p";
+        var gave = 0;
+        for (var now = NOW + 1; now <= NOW + 60; now++) {
+            tick(s, now);
+            if (now % 5 == 0) {
+                Test.assertMessage(s.fake.get(Recorder.FACE_LEASE) == null, "minute " + (now - NOW) + ": no lease left");
+                if (RecorderTest.serviceRun(s.rec.plan, serviceStore, s.hist, now, new FakeSwitches(true, false)).outcome
+                        == Recorder.GAVE_WAY) {
+                    gave++;
+                }
+            }
+        }
+        Test.assertEqualMessage(gave, 0, "the service never gave way to a face that could not write");
+        return true;
+    }
+
 }
 
 
