@@ -7,6 +7,9 @@
 #   monkeyc -f "monkey.jungle;premium.jungle"    Premium, the paid edition
 #   monkeyc -f "monkey.jungle;dev.jungle"        the development build, never in the store
 #
+# make graphics layers graphics.jungle between this file and the edition's jungle, for its
+# capture builds only (graphics.jungle, docs/graphics.md).
+#
 # The manifest cannot live here and be overridden per edition: monkeyc refuses to set
 # project.manifest twice in one build ("Attempting to reset project property 'manifest'"),
 # where every other property is simply overridden by the later file. Built alone, this

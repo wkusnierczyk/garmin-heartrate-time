@@ -1,8 +1,0 @@
-info face="SairaSemiCondensed-SemiBold.ttf" size=45 bold=0 italic=0 charset="" unicode=0 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,1
-common lineHeight=71 base=52 scaleW=124 scaleH=71 pages=1 packed=0
-page id=0 file="SairaSemiCondensed-SemiBold-45.png"
-chars count=4
-char id=65 x=0 y=0 width=27 height=71 xoffset=0 yoffset=0 xadvance=27 page=0 chnl=15
-char id=66 x=29 y=0 width=27 height=71 xoffset=0 yoffset=0 xadvance=27 page=0 chnl=15
-char id=77 x=58 y=0 width=36 height=71 xoffset=0 yoffset=0 xadvance=36 page=0 chnl=15
-char id=80 x=96 y=0 width=26 height=71 xoffset=0 yoffset=0 xadvance=26 page=0 chnl=15

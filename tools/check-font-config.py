@@ -23,6 +23,13 @@ and the digits' cap height, which the heart's height follows, are read from its 
 Layout.ASCENDER and Layout.CAP; the cap height is measured in every bitmap of the time and the
 figures, and the em the face reads back from each line font's ascent (Layout.em) is checked.
 
+The bitmaps are named HeartrateSemiCondensed (NAME), not after the typeface (owner, 2026-12-03,
+#50): they are a Modified Version of Saira Semi Condensed under the SIL OFL, whose reserved font
+name, read from the licence, no bitmap may carry, in its file name, its face= line, its page's
+file name or its PNG's metadata. make fonts cuts them from the unchanged TTFs, read under NAME
+(the Makefile's FONT_NAME and TYPEFACE, held to NAME and SAIRA here); ttf() maps a bitmap's
+name back to its TTF.
+
 Last, the fit: the widest line a 12- or a 24-hour watch can draw, worked out from every target's
 bitmaps (their advances, as Dc.getTextWidthInPixels sums them) with the face's own arithmetic
 (LineLayout, Layout.frame, DevLine.fit), against the room of the centre layout (the round
@@ -64,10 +71,12 @@ CHARSETS = {
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H). The time and the heart rate are Saira Semi Condensed (owner,
 # 2026-12-03, #43), and so is every label (owner, on the wrist, 2026-12-03, #52).
+# SAIRA is the typeface's own name, its TTFs' and its licence's; NAME the bitmaps' (#50).
 SAIRA = 'SairaSemiCondensed'
-FACES = {'Time': f'{SAIRA}-SemiBold', 'Figures': f'{SAIRA}-Medium', 'LineLabels': f'{SAIRA}-Medium',
-         'Labels': f'{SAIRA}-Medium', 'Axis': f'{SAIRA}-Medium', 'GaugeEnds': f'{SAIRA}-Medium',
-         'AlwaysOnFigures': f'{SAIRA}-SemiBold', 'AlwaysOnLabels': f'{SAIRA}-SemiBold'}
+NAME = 'HeartrateSemiCondensed'
+FACES = {'Time': f'{NAME}-SemiBold', 'Figures': f'{NAME}-Medium', 'LineLabels': f'{NAME}-Medium',
+         'Labels': f'{NAME}-Medium', 'Axis': f'{NAME}-Medium', 'GaugeEnds': f'{NAME}-Medium',
+         'AlwaysOnFigures': f'{NAME}-SemiBold', 'AlwaysOnLabels': f'{NAME}-SemiBold'}
 DESIGN = {'Time': 'TIME_SIZE', 'Figures': 'TIME_SIZE', 'LineLabels': 'LABEL_SIZE', 'Labels': 'DATE_SIZE',
           'Axis': 'AXIS_SIZE', 'GaugeEnds': 'ENDS_SIZE', 'AlwaysOnFigures': 'ALWAYS_ON_SIZE',
           'AlwaysOnLabels': 'ALWAYS_ON_LABEL_SIZE'}
@@ -171,6 +180,12 @@ def ttf_metrics(path):
     return upm, ascender, cap
 
 
+def ttf(stem):
+    """The TTF a bitmap's stem (NAME-<weight>) is cut from: SAIRA-<weight>.ttf, as make fonts
+    links it."""
+    return f"resources/fonts/{SAIRA}{stem[len(NAME):]}.ttf" if stem.startswith(NAME) else f"resources/fonts/{stem}.ttf"
+
+
 def fnt(path):
     """lineHeight, base, and {char: xadvance}, from an AngelCode .fnt."""
     text = read(path)
@@ -241,9 +256,14 @@ ok(not clash, "no two fonts may share a typeface and a size at any target" + (f"
 for shape in sorted({ref['shape']} | {s for _, _, s in targets}):
     ok(shape in CIQ_SHAPES, f"shape {shape!r} must be a Connect IQ deviceFamily shape")
 for stem in sorted({stem for stem, _ in refsize.values()}):
-    ok(os.path.exists(f'resources/fonts/{stem}.ttf'), f"resources/fonts/{stem}.ttf must be there")
+    ok(os.path.exists(ttf(stem)), f"{ttf(stem)}, which {stem} is cut from, must be there")
 for lic in LICENCES:
     ok(os.path.exists(lic) and 'SIL OPEN FONT LICENSE' in read(lic), f"each typeface's licence must be beside it ({lic})")
+# make fonts reads the TTFs under the bitmaps' name: its two names must be these (#50).
+_mk = read('Makefile')
+_mk_names = [re.search(rf'^{v} := (\S+)$', _mk, re.M) for v in ('FONT_NAME', 'TYPEFACE')]
+ok([m.group(1) if m else None for m in _mk_names] == [NAME, SAIRA],
+   f"the Makefile's FONT_NAME and TYPEFACE must be {NAME} and {SAIRA}, the names make fonts cuts the bitmaps under and from")
 
 dirs = sorted(d for d in os.listdir('.') if re.match(r'resources-(round|semiround|rectangle|semioctagon)-\d+x\d+$', d))
 want_dirs = sorted(f"resources-{s}-{w}x{h}" for w, h, s in targets)
@@ -279,6 +299,68 @@ for d in ['resources/fonts'] + [f"{x}/fonts" for x in dirs]:
     keep |= {f[:-4] + '.png' for f in keep}
     orphans += [f"{d}/{f}" for f in os.listdir(d) if f.endswith(('.fnt', '.png')) and f not in keep]
 ok(not orphans, "no bitmap may be left that no fonts.xml declares" + (f" (found {orphans[:3]})" if orphans else ""))
+
+# The bitmaps are a Modified Version of the typeface under the SIL OFL (FAQ 2.2: a change of format
+# is a modification), and a Modified Version may not carry a Reserved Font Name (#50). The names
+# are read from the licences ('with reserved font name "Saira"'); none may be in a bitmap's file
+# name, in any line of a .fnt (its face= and its page's file=), in a fonts.xml, or in a .png's
+# chunks other than the image data, compressed text chunks inflated.
+RESERVED = sorted({n for lic in LICENCES if os.path.exists(lic)
+                   for n in re.findall(r'[Rr]eserved [Ff]ont [Nn]ames? "([^"]+)"', read(lic))})
+ok(RESERVED == ['Saira'], f"the licence must declare the reserved font name Saira (found {RESERVED})")
+
+
+def png_text(path):
+    """Every chunk of a PNG but its image data, as bytes: where a name could be (tEXt, iTXt...).
+    The text of a zTXt chunk, and of an iTXt chunk whose compression flag is set, is deflated,
+    so it is inflated here before it is matched; one that does not inflate is kept as it is."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    i, out = 8, b''
+    while i + 8 <= len(data):
+        n, kind = struct.unpack('>I4s', data[i:i + 8])
+        body = data[i + 8:i + 8 + n]
+        if kind != b'IDAT':
+            out += kind + body
+            try:
+                if kind == b'zTXt':
+                    # keyword, NUL, compression method (one byte), the deflated text
+                    k = body.index(b'\0')
+                    out += b' ' + zlib.decompress(body[k + 2:])
+                elif kind == b'iTXt':
+                    # keyword, NUL, compression flag, method, language tag, NUL, translated
+                    # keyword, NUL, the text (deflated when the flag is 1)
+                    k = body.index(b'\0')
+                    if body[k + 1] == 1:
+                        rest = body[k + 3:]
+                        t = rest.index(b'\0', rest.index(b'\0') + 1)
+                        out += b' ' + zlib.decompress(rest[t + 1:])
+            except (ValueError, IndexError, zlib.error):
+                pass
+        i += 12 + n
+    return out
+
+
+carrying = []
+for d in ['resources/fonts'] + [f"{x}/fonts" for x in dirs]:
+    if not os.path.isdir(d):
+        continue
+    for f in sorted(os.listdir(d)):
+        path = f'{d}/{f}'
+        if f.endswith('.fnt') or f == 'fonts.xml':
+            text = f + read(path)
+        elif f.endswith('.png'):
+            text = f + png_text(path).decode('latin-1')
+        else:
+            continue
+        if any(n.lower() in text.lower() for n in RESERVED) and not (f == 'fonts.xml' and d == 'resources/fonts'):
+            carrying.append(path)
+# resources/fonts/fonts.xml names the TTFs in a comment, which is not the bitmaps' name: only its
+# filename attributes are held to it.
+if any(n.lower() in fn.lower() for _, fn in FONT_RE.findall(read('resources/fonts/fonts.xml')) for n in RESERVED):
+    carrying.append('resources/fonts/fonts.xml')
+ok(not carrying, f"no bitmap and no fonts.xml filename may carry the reserved name {RESERVED}"
+   + (f" (found {len(carrying)}: {carrying[:3]})" if carrying else ""))
 
 # The scaler does not refresh resources/fonts/, which the compiler reads for any product without
 # a directory of its own: those copies must be the reference resolution's, byte for byte.
@@ -334,7 +416,7 @@ else:
 
 # The typefaces and every bitmap, by the hashes make fonts records: a changed TTF, or a bitmap
 # copied over another of the same name, passes every other check.
-hashed = sorted([f'resources/fonts/{stem}.ttf' for stem in {s for s, _ in refsize.values()}] +
+hashed = sorted([ttf(stem) for stem in {s for s, _ in refsize.values()}] +
                 [f'{d}/{f}' for d in ['resources/fonts'] + [f"{x}/fonts" for x in dirs]
                  if os.path.isdir(d) for f in os.listdir(d) if f.endswith(('.fnt', '.png'))])
 now = {p: sha(p) for p in hashed}
@@ -379,10 +461,10 @@ for w, h, shape in targets:
         # ASCENDER of it.
         # The face places a baseline at the top plus Graphics.getFontAscent, and reads a line
         # font's em back from it (Layout.em): that must give the size again.
-        want = math.ceil(size * ASC - 1e-6) if stem.startswith(SAIRA) else size
+        want = math.ceil(size * ASC - 1e-6) if stem.startswith(NAME) else size
         if base != want:
             ok(False, f"{path}: base {base} must be {want}, the baseline the face draws to"); bad += 1
-        if stem.startswith(SAIRA) and int(base / ASC) != size:
+        if stem.startswith(NAME) and int(base / ASC) != size:
             ok(False, f"{path}: Layout.em gives {int(base / ASC)} back from its ascent {base}, not {size}"); bad += 1
 if not bad:
     ok(True, "every bitmap holds exactly its charset, its base is ceil(size x ascender), and the em comes back from it")
@@ -489,8 +571,8 @@ if not bad:
 # time font's em, so Layout.CAP must be what the bitmaps have, and Layout.ASCENDER and CAP
 # Saira's own.
 print("\nCAP HEIGHT")
-for stem in sorted({stem for stem, _ in refsize.values() if stem.startswith(SAIRA)}):
-    path = f'resources/fonts/{stem}.ttf'
+for stem in sorted({stem for stem, _ in refsize.values() if stem.startswith(NAME)}):
+    path = ttf(stem)
     if os.path.exists(path):
         upm, asc, cap = ttf_metrics(path)
         ok(abs(asc / upm - ASC) < 0.0005 and cap is not None and abs(cap / upm - CAP) < 0.0005,
@@ -1100,7 +1182,7 @@ ok(any(re.search(rf'\b{rw}\s*[x×]\s*{rh}\b', b) and 'resolutions.json' in b for
 readme = read('README.md')
 readme_rows = [line.strip() for line in readme.splitlines() if line.lstrip().startswith('|')]
 size_rows = {line.strip() for line in by_element + table(fonts_md, '# Font sizes by resolution')}
-copied = [r for r in readme_rows if r in size_rows or SAIRA in r]
+copied = [r for r in readme_rows if r in size_rows or SAIRA in r or NAME in r]
 ok(START not in readme and not copied and '](docs/fonts.md' in readme,
    "README.md must link docs/fonts.md and carry no size table of its own"
    + (f" (it has {len(copied)} size-table row(s), the first: {copied[0][:60]}...)" if copied else ""))

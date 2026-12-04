@@ -26,6 +26,7 @@ day since midnight, the last 24 hours or the week.
 | **No seconds**, in either edition: the line stays one line (time, heart, heart rate, `BPM`) at a size that reads on the wrist. On the epix Pro (Gen 2) 47 mm the line at 44 px was too small, and with the seconds a larger line no longer fits inside the gauge (#43). | 2026-12-02 |
 | **The line, settled** after two trials on the wrist and a mock of the owner's idea (#43): Saira Semi Condensed, the time at 52 px at 416; `AM`/`PM` under the time, right-aligned to the minutes' right edge, and `BPM` under the heart rate, right-aligned to its right edge, both at half size and dim; the date above the time, right-aligned to the minutes' right edge. The line itself is the time, the heart and the heart rate, centred on what is drawn. Moving the labels under the line is what made room for the larger time: the widest line fits the screen and the gauge on every screen family (`design/DESIGN.md` §6.2). | 2026-12-03 |
 | **Every text in Saira Semi Condensed**, chosen on the wrist after a trial in the development build (#52): the labels (`AM`/`PM`, `BPM`, the date, the gauge's bottom lines, the plots' scale, end labels, band limits and zone names, the empty-history text) in Medium; the plots' small texts at 21 px at 416, 1.5 times the former 14; the gauge's two bottom lines at 24 px. The last 24 hours' ends are the time alone, in 12- and 24-hour time. | 2026-12-03 |
+| **The bitmaps drop the reserved name "Saira"** (#50): Saira Semi Condensed's SIL OFL reserves the name, and a conversion to another format is a Modified Version (OFL FAQ 2.2), so the bitmap fonts are named `HeartrateSemiCondensed`, in their file names and in each `.fnt`'s `face=` line; the TTFs and the licence keep theirs, and the docs credit Saira Semi Condensed. Nothing on the watch changes ([`fonts.md`](fonts.md#the-bitmaps-name)). | 2026-12-03 |
 
 ### The face, from the mocks
 
@@ -214,7 +215,6 @@ The values are small, and a week of them is small too, provided they are kept as
 | Whether Lite records a week although it shows 24 hours, so that Premium's week is not empty on an upgrade (if the history can move at all). | owner | #2, #5 |
 | What each bucket stores for the distribution, now that bands are a setting: counts per scheme, or a finer histogram that serves both. | design | #2, #5 |
 | The retention policy. | design | #5 |
-| Saira Semi Condensed is the line's typeface (#43, 2026-12-03): its OFL reserves the font name "Saira", so whether the face's bitmap conversions of it are a Modified Version that may not carry the name, and how the README and the store page then name the typeface. Still open, and the name now ships in Lite and Premium: to be settled before a store upload. | owner | #50 |
 
 ## To measure on the watch
 

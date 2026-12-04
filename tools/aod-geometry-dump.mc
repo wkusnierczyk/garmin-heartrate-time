@@ -2,7 +2,7 @@
 // jungles take sources from source/ only. To refresh tools/aod-geometry-416.txt:
 //
 //   cp tools/aod-geometry-dump.mc source/tests/AodGeometryDump.mc
-//   make test EDITION=lite SIM_PORT=<the simulator's port> | grep '^AOD' > tools/aod-geometry-416.txt
+//   make test EDITION=lite | grep '^AOD' > tools/aod-geometry-416.txt
 //   rm source/tests/AodGeometryDump.mc
 //
 // on epix2pro47mm (416 x 416), the only product the simulator runs. It prints what the face

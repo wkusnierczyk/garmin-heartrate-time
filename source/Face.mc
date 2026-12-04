@@ -61,7 +61,7 @@ class Face extends WatchUi.WatchFace {
 
     // The plot, timeline or distribution: its input, the buffer it is drawn into, and when each
     // is brought up to date. Hidden, not private: LowPowerTest's face gives it a source of its own.
-    hidden var _plot as Plot = new Plot(new HistorySource(), new GregorianClock());
+    hidden var _plot as Plot = new Plot(Now.plotSource(), new GregorianClock());
     // The hour the wearer's heart-rate zones were last read in (§9.2): at start, after a change
     // of the settings, and once an hour.
     private var _zonesHour as Number = -1;
@@ -82,7 +82,7 @@ class Face extends WatchUi.WatchFace {
         WatchFace.initialize();
         _mip = !(System has :getDisplayMode);
         _settings = new Settings();
-        _heartRate = new HeartRateSource();
+        _heartRate = Now.heartRateSource();
     }
 
     // The settings changed, on the phone or on the watch: read at the next update.
@@ -165,7 +165,7 @@ class Face extends WatchUi.WatchFace {
 
         // getDisplayMode is on the AMOLED products only: guarded, whatever minApiLevel says.
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
-        var scene = Scene.choose(mode, _asleep);
+        var scene = Scene.choose(mode, Now.asleep(_asleep));
         if (scene == Scene.OFF) {
             return;
         }
@@ -177,7 +177,8 @@ class Face extends WatchUi.WatchFace {
             return;
         }
 
-        var clock = System.getClockTime();
+        // Through Now, which the capture build for the store images answers from a fixed moment.
+        var clock = Now.clockTime();
         var is24Hour = clock24();
         var time = TimeText.hoursAndMinutes(clock.hour, clock.min, is24Hour);
         var meridiem = is24Hour ? null : TimeText.meridiem(clock.hour);
@@ -188,7 +189,7 @@ class Face extends WatchUi.WatchFace {
         }
         // The absolute UTC minute, and the local time's offset from UTC in minutes: the time
         // zone's with daylight saving time, as ClockTime gives it [assumed].
-        var now = Time.now().value() / 60;
+        var now = Now.moment().value() / 60;
         var offset = clock.timeZoneOffset / 60;
         if (_zonesHour != now / 60) {
             _zonesHour = now / 60;
@@ -229,7 +230,7 @@ class Face extends WatchUi.WatchFace {
         var rate = HeartRate.text(bpm);
         var ops = LineLayout.awake(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, rate, widths);
         if (_settings.showDate) {
-            ops.add(LineLayout.date(frame.cx, frame.dateBase, _date.text(Time.now()), time, rate, widths));
+            ops.add(LineLayout.date(frame.cx, frame.dateBase, _date.text(Now.moment()), time, rate, widths));
         }
         drawOps(dc, ops, widths, fonts, bpm);
     }
@@ -237,7 +238,7 @@ class Face extends WatchUi.WatchFace {
     // Whether the watch shows the time in 24 hours. LowPowerTest's recording face answers for
     // both clock modes.
     function clock24() as Boolean {
-        return System.getDeviceSettings().is24Hour;
+        return Now.is24Hour();
     }
 
     // The settings the face draws by: the stored ones, as the edition allows them. LowPowerTest's
