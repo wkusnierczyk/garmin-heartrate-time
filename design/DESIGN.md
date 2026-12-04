@@ -233,14 +233,20 @@ timeline; in Premium, a setting, for the timeline only.
 | Date baseline | y 0.399 | 166 |
 | Line baseline | y 0.514 | 214 |
 | `AM`/`PM` and `BPM` baseline | line + 0.058 | 238 |
-| Low/avg/high baseline | y 0.668 | 278 |
+| Low/avg/high baseline (owner, 2026-12-04, #75: 6 px above the 278 of #48; higher where a screen needs it, below) | y 0.6538 | 272 |
 | "recording starts now" baseline, when the history is empty | y 0.769 | 320 |
 | The bottom line, `{interval} ♥ {lo}–{hi}`, baseline (owner, 2026-12-04, #75) | y 0.8894 | 370 |
 | Its size, and low/avg/high's (Saira Semi Condensed, weight 500) | 0.06731 | 28 |
 
 The line's block, from the digits' top to the labels' baseline (178 to 238), is centred on cy, as the
-mock of the settled line has it (#43); the date stands 12 px above the digits' top, low/avg/high 40
-px under the labels' baseline, and the empty-history text 42 px under that. The bottom line stands
+mock of the settled line has it (#43); the date stands 12 px above the digits' top, low/avg/high 34
+px under the labels' baseline, and the empty-history text 82 px under it (320). Low/avg/high was 40
+px under the labels' baseline (278) until #75: at 28 px its widest group, three three-digit values,
+reached past the gauge's inside there, so the owner raised it 6 px (mock round 5, 2026-12-04). On a
+screen where the widest group would still reach past it, it stands higher still: at the lowest
+baseline where the group's box is inside `GR − GD` (`Stats.gaugeBase`; 177 in place of 183 at
+280, and 295 in place of 297 at 454), worked out from the widest group, never the values shown, so
+that the row never moves as they change. The bottom line stands
 where the upper of the two lines it replaced stood (369 at 24 px; #75): the lower one, at 398, had
 too little room on a round screen for the one line.
 
@@ -406,7 +412,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | LineLabels, weight 500 | Saira Semi Condensed | 26 | `ABMP`: `AM`, `PM`, `BPM` |
 | Labels, weight 500 | Saira Semi Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
 | Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
-| Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
+| (Axis small) | — | — | Not needed: the range arc's ends are the bottom line's (§12, #75), and the 13 px of the gauge's ruler went with the ruler (#16). |
 | BottomLine, weight 500 | Saira Semi Condensed | 28 | the gauge's bottom line (§8.2, #75): the interval's short and long names, the bounds and their en dash, `0123456789 –adehkorsuwy`; and low/avg/high's values (§11), digits only |
 | AlwaysOnFigures, weight 600 | Saira Semi Condensed | 90 | always-on's time and heart rate (§14.2, #67): `0123456789:-` |
 | AlwaysOnLabels, weight 600 | Saira Semi Condensed | 45 | always-on's `AM`, `PM` and `BPM`: `ABMP` |
@@ -420,8 +426,9 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
   `garmin-font-scaler` rounds). The gauge's bottom line and low/avg/high's values are
   `BottomLine`, Saira Semi Condensed Medium 28 (`Layout.BOTTOM_SIZE` and `VALUE_SIZE`, 0.06731 of
   s; the owner's pick in the mock of #75, 2026-12-04), one font object for both; it replaced the
-  two bottom lines' `GaugeEnds` (24), and low/avg/high left `Axis` for it. The range arc's ends (12)
-  come with the range arc.
+  two bottom lines' `GaugeEnds` (24), and low/avg/high left `Axis` for it. The range arc's ends are
+  drawn in it too, as a bottom line of their own (§12), so the 12 px font they would have had is not
+  needed.
 - The simulator draws the empty-history text at the axis's size, 21 px, as the face does.
 - Always-on draws in two fonts of its own (#67, the owner's pick): `AlwaysOnFigures`, SemiBold 90
   (`0123456789:-`), and `AlwaysOnLabels`, SemiBold 45 (`ABMP`), filled in grey: there is no outline
@@ -770,17 +777,16 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
 - `tools/check-font-config.py` holds the widest group, three three-digit values, to every family's
   bitmaps: inside the gauge's inside (`GR − GD`) and clear of `AM`/`PM` and `BPM` above and of the
   bottom line below in the gauge layout; on the screen and clear of the plot's end labels and band
-  limits above in the centre layout. At 28 px (#75), at 416 it is 283 px wide (cells of 17 px), 20
-  px under the labels and 71 over the bottom line in the gauge, and in the centre 12 px to the
-  screen's edge and 25 under the plot's labels.
-- **Open, for the owner (#75):** in the gauge layout that widest group, every value of three digits,
-  reaches **past the gauge's inside** at its lower corners: by 3 px at 416 (1 to 4 px on the other
-  families, 0 at 390), where the gauge's highest bars, at the oldest and newest ends of the sweep
-  (about 27° below the horizontal), can reach. Two-digit values leave room (a 2-, 2- and 3-digit group
-  is 249 px at 416, 17 px narrower each side). It is the approved mock's placement and size; the
-  checks (`tools/check-font-config.py`, `StatsDrawnTest`) allow it, up to 4 px, until the owner
-  decides: accept it, or raise the gauge layout's low/avg/high baseline (6 px at 416 clears every
-  family but 280 and 454, which need 10 and 9), a visible change of its own (§21).
+  limits above in the centre layout, its room measured **by ink**: the bars' pixels and every
+  digit's inked pixels in every cell. At 28 px (#75), at 416 it is 283 px wide (cells of 17 px).
+- **The gauge layout's row, raised (owner, 2026-12-04, #75, mock round 5).** On the baseline of
+  #48 (278 at 416), that widest group reached past the gauge's inside at its lower corners, where
+  the gauge's highest bars at the oldest and newest ends of the sweep (about 27° below the horizontal)
+  can reach: by ink 0.7 px at 416 and at 260, 3.0 at 280, 2.0 at 454 and 1.0 at 320 × 360 (none
+  elsewhere). Raised 6 px at 416 (0.6538), and further where a screen needs it (`Stats.gaugeBase`,
+  §5.2), its ink keeps at 416 1.8 px inside `GR − GD`, 14 px under the labels and 77 over the bottom
+  line, and at least 0.9 px on every family (280); in the centre layout 14 px to the screen's edge
+  and 25 under the plot's labels.
 
 ## 12. The range arc
 
@@ -794,9 +800,16 @@ sweep of §4, from a low to a high heart rate.
 | Segments | One per 2 bpm, coloured by its middle value (§10). Inside the period's lowest-to-highest span: 9 px wide (0.022), full colour. Outside: 5 px (0.012), the colour × 0.22. |
 | Average | A black notch 3 px wide across the arc at the period's average, from radius 0.457 to 0.495 (190 to 206). |
 | Now | At the current heart rate: a black disk of radius 8 px (0.019) with a white disk of radius 6 px (0.014) on it, centred on the arc. Not drawn when there is no current heart rate. |
-| End labels | The two end values, 12 px, dim, at radius 0.428 (178) at each end of the sweep, moved 4 px towards the opening and 8 px down. |
+| Its bounds (owner, 2026-12-04, #75, mock round 7) | The gauge's bottom line (§8.2), in the same font and with the same interval names: the period, a heart and the arc's ends, `1d ♥ 40–190`, centred on cx, baseline y 0.9231 (384), under low/avg/high. In place of the two end labels (12 px, dim, at radius 178 at the sweep's ends), which collided with low/avg/high. |
+| The plot with the arc (owner, 2026-12-04, #75, mock round 9) | Inset 16 px (0.0385) each side: from x 0.1875 (78), 0.6346 (264) wide, so that its scale labels clear the arc. |
 
 Not drawn in the gauge layout (the gauge has the bezel) and not in always-on.
+
+**Not built yet (#56).** The arc, its bounds' line and the plot's inset come together with the arc:
+the face does not draw the arc, so it draws neither of the two (#75 records the decisions here and in
+the simulator). To settle with #56: at 384 the round screen at 416 is about 221 px wide, so the
+short names fit with any bounds (`1d ♥ 200–260`, 196 px), but a long name with the adaptive range's
+three-digit bounds does not (`24 hours ♥ 200–260`, 254 px; `1 week ♥ 200–260`, 228 px).
 
 ## 13. Empty, partial and gappy history
 
@@ -1044,7 +1057,7 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a plain row's text may be
   343 px wide and a row with an icon's 200 px (`simulator.json`, `menu2.items.stringWidths`), the
   name in `FONT_SMALL` and the value in `FONT_TINY`. Measured in the simulator, these exceed 200 px
-  on a starred row in Lite: the names *Low/avg/high* (208), *Range arc ends* (235), *Distribution
+  on a starred row in Lite: the names *Low/avg/high* (208), *Interval names* (226, #75), *Range arc ends* (235), *Distribution
   range* (278) and *Low/avg/high colours* (332), and the values `Fixed, 40 to max HR` (274) and
   *Layout*'s `Plot as a gauge` (212) or `Plot in the centre` (238), if the limit applies to the
   value too. Every name and value fits a plain row. How the watch shortens them is **[measure]**
@@ -2054,7 +2067,6 @@ made it.
 | **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px; narrowed to `epix2pro47mm` until production builds start (#38). | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
 | **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
-| **Low/avg/high's widest group in the gauge** (#75) | As the approved mock places it, at 28 px: with three three-digit values its lower corners reach up to 3 px past the gauge's inside at 416 (up to 4 px on other families), where the highest bars at the sweep's two ends can reach; the checks allow it. | §11 | Raise the gauge layout's low/avg/high baseline (6 px at 416), or narrow the group in that layout: a visible change, to be shown first. |
 
 ### 21.1 The owner's open questions that this document answers by a call
 

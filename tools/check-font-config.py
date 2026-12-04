@@ -1046,18 +1046,19 @@ ok(not dist_over, "the distribution's labels must be a pixel apart and on the sc
 # The three items (#48, DESIGN.md §11), with the face's arithmetic (Stats.group, Layout.frame) and
 # each family's BottomLine bitmap, the values' font (#75): the widest group a screen can show, three
 # three-digit values, each item the symbol, the gap and a cell per digit (the widest digit's
-# advance), the items apart by ITEMS_PER_GAP times the gap, centred on cx, from the symbol's top or
-# the digits' ink, whichever is higher, down to the baseline (digits and bars reach nothing below
-# it). In the gauge layout it must stay inside the gauge's inside (GR - GD), under AM/PM and BPM
-# (their baseline) and over the bottom line (its ink's top); in the centre layout on the screen,
-# and under the plot's end labels and band limits (their baseline: none of their glyphs reaches
-# below it). Printed: the room to each, in pixels.
-print("\nLOW / AVG / HIGH (the widest group; px to spare to its room, to what is above, to what is below)")
-# At 28 px (#75) the widest group, three three-digit values, reaches past the gauge's inside in
-# the gauge layout by up to this much at its lower corners, where the gauge's highest bars at the
-# oldest and newest ends can reach: as the owner approved it (the mock, round 4), pending the
-# owner's call on it (DESIGN.md §11, §21). Allowed here, and printed, until that call.
-PENDING_OVERRUN = 4
+# advance), the items apart by ITEMS_PER_GAP times the gap, centred on cx. Its room is measured by
+# ink, as the bottom line's: the bars' pixels, and every digit's inked pixels (alpha of half or
+# more) drawn centred in every cell, each pixel's centre against the gauge's inside (GR - GD) in
+# the gauge layout, where the highest bars at the sweep's two ends can reach, and against the
+# round screen (or the rectangle's sides) in the centre layout. Above and below, by the symbol's
+# top or the digits' ink, whichever is higher, down to the baseline (digits and bars reach nothing
+# below it): under AM/PM and BPM (their baseline) and over the bottom line (its ink's top) in the
+# gauge layout; under the plot's end labels and band limits (their baseline) in the centre layout.
+# The gauge layout's row is raised 6 px at 416 (owner, 2026-12-04, #75, mock round 5), and further
+# where a screen needs it (Stats.gaugeBase: the lowest baseline where the widest group's box is
+# inside GR - GD), so that the widest group clears the gauge's inside on every family. Printed:
+# the room to each, in pixels, and the gauge layout's baseline.
+print("\nLOW / AVG / HIGH (the widest group, by ink; px to spare to its room, to what is above, to what is below)")
 stats_src = read('source/utils/Stats.mc')
 S = {n: const(stats_src, n) for n in ('SYMBOL_W', 'BAR_H', 'TOP_RISE', 'GAP', 'ITEMS_PER_GAP')}
 Q = {n: const(layout, n) for n in ('GAUGE_STATS', 'CENTRE_STATS', 'GAUGE_BOTTOM')}
@@ -1082,14 +1083,14 @@ def ink_top(path, chars):
 
 
 stats_over = []
-print(f"        {'family':22} {'size':>4} {'cell':>4} {'width':>5}   {'gauge: room':>11} {'above':>5} {'below':>5}"
+print(f"        {'family':22} {'size':>4} {'cell':>4} {'width':>5}   {'gauge: base':>11} {'room':>5} {'above':>5} {'below':>5}"
       f"   {'centre: room':>12} {'above':>5}")
 for w, h, shape in targets:
     d = f"resources-{shape}-{w}x{h}/fonts"
     size = size_at('BottomLine', w, h)
     path = f"{d}/{refsize['BottomLine'][0]}-{size}.fnt"
     try:
-        _, _, adv = fnt(path)
+        _, adv, pix = ink(path)
         cell = max(adv[c] for c in '0123456789')
         digits_top = ink_top(path, '0123456789')
         # The bottom line's highest ink: its letters' and digits' (h, d and k reach highest).
@@ -1106,16 +1107,29 @@ for w, h, shape in targets:
     left = cx - width // 2
     right = left + width
     rise = max(frac_len(S['TOP_RISE'], s_), digits_top)
+    bar = max(1, frac_len(S['BAR_H'], s_))
+    rises = [frac_len(S['TOP_RISE'], s_), (frac_len(S['TOP_RISE'], s_) + bar) // 2, bar]
     row = []
+    gr_in = frac_len(L['GAUGE_R'], s_) - frac_len(L['GAUGE_D'], s_)
+    _room = gr_in * gr_in - (width / 2) ** 2
+    gauge_base = min(y0 + frac_len(Q['GAUGE_STATS'], s_), cy + math.floor(math.sqrt(_room)) if _room > 0 else cy)
     for gauge in (True, False):
-        base = y0 + frac_len(Q['GAUGE_STATS' if gauge else 'CENTRE_STATS'], s_)
+        base = gauge_base if gauge else y0 + frac_len(Q['CENTRE_STATS'], s_)
         top = base - rise
-        corners = [(x, y) for x in (left, right) for y in (top, base)]
+        pts, x = [], left
+        for _item in range(3):
+            for rr in rises:
+                pts += [(px, py) for px in (x, x + symbol - 1) for py in (base - rr, base - rr + bar - 1)]
+            for k_ in range(3):
+                centre = x + symbol + gap + k_ * cell + cell // 2
+                for dg in '0123456789':
+                    pts += ink_points(dg, centre - adv[dg] // 2, base, adv, pix)
+            x += symbol + gap + 3 * cell + between
         if gauge or shape == 'round':
             r = (frac_len(L['GAUGE_R'], s_) - frac_len(L['GAUGE_D'], s_)) if gauge else s_ / 2
-            room = math.floor(r - max(math.hypot(x - cx, y - cy) for x, y in corners))
+            room = round(r - max(math.hypot(px + 0.5 - cx, py + 0.5 - cy) for px, py in pts), 1)
         else:
-            room = min(left, w - right, h - base)
+            room = min(min(px for px, _ in pts), w - 1 - max(px for px, _ in pts), h - base)
         if gauge:
             above = top - (y0 + frac_len(L['GAUGE_LINE'], s_) + frac_len(L['LABEL_DROP'], s_))
             below = (y0 + frac_len(Q['GAUGE_BOTTOM'], s_) - ends_top) - base
@@ -1124,14 +1138,13 @@ for w, h, shape in targets:
             above = top - (plot_base + frac_len(T['HLABEL_DY'], s_))
             below = None
         row.append((room, above, below))
-        if room < (-PENDING_OVERRUN if gauge else 0) or above < 1 or (below is not None and below < 1):
+        if room < 0 or above < 1 or (below is not None and below < 1):
             stats_over.append(f"{shape}-{w}x{h} {'gauge' if gauge else 'centre'}")
     g, c = row
-    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {size:>4} {cell:>4} {width:>5}   {g[0]:>11} {g[1]:>5} {g[2]:>5}"
+    print(f"        {shape + '-' + str(w) + 'x' + str(h):22} {size:>4} {cell:>4} {width:>5}   {gauge_base:>11} {g[0]:>5} {g[1]:>5} {g[2]:>5}"
           f"   {c[0]:>12} {c[1]:>5}")
-ok(not stats_over, "low / avg / high's widest group must stay in its room (in the gauge layout, within "
-   f"PENDING_OVERRUN, {PENDING_OVERRUN} px) and clear of what is above and below it on every family"
-   + (f" (it does not on {stats_over})" if stats_over else ""))
+ok(not stats_over, "low / avg / high's widest group must stay in its room, by ink, and clear of what is above and below "
+   "it on every family" + (f" (it does not on {stats_over})" if stats_over else ""))
 
 # ------------------------------------------------------------------- the tables
 print("\nTABLES")

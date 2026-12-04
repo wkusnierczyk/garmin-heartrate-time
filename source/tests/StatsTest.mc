@@ -32,6 +32,19 @@ class StatsTest {
         return true;
     }
 
+    // The gauge layout's baseline (#75): the frame's, 272 at 416, where the widest group in cells of
+    // 17 px fits; at 280, in cells of 12, raised to 177 from the frame's 183, the lowest where its
+    // box (196 px wide) is inside the gauge's inside (105).
+    (:test)
+    static function theGaugeRowClearsTheGaugesInside(logger as Test.Logger) as Boolean {
+        Test.assertEqual(Stats.gaugeBase(Layout.frame(416, 416, Layout.GAUGE, true), 17), 272);
+        var f = Layout.frame(280, 280, Layout.GAUGE, true);
+        Test.assertEqual(f.statsBase, 183);
+        Test.assertEqual(Stats.gaugeBase(f, 12), 177);
+        Test.assertEqualMessage(Stats.gaugeBase(f, 8), 183, "a narrower group stays on the frame's baseline");
+        return true;
+    }
+
     // The bottom bar is lit for the lowest, the middle for the average, the top for the highest.
     (:test)
     static function theLitBarMarksWhichItIs(logger as Test.Logger) as Boolean {

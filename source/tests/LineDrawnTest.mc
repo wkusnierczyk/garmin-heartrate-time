@@ -47,6 +47,23 @@ class DrawnRect {
 }
 
 
+// One disk the face filled (the day's "now" mark, #75), in the colour last set through colourAt.
+(:test)
+class DrawnCircle {
+    var x as Float;
+    var y as Float;
+    var r as Float;
+    var colour as Number;
+
+    function initialize(x as Float, y as Float, r as Float, colour as Number) {
+        self.x = x;
+        self.y = y;
+        self.r = r;
+        self.colour = colour;
+    }
+}
+
+
 // The face with its drawing calls recorded instead of drawn: everything else, drawOps,
 // place, drawCells and drawHeart, is the face's own.
 (:test)
@@ -55,6 +72,7 @@ class RecordingFace extends Face {
     var texts as Array<DrawnText> = [] as Array<DrawnText>;
     var rects as Array<DrawnRect> = [] as Array<DrawnRect>;
     var hearts as Array<Array<Graphics.Point2D> > = [] as Array<Array<Graphics.Point2D> >;
+    var circles as Array<DrawnCircle> = [] as Array<DrawnCircle>;
     private var _colour as Number = -1;
 
     function initialize() {
@@ -65,6 +83,7 @@ class RecordingFace extends Face {
         texts = [] as Array<DrawnText>;
         rects = [] as Array<DrawnRect>;
         hearts = [] as Array<Array<Graphics.Point2D> >;
+        circles = [] as Array<DrawnCircle>;
     }
 
     function drawTextAt(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, text as String,
@@ -84,6 +103,10 @@ class RecordingFace extends Face {
 
     function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {
         hearts.add(points);
+    }
+
+    function fillCircleAt(dc as Graphics.Dc, x as Float, y as Float, r as Float) as Void {
+        circles.add(new DrawnCircle(x, y, r, _colour));
     }
 }
 

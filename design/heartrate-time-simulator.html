@@ -476,10 +476,11 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // Condensed Medium 28 (BOTTOMPX). The interval names the period, white: short (the default, and Lite's) with the
   // number and the unit set apart by a narrow gap, not a full space, or long (the setting Interval names, Premium);
   // then a heart in the dim grey, and the scale's bounds with an en dash and no spaces, white.
-  var BOTTOMPX = 28, BOTTOMBASE = 370;
+  var BOTTOMPX = 28, BOTTOMBASE = 370, RANGEBASE = 384;
   var SHORTNAMES = [['1', 'h'], ['1', 'd'], ['24', 'h'], ['1', 'w']], LONGNAMES = ['1 hour', '1 day', '24 hours', '1 week'];
-  function bottomLine(sc) {
-    var px = BOTTOMPX, base = BOTTOMBASE, range = sc.lo + '\u2013' + sc.hi;
+  // The range arc's bounds use it too, on a baseline of their own (owner, mock round 7): `at`.
+  function bottomLine(sc, at) {
+    var px = BOTTOMPX, base = at || BOTTOMBASE, range = sc.lo + '\u2013' + sc.hi;
     ctx.font = '500 ' + px + 'px ' + BASEDIG; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     var short = state.names === 0, parts = short ? SHORTNAMES[state.period] : [LONGNAMES[state.period]], gapU = Math.round(px * 0.08);
     var wName = short ? ctx.measureText(parts[0]).width + gapU + ctx.measureText(parts[1]).width : ctx.measureText(parts[0]).width;
@@ -544,8 +545,9 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     if (se.tot) { a = A(se.avg); ctx.beginPath(); ctx.moveTo(C + Math.cos(a) * 190, C + Math.sin(a) * 190); ctx.lineTo(C + Math.cos(a) * 206, C + Math.sin(a) * 206); ctx.strokeStyle = '#000000'; ctx.lineWidth = 3; ctx.stroke(); }
     var cur = val(Math.floor(state.now));
     if (cur === cur) { a = A(cur); disk(C + Math.cos(a) * r, C + Math.sin(a) * r, 8, '#000000'); disk(C + Math.cos(a) * r, C + Math.sin(a) * r, 6, '#ffffff'); }
-    txt(String(g[0]), C + Math.cos(a0) * 178 + 4, C + Math.sin(a0) * 178 + 8, 12, DIM);
-    txt(String(g[1]), C + Math.cos(a0 + sweep) * 178 - 4, C + Math.sin(a0 + sweep) * 178 + 8, 12, DIM);
+    // The arc's bounds (owner, 2026-12-04, #75, mock round 7): the gauge's bottom line, the period and the arc's
+    // bounds, under low/avg/high, in place of the small labels at the arc's ends, which collided with it.
+    bottomLine({ lo: g[0], hi: g[1] }, RANGEBASE);
   }
 
   // ---- the settings menu sketch ----------------------------------------------
@@ -630,14 +632,18 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
         var lcap = lineCap(), extra = labelDrop(), gb = Math.round(C + lcap / 2 - extra / 2);
         drawLine(C, gb);
         drawDate(C, gb - lcap - 12, 22);
-        drawStats(C, gb + extra + 40, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM);
+        // Raised 6 px (owner, 2026-12-04, #75, mock round 5), so that three three-digit values clear the gauge's inside.
+        drawStats(C, gb + extra + 34, se); if (!se.tot) txt('recording starts now', C, gb + extra + 82, AX, DIM);
       } else {
         // The digits' top at 85 (the baseline at 121), the date 10 above it, the plot from 22 under the labels' baseline
         // (167) to where it ended before.
         var ccap = lineCap(), cb = 85 + ccap, ptop = cb + labelDrop() + 22;
         drawLine(C, cb);
         drawDate(C, cb - ccap - 10, 22);
-        (state.plot === 0 ? timelineRect : distRect)(62, ptop, 296, ph - (ptop - 140) - 16, se);
+        // With the range arc on, the plot is inset 16 px each side, so that its scale labels clear the arc (owner,
+        // 2026-12-04, #75, mock round 9).
+        var inset = state.gauge === 1 ? 16 : 0;
+        (state.plot === 0 ? timelineRect : distRect)(62 + inset, ptop, 296 - 2 * inset, ph - (ptop - 140) - 16, se);
         drawStats(C, 342, se); if (state.gauge === 1) drawGauge(se);
       }
       if (state.mode === 0) {

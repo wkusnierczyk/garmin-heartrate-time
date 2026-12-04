@@ -77,7 +77,7 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | Colours | Ember | Ember, Zones, Ice, Mono |
 | Date | no | a setting |
 | Range arc | no | a setting, not drawn yet (#56) |
-| The gauge's interval names | short: `1h`, `24h` | short or long: `1 hour`, `24 hours` |
+| The gauge's interval names | short: `24h`, its only period | short or long: `1h`, `1 hour`; `24h`, `24 hours` |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked with an amber
 star ([Settings](#settings)). Neither edition is released yet. The decisions behind the editions are
@@ -97,7 +97,8 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 * **The date** above the line, as `WED 2 DEC` (Premium).
 * **The timeline**, as bars (the default) or a curve with a dim fill, on a scale from the period's
   lowest to its highest value, the period's times at its ends; with no history at all it reads
-  `recording starts now`. In the day period a small red dot over the current quarter hour marks now.
+  `recording starts now`. In the day period (Premium) a small red dot over the current quarter hour
+  marks now.
 * **The distribution**, as bars, one per band, each as high as its share of the fullest band, with
   the band limits under the boundaries and the fullest band's time at the top.
 * **Lowest, average and highest**, each a small symbol of three stacked bars and the value after it.

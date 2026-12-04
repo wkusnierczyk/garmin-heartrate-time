@@ -73,7 +73,7 @@ class StatsDrawnTest {
         var cell = Face.widestDigit(dc, font);
         var ascent = Graphics.getFontAscent(font);
         var lefts = symbolLefts(f, values, cell);
-        var base = f.statsBase;
+        var base = f.gauge ? Stats.gaugeBase(f, cell) : f.statsBase;
         var symbol = len(0.04712, f.s);
         var barH = len(0.0101, f.s);
         barH = (barH < 1) ? 1 : barH;
@@ -170,7 +170,8 @@ class StatsDrawnTest {
             return true;
         }
         Test.assertEqual(f.statsBase, 342);
-        Test.assertEqual(frame(Layout.GAUGE).statsBase, 278);
+        Test.assertEqualMessage(frame(Layout.GAUGE).statsBase, 272, "6 px above the 278 of #48 (#75)");
+        Test.assertEqualMessage(Stats.gaugeBase(frame(Layout.GAUGE), 17), 272, "where the widest group fits at 416");
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             return false;
@@ -197,11 +198,8 @@ class StatsDrawnTest {
     // The widest group (three three-digit values, as wide as any) on this screen: inside the
     // gauge's inside (GR - GD) and under AM/PM and BPM in the gauge layout; on the screen and under
     // the plot's end labels and band limits in the centre layout; from the symbols' tops, or the
-    // digits' if taller, to the baseline. At 28 px (#75) its lower corners reach past the gauge's
-    // inside by up to PENDING_OVERRUN, as the owner approved the mock, pending the owner's call on
-    // it (DESIGN.md §11, §21; tools/check-font-config.py allows the same).
-    static const PENDING_OVERRUN = 4;
-
+    // digits' if taller, to the baseline; in the gauge layout on its own baseline (Stats.gaugeBase,
+    // raised for it, #75). tools/check-font-config.py measures the same by ink on every family.
     (:test)
     static function theWidestGroupFits(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
@@ -219,19 +217,20 @@ class StatsDrawnTest {
             var right = last.x + fw[1].valueCell / 2;
             var cap = Layout.cap(Graphics.getFontAscent(fw[0][4]) * 1000 / 1135);
             var symbolTop = face.rects[0].y;
-            var top = (f.statsBase - cap < symbolTop) ? f.statsBase - cap : symbolTop;
+            var base = f.gauge ? Stats.gaugeBase(f, fw[1].valueCell) : f.statsBase;
+            var top = (base - cap < symbolTop) ? base - cap : symbolTop;
             var room = f.gauge ? (f.gaugeR - f.gaugeD) : f.s / 2;
             var far = 0.0;
-            var corners = [[left, top], [right, top], [left, f.statsBase], [right, f.statsBase]] as Array<Array<Number> >;
+            var corners = [[left, top], [right, top], [left, base], [right, base]] as Array<Array<Number> >;
             for (var i = 0; i < 4; i++) {
                 var dx = corners[i][0] - f.cx;
                 var dy = corners[i][1] - f.cy;
                 var d = Math.sqrt(dx * dx + dy * dy);
                 far = (d > far) ? d : far;
             }
-            var inside = f.gauge ? far <= room + PENDING_OVERRUN : round ? far <= room : (left >= 0 && right <= f.width);
+            var inside = (f.gauge || round) ? far <= room : (left >= 0 && right <= f.width);
             var above = f.gauge ? f.lineLabelBase : f.plotY + f.plotH + Geometry.len(Timeline.HLABEL_DY, f.s);
-            logger.debug((f.gauge ? "gauge" : "centre") + ": " + left + ".." + right + ", " + top + " to " + f.statsBase
+            logger.debug((f.gauge ? "gauge" : "centre") + ": " + left + ".." + right + ", " + top + " to " + base
                 + ", " + (room - far).format("%.1f") + " px to spare, " + (top - above) + " under what is above");
             Test.assertMessage(inside, "the widest group leaves its room in the " + (f.gauge ? "gauge" : "centre") + " layout");
             Test.assertMessage(top > above, "and runs into what is above it");

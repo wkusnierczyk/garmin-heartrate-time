@@ -1,3 +1,5 @@
+using Toybox.Math;
+
 import Toybox.Lang;
 
 
@@ -73,6 +75,22 @@ module Stats {
 
     function symbolWidth(s as Number) as Number {
         return Geometry.len(SYMBOL_W, s);
+    }
+
+    // The baseline in the gauge layout (owner, 2026-12-04, #75): the frame's, 6 px above where it
+    // was at 416, or higher where the widest group, three three-digit values in cells this wide,
+    // would still reach past the gauge's inside (GR - GD) at its lower corners: the lowest baseline
+    // where they are inside it (177 in place of 183 at 280). From the widest group, not the values
+    // shown, so that the row never moves as they change.
+    function gaugeBase(f as Layout.Frame, cell as Number) as Number {
+        var symbol = symbolWidth(f.s);
+        var gap = Geometry.len(GAP, f.s);
+        var width = 3 * (symbol + gap + 3 * cell) + 2 * ITEMS_PER_GAP * gap;
+        var r = f.gaugeR - f.gaugeD;
+        var half = width / 2.0;
+        var room = r * r - half * half;
+        var fit = (room > 0) ? f.cy + Math.floor(Math.sqrt(room)).toNumber() : f.cy;
+        return (fit < f.statsBase) ? fit : f.statsBase;
     }
 
     // The three items for these values, [lowest, average, highest], each a whole number of beats

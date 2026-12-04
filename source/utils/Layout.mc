@@ -30,13 +30,15 @@ module Layout {
     const CENTRE_STATS = 0.822;
 
     // §5.2, plot as a gauge: the line's block, the digits and the labels under them, centred
-    // on cy (the baseline at 214); the date 12 above the digits' top (166), low/avg/high 40
-    // under the labels' baseline (278), and the empty-history text 42 under that (320).
+    // on cy (the baseline at 214); the date 12 above the digits' top (166), low/avg/high 34
+    // under the labels' baseline (272: 6 px above the 278 of #48, so that the widest group at
+    // 28 px clears the gauge's inside; owner, 2026-12-04, #75, and further where a screen needs
+    // it, Stats.gaugeBase), and the empty-history text 42 under 278 (320).
     const GAUGE_R = 0.481;
     const GAUGE_D = 0.106;
     const GAUGE_DATE = 0.399;
     const GAUGE_LINE = 0.514;
-    const GAUGE_STATS = 0.668;
+    const GAUGE_STATS = 0.6538;
     const GAUGE_EMPTY = 0.769;
     // The gauge's bottom line (owner, 2026-12-04, #75): the interval, a heart and the scale's
     // bounds, one line centred on cx (BottomLine), in Saira Semi Condensed Medium 28 (28/416 to

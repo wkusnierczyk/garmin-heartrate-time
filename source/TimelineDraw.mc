@@ -258,10 +258,18 @@ class TimelineDraw {
     }
 
     // The day's "now" disk, red, centred on c (Timeline.nowCentre, nowGauge); the caller has
-    // anti-aliasing on.
+    // anti-aliasing on. Through the face's colourAt and fillCircleAt when there is a face, so that
+    // the tests see it (NowDiskTest).
     private function nowDisk(dc as Graphics.Dc, c as [Float, Float]) as Void {
-        dc.setColor(Colours.now(mip), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(c[0], c[1], Timeline.nowRadius(frame.s));
+        var r = Timeline.nowRadius(frame.s);
+        var face = sink;
+        if (face != null) {
+            face.colourAt(dc, Colours.now(mip));
+            face.fillCircleAt(dc, c[0], c[1], r);
+        } else {
+            dc.setColor(Colours.now(mip), Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(c[0], c[1], r);
+        }
     }
 
     private function put(dc as Graphics.Dc, x as Number, top as Number, font as Graphics.FontType, s as String,

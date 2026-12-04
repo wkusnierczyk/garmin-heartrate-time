@@ -79,6 +79,33 @@ class SettingsMenuTest {
         return true;
     }
 
+    // The texts of the rows Lite stars, measured as the watch lays a row out (DESIGN.md §15.2: the
+    // name in FONT_SMALL, the value in FONT_TINY; a row with an icon has 200 px on the epix Pro
+    // (Gen 2) 47 mm): logged, for §15.2's list of what the watch may shorten. Nothing is asserted:
+    // the watch shortens a text too long, and the widths are the device's.
+    (:test)
+    static function theStarredRowsTextsAreMeasured(logger as Test.Logger) as Boolean {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return false;
+        }
+        var keys = MenuRows.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            if (!MenuRows.locked(keys[i], false)) {
+                continue;
+            }
+            var name = Application.loadResource(MenuRows.nameOf(keys[i])) as String;
+            var line = name + ": " + dc.getTextWidthInPixels(name, Graphics.FONT_SMALL);
+            var labels = MenuRows.labelsOf(keys[i]);
+            for (var j = 0; j < labels.size(); j++) {
+                var v = Application.loadResource(labels[j]) as String;
+                line += ", " + v + " " + dc.getTextWidthInPixels(v, Graphics.FONT_TINY);
+            }
+            logger.debug(line);
+        }
+        return true;
+    }
+
     // Select steps a list to its next value, after the last back to the first, and flips a
     // switch; the action has no next value.
     (:test)

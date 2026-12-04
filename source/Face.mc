@@ -401,7 +401,8 @@ class Face extends WatchUi.WatchFace {
         drawStatsWith(dc, frame, [data.lowest, data.average(), data.highest] as Array<Number>, coloured, mip, fonts, widths);
     }
 
-    // The three items where Stats.group puts them, on the frame's statsBase: each symbol's three
+    // The three items where Stats.group puts them, on the frame's statsBase (in the gauge layout
+    // Stats.gaugeBase, #75): each symbol's three
     // bars, the lit one white or (coloured) its item's colour, the others unlit, then its value in
     // cells, in the values' font, through place and drawCells as the line's digits are. Every
     // rectangle goes through fillRectangleAt and every digit through drawTextAt, each after its
@@ -411,7 +412,7 @@ class Face extends WatchUi.WatchFace {
         fonts as Array<Graphics.FontType>, widths as LineLayout.Widths
     ) as Void {
         var s = frame.s;
-        var base = frame.statsBase;
+        var base = frame.gauge ? Stats.gaugeBase(frame, widths.valueCell) : frame.statsBase;
         var g = Stats.group(frame.cx, s, values, widths.valueCell);
         var rises = Stats.rises(s);
         var barH = Stats.barHeight(s);
@@ -456,6 +457,11 @@ class Face extends WatchUi.WatchFace {
     // And the one that fills the heart, the line's and the gauge's bottom line's.
     function fillPolygonAt(dc as Graphics.Dc, points as Array<Graphics.Point2D>) as Void {
         dc.fillPolygon(points);
+    }
+
+    // And the one that fills the day's "now" disk (TimelineDraw, #75).
+    function fillCircleAt(dc as Graphics.Dc, x as Float, y as Float, r as Float) as Void {
+        dc.fillCircle(x, y, r);
     }
 
     // The heart with its tip on base, centred on x, hs its unit: on the line, as tall as the

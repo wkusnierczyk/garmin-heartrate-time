@@ -60,7 +60,7 @@ class LayoutTest {
         Test.assertEqual(f.dateBase, 166);
         Test.assertEqual(f.lineBase, 214);
         Test.assertEqual(f.lineLabelBase, 238);
-        Test.assertEqual(f.statsBase, 278);
+        Test.assertEqualMessage(f.statsBase, 272, "6 px above the 278 of #48 (#75)");
         Test.assertEqual(f.emptyBase, 320);
         Test.assertEqualMessage(f.bottomBase, 370, "the bottom line where the upper of the two stood (#75)");
         Test.assertEqual(f.bottomSize, 28);
