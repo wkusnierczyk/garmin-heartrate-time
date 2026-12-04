@@ -201,7 +201,14 @@ module Timeline {
         return cx - toWidth / 2;
     }
 
-    // §13: what an empty history reads, in the plot's place.
+    // §13: what an empty history reads, in the plot's place; with Record history off (§17.3), the
+    // second.
     const EMPTY_TEXT = "recording starts now";
+    const OFF_TEXT = "recording is off";
+
+    // The text of an empty plot data.
+    function emptyText(data as PlotData) as String {
+        return data.off ? OFF_TEXT : EMPTY_TEXT;
+    }
 
 }

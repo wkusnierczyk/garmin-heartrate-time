@@ -74,7 +74,7 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    **On the wrist** (#43): set *Line sample* to *Widest line* and look, in Lite with the timeline
    (the gauge) and in Premium with the plot in the centre (*Edition*), in 12- and in 24-hour time,
    that the line stays inside the gauge's highest bars and inside the screen's edge.
-3. On the page, **up and down** (or a swipe up or down) step through thirteen screens, **back** returns
+3. On the page, **up and down** (or a swipe up or down) step through fifteen screens, **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 
    | Step | What it does |
@@ -92,7 +92,7 @@ when it stops, and after each round of history summaries (every half hour at lea
 
 ## The screens
 
-The title of a screen is its number of thirteen and a name. `@hh:mm` is when a figure was last updated;
+The title of a screen is its number of fifteen and a name. `@hh:mm` is when a figure was last updated;
 `--:--` is never.
 
 | # | Title | What it shows |
@@ -110,6 +110,8 @@ The title of a screen is its number of thirteen and a name. `@hh:mm` is when a f
 | 11 | Probes | The three storage steps: `ok`, or `SET!` / `GET!` (the write or the read failed), `TYPE` (what came back is not what was stored), `DIFF`, `-` (not run); milliseconds for four writes (`w`) and four reads (`r`); memory after the writes and holding the value read (`m`). The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. |
 | 12 | Depth, walk | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. Then the full walk: `not run`, `running`, `done` or `threw`, with the samples, the oldest sample's age, the median and largest interval, the invalid samples, the calls it took and the time. **`walk DID NOT END`** means the walk was started and the face ended before it finished. |
 | 13 | Summaries | The last eight history summaries, one line each: the call (`S`, `A`, or `F` for the full walk), the time, the samples, the oldest sample's age, the invalid ones. |
+| 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`) and the erasure count (`t`); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
+| 15 | Store | What the store holds, read when the page is opened: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
 
 A line a little longer than the round screen is cut by its edge; the device log has every summary in
 full.
@@ -152,7 +154,7 @@ the page first.
 ## The day
 
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
-the screens named; when in doubt, photograph all thirteen.
+the screens named; when in doubt, photograph all fifteen.
 
 1. **Install and check.** `make sideload` (or install the store beta, above), and select *Heartrate Time Dev* as the watch face. Note the
    watch's software version and Connect IQ version (*Settings › System › About*). Open the menu, flip
@@ -192,6 +194,37 @@ the screens named; when in doubt, photograph all thirteen.
 
 Optional, any time after step 2: take the watch off for 15 minutes and put it back (screens 1, 2
 and 6: `ok none`, `inv`, `n`); and repeat step 7 with always-on display **off**.
+
+## The recorder (#15)
+
+The development build records as the store builds do, and keeps a week whatever its *Edition* says
+(`design/DESIGN.md` §19): the plot is drawn from that recording. Screens 14 and 15 show what it did;
+the log has a line per run (`HRT rec run #12 ran 95 ms: asked 7 walked 7 placed 5, lag 0 min, t 3;
+writes 26 ...`), per rebuild (`HRT rec rebuild #2: 5 steps, 410 ms ...`) and per service run (`HRT
+service rec ...`). What changes on the face: the plot fills beyond six hours as the day goes on, and
+after each start of the face it is empty for a few updates while its data is worked out again (five
+in Lite, up to 34 with Premium's week).
+
+1. **Install.** Sideload, select the face, open the page at once.
+   Send: screens 14 and 15. Expected: `run 1` (or 2) `ran`, `rd 360/360`, `pl` about 350; `pg 2`,
+   `min` about 350, `v1`, `k -` `c -` `o -`.
+2. **An hour awake and asleep, as usual.**
+   Send: screen 14. Expected: about 12 runs, `lag 0` or `1`, `g0`; the write times (`wr`, the last and
+   the slowest; about 18 ms were measured for one page); `fr` and `mn` well above 8192 (below it a
+   write is skipped, `sk` above 0: say so at once).
+3. **Overnight**, in sleep mode as usual.
+   Send, in the morning before anything else: a photograph of the face (is the night drawn, or is it a
+   gap?), screen 15 (`bg`: the service's last run, expected `ran`, `rd` about 122) and screen 14
+   (`rb` up by one or two: the service erased while the face was not drawn, and the face rebuilt; the
+   rebuild's updates and milliseconds).
+4. **A day later.** Send: a photograph of the face (the whole 24 hours drawn) and screen 15 (`min`
+   about 1,440 by now, and growing towards a week).
+5. **Another face for 30 minutes**, then back. Send: screen 14 (the run after coming back, its `rd`)
+   and a photograph (the half hour is not a gap: the run copied it).
+6. ***Record history* off** (the menu), wait 10 minutes, then on again. Send: screens 14 (`off`
+   while off) and 15 (`o` while off; after on, `c` and `o -`). The 10 minutes are a gap in the plot.
+7. ***Clear history*** (the menu, *yes*). The plot reads `recording starts now`. Send: screen 15
+   (`pg 1`, `min` 0 or a few, `k 0m`), and a photograph an hour later.
 
 ## What this cannot measure
 

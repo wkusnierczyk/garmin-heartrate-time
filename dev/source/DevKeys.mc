@@ -28,6 +28,7 @@ module DevKeys {
     const SERVICE_ERROR = "xk"; // the service's last error text
     const SCRATCH = "xy";       // what a storage probe writes, and deletes
     const READS = "xo";         // check E's low-power reads still waiting for the history
+    const RECORDER_SERVICE = "xq";  // the service's last recorder run (#15), DevRecService.SIZE numbers
 
     // The service's temporal event: every 2 hours (design/DESIGN.md, R11).
     const SERVICE_PERIOD = 7200;

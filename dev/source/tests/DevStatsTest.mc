@@ -128,6 +128,15 @@ class DevStatsTest {
                 DevCalls.OK_NO_VALUE, 360, 65536, 65536, 65536, 1, 86400, 3, 1234] as Array<Number>;
             s.service.addAll(r);
         }
+        // The recorder's screens (#15) at their widest: a week of minutes, the most memory.
+        var rec = [9999, 99, now, 999, Recorder.NO_HISTORY, 360, 360, 360, 360, 360, 9999, 9999, 99, 999, 131072,
+            131072, 99, 99, 34, 9999, 999, 999, 99] as Array<Number>;
+        for (var i = 0; i < DevRec.SIZE && i < rec.size(); i++) {
+            s.recorder[i] = rec[i];
+        }
+        s.recorder[DevRec.LAST_RUN] = now;
+        s.stored = [29, 29, 10080, 10080, 360, -10080, 10080, 10080, 2, 2, 1, 1, now] as Array<Number>;
+        s.serviceRecorder = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999] as Array<Number>;
         s.error = "set xc: Out Of Memory Error, and then some more text";
         s.serviceError = "S: Permission Required, and then some more";
         return s;

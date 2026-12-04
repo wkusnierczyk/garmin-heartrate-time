@@ -1,5 +1,6 @@
 using Toybox.Application;
 using Toybox.Application.Properties;
+using Toybox.Application.Storage;
 using Toybox.Graphics;
 using Toybox.Math;
 using Toybox.Test;
@@ -212,6 +213,7 @@ class SettingsMenuTest {
         var theme = PropertyUtils.getChoice(Settings.THEME, 0, 2);
         var record = PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true);
         var period = PropertyUtils.getChoice(Settings.PERIOD, 2, 4);
+        var mirrored = Storage.getValue(Recorder.WATCH_RECORD);
         var menu = SettingsMenu.build();
         var delegate = new SettingsMenuDelegate();
 
@@ -236,12 +238,19 @@ class SettingsMenuTest {
         if (row != null) {
             delegate.onSelect(row);
             Test.assertEqualMessage(PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true), !record, "the switch flips");
+            Test.assertMessage((Storage.getValue(Recorder.WATCH_RECORD) as Number?) == (record ? 1 : 2),
+                "and is mirrored in storage for the recorder, 1 off and 2 on (§17.4)");
             row = menu.getItem(at);
             Test.assertMessage(row != null && shows(row, record ? "Off" : "On"), "and its row reads the other way");
             if (row != null) {
                 delegate.onSelect(row);
             }
             Test.assertEqual(PropertyUtils.getBoolean(Settings.RECORD_HISTORY, true), record);
+        }
+        if (mirrored == null) {
+            Storage.deleteValue(Recorder.WATCH_RECORD);
+        } else {
+            Storage.setValue(Recorder.WATCH_RECORD, mirrored);
         }
 
         Test.assertMessage(!SettingsMenu.step(Settings.CLEAR_HISTORY), "Clear history is never stepped");

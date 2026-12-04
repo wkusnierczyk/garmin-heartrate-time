@@ -5,10 +5,11 @@ using Toybox.WatchUi;
 import Toybox.Lang;
 
 
-// (:background), because the manifest asks for the Background permission (provisional, for
-// the recorder's service): with that permission and nothing annotated, monkeyc loads the
-// whole application as the background process and then refuses the view there. The app
-// class is what a background run starts from; the service itself comes with the recorder.
+// (:background), because the manifest asks for the Background permission, for the recorder's
+// service (#15, RecorderService): with that permission and nothing annotated, monkeyc loads the
+// whole application as the background process and then refuses the view there. The app class
+// is what a background run starts from; a member that reaches the face's code asks
+// _foreground first, since a background run has none of it loaded.
 //
 // A member annotated (:store) is in the Lite and Premium builds, and one annotated (:dev)
 // in the development build alone (issue #29), where the face is the same one with the
@@ -20,7 +21,6 @@ import Toybox.Lang;
 class App extends Application.AppBase {
 
     // Set by getInitialView, which a background run never calls.
-    (:dev)
     private var _foreground as Boolean = false;
 
     function initialize() {
@@ -30,20 +30,29 @@ class App extends Application.AppBase {
     function onStart(state as Dictionary?) as Void {
     }
 
-    (:store)
+    // The recorder's lease released and its acknowledgement settled (§17.4), in the face; in a
+    // background run, nothing.
+    (:store :typecheck(disableBackgroundCheck))
     function onStop(state as Dictionary?) as Void {
+        if (_foreground) {
+            Recording.stop();
+        }
     }
 
     (:dev :typecheck(disableBackgroundCheck))
     function onStop(state as Dictionary?) as Void {
         if (_foreground) {
+            Recording.stop();
             Dev.get().onStop();
         }
     }
 
-    // Never called in a background run, which has no view: the scope check is told so.
+    // Never called in a background run, which has no view: the scope check is told so. The
+    // service's temporal event is registered here, once (R11).
     (:store :typecheck(disableBackgroundCheck))
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
+        _foreground = true;
+        Recording.schedule();
         return [ new Face() ];
     }
 
@@ -67,14 +76,29 @@ class App extends Application.AppBase {
         return [ DevMenu.build(), new DevMenuDelegate() ];
     }
 
+    // The recorder's service, every 2 hours (R11, §16.4); the development build's measures besides.
+    (:store)
+    function getServiceDelegate() as [System.ServiceDelegate] {
+        return [ new RecorderService() ];
+    }
+
     (:dev)
     function getServiceDelegate() as [System.ServiceDelegate] {
         return [ new DevService() ];
     }
 
+    // The service wrote: the face brings its plot data up to date at its next update (§16.7).
+    (:store :typecheck(disableBackgroundCheck))
+    function onStorageChanged() as Void {
+        if (_foreground) {
+            Recording.storageChanged();
+        }
+    }
+
     (:dev :typecheck(disableBackgroundCheck))
     function onStorageChanged() as Void {
         if (_foreground) {
+            Recording.storageChanged();
             Dev.get().onStorageChanged();
         }
     }
@@ -88,11 +112,12 @@ class App extends Application.AppBase {
 
     // A setting changed on the phone or in the simulator: the face reads them again, and the
     // settings menu, if it is open, shows the new values. In the development build that
-    // includes its edition switch. Clear history set on the phone is the recorder's to carry
-    // out and acknowledge (DESIGN.md §17.2, §17.4; #15): until it exists there is nothing to
-    // erase, and the switch stays as the phone set it.
+    // includes its edition switch. Record history and Clear history set on the phone are the
+    // recorder's (DESIGN.md §17.2 to §17.4): it runs at the next update, carries a clearing out
+    // and sets the switch back.
     (:store :typecheck(disableBackgroundCheck))
     function onSettingsChanged() as Void {
+        Recording.settingsChanged();
         Face.settingsChanged();
         SettingsMenu.refresh();
         WatchUi.requestUpdate();
@@ -101,6 +126,7 @@ class App extends Application.AppBase {
     (:dev :typecheck(disableBackgroundCheck))
     function onSettingsChanged() as Void {
         if (_foreground) {
+            Recording.settingsChanged();
             Face.settingsChanged();
             SettingsMenu.refresh();
             WatchUi.requestUpdate();

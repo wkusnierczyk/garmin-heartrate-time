@@ -9,11 +9,12 @@ using Toybox.Time;
 import Toybox.Lang;
 
 
-// The development build's background service: it only measures (design/recording.md, M7
-// and M11; design/DESIGN.md, section 20, questions 1, 10 and 12), and records no history.
-// Every 2 hours it tries the three heart-rate calls, counts the samples the history gives,
-// reads the memory it has, reads the key the face stores and writes its own, and notes how
-// late it ran. The measurements page shows the last eight runs.
+// The development build's background service: the recorder's (#15, RecorderService.run), first,
+// and then what it measures (design/recording.md, M7 and M11; design/DESIGN.md, section 20,
+// questions 1, 10 and 12). Every 2 hours it runs the recorder and stores what that run did
+// (DevKeys.RECORDER_SERVICE), then tries the three heart-rate calls, counts the samples the history
+// gives, reads the memory it has, reads the key the face stores and writes its own, and notes how
+// late it ran. The measurements page shows the last eight runs and the recorder's last.
 //
 // Everything here is loaded into the background process, which has half the face's memory
 // or less: it holds nothing between calls and walks at most 360 samples per call.
@@ -27,7 +28,26 @@ class DevService extends System.ServiceDelegate {
     }
 
     function onTemporalEvent() as Void {
+        record();
         Background.exit(run());
+    }
+
+    // The recorder's run, as the store builds' service makes it, and its figures stored. Its
+    // samples come on top of the 720 the measurements walk below; the watch's service ran those in
+    // about 310 ms (2026-12-04).
+    function record() as Void {
+        var started = System.getTimer();
+        var store = new StorageStore();
+        try {
+            var rec = RecorderService.run(store);
+            var figures = DevRecService.figures(rec, store, Time.now().value(), System.getTimer() - started);
+            Storage.setValue(DevKeys.RECORDER_SERVICE, figures as Storage.ValueType);
+            System.println("HRT service rec " + rec.outcome + " asked " + rec.asked + " walked " + rec.walked
+                + " placed " + rec.placed + " written " + rec.written + " erased " + rec.erased
+                + " free min " + store.freeMin + " ms " + (System.getTimer() - started));
+        } catch (e) {
+            DevCalls.lastError = "rec: " + e.getErrorMessage();
+        }
     }
 
     // One run; returns its number. Apart from onTemporalEvent so that a test can call it:

@@ -1,0 +1,226 @@
+using Toybox.Application.Storage;
+using Toybox.System;
+using Toybox.Time;
+
+import Toybox.Lang;
+
+
+// The recorder's figures in the development build (#15): what the face's recorder and the service's
+// did, and what the store holds, as arrays of numbers for the measurements page's two screens
+// (DevPages.RECORDER, DevPages.STORE) and lines for the device log. Every figure the analysis of a
+// day of wear needs is on a screen, not only in the log (owner, 2026-12-04).
+//
+// The service's part is (:background): DevService stores its recorder's figures under
+// DevKeys.RECORDER_SERVICE.
+(:background)
+module DevRecService {
+
+    // The service's last recorder run.
+    enum {
+        TIME,       // epoch seconds
+        OUTCOME,    // Recorder's outcome
+        ASKED,      // samples asked for
+        WALKED,     // samples walked
+        PLACED,     // minutes set
+        WRITTEN,    // pages written (and trimmed)
+        ERASED,     // pages deleted or trimmed
+        SKIPPED,    // writes not made: not enough free memory, or the write threw
+        FREE_MIN,   // the least free memory before a write
+        WRITE_MS,   // the slowest write
+        MS,         // the run, record to release
+        SIZE
+    }
+
+    function figures(rec as Recorder, store as StorageStore, now as Number, ms as Number) as Array<Number> {
+        return [now, rec.outcome, rec.asked, rec.walked, rec.placed, rec.written, rec.erased,
+            store.skipped + store.failed, store.freeMin, store.writeMsMax, ms] as Array<Number>;
+    }
+
+}
+
+
+module DevRec {
+
+    // The face's recorder, as RecorderSource and its store count it.
+    enum {
+        RUNS, GAVE_WAY, LAST_RUN, RUN_MS,
+        OUTCOME, ASKED, WALKED, PLACED, MOST_WALKED,
+        LAG,            // minutes from the cursor to now, at the last run
+        ERASURE_COUNT,  // "t"
+        WRITES, WRITE_MS, WRITE_MS_MAX, FREE, FREE_MIN, SKIPPED,
+        REBUILDS, REBUILD_STEPS, REBUILD_MS, STEP_MS_MAX,
+        ERASURES, SWEEPS,
+        SIZE
+    }
+
+    // What the store holds, read on demand (every slot: up to 29 reads).
+    enum {
+        PAGES,      // slots holding a good page
+        OTHER,      // slots holding anything else
+        MINUTES,    // minutes with a heart rate
+        OLDEST,     // the oldest minute with one, as minutes ago; -1 for none
+        NEWEST,     // the newest, minutes ago
+        KEEP,       // "k", minutes ago (negative: ahead); NONE for absent
+        COPY,       // "c"
+        OFF_SINCE,  // "o"
+        CLEARED,    // "q"
+        WATCH,      // "w"
+        DENSE,      // "d"
+        VERSION,    // "v"
+        AT,         // when it was read, epoch seconds
+        STORE_SIZE
+    }
+
+    const NONE = -99999;
+
+    function face() as Array<Number> {
+        var out = DevStats.zeros(SIZE);
+        var s = Recording.source;
+        if (s == null) {
+            return out;
+        }
+        var rec = s.rec;
+        out[RUNS] = s.runs;
+        out[GAVE_WAY] = s.gaveWay;
+        out[LAST_RUN] = s.lastRun;
+        out[RUN_MS] = s.runMs;
+        out[OUTCOME] = rec.outcome;
+        out[ASKED] = rec.asked;
+        out[WALKED] = rec.walked;
+        out[PLACED] = rec.placed;
+        out[MOST_WALKED] = s.mostWalked;
+        out[LAG] = (s.lastRun > 0) ? s.lastRun / 60 - rec.cursor : 0;
+        out[ERASURE_COUNT] = rec.t;
+        var store = s.store;
+        if (store instanceof StorageStore) {
+            out[WRITES] = store.writes;
+            out[WRITE_MS] = store.writeMs;
+            out[WRITE_MS_MAX] = store.writeMsMax;
+            out[FREE] = store.free;
+            out[FREE_MIN] = store.freeMin;
+            out[SKIPPED] = store.skipped + store.failed;
+        }
+        out[REBUILDS] = s.rebuilds;
+        out[REBUILD_STEPS] = s.rebuildSteps;
+        out[REBUILD_MS] = s.rebuildMs;
+        out[STEP_MS_MAX] = s.stepMsMax;
+        out[ERASURES] = s.erasures;
+        out[SWEEPS] = s.sweeps;
+        return out;
+    }
+
+    function store() as Array<Number> {
+        var out = DevStats.zeros(STORE_SIZE);
+        var nowSec = Time.now().value();
+        var now = nowSec / 60;
+        out[AT] = nowSec;
+        out[OLDEST] = -1;
+        out[NEWEST] = -1;
+        var plan = new Retention.Plan(Retention.week());
+        var oldest = null;
+        var newest = null;
+        for (var slot = 0; slot < plan.pages; slot++) {
+            var v = null;
+            try {
+                v = Storage.getValue(Recorder.slotKey(slot));
+            } catch (e) {
+                v = null;
+            }
+            if (v == null) {
+                continue;
+            }
+            var p = Page.numberOf(v);
+            if (p == null) {
+                out[OTHER] += 1;
+                continue;
+            }
+            out[PAGES] += 1;
+            var b = v as ByteArray;
+            var first = Page.first(p);
+            for (var i = 0; i < Page.MINUTES; i++) {
+                if (b[Page.HEAD + i] != 0) {
+                    out[MINUTES] += 1;
+                    var m = first + i;
+                    if (oldest == null || m < oldest) {
+                        oldest = m;
+                    }
+                    if (newest == null || m > newest) {
+                        newest = m;
+                    }
+                }
+            }
+        }
+        if (oldest != null && newest != null) {
+            out[OLDEST] = now - oldest;
+            out[NEWEST] = now - newest;
+        }
+        var keys = [Recorder.KEEP_FLOOR, Recorder.COPY_FLOOR, Recorder.OFF_SINCE] as Array<String>;
+        for (var i = 0; i < keys.size(); i++) {
+            var n = number(keys[i]);
+            out[KEEP + i] = (n == null) ? NONE : now - n;
+        }
+        keys = [Recorder.CLEARED, Recorder.WATCH_RECORD, Recorder.DENSE, Recorder.VERSION_KEY] as Array<String>;
+        for (var i = 0; i < keys.size(); i++) {
+            var n = number(keys[i]);
+            out[CLEARED + i] = (n == null) ? -1 : n;
+        }
+        return out;
+    }
+
+    function number(key as String) as Number? {
+        try {
+            var v = Storage.getValue(key);
+            return (v instanceof Lang.Number) ? v : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // The outcome as a word.
+    function outcome(code as Number) as String {
+        switch (code) {
+            case Recorder.RAN: return "ran";
+            case Recorder.OFF: return "off";
+            case Recorder.GAVE_WAY: return "gave";
+            case Recorder.NO_HISTORY: return "nohist";
+            case Recorder.STOPPED: return "STOP";
+        }
+        return "-";
+    }
+
+    // A floor's age as the screen shows it: minutes ago, or - for none.
+    function floor(age as Number) as String {
+        return (age == NONE) ? "-" : age + "m";
+    }
+
+    // A small value, or - for none.
+    function flag(value as Number) as String {
+        return (value < 0) ? "-" : value.toString();
+    }
+
+    // The log's line after a run of the face's recorder, or a rebuild's end: once each.
+    var loggedRuns as Number = 0;
+    var loggedRebuilds as Number = 0;
+
+    function log() as Void {
+        var s = Recording.source;
+        if (s == null) {
+            return;
+        }
+        if (s.runs != loggedRuns) {
+            loggedRuns = s.runs;
+            var f = face();
+            System.println("HRT rec run #" + f[RUNS] + " " + outcome(f[OUTCOME]) + " " + f[RUN_MS] + " ms: asked "
+                + f[ASKED] + " walked " + f[WALKED] + " placed " + f[PLACED] + ", lag " + f[LAG] + " min, t "
+                + f[ERASURE_COUNT] + "; writes " + f[WRITES] + " last " + f[WRITE_MS] + " ms max " + f[WRITE_MS_MAX]
+                + ", free " + f[FREE] + " min " + f[FREE_MIN] + ", skipped " + f[SKIPPED] + "; erasures "
+                + f[ERASURES] + " sweeps " + f[SWEEPS] + "; used " + System.getSystemStats().usedMemory);
+        }
+        if (s.rebuilds != loggedRebuilds && !s.rebuilding()) {
+            loggedRebuilds = s.rebuilds;
+            System.println("HRT rec rebuild #" + s.rebuilds + ": " + s.rebuildSteps + " steps, " + s.rebuildMs
+                + " ms, slowest step " + s.stepMsMax + " ms; used " + System.getSystemStats().usedMemory);
+        }
+    }
+
+}

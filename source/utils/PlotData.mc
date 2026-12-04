@@ -7,9 +7,9 @@ import Toybox.Lang;
 // highest as the first and the last heart rate with a count, the average as the weighted mean,
 // the scale of §7.3; the distribution's bands (#17) by summing counts.
 //
-// Where it comes from is a PlotSource's business (source/PlotSource.mc): in #16 the system's
-// own history, until the recorder (#15) replaces it with the face's recording. Pure, so that
-// a test can make one from any minutes.
+// Where it comes from is a PlotSource's business (source/PlotSource.mc): the face's own recording
+// (#15), kept up to date by PlotWork (source/utils/PlotWork.mc). Pure, so that a test can make one
+// from any minutes.
 class PlotData {
 
     var window as Period.Window;
@@ -23,6 +23,8 @@ class PlotData {
     var sum as Number = 0;
     var lowest as Number = 0;
     var highest as Number = 0;
+    // Record history is off (§17.3): an empty plot reads `recording is off` (§13).
+    var off as Boolean = false;
 
     function initialize(window as Period.Window) {
         self.window = window;
@@ -69,7 +71,7 @@ class PlotData {
     // minutes between bands.
     function sameAs(other as PlotData?) as Boolean {
         if (other == null || !window.equals(other.window) || minutes != other.minutes || sum != other.sum
-                || lowest != other.lowest || highest != other.highest) {
+                || lowest != other.lowest || highest != other.highest || off != other.off) {
             return false;
         }
         var theirs = other.means;
@@ -100,7 +102,9 @@ class PlotData {
 // after its current minute, and an invalid value (null, 0 or 255 and over), are skipped; so is a
 // second sample of the minute whose value was just placed, so that a history with more than one
 // entry a minute counts each minute once, its first valid sample as given, as the recorder
-// keeps the first (§16.4, step 5).
+// keeps the first (§16.4, step 5). The tests' made-up sources build their plot data with it, and
+// it is the tests' reference for what the face's own upkeep of the plot data (PlotWork) must give.
+(:test)
 class PlotBuilder {
 
     private var _data as PlotData;

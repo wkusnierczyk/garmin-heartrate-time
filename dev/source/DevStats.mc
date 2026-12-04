@@ -149,6 +149,11 @@ class DevStats {
     var probes as Array<Number>;
     // The service's runs as last read from storage, DevKeys.RUN_SIZE numbers each.
     var service as Array<Number>;
+    // The recorder (#15): the face's figures (DevRec), the service's last run (DevRecService), and
+    // what the store holds (DevRec's store figures, `stored`), each as last read.
+    var recorder as Array<Number>;
+    var serviceRecorder as Array<Number>;
+    var stored as Array<Number>;
     var error as String = "";
     var serviceError as String = "";
 
@@ -186,6 +191,9 @@ class DevStats {
         starts = [] as Array<Number>;
         probes = zeros(PROBES);
         service = [] as Array<Number>;
+        recorder = zeros(DevRec.SIZE);
+        serviceRecorder = zeros(DevRecService.SIZE);
+        stored = zeros(DevRec.STORE_SIZE);
         _histogram = IntervalStats.create();
         _window = zeros(_reads.WINDOW);
         _windowTimes = zeros(_reads.WINDOW);
@@ -410,10 +418,24 @@ class DevStats {
         }
     }
 
-    // Reads the service's runs again, for the page.
+    // Reads the service's runs again, for the page, and its recorder's last run.
     function refreshService() as Void {
         service = loadNumbers(DevKeys.SERVICE_RUNS, -DevKeys.RUN_SIZE);
         serviceError = loadString(DevKeys.SERVICE_ERROR);
+        serviceRecorder = loadNumbers(DevKeys.RECORDER_SERVICE, DevRecService.SIZE);
+    }
+
+    // The face's recorder's figures, for the page at each of its updates; and what the store holds,
+    // read when the page is shown (every slot).
+    function refreshRecorder(withStore as Boolean) as Void {
+        try {
+            recorder = DevRec.face();
+            if (withStore) {
+                stored = DevRec.store();
+            }
+        } catch (e) {
+            fault(e);
+        }
     }
 
     // Clears every measurement, in memory and in storage, the service's included. What is
@@ -424,7 +446,7 @@ class DevStats {
             DevKeys.CHECK_A, DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP, DevKeys.SUMMARY_LINES,
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
             DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
-            DevKeys.SERVICE_ERROR, DevKeys.SCRATCH, DevKeys.READS
+            DevKeys.SERVICE_ERROR, DevKeys.SCRATCH, DevKeys.READS, DevKeys.RECORDER_SERVICE
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             try {
@@ -454,6 +476,7 @@ class DevStats {
         match = zeros(matchSize());
         probes = zeros(PROBES);
         service = [] as Array<Number>;
+        serviceRecorder = zeros(DevRecService.SIZE);
         error = "";
         serviceError = "";
         _sensorWalk = null;

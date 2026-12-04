@@ -49,7 +49,7 @@ class DistributionDraw {
         }
         var dim = Colours.dim(mip);
         if (d.isEmpty()) {
-            text(dc, x + w / 2, top + h / 2, Timeline.EMPTY_TEXT, Graphics.TEXT_JUSTIFY_CENTER, dim);
+            text(dc, x + w / 2, top + h / 2, Timeline.emptyText(d), Graphics.TEXT_JUSTIFY_CENTER, dim);
             return;
         }
         var limits = Distribution.limits(bands, range, zones, d.lowest, d.highest);

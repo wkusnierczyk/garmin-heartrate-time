@@ -67,6 +67,7 @@ class DevView extends Face {
         var updateMs = System.getTimer() - started;
         var minute = Time.now().value() / 60;
         DevPlot.log(plot(), drawnSettings(), updateMs, minute);
+        DevRec.log();
         var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {

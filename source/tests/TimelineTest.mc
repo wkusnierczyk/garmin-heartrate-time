@@ -178,7 +178,7 @@ class TimelineTest {
     (:test)
     static function theAxisFontHoldsEveryText(logger as Test.Logger) as Boolean {
         var glyphs = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<hmacdefginorstw";
-        var texts = [Timeline.EMPTY_TEXT, "SUN 12:00 AM", "25 NOV", "24:00", "190"] as Array<String>;
+        var texts = [Timeline.EMPTY_TEXT, Timeline.OFF_TEXT, "SUN 12:00 AM", "25 NOV", "24:00", "190"] as Array<String>;
         for (var i = 0; i < texts.size(); i++) {
             var chars = texts[i].toCharArray();
             for (var j = 0; j < chars.size(); j++) {

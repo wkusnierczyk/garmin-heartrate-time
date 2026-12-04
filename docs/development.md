@@ -80,8 +80,13 @@ The development build is the face with three additions, none of which is in a st
   place of the time and heart rate, so that its fit can be judged at any hour;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
-  history holds, how often the face runs with the wrist down, what the storage costs;
+  history holds, how often the face runs with the wrist down, what the storage costs, and what the
+  recorder (#15) does: its runs, writes and rebuilds in the face and in the service;
 - a **measurements page** that shows the figures on the watch.
+
+It records as the store builds do, with Premium's week whatever its edition switch says, so that
+flipping the switch changes what is drawn, not what is kept; its service runs the recorder and then
+measures.
 
 [`measurements.md`](measurements.md) is the procedure for a day of wear: how to open the
 page, what to do, and what to read off after each step. The development build also goes to the store

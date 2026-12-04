@@ -21,6 +21,7 @@ class DevPageView extends WatchUi.View {
 
     function onShow() as Void {
         _stats.refreshService();
+        _stats.refreshRecorder(true);
     }
 
     // Leaving the page stores what its steps produced, as the face's own onHide does.
@@ -31,6 +32,7 @@ class DevPageView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         // A summary asked for from this page has no face update to run it.
         _stats.pump();
+        _stats.refreshRecorder(false);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         DevPages.draw(dc, DevPages.lines(_page, _stats));
