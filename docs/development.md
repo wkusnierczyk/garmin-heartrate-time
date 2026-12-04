@@ -25,7 +25,7 @@ then `git lfs install`) before cloning.
 make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over
+make sideload   # build for the watch connected by USB and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
 make check-store  # build the three editions and check that the store ones hold nothing of the development build;
@@ -94,8 +94,13 @@ The development build is the face with three additions, none of which is in a st
 - a **measurements page** that shows the figures on the watch.
 
 [`measurements.md`](measurements.md) is the procedure for a day of wear: how to open the
-page, what to do, and what to read off after each step. The development build also goes to the store
-as a beta, so that its settings can be seen in the phone app: [The store beta](beta.md).
+page, what to do, and what to read off after each step. Its one-line summaries also go to the device
+log, `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT`, which the watch writes only if the file exists: `make
+sideload` creates it, empty, after installing the development build when it is not on the watch, and
+leaves one that is there as it is (`tools/sideload.sh log`, tested against a made-up watch by `make
+test-sideload`, part of `make check`). The store editions keep no log. The development build also
+goes to the store as a beta, so that its settings can be seen in the phone app: [The store
+beta](beta.md).
 
 ## CI
 
