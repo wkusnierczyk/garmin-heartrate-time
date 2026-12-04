@@ -7,5 +7,7 @@
         <font id="Labels" filename="HeartrateSemiCondensed-Medium-24.fnt" antialias="true" />
         <font id="Axis" filename="HeartrateSemiCondensed-Medium-23.fnt" antialias="true" />
         <font id="GaugeEnds" filename="HeartrateSemiCondensed-Medium-26.fnt" antialias="true" />
+        <font id="AlwaysOnFigures" filename="HeartrateSemiCondensed-SemiBold-98.fnt" antialias="true" />
+        <font id="AlwaysOnLabels" filename="HeartrateSemiCondensed-SemiBold-49.fnt" antialias="true" />
     </fonts>
 </resources>

@@ -104,8 +104,8 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
   timeline drawn as a gauge round the bezel, open at the bottom, higher values reaching further in,
   and the period's ends and the scale under it.
 * **Colours** (Premium): Ember, Garmin's zone colours, Ice and Mono.
-* **Always-on** (AMOLED): the time in grey and the plot as a thin grey line, through a checkerboard
-  that swaps every minute, so that no pixel stays lit two minutes running.
+* **Always-on** (AMOLED): the time over the heart rate, large, in grey, standing still, in every layout,
+  through a checkerboard that swaps every minute, so that no pixel stays lit two minutes running.
 
 Every element in detail, with the rules for each: [The face in detail](docs/features.md).
 
@@ -173,7 +173,7 @@ The Heartrate Time watch face draws every text in one custom typeface (the setti
 watch's own, in the watch's fonts):
 
 * [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), SemiBold for the
-  time and Medium for everything else, under the SIL Open Font License 1.1
+  time and always-on, Medium for everything else, under the SIL Open Font License 1.1
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). The
   licence reserves the name "Saira", so the face's bitmap conversions of it are named Heartrate Semi
   Condensed ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)).

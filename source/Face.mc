@@ -9,10 +9,9 @@ import Toybox.Lang;
 // The face: the date and the line "time, heart, heart rate", AM/PM and BPM under it
 // (DESIGN.md §5, §6; owner, 2026-12-03, #43), and the plot, the timeline (§8) or the
 // distribution (§9), with the lowest, average and highest heart rate of the period (§11, #48),
-// through Plot; in always-on the time and AM/PM, and the plot's line, in
-// grey under the checkerboard (§14.2). The
-// arithmetic and the decisions are pure modules under source/utils; this class reads the
-// watch and draws.
+// through Plot; in always-on the time over the heart rate, large, in grey under the
+// checkerboard, and nothing else (§14.2, #67). The arithmetic and the decisions are pure
+// modules under source/utils; this class reads the watch and draws.
 //
 // What the later issues add, and where:
 //   - the recorder (#15): a step at the top of onUpdate, before the scene is chosen, since
@@ -54,6 +53,11 @@ class Face extends WatchUi.WatchFace {
     // The plot's axis: its end labels, the scale's values and the empty-history text.
     private var _axisFont as Graphics.FontType?;
     private var _widths as LineLayout.Widths?;
+    // Always-on's two fonts (alwaysOnFontIds), loaded when always-on is first drawn, and what was
+    // measured in them; both kept (the two cost the face's memory 1,544 B in the simulator,
+    // DESIGN.md §14.2).
+    private var _aodFonts as [Graphics.FontType, Graphics.FontType]?;
+    private var _aod as AlwaysOn.Measures?;
 
     // The plot, timeline or distribution: its input, the buffer it is drawn into, and when each
     // is brought up to date. Hidden, not private: LowPowerTest's face gives it a source of its own.
@@ -63,10 +67,14 @@ class Face extends WatchUi.WatchFace {
     private var _zonesHour as Number = -1;
 
     private var _heartRate as HeartRateSource;
+    // The heart rate always-on draws, and the absolute minute it was read in.
+    private var _lowBpm as Number? = null;
+    private var _lowMinute as Number = -1;
     // The heart's outline, kept while its centre does not move.
     private var _heart as Array<Graphics.Point2D>?;
     private var _heartX as Number = -1;
     private var _heartBase as Number = -1;
+    private var _heartUnit as Float = 0.0;
     // The date's text, made again when the absolute minute changes.
     private var _date as DateText.Cache = new DateText.Cache();
 
@@ -119,6 +127,12 @@ class Face extends WatchUi.WatchFace {
         return [Rez.Fonts.Axis, Rez.Fonts.GaugeEnds];
     }
 
+    // Always-on's fonts (§14.2, #67), in this order: the time's and the heart rate's (Saira Semi
+    // Condensed SemiBold, 90 at 416) and AM/PM and BPM's (SemiBold, 45).
+    static function alwaysOnFontIds() as [ResourceId, ResourceId] {
+        return [Rez.Fonts.AlwaysOnFigures, Rez.Fonts.AlwaysOnLabels];
+    }
+
     // The index in fontIds of the font a part of the line is drawn in (LineLayout's roles);
     // the heart has none, and is given the time's.
     static function fontFor(role as Number) as Number {
@@ -132,10 +146,11 @@ class Face extends WatchUi.WatchFace {
         return 0;
     }
 
-    // What the line shows in place of the clock and the heart rate, [time, AM or PM, heart
-    // rate], or null for the real ones: null here. The development build's Line sample
-    // answers with the widest line the watch can draw (#43).
-    function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
+    // What the line, and the always-on block, show in place of the clock and the heart rate,
+    // [time, AM or PM, heart rate or null for none], or null for the real ones: null here. The
+    // development build's Line sample answers with the widest line the watch can draw (#43), and
+    // LowPowerTest's face with the cases it draws.
+    function lineSample(is24Hour as Boolean) as [String, String, Number?] or Null {
         return null;
     }
 
@@ -164,7 +179,7 @@ class Face extends WatchUi.WatchFace {
 
         // Through Now, which the capture build for the store images answers from a fixed moment.
         var clock = Now.clockTime();
-        var is24Hour = Now.is24Hour();
+        var is24Hour = clock24();
         var time = TimeText.hoursAndMinutes(clock.hour, clock.min, is24Hour);
         var meridiem = is24Hour ? null : TimeText.meridiem(clock.hour);
         var sample = lineSample(is24Hour);
@@ -182,11 +197,27 @@ class Face extends WatchUi.WatchFace {
         }
         // The plot's input first, in every scene: a read takes the update's budget (§16.4).
         var heavy = _plot.update(_settings, now, offset);
+        // The current heart rate. In always-on it is read once a minute, at the first update of
+        // each absolute minute, so that the scene is the minute's alone however often updates come
+        // (§14.1); the value read there is live (measured on the epix Pro (Gen 2), screen 6,
+        // 2026-12-04).
+        var bpm;
+        if (sample != null) {
+            bpm = sample[2];
+        } else if (scene == Scene.LOW_POWER) {
+            if (now != _lowMinute) {
+                _lowMinute = now;
+                _lowBpm = _heartRate.read();
+            }
+            bpm = _lowBpm;
+        } else {
+            bpm = _heartRate.read();
+        }
 
         if (scene == Scene.LOW_POWER) {
             // The absolute minute, so that the checkerboard swaps at every minute's end, a
             // change of the clock's hour included.
-            drawLowPower(dc, frame, widths, fonts, time, meridiem, now, offset, heavy);
+            drawLowPower(dc, frame, time, meridiem, bpm, now);
             return;
         }
 
@@ -196,13 +227,18 @@ class Face extends WatchUi.WatchFace {
             // drawn straight to the screen (§16.8).
             _plot.draw(dc, frame, _settings, _mip, axisFont, now, offset, is24Hour, heavy, _mip && _asleep);
         }
-        var bpm = (sample != null) ? sample[2] : _heartRate.read();
         var rate = HeartRate.text(bpm);
         var ops = LineLayout.awake(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, rate, widths);
         if (_settings.showDate) {
             ops.add(LineLayout.date(frame.cx, frame.dateBase, _date.text(Now.moment()), time, rate, widths));
         }
-        drawOps(dc, ops, widths, fonts, bpm, false);
+        drawOps(dc, ops, widths, fonts, bpm);
+    }
+
+    // Whether the watch shows the time in 24 hours. LowPowerTest's recording face answers for
+    // both clock modes.
+    function clock24() as Boolean {
+        return Now.is24Hour();
     }
 
     // The settings the face draws by: the stored ones, as the edition allows them. LowPowerTest's
@@ -314,20 +350,18 @@ class Face extends WatchUi.WatchFace {
         return p;
     }
 
-    // Draws LineLayout's operations, each where place puts it (§6): awake, the time white, the
-    // heart in the colour of the heart rate, the heart rate white or "--" grey, AM/PM, BPM and
-    // the date dim; asleep (lowPower), everything in the always-on grey. Every text goes through
-    // drawTextAt and the heart through fillPolygonAt, which LineDrawnTest's recording face
-    // overrides to see exactly what is drawn.
+    // Draws LineLayout's operations, each where place puts it (§6): the time white, the heart in
+    // the colour of the heart rate, the heart rate white or "--" grey, AM/PM, BPM and the date
+    // dim. Every text goes through drawTextAt and the heart through fillPolygonAt, which
+    // LineDrawnTest's recording face overrides to see exactly what is drawn.
     function drawOps(
         dc as Graphics.Dc, ops as Array<LineLayout.Op>, widths as LineLayout.Widths,
-        fonts as Array<Graphics.FontType>, bpm as Number?, lowPower as Boolean
+        fonts as Array<Graphics.FontType>, bpm as Number?
     ) as Void {
         var dim = Colours.dim(_mip);
         for (var i = 0; i < ops.size(); i++) {
             var op = ops[i];
-            var colour = lowPower ? Colours.ALWAYS_ON
-                : (op.role == LineLayout.TIME) ? Colours.WHITE
+            var colour = (op.role == LineLayout.TIME) ? Colours.WHITE
                 : (op.role == LineLayout.RATE) ? ((bpm != null) ? Colours.WHITE : Colours.noRate(_mip))
                 : (op.role == LineLayout.HEART_RATE) ? Colours.heartRate(bpm, _settings.colours, _mip)
                 : dim;
@@ -423,14 +457,16 @@ class Face extends WatchUi.WatchFace {
         dc.fillPolygon(points);
     }
 
-    // The heart stands on the baseline, as tall as the digits (#43), centred on x.
+    // The heart with its tip on base, centred on x, hs its unit: on the line, as tall as the
+    // digits (#43); in always-on, the block's (AlwaysOn).
     private function drawHeart(dc as Graphics.Dc, x as Number, base as Number, hs as Float) as Void {
         var heart = _heart;
-        if (heart == null || x != _heartX || base != _heartBase) {
+        if (heart == null || x != _heartX || base != _heartBase || hs != _heartUnit) {
             heart = Heart.outline(x.toFloat(), base - Heart.rise(hs), hs);
             _heart = heart;
             _heartX = x;
             _heartBase = base;
+            _heartUnit = hs;
         }
         if (dc has :setAntiAlias) {
             dc.setAntiAlias(true);
@@ -454,36 +490,76 @@ class Face extends WatchUi.WatchFace {
         }
     }
 
-    // The always-on scene (§14.2), safe for an AMOLED screen: the time alone, filled in grey
-    // at its usual size and baseline, AM or PM under it as awake, right-aligned to the minutes,
-    // the plot as a grey line over a dim baseline or base arc (the timeline's curve, the
-    // distribution's outline), and over it all the
-    // checkerboard that swaps its black and clear pixels every minute. Half the drawn pixels
-    // are lit, and none two minutes running, where the protector allows three. Lit, the scene
-    // takes at most 6.5 % of the round screen in Lite; Premium's timeline in the centre can pass
-    // 10 % by pixel count when every bucket swings between extremes (DESIGN.md §14.2, #67).
-    // No date, no heart, no heart rate, nothing of the plot but its line. The mask covers the
-    // whole screen in the gauge layout, and in the centre layout the time's box and the plot's
-    // rectangle, each padded by MASK_PAD, every box through maskAt.
+    // The always-on scene (§14.2; the owner's pick, 2026-12-04, #67), safe for an AMOLED
+    // screen, the same in every layout: the time over the heart rate, large, AM or PM and BPM
+    // after them, a heart before the heart rate, all filled in the always-on grey and centred on
+    // the screen (AlwaysOn), and over them the checkerboard that swaps its black and clear pixels
+    // every minute, through maskAt, over exactly the block's box padded by MASK_PAD. Half the
+    // drawn pixels are lit, and none two minutes running, where the protector allows three. No
+    // plot, no date, nothing else. bpm is the current heart rate, or null for "--".
     private function drawLowPower(
-        dc as Graphics.Dc, frame as Layout.Frame, widths as LineLayout.Widths, fonts as Array<Graphics.FontType>,
-        time as String, meridiem as String?, minute as Number, offset as Number, heavy as Boolean
+        dc as Graphics.Dc, frame as Layout.Frame, time as String, meridiem as String?, bpm as Number?, minute as Number
     ) as Void {
-        _plot.drawLowPower(dc, frame, _settings, minute, offset, heavy);
-        var ops = LineLayout.lowPower(frame.cx, frame.lineBase, frame.lineLabelBase, time, meridiem, widths);
-        drawOps(dc, ops, widths, fonts, null, true);
-        var plotBox = Timeline.lowPowerBox(frame, MASK_PAD);
-        if (frame.gauge) {
-            maskAt(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
-            return;
+        var fonts = _aodFonts;
+        if (fonts == null) {
+            var ids = alwaysOnFontIds();
+            fonts = [WatchUi.loadResource(ids[0]) as Graphics.FontType, WatchUi.loadResource(ids[1]) as Graphics.FontType]
+                as [Graphics.FontType, Graphics.FontType];
+            _aodFonts = fonts;
         }
-        var timeFont = fonts[fontFor(LineLayout.TIME)];
-        var labelFont = fonts[fontFor(LineLayout.MERIDIEM)];
-        var box = LineLayout.lowPowerBox(ops, widths,
-            [Graphics.getFontAscent(timeFont), dc.getFontHeight(timeFont)] as [Number, Number],
-            [Graphics.getFontAscent(labelFont), dc.getFontHeight(labelFont)] as [Number, Number], MASK_PAD);
+        var m = _aod;
+        if (m == null) {
+            m = measureAlwaysOn(dc, fonts[0], fonts[1]);
+            _aod = m;
+        }
+        var ops = AlwaysOn.ops(frame.cx, frame.cy, time, meridiem, HeartRate.text(bpm), m);
+        drawAlwaysOn(dc, ops, m, fonts);
+        var box = AlwaysOn.box(ops, m,
+            [Graphics.getFontAscent(fonts[0]), dc.getFontHeight(fonts[0])] as [Number, Number],
+            [Graphics.getFontAscent(fonts[1]), dc.getFontHeight(fonts[1])] as [Number, Number], MASK_PAD);
         maskAt(dc, box[0], box[1], box[2], box[3], minute);
-        maskAt(dc, plotBox[0], plotBox[1], plotBox[2], plotBox[3], minute);
+    }
+
+    // What the always-on block needs of its fonts (AlwaysOn.Measures): the figures' em and the
+    // labels' (Layout.em), every digit's width and the widest, the colon's and the dash's, and
+    // AM's, PM's and BPM's.
+    static function measureAlwaysOn(dc as Graphics.Dc, aodFigures as Graphics.FontType, aodLabels as Graphics.FontType)
+        as AlwaysOn.Measures {
+        var m = AlwaysOn.measures(Layout.em(Graphics.getFontAscent(aodFigures)), Layout.em(Graphics.getFontAscent(aodLabels)));
+        var digits = new [10] as Array<Number>;
+        for (var d = 0; d < 10; d++) {
+            digits[d] = dc.getTextWidthInPixels(d.format("%d"), aodFigures);
+            if (digits[d] > m.cell) {
+                m.cell = digits[d];
+            }
+        }
+        m.digits = digits;
+        m.colon = dc.getTextWidthInPixels(":", aodFigures);
+        m.dash = dc.getTextWidthInPixels("-", aodFigures);
+        m.am = dc.getTextWidthInPixels("AM", aodLabels);
+        m.pm = dc.getTextWidthInPixels("PM", aodLabels);
+        m.bpm = dc.getTextWidthInPixels("BPM", aodLabels);
+        return m;
+    }
+
+    // Draws AlwaysOn's operations, all in the always-on grey: the figures in cells, as the line's
+    // are (drawCells), AM/PM and BPM through drawTextAt, the heart through fillPolygonAt, which
+    // LowPowerTest's recording face overrides to see exactly what is drawn. fonts are always-on's,
+    // in alwaysOnFontIds' order.
+    function drawAlwaysOn(dc as Graphics.Dc, ops as Array<LineLayout.Op>, m as AlwaysOn.Measures,
+                          fonts as [Graphics.FontType, Graphics.FontType]) as Void {
+        colourAt(dc, Colours.ALWAYS_ON);
+        for (var i = 0; i < ops.size(); i++) {
+            var op = ops[i];
+            if (op.kind == LineLayout.HEART) {
+                drawHeart(dc, op.x, op.base, m.heartUnit);
+            } else if (op.kind == LineLayout.CELLS) {
+                drawCells(dc, op.text, op.x, Layout.top(op.base, Graphics.getFontAscent(fonts[0])), fonts[0], m.cell,
+                    (op.role == LineLayout.TIME) ? m.colon : m.dash);
+            } else {
+                drawTextAt(dc, op.x, Layout.top(op.base, Graphics.getFontAscent(fonts[1])), fonts[1], op.text, op.justify);
+            }
+        }
     }
 
     // Blacks out every other pixel of a box, as a checkerboard fixed to the screen: a pixel

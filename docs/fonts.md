@@ -2,8 +2,8 @@
 
 Every text on the face is drawn in bitmap fonts of one typeface,
 [Saira Semi Condensed](https://fonts.google.com/specimen/Saira+Semi+Condensed), in two weights:
-SemiBold for the time, Medium for everything else (chosen on the wrist: #43 for the line, #52 for the
-labels). It is under the SIL Open Font License 1.1 and unchanged from
+SemiBold for the time and for everything always-on draws, Medium for everything else (chosen on the
+wrist: #43 for the line, #52 for the labels; always-on picked from a mock, #67). It is under the SIL Open Font License 1.1 and unchanged from
 [google/fonts](https://github.com/google/fonts/tree/659809eda7ec80537c26fcc286990c183a71dab0) at
 commit `659809eda7ec80537c26fcc286990c183a71dab0`: `SairaSemiCondensed-SemiBold.ttf` and
 `SairaSemiCondensed-Medium.ttf`, from
@@ -67,9 +67,14 @@ the watch's fonts, so it has none here (#57):
   its ends, the distribution's band limits and zone names, the empty-history text, and the
   lowest, average and highest heart rate's values (#48).
 - **`GaugeEnds`**, Saira Semi Condensed Medium, 24 px at 416: the gauge's two bottom lines.
+- **`AlwaysOnFigures`**, Saira Semi Condensed SemiBold, 90 px at 416: always-on's time and heart
+  rate, and the dashes of a missing one (#67).
+- **`AlwaysOnLabels`**, Saira Semi Condensed SemiBold, 45 px at 416: always-on's `AM`, `PM` and
+  `BPM`.
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which
-`make check-fonts` measures in every bitmap of the time and the figures.
+`make check-fonts` measures in every bitmap of the time, the figures and always-on's figures. It also
+works out the widest always-on block on every screen family and checks that it stays on the screen.
 
 ## How they are made
 
@@ -97,14 +102,16 @@ Every font's size on every screen family the fonts are made for, by element. The
 resolution, and copied here by `make fonts`; never edit it by hand.
 
 <!-- fonts.md: start -->
-|   Element   |              Font               | round<br/>416x416 | round<br/>260x260 | round<br/>280x280 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
-| :---------- | :------------------------------ | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
-| Time        | HeartrateSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
-| Figures     | HeartrateSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
-| Line labels | HeartrateSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
-| Labels      | HeartrateSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
-| Axis        | HeartrateSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
-| Gauge ends  | HeartrateSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
+|      Element      |              Font               | round<br/>416x416 | round<br/>260x260 | round<br/>280x280 | round<br/>360x360 | round<br/>390x390 | round<br/>454x454 | round<br/>466x466 | rectangle<br/>320x360 | rectangle<br/>448x486 |
+| :---------------- | :------------------------------ | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | ----------------: | --------------------: | --------------------: |
+| Time              | HeartrateSemiCondensed semibold |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
+| Figures           | HeartrateSemiCondensed medium   |                52 |                32 |                35 |                45 |                49 |                57 |                58 |                    40 |                    56 |
+| Line labels       | HeartrateSemiCondensed medium   |                26 |                16 |                18 |                22 |                24 |                28 |                29 |                    20 |                    28 |
+| Labels            | HeartrateSemiCondensed medium   |                22 |                14 |                15 |                19 |                21 |                24 |                25 |                    17 |                    24 |
+| Axis              | HeartrateSemiCondensed medium   |                21 |                13 |                14 |                18 |                20 |                23 |                24 |                    16 |                    23 |
+| Gauge ends        | HeartrateSemiCondensed medium   |                24 |                15 |                16 |                21 |                22 |                26 |                27 |                    18 |                    26 |
+| Always on figures | HeartrateSemiCondensed semibold |                90 |                56 |                61 |                78 |                84 |                98 |               101 |                    69 |                    97 |
+| Always on labels  | HeartrateSemiCondensed semibold |                45 |                28 |                30 |                39 |                42 |                49 |                50 |                    35 |                    48 |
 <!-- fonts.md: end -->
 
 ## The fit

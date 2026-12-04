@@ -62,10 +62,15 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   centre. In Lite the wearer chooses the plot: the
   timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
   layout is a setting, *Layout*; the distribution is always in the centre.
-- **Always-on** (AMOLED): the time in grey and the plot as a thin grey line (the timeline's curve, or
-  the outline of the distribution's bars as one stepped line), through a
-  checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On a 12-hour
-  watch `AM` or `PM` stands under the time, as awake. When the watch turns the display off (for
+- **Always-on** (AMOLED): the time over the heart rate, both large (90 px on the epix Pro's 416 px
+  screen) and right-aligned to one edge, a heart before the heart rate, and after them, in one column
+  at half their size, `AM` or `PM` (on a 12-hour watch) and `BPM`. All of it is light grey, the same
+  in every layout, with nothing of the plot, and seen through a checkerboard that swaps every minute,
+  so that no pixel stays lit two minutes running. The block stands still: it is centred on the
+  screen in its widest form for the hour's number of digits and the heart rate's (three digits, or
+  fewer and `--`), so it moves only at 9:59 to 10:00 and 12:59 to 1:00 and when the heart rate
+  crosses 99 and 100. A shorter time or heart rate stands at most 5 px right of the centre. The heart rate is the current
+  one, read once a minute, or `--` without a reading. When the watch turns the display off (for
   example in sleep mode, once its display timeout has passed) the face draws nothing, so the watch's own sleep-mode
   display settings hold. A MIP screen has no always-on scene: with the wrist down it keeps the whole
   face, redrawn once a minute.
