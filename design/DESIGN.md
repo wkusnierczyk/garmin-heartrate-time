@@ -339,9 +339,9 @@ has to spare, in pixels:
 | rectangle 320 × 360 | 40 | 223 | 40 | 5 |
 | rectangle 448 × 486 | 56 | 310 | 58 | 8 |
 
-The development build's *Line sample* draws that widest line, with the digits whose glyphs are
-widest, in place of the clock and the heart rate, so that the owner can judge the fit on the wrist at
-any hour (§19).
+The development build's face label says ` · wide` should that widest line ever overrun its room
+(§19). Its *Line sample*, which drew that line on the face so that the owner could judge the fit on
+the wrist, is gone (owner, 2026-12-04, #15: the memory it took).
 
 ### 6.3 Fixed cells
 
@@ -928,7 +928,6 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `recordHistory` | Record history | boolean | on, off: §17.3 | on | Lite, Premium |
 | `clearHistory` | Clear history | boolean | an action: §17.2 | off | Lite, Premium |
 | `devPremium` | Edition | boolean | off Lite, on Premium | off | development build only (§19) |
-| `devLineSample` | Line sample | number | 0 Current time, 1 Widest line | 0 | development build only (#43) |
 
 There is no `showSeconds`: the owner removed the seconds (2026-12-02, #43; §6).
 
@@ -1356,7 +1355,7 @@ figure is still to measure, §20). So:
   (step 8) and the plot's drawing follow at the next update;
 - the read cannot be split by asking for less, because a `Number` period means the *newest* N. If
   the watch shows a higher cost than the simulator, the face keeps the iterator and continues the
-  walk at the next update, 180 samples at a time, as the development build's full walk does (an
+  walk at the next update, 180 samples at a time, as the development build's full walk did (an
   iterator kept across updates stays valid in the simulator; on the watch **[measure]**), and the
   service reads what it can.
 
@@ -1703,10 +1702,10 @@ free.
 - **`"m"` is not stored.** It is 16 + n + 512 bytes, 624 in Lite and up to 696 in Premium: larger than
   a page, and a value larger than a page is not stored in one call after the crash above. So every
   start of the face rebuilds its plot data (five updates in Lite, up to 34 for Premium's week), the
-  plot drawn empty meanwhile, as §16.7's rebuild is; the cached start is not built. **For the
-  owner:** `"m"` could be split into values no larger than a page (the header and the means, 184
-  bytes at most; the counts in two halves of 256), three writes at `onHide()`, if the starts' rebuild
-  shows.
+  plot drawn empty meanwhile, as §16.7's rebuild is; the cached start is not built. **So it stays
+  for 0.1.0 (owner, 2026-12-04).** Storing `"m"` in pieces no larger than a page (the header and the
+  means, 184 bytes at most; the counts in two halves of 256), three writes at `onHide()`, is for
+  later, when Premium's week makes a start's rebuild 34 updates long.
 - **`"r"` is not built**: only the range arc's adaptive ends read it, and the range arc is #56.
 - **Every write is guarded by the free memory**: none is tried with less than 8,192 bytes free
   (`StorageStore.MIN_FREE`); a write not made stops the run where it is, which §16.4's table shows to
@@ -1723,6 +1722,11 @@ free.
   meanwhile; otherwise it rebuilds.
 - `onStorageChanged()` only marks the plot data for its upkeep at the next update.
 - `SCAN_MINUTES` stays 300: the scan has not been measured on the watch.
+- **The development build's memory.** The recorder added about 17 KB of code and data to the
+  development build, which then held about 121 KB of its 127 KB steady, in the Connect IQ simulator
+  (whose figures for the build before matched the watch's): too little free for the 8 KB floor, so
+  its writes were skipped after the first run. The owner dropped three finished tools to make room
+  (§19).
 
 ## 17. User data and *Clear history*
 
@@ -1922,15 +1926,12 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
 - **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18, #57), whose Premium rows are
-  locked and starred while the switch says Lite, with three rows of its own after *Clear history*:
-  *Edition*, *Measurements* and *Line sample* (#43:
-  the current time and heart rate, or the widest line the watch's 12/24-hour setting can draw, the
-  time and heart rate whose digits' glyphs measure widest in the line's fonts; the face's label then
-  reads `SAMPLE Lite` or `SAMPLE Prem`). The label adds ` · wide` when that widest line is wider than
-  its room in either layout (§6.2), and the log gives its width and what it has to spare in both
-  layouts, in 24 and 12 hours. The trial's *Line size* and *Line labels* are gone with the trial. The
-  rows the development menu had for the face's settings (*Show date* and the plot's) are gone into
-  the face's menu; *Line sample* stays, a tool of this build's.
+  locked and starred while the switch says Lite, with two rows of its own after *Clear history*:
+  *Edition* and *Measurements*. The face's label adds ` · wide` when the widest line the watch's
+  12/24-hour setting can draw is wider than its room in either layout (§6.2, #43), and the log gives
+  its width and what it has to spare in both layouts, in 24 and 12 hours. *Line sample* (#43), the
+  full history walk and the 5,000-byte storage probe are gone (owner, 2026-12-04, #15): their
+  questions are answered, and the build needed their memory for the recorder (§16.11).
 - **The store is Premium's in this build, whatever the switch says**: 29 pages and a week (#15).
   Switching to Lite changes what is drawn and offered, not what is kept, so that flipping the switch
   does not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
@@ -1948,7 +1949,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   | 7, 8 | Starts, mem; Saves | Starts and stops; memory; stores made and failed and their time; `onStorageChanged()` and `onBackgroundData()` calls. |
   | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
   | 11 | Probes | The storage probes and the watchdog bracket. |
-  | 12 | Depth, walk | The history's depth read without a walk, and the full walk. |
+  | 12 | Depth | The history's depth read without a walk. |
   | 13 | Summaries | The last eight summaries, one line each. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
@@ -1959,15 +1960,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   - **the depth is read without a walk**: an iterator with no period, asked only for
     `getOldestSampleTime()` and `getNewestSampleTime()` (359 minutes and an iterator of 1,840
     bytes in the simulator on `epix2pro47mm`; 2,879 minutes and 11,920 bytes on `venu3`);
-  - **the full walk is resumable**: it asks for the whole history, keeps the iterator, and takes
-    **180 samples per update** (2,880 samples in 18 calls on the simulator's 48-hour products,
-    without a trip). It is stored as started before the first sample is read, so a walk that ended
-    the face reads `walk DID NOT END` afterwards;
-  - **on demand** (select): a summary now; a `ByteArray` of 372 bytes, one of 5,000 bytes and a
-    lease, each written and read four times, timed and deleted; the full walk; the watchdog step,
-    which walks 360 samples 1, 2, 4, … times in one call; a reset.
-- **The service** (`DevService`, every 2 hours) only measures: the three calls in the background
-  process, its memory, whether it can read `Application.Storage` and a property, how late it ran,
+  - **the full walk** (gone since #15) was resumable: it asked for the whole history, kept the
+    iterator, and took **180 samples per update** (2,880 samples in 18 calls on the simulator's
+    48-hour products, without a trip);
+  - **on demand** (select): a summary now; a `ByteArray` of 372 bytes and a lease, each written and
+    read four times, timed and deleted; the watchdog step, which walks 360 samples 1, 2, 4, … times
+    in one call; a reset.
+- **The service** (`DevService`, every 2 hours) runs the recorder, then measures: the three calls
+  in the background process, its memory, whether it can read `Application.Storage` and a property, how late it ran,
   and the stage it reached, stored after every step.
 - **Where the measurements are kept.** In `Application.Storage` under seventeen keys that begin
   with `"x"` (`dev/source/DevKeys.mc`), which nothing of the recorder reads, sweeps or clears, and

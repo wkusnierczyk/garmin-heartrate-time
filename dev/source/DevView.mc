@@ -23,42 +23,8 @@ class DevView extends Face {
     private var _fit24 as Boolean = false;
     private var _tooWide as Boolean = false;
 
-    // The Line sample, read when the fonts are loaded, which a change of any setting makes
-    // the face do; and the widest line, measured in those fonts.
-    private var _sampled as Boolean = false;
-    private var _sample12 as [String, String, Number] = ["10:00", "PM", 100];
-    private var _sample24 as [String, String, Number] = ["00:00", "PM", 100];
-
     function initialize() {
         Face.initialize();
-    }
-
-    function lineSample(is24Hour as Boolean) as [String, String, Number] or Null {
-        if (!_sampled) {
-            return null;
-        }
-        return is24Hour ? _sample24 : _sample12;
-    }
-
-    // The sample, and the widest line in these fonts: the widest time from the widths of the
-    // time font's digits, the widest heart rate from the figures', and the wider of AM and PM.
-    function fontsLoaded(dc as Graphics.Dc, fonts as Array<Graphics.FontType>) as Void {
-        _sampled = DevLine.sample() == 1;
-        var timeFont = fonts[Face.fontFor(LineLayout.TIME)];
-        var figureFont = fonts[Face.fontFor(LineLayout.RATE)];
-        var labelFont = fonts[Face.fontFor(LineLayout.MERIDIEM)];
-        var timeDigits = new [10] as Array<Number>;
-        var figureDigits = new [10] as Array<Number>;
-        for (var d = 0; d < 10; d++) {
-            timeDigits[d] = dc.getTextWidthInPixels(d.format("%d"), timeFont);
-            figureDigits[d] = dc.getTextWidthInPixels(d.format("%d"), figureFont);
-        }
-        var meridiem = (dc.getTextWidthInPixels("PM", labelFont) > dc.getTextWidthInPixels("AM", labelFont)) ? "PM" : "AM";
-        var rate = DevLine.widestRate(figureDigits);
-        _sample12 = [DevLine.widestTime(timeDigits, false), meridiem, rate];
-        _sample24 = [DevLine.widestTime(timeDigits, true), meridiem, rate];
-        System.println("line sample: 12h " + _sample12[0] + " " + meridiem + ", 24h " + _sample24[0] + ", " + rate + " bpm"
-            + (_sampled ? ", shown" : ", not shown"));
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -73,7 +39,7 @@ class DevView extends Face {
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(frame.cx, DevMenu.faceLabelTop(frame, dc.getFontHeight(Graphics.FONT_XTINY)), Graphics.FONT_XTINY,
-                DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium(), checkFit(frame), _sampled),
+                DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium(), checkFit(frame)),
                 Graphics.TEXT_JUSTIFY_CENTER);
         }
         Dev.get().onUpdate(_asleep, mode);

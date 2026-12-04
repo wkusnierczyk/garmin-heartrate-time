@@ -8,12 +8,4 @@
         <settingConfig type="boolean"/>
     </setting>
 
-    <!-- The line's sample (#43); on the watch, the Line sample entry of DevMenu. -->
-    <setting propertyKey="@Properties.devLineSample" title="@Strings.DevSampleTitle">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.DevSample0</listEntry>
-            <listEntry value="1">@Strings.DevSample1</listEntry>
-        </settingConfig>
-    </setting>
-
 </settings>

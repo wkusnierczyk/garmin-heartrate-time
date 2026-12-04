@@ -6,8 +6,4 @@
          resources/properties/properties.xml. -->
     <property id="devPremium" type="boolean">false</property>
 
-    <!-- The line's sample (#43), as DevLine has it: 0 the current time and heart rate, 1 the
-         widest line the watch's 12/24-hour setting can draw. -->
-    <property id="devLineSample" type="number">0</property>
-
 </properties>

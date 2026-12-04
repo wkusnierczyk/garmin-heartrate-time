@@ -52,28 +52,20 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    *Heartrate Time Dev*, and choose the entry that customises it (**Customize** on the epix Pro; the
    name differs between watches and software versions).
 2. The menu is the face's settings menu (#18), and after its last row, *Clear history*, the
-   development build's three: two for the measurements and *Line sample*, below. Scroll to the end:
+   development build's two, for the measurements. Scroll to the end:
    - **Edition**: *Lite* or *Premium*. Select flips it. The face shows `DEV Lite` or `DEV Premium`
      in its lower part while awake, so back out and look.
    - **Measurements**: opens the page.
-   - **Line sample** (#43): *Current time* (the clock and the heart rate) or *Widest line*: the face
-     draws, in place of them, the widest line the watch's 12- or 24-hour setting can draw, a
-     two-digit hour (10 to 12 in 12 hours) with the minutes and a three-digit heart rate whose
-     digits' glyphs measure widest in the line's font, awake and in always-on; the heart takes the
-     sample's colour, and the plot, the date and low / avg / high keep their real data. The face's
-     label then reads `SAMPLE Lite` or `SAMPLE Prem`, and the log names the sample (`line sample:
-     12h 10:08 PM, 24h 08:08, 208 bpm`).
 
    The line is the one the owner settled on (2026-12-03, #43): Saira Semi Condensed, the time at
    52 px, `AM`/`PM` under the time and `BPM` under the heart rate, the date above. Should its widest
    case not fit the room of either layout (inside the gauge, or the round screen less 10 px in the
-   centre layout), it is drawn anyway and the face's label says so: `DEV Premium · wide`. The device
-   log has the widest line's width and what it has to spare (`-`) or by how much it overruns (`+`,
-   and `!`), for both layouts, in 24 and 12 hours (`line gauge 416x416: 24h 288 -8 12h 288 -8`).
-
-   **On the wrist** (#43): set *Line sample* to *Widest line* and look, in Lite with the timeline
-   (the gauge) and in Premium with the plot in the centre (*Edition*), in 12- and in 24-hour time,
-   that the line stays inside the gauge's highest bars and inside the screen's edge.
+   centre layout), the face's label says so: `DEV Premium · wide`. The device log has the widest
+   line's width and what it has to spare (`-`) or by how much it overruns (`+`, and `!`), for both
+   layouts, in 24 and 12 hours (`line gauge 416x416: 24h 288 -8 12h 288 -8`). The *Line sample* row
+   that drew that widest line on the face, the *Full history walk* and *Store 5000 B* are gone
+   (owner, 2026-12-04, #15): their questions are answered, and the build needed their memory for the
+   recorder.
 3. On the page, **up and down** (or a swipe up or down) step through fifteen screens, **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 
@@ -81,9 +73,7 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
    |:--|:--|
    | Summary now | Takes the history summaries of screens 2 and 3 and the depth of screen 12 now, rather than at the next half hour. |
    | Store 372 B | Stores a 372-byte `ByteArray` (one page of the face's store) four times, reads it back four times, times both, deletes it. Screen 11. |
-   | Store 5000 B | The same with 5,000 bytes. |
    | Store a lease | The same with four numbers. |
-   | Full history walk | Asks for the whole history with no limit of 360 samples and walks it 180 samples at a time, one part per update of the page, so that no single call is long. Stay on the page until screen 12 says `walk done`. |
    | Watchdog step | Walks 360 samples of the history 1, 2, 4, 8... times in one call, doubling at each run, until the watch stops the face (`IQ!`). **It is meant to crash**: run it last. |
    | Reset everything | Clears every figure, the service's included, notes the time, and takes a summary at once. The count of starts begins again at 1, this run; the service's registration stays. |
 
@@ -107,9 +97,9 @@ The title of a screen is its number of fifteen and a name. `@hh:mm` is when a fi
 | 8 | Saves | How often the figures were stored, how many writes failed, how long the last store took and the longest; the stores in which a write failed (`bad`), the writes then left for the next store (`skip`: a store gives up after two failing writes, and tries what it left again next time) and when one last failed; `onStorageChanged()` and `onBackgroundData()` calls; when the figures were last reset. |
 | 9 | Service, last | The background service's last run: its number, time and the stage it reached (`9`: finished; `5`: everything but the last step, the property; lower: it ended at a call, 2 the current value, 3 `SensorHistory`, 4 `ActivityMonitor`); how late it ran against two hours after the run before (`late`, seconds), and `ev`, the seconds since what `Background.getLastTemporalEventTime()` returned, which reads about 0 if that call names the event being run and about 7,200 if it names the one before: which of the two is not documented, and this figure says; the three calls there, with the samples counted; memory used and free there; `st 1` it could read storage; `pr`: `0` it could not read a property, `1` it could read one, `3` it could also write one; how old the face's last store was when it ran. |
 | 10 | Service runs | How the registration went (`reg 0` not tried yet in this run, `1` registered, `2` it already was, `3` not on this watch, `5` failed) and when; runs the face has seen (`n`), how long after the last run it saw it and the longest; the last five runs: time, lateness, samples by each call. |
-| 11 | Probes | The three storage steps: `ok`, or `SET!` / `GET!` (the write or the read failed), `TYPE` (what came back is not what was stored), `DIFF`, `-` (not run); milliseconds for four writes (`w`) and four reads (`r`); memory after the writes and holding the value read (`m`). The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. |
-| 12 | Depth, walk | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. Then the full walk: `not run`, `running`, `done` or `threw`, with the samples, the oldest sample's age, the median and largest interval, the invalid samples, the calls it took and the time. **`walk DID NOT END`** means the walk was started and the face ended before it finished. |
-| 13 | Summaries | The last eight history summaries, one line each: the call (`S`, `A`, or `F` for the full walk), the time, the samples, the oldest sample's age, the invalid ones. |
+| 11 | Probes | The two storage steps, 372 bytes and a lease: `ok`, or `SET!` / `GET!` (the write or the read failed), `TYPE` (what came back is not what was stored), `DIFF`, `-` (not run); milliseconds for four writes (`w`) and four reads (`r`); memory after the writes and holding the value read (`m`). The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. |
+| 12 | Depth | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. |
+| 13 | Summaries | The last eight history summaries, one line each: the call (`S` or `A`), the time, the samples, the oldest sample's age, the invalid ones. |
 | 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`) and the erasure count (`t`); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
 | 15 | Store | What the store holds, read when the page is opened: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
 
@@ -167,10 +157,8 @@ the screens named; when in doubt, photograph all fifteen.
    Send: screens 1, 2, 3, 4, 5, 7, 8, 9, 10 and 12.
    Expected if the device definitions hold: on screen 1 all three calls `ok val`; on screen 2 `n360`,
    `old` about `360m`, `med 60`; `S=A same` on screen 3; on screen 10 a run about every two hours; on
-   screen 12 `old` about `360m` (more would mean the history is deeper than the definition says:
-   then run **Full history walk** and send screen 12 again).
-3. **The storage steps.** On the page: select, **Store 372 B**; again, **Store 5000 B**; again,
-   **Store a lease**.
+   screen 12 `old` about `360m` (more would mean the history is deeper than the definition says).
+3. **The storage steps.** On the page: select, **Store 372 B**; again, **Store a lease**.
    Send: screen 11.
 4. **A changing heart rate, wrist down.** Sit for five minutes. Then, without looking at the watch,
    climb stairs or walk briskly for four minutes, and sit again for five. Do not raise the wrist
@@ -238,5 +226,5 @@ in Lite, up to 34 with Premium's week).
 - Whether a `Duration` works as the period of a history call (check C): the face asks for a number
   of samples, so nothing depends on it yet.
 - The depth of `ActivityMonitor`'s history beyond 360 samples: its iterator has no oldest-sample
-  call, and the full walk is `SensorHistory`'s, the call the design uses.
+  call; `SensorHistory`'s depth is screen 12's.
 - The complication's heart-rate value against the same two comparisons of screen 6.

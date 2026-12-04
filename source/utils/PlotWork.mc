@@ -41,6 +41,9 @@ class PlotWork {
     var from as Number;
     var upto as Number;
     var t as Number;
+    // The plot holds `data` (snapshot): it is copied before it next changes, so that the plot's
+    // stays as it was drawn, and only one copy is kept while nothing changes (1.4 KB).
+    private var _shared as Boolean = false;
 
     function initialize(data as PlotData, from as Number, upto as Number, t as Number) {
         self.data = data;
@@ -61,6 +64,7 @@ class PlotWork {
     // §16.7, step 1: the window moved on. The bytes of the minutes that left it are taken off the
     // counts (read before retention erases them), and the means move along.
     function slide(window as Period.Window, reader as PageReader) as Void {
+        own();
         var old = data.window;
         var lo = (from > old.start) ? from : old.start;
         var hi = (window.start < upto) ? window.start : upto;
@@ -100,6 +104,7 @@ class PlotWork {
             }
             return 0;
         }
+        own();
         var counts = data.counts;
         for (var m = lo; m < hi; m++) {
             var v = reader.minute(m);
@@ -139,9 +144,24 @@ class PlotWork {
         return (n == 0) ? 0 : PlotData.rounded(sum, n);
     }
 
-    // A copy for the plot, its totals worked out; off says Record history is off, for the empty
-    // plot's text (§13).
+    // The plot data for the plot, its totals worked out; off says Record history is off, for the
+    // empty plot's text (§13). It is this object's own data, which it copies before it next
+    // changes it (own).
     function snapshot(off as Boolean) as PlotData {
+        if (_shared && data.off != off) {
+            own();
+        }
+        data.off = off;
+        data.finish();
+        _shared = true;
+        return data;
+    }
+
+    // A copy of the data to change, if the plot holds the one there is.
+    private function own() as Void {
+        if (!_shared) {
+            return;
+        }
         var copy = new PlotData(data.window);
         var means = data.means;
         for (var k = 0; k < means.size(); k++) {
@@ -151,9 +171,8 @@ class PlotWork {
         for (var v = 1; v < 256; v++) {
             copy.counts[v] = counts[v];
         }
-        copy.off = off;
-        copy.finish();
-        return copy;
+        data = copy;
+        _shared = false;
     }
 
 }

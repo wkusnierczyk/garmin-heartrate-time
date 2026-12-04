@@ -8,20 +8,15 @@ import Toybox.Lang;
 
 // The development build's on-watch menu, what getSettingsView() returns: the face's settings
 // menu (SettingsMenu, #18, #57), whose Premium rows are locked and starred while the switch says
-// Lite, and after its Clear history the build's own rows: the edition switch, the measurements
-// page and the line's sample (#43), the widest line in place of the time and heart rate.
+// Lite, and after its Clear history the build's own rows: the edition switch and the measurements
+// page. The line's sample of #43 is gone (owner, 2026-12-04, #15: the memory it took).
 module DevMenu {
 
     const EDITION = "Edition";
     const MEASUREMENTS = "Measurements";
-    const LINE_SAMPLE = "Line sample";
     // Short, so that "DEV Premium" and it fit the band at the bottom of a round screen; the
     // log says "too wide for a layout".
     const TOO_WIDE = " · wide";
-    // What stands for "DEV" while the line shows its sample, with Premium shortened: "DEV
-    // Premium · wide · sample" would not fit that band (DevStatsTest).
-    const SAMPLE = "SAMPLE ";
-    const SAMPLE_PREMIUM = "Prem";
 
     // The face's label stands in a band clear of everything the face draws: in the centre
     // layout from just under low / avg / high, in the gauge layout centred between the
@@ -34,7 +29,7 @@ module DevMenu {
 
     // The build's rows, in the order they follow the face's.
     function rows() as Array<String> {
-        return [EDITION, MEASUREMENTS, LINE_SAMPLE] as Array<String>;
+        return [EDITION, MEASUREMENTS] as Array<String>;
     }
 
     function build() as DevMenuView {
@@ -48,10 +43,7 @@ module DevMenu {
         if (EDITION.equals(id)) {
             return editionLabel(Edition.isPremium());
         }
-        if (MEASUREMENTS.equals(id)) {
-            return "What the watch measured";
-        }
-        return DevLine.sampleLabel(DevLine.sample());
+        return "What the watch measured";
     }
 
     // The band the label may take, [top, bottom], from the boxes of the texts round it.
@@ -98,12 +90,11 @@ module DevMenu {
     // word alone.
     function fittedLabel(
         dc as Graphics.Dc, frame as Layout.Frame, font as Graphics.FontType,
-        premium as Boolean, tooWide as Boolean, sampled as Boolean
+        premium as Boolean, tooWide as Boolean
     ) as String {
         var height = dc.getFontHeight(font);
         var room = faceLabelRoom(frame, faceLabelTop(frame, height), height);
-        var candidates = [faceLabel(premium, tooWide, sampled), faceLabel(premium, false, sampled),
-                          sampled ? "SAMPLE" : "DEV"] as Array<String>;
+        var candidates = [faceLabel(premium, tooWide), faceLabel(premium, false), "DEV"] as Array<String>;
         for (var i = 0; i < candidates.size() - 1; i++) {
             if (dc.getTextWidthInPixels(candidates[i], font) <= room) {
                 return candidates[i];
@@ -117,12 +108,9 @@ module DevMenu {
     }
 
     // What the face shows of the switch while awake, and of the line's fit (#43): "wide" when
-    // the widest line the settings can draw is wider than its room in either layout, and
-    // SAMPLE in place of DEV when the line shows the widest line rather than the time and the
-    // heart rate.
-    function faceLabel(premium as Boolean, tooWide as Boolean, sampled as Boolean) as String {
-        var edition = (sampled && premium) ? SAMPLE_PREMIUM : editionLabel(premium);
-        return (sampled ? SAMPLE : "DEV ") + edition + (tooWide ? TOO_WIDE : "");
+    // the widest line the settings can draw is wider than its room in either layout.
+    function faceLabel(premium as Boolean, tooWide as Boolean) as String {
+        return "DEV " + editionLabel(premium) + (tooWide ? TOO_WIDE : "");
     }
 
     // Flips the master switch and returns what the build now is.
@@ -191,8 +179,6 @@ class DevMenuDelegate extends SettingsMenuDelegate {
         if (DevMenu.EDITION.equals(id)) {
             // The edition locks and opens the face's rows: all of them are shown again.
             DevMenu.toggleEdition();
-        } else if (DevMenu.LINE_SAMPLE.equals(id)) {
-            DevLine.nextSample();
         } else {
             SettingsMenuDelegate.onSelect(item);
             return;

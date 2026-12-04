@@ -272,35 +272,17 @@ module DevPages {
                 var pr = s.probes;
                 out.add("372 " + probeLine(pr, DevStats.PAGE_CODE));
                 out.add("m " + DevText.signed(pr[DevStats.PAGE_WRITE_MEM]) + " " + DevText.signed(pr[DevStats.PAGE_READ_MEM]));
-                out.add("5000 " + probeLine(pr, DevStats.BIG_CODE));
-                out.add("m " + DevText.signed(pr[DevStats.BIG_WRITE_MEM]) + " " + DevText.signed(pr[DevStats.BIG_READ_MEM]));
                 out.add("lease " + probeLine(pr, DevStats.LEASE_CODE));
                 out.add("wd try " + pr[DevStats.WATCHDOG_TRYING] + " ok " + pr[DevStats.WATCHDOG_PASSED]
                     + " n" + pr[DevStats.WATCHDOG_SAMPLES]);
                 out.add("wd @" + DevText.stamp(pr[DevStats.WATCHDOG_TIME]));
                 break;
             case DEPTH:
-                out.add(title + "Depth, walk");
+                out.add(title + "Depth");
                 out.add("dep " + DevText.code(c[DevStats.DEPTH_CODE]) + " @" + DevText.clock(c[DevStats.DEPTH_TIME]));
                 out.add("old " + DevText.minutesAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_OLDEST])
                     + " new " + DevText.secondsAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_NEWEST]));
                 out.add("m " + DevText.signed(c[DevStats.DEPTH_MEMORY]));
-                var f = Hist.FULL * Hist.SIZE;
-                var h = s.history;
-                var walked = s.probes[DevStats.FULL_STATE];
-                if (walked == DevStats.FULL_STARTED) {
-                    // Under way, or found so after a restart: the walk ended the face.
-                    out.add(s.walking() ? "walk running" : "walk DID NOT END");
-                    out.add("calls " + s.probes[DevStats.FULL_CALLS]);
-                    out.add("@" + DevText.stamp(s.probes[DevStats.FULL_STARTED_AT]));
-                    break;
-                }
-                out.add("walk " + ((walked == DevStats.FULL_DONE) ? "done"
-                    : ((walked == DevStats.FULL_THREW) ? "threw" : "not run")) + " n" + h[f + Hist.N]);
-                out.add("old " + DevText.minutesAgo(h[f + Hist.TIME], h[f + Hist.OLDEST]) + " med " + h[f + Hist.MEDIAN]);
-                out.add("max " + h[f + Hist.MAX_GAP] + " inv " + h[f + Hist.INVALID]);
-                out.add(s.probes[DevStats.FULL_CALLS] + " calls " + h[f + Hist.MS] + "ms");
-                out.add("@" + DevText.stamp(h[f + Hist.TIME]));
                 break;
             case RECORDER:
                 // The face's recorder (#15): its runs, the last one's read, its writes and the

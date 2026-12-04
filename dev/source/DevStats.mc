@@ -30,8 +30,9 @@ import Toybox.Lang;
 // tripping between 630 and 720 samples on fr255 (watchdogCount 120,000) and between 1,260
 // and 1,350 on epix2pro47mm (240,000). So one scheduled walk of MAX_WALK = 360 samples is
 // about 65,000 instructions: 27 % of the budget of one call on a 240,000 product and 55 %
-// on fr255, before the face draws. The two scheduled walks therefore never share a call,
-// and the full walk takes FULL_CHUNK = 180 samples a call, about 33,000: 14 % and 28 %.
+// on fr255, before the face draws. The two scheduled walks therefore never share a call.
+// (The explicit full walk and the 5,000-byte probe are gone, owner 2026-12-04, #15: the
+// memory they took; their places in the stored probes stay, so that what was stored loads.)
 class DevStats {
 
     // The counters, DevKeys.COUNTERS. Times are epoch seconds, 0 for never.
@@ -84,9 +85,7 @@ class DevStats {
         BIG_CODE, BIG_WRITE_MS, BIG_READ_MS, BIG_WRITE_MEM, BIG_READ_MEM, BIG_TIME,
         LEASE_CODE, LEASE_WRITE_MS, LEASE_READ_MS, LEASE_WRITE_MEM, LEASE_READ_MEM, LEASE_TIME,
         WATCHDOG_TRYING, WATCHDOG_PASSED, WATCHDOG_SAMPLES, WATCHDOG_TIME,
-        FULL_STATE,     // the full walk: 0 never run, FULL_STARTED, FULL_DONE, FULL_THREW
-        FULL_CALLS,     // the updates it took
-        FULL_STARTED_AT,
+        FULL_STATE, FULL_CALLS, FULL_STARTED_AT,    // the full walk's, no longer run
         PROBES
     }
     const PROBE_SIZE = 6;
@@ -101,22 +100,13 @@ class DevStats {
         PROBE_DIFFERENT     // the same type, another size or content
     }
 
-    // The full walk's state. It is stored as FULL_STARTED before the first sample is
-    // read: found so after a restart, the walk ended the face.
-    enum { FULL_STARTED = 1, FULL_DONE, FULL_THREW }
-
-    // A page of the store, and a larger value (design/DESIGN.md, section 16; issue #29).
+    // A page of the store (design/DESIGN.md, section 16; issue #29).
     const PAGE_BYTES = 372;
-    const BIG_BYTES = 5000;
     // Writes and reads timed per probe: one write is too short for a millisecond timer.
     const PROBE_REPEATS = 4;
 
-    // No call walks more samples than this unless the page's explicit steps ask.
+    // No call walks more samples than this unless the watchdog step asks.
     const MAX_WALK = 360;
-    // The explicit full walk: FULL_CHUNK samples per update, MAX_FULL_WALK in all (a
-    // 48-hour history is 2880 samples).
-    const FULL_CHUNK = 180;
-    const MAX_FULL_WALK = 3000;
     // Check E's comparison against a wake: a wake this many seconds after a low-power read.
     const WAKE_WITHIN = 10;
     const MAX_WATCHDOG_WALKS = 64;
@@ -128,7 +118,7 @@ class DevStats {
     const STARTS_KEPT = 8;
 
     // Steps waiting for an onUpdate: at most one runs per call.
-    enum { STEP_SENSOR = 1, STEP_MONITOR = 2, STEP_DEPTH = 4, STEP_FULL = 8 }
+    enum { STEP_SENSOR = 1, STEP_MONITOR = 2, STEP_DEPTH = 4 }
     const STEPS_SUMMARY = 7;
 
     // What has changed since the last save, beyond the counters and the minutes.
@@ -170,11 +160,6 @@ class DevStats {
     private var _unsaved as Number = 0;
     // The SensorHistory walk of this round, kept for the comparison with ActivityMonitor's.
     private var _sensorWalk as HistoryWalk?;
-    // The full walk under way, across updates.
-    private var _fullIterator as SensorHistory.SensorHistoryIterator?;
-    private var _fullWalk as HistoryWalk?;
-    private var _fullHistogram as Array<Number>?;
-    private var _fullMs as Number = 0;
     // The last low-power read with a value, and the wake that followed it closely.
     private var _lowTime as Number = 0;
     private var _lowValue as Number = 0;
@@ -213,11 +198,6 @@ class DevStats {
 
     function loaded() as Boolean {
         return _loaded;
-    }
-
-    // Is the full walk under way?
-    function walking() as Boolean {
-        return _fullIterator != null;
     }
 
     function waiting() as Number {
@@ -399,14 +379,6 @@ class DevStats {
         _pending |= STEPS_SUMMARY;
     }
 
-    // The explicit step: the whole SensorHistory, with no period, FULL_CHUNK samples per
-    // update. Nothing if one is under way.
-    function requestFullWalk() as Void {
-        if (_fullIterator == null) {
-            _pending |= STEP_FULL;
-        }
-    }
-
     // Runs one waiting step, from the page's onUpdate.
     function pump() as Void {
         try {
@@ -480,8 +452,6 @@ class DevStats {
         error = "";
         serviceError = "";
         _sensorWalk = null;
-        _fullIterator = null;
-        _fullWalk = null;
         _lowTime = 0;
         _wokeAt = 0;
         _pending = STEPS_SUMMARY;
@@ -494,7 +464,7 @@ class DevStats {
     // On demand only: stores, reads back and times a value of `bytes` bytes as a
     // ByteArray (design/recording.md, M2 and M3; the store's fallback depends on whether a
     // ByteArray can be stored at all), or, with bytes 0, a lease: four numbers. slot is
-    // PAGE_CODE, BIG_CODE or LEASE_CODE.
+    // PAGE_CODE or LEASE_CODE.
     function probeStorage(slot as Number, bytes as Number) as Void {
         var now = Time.now().value();
         var code = PROBE_OK;
@@ -506,8 +476,7 @@ class DevStats {
             var value;
             if (bytes > 0) {
                 var data = new [bytes]b;
-                // Marks instead of a filled array: a loop over 5,000 bytes is a good part
-                // of the watchdog's budget on fr255.
+                // Marks instead of a filled array.
                 data[0] = 0x48;
                 data[1] = 0x52;
                 data[bytes / 2] = 0xA5;
@@ -770,8 +739,6 @@ class DevStats {
             depth(now);
             // The round is over: stored once, so that a night with no gesture keeps it.
             save(now);
-        } else if ((_pending & STEP_FULL) != 0) {
-            fullWalk(now);
         } else {
             _pending = 0;
         }
@@ -869,98 +836,6 @@ class DevStats {
         counters[DEPTH_TIME] = now;
         System.println("HRT depth c=" + code + " old=" + DevText.minutesAgo(now, oldest)
             + " new=" + DevText.secondsAgo(now, newest) + " mem=" + taken);
-    }
-
-    // The full walk, one call of it: the first opens the iterator and stores that the walk
-    // has started; each one after reads FULL_CHUNK samples; the last writes the summary.
-    private function fullWalk(now as Number) as Void {
-        var started = System.getTimer();
-        var at = Hist.FULL * Hist.SIZE;
-        var iterator = _fullIterator;
-        var walk = _fullWalk;
-        try {
-            if (iterator == null || walk == null) {
-                probes[FULL_STATE] = FULL_STARTED;
-                probes[FULL_CALLS] = 0;
-                probes[FULL_STARTED_AT] = now;
-                Storage.setValue(DevKeys.PROBES, probes as Storage.ValueType);
-                var histogram = _fullHistogram;
-                if (histogram == null) {
-                    histogram = IntervalStats.create();
-                    _fullHistogram = histogram;
-                }
-                _fullWalk = new HistoryWalk(histogram);
-                _fullMs = 0;
-                history[at + Hist.MEM_BEFORE] = used();
-                if (!((Toybox has :SensorHistory) && (SensorHistory has :getHeartRateHistory))) {
-                    endFullWalk(DevCalls.NO_SYMBOL, FULL_DONE, now);
-                    return;
-                }
-                _fullIterator = SensorHistory.getHeartRateHistory({ :order => SensorHistory.ORDER_OLDEST_FIRST })
-                    as SensorHistory.SensorHistoryIterator?;
-                history[at + Hist.MEM_ITERATOR] = used();
-                history[at + Hist.MEM_PEAK] = history[at + Hist.MEM_ITERATOR];
-                if (_fullIterator == null) {
-                    endFullWalk(DevCalls.RETURNED_NULL, FULL_DONE, now);
-                    return;
-                }
-                _fullMs = System.getTimer() - started;
-                System.println("HRT full walk started");
-                return;
-            }
-            probes[FULL_CALLS] += 1;
-            // The calls so far and the memory figures are worth a save that comes mid-walk:
-            // after a trip they say how far the walk got.
-            _dirty |= DIRTY_PROBES | DIRTY_HISTORY;
-            var ended = false;
-            for (var i = 0; i < FULL_CHUNK; i++) {
-                var sample = iterator.next();
-                if (sample == null) {
-                    ended = true;
-                    break;
-                }
-                var data = sample.data;
-                var when = sample.when;
-                walk.add((when != null) ? when.value() : null, (data != null) ? data.toNumber() : null);
-            }
-            var usedNow = used();
-            if (usedNow > history[at + Hist.MEM_PEAK]) {
-                history[at + Hist.MEM_PEAK] = usedNow;
-            }
-            _fullMs += System.getTimer() - started;
-            if (ended || walk.n >= MAX_FULL_WALK) {
-                var first = iterator.getOldestSampleTime();
-                history[at + Hist.IT_OLDEST] = (first != null) ? first.value() : 0;
-                history[at + Hist.IT_MIN] = DevCalls.NONE;
-                history[at + Hist.IT_MAX] = DevCalls.NONE;
-                // Released, so that MEM_AFTER is what the walk leaves behind.
-                iterator = null;
-                endFullWalk(walk.lastHadValue ? DevCalls.OK_VALUE : DevCalls.OK_NO_VALUE, FULL_DONE, now);
-            }
-        } catch (e) {
-            note("full", e);
-            endFullWalk(DevCalls.EXCEPTION, FULL_THREW, now);
-        }
-    }
-
-    private function endFullWalk(code as Number, state as Number, now as Number) as Void {
-        var at = Hist.FULL * Hist.SIZE;
-        var walk = _fullWalk;
-        _pending &= ~STEP_FULL;
-        _fullIterator = null;
-        _fullWalk = null;
-        history[at + Hist.MEM_AFTER] = used();
-        history[at + Hist.MS] = _fullMs;
-        probes[FULL_STATE] = state;
-        _dirty |= DIRTY_PROBES | DIRTY_HISTORY;
-        if (walk != null) {
-            finish(Hist.FULL, CALL_SENSOR, walk, code, now, "F");
-        }
-        try {
-            Storage.setValue(DevKeys.PROBES, probes as Storage.ValueType);
-        } catch (e) {
-            note("set xp", e);
-        }
     }
 
     private function summariseMonitor(now as Number) as Void {
