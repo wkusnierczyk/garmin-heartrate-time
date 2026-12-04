@@ -166,20 +166,6 @@ module LineLayout {
         return ops;
     }
 
-    // The always-on line (§14.2): the time alone, centred on cx, and on a 12-hour watch AM
-    // or PM under it, right-aligned to the minutes, as awake.
-    function lowPower(
-        cx as Number, base as Number, labelBase as Number, time as String, meridiem as String?, w as Widths
-    ) as Array<Op> {
-        var width = textWidth(time, w.timeCell, w.timeColon);
-        var left = cx - width / 2;
-        var ops = [new Op(CELLS, TIME, time, left, base, Graphics.TEXT_JUSTIFY_LEFT)] as Array<Op>;
-        if (meridiem != null) {
-            ops.add(new Op(TEXT, MERIDIEM, meridiem, left + width, labelBase, Graphics.TEXT_JUSTIFY_RIGHT));
-        }
-        return ops;
-    }
-
     // The date above the line, right-aligned to the minutes' right edge (owner, 2026-12-03):
     // it follows the line when the line moves by half a cell.
     function date(cx as Number, base as Number, text as String, time as String, rate as String, w as Widths) as Op {

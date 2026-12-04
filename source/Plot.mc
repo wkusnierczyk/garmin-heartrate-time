@@ -11,8 +11,9 @@ import Toybox.Lang;
 // plot buffer (§16.8). Awake on AMOLED, the plot is drawn into a
 // BufferedBitmap of the screen's size only when what it is drawn from changes, a bucket
 // closing, the data, a setting, the watch's 12 or 24 hours, the time zone, the zones, and the
-// buffer is copied to the screen at every update. In always-on and on MIP with the wrist down
-// it is drawn straight to the screen, once a minute; so it is where no buffer can be had.
+// buffer is copied to the screen at every update. On MIP with the wrist down it is drawn
+// straight to the screen, once a minute; so it is where no buffer can be had. In always-on it is
+// not drawn at all (§14.2, #67), but its input is still read at every update.
 //
 // The budget (§16.4, *What it costs*): an update has 60,000 instructions. A step of the source
 // that walked more than SHARE samples takes the update: nothing of the plot is worked out or
@@ -31,7 +32,7 @@ class Plot {
         READ,       // read the source, and showed the buffer as it was (or the empty plot)
         REDRAW,     // drew the buffer again and copied it
         COPY,       // copied the buffer
-        DIRECT      // drew straight to the screen: always-on, or no buffer to be had
+        DIRECT      // drew straight to the screen: MIP wrist down, or no buffer to be had
     }
 
     // A step that walked more samples takes its update (see above).
@@ -210,30 +211,6 @@ class Plot {
         }
         dc.drawBitmap(0, 0, bitmap);
         finish(action, started);
-    }
-
-    // The plot in always-on (§14.2), straight to the screen, before the mask: in an update the
-    // source's step took, the baseline or the base arc alone.
-    function drawLowPower(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, now as Number, offset as Number,
-                          heavy as Boolean) as Void {
-        var started = System.getTimer();
-        if (settings.plot == Settings.PLOT_DISTRIBUTION) {
-            var dist = distribution(frame, settings, false, null);
-            dist.data = heavy ? null : _data;
-            dist.lowPower(dc);
-            lastBuckets = dist.drawn;
-            finish(DIRECT, started);
-            return;
-        }
-        var p = new TimelineDraw(frame, windowFor(settings.period, now, offset));
-        p.data = heavy ? null : _data;
-        if (frame.gauge) {
-            p.gaugeLowPower(dc);
-        } else {
-            p.centreLowPower(dc);
-        }
-        lastBuckets = p.drawn;
-        finish(DIRECT, started);
     }
 
     private function finish(action as Number, started as Number) as Void {

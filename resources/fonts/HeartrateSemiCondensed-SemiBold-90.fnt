@@ -1,0 +1,16 @@
+info face="HeartrateSemiCondensed-SemiBold.ttf" size=90 bold=0 italic=0 charset="" unicode=0 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=2,1
+common lineHeight=142 base=103 scaleW=561 scaleH=142 pages=1 packed=0
+page id=0 file="HeartrateSemiCondensed-SemiBold-90.png"
+chars count=12
+char id=48 x=0 y=0 width=52 height=142 xoffset=0 yoffset=0 xadvance=52 page=0 chnl=15
+char id=49 x=54 y=0 width=32 height=142 xoffset=0 yoffset=0 xadvance=32 page=0 chnl=15
+char id=50 x=88 y=0 width=48 height=142 xoffset=0 yoffset=0 xadvance=48 page=0 chnl=15
+char id=51 x=138 y=0 width=48 height=142 xoffset=0 yoffset=0 xadvance=48 page=0 chnl=15
+char id=52 x=188 y=0 width=51 height=142 xoffset=0 yoffset=0 xadvance=51 page=0 chnl=15
+char id=53 x=241 y=0 width=49 height=142 xoffset=0 yoffset=0 xadvance=49 page=0 chnl=15
+char id=54 x=292 y=0 width=52 height=142 xoffset=0 yoffset=0 xadvance=52 page=0 chnl=15
+char id=55 x=346 y=0 width=45 height=142 xoffset=0 yoffset=0 xadvance=45 page=0 chnl=15
+char id=56 x=393 y=0 width=54 height=142 xoffset=0 yoffset=0 xadvance=54 page=0 chnl=15
+char id=57 x=449 y=0 width=52 height=142 xoffset=0 yoffset=0 xadvance=52 page=0 chnl=15
+char id=58 x=503 y=0 width=23 height=142 xoffset=0 yoffset=0 xadvance=23 page=0 chnl=15
+char id=45 x=528 y=0 width=31 height=142 xoffset=0 yoffset=0 xadvance=31 page=0 chnl=15

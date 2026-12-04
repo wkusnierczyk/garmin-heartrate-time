@@ -217,7 +217,7 @@ without), so it lost 27 px of height to the larger line; and 16 px more to its l
 (#52), which stand lower under it (§8.1), so that it ends at 264 and 284.
 
 The plot's height follows the *derived* `showStats` only, never the data: an empty history does not
-change it, and neither does always-on, although the line itself is not drawn there (§14.2).
+change it. Always-on draws neither the plot nor the line (§14.2).
 
 ### 5.2 Plot as a gauge
 
@@ -309,8 +309,8 @@ digits are shown** (owner, mock 4): digits never move as they tick.
 - The heart stands on the baseline: its tip is on it and the top of its lobes at the digits' cap
   height, so its centre is 0.8 hs above the baseline (18.8 px at 416). The owner asked on the wrist
   for the heart to be the size of the text (#43).
-- In always-on the time stands alone and is centred, with `AM`/`PM` under it as awake (§14.2).
-- **The face draws a list of operations** (`LineLayout.awake`, `lowPower`, `date`: what, at which x
+- Always-on draws a block of its own, the time over the heart rate, larger (§14.2, #67).
+- **The face draws a list of operations** (`LineLayout.awake`, `date`: what, at which x
   and baseline, with which justification). `Face.drawOps` takes one step for each (`Face.place`: the
   font, the x, the top of the box, the justification, the cells) and draws through two calls only,
   `drawTextAt` and `fillPolygonAt`. A unit test (`LineDrawnTest`) runs `drawOps` itself on a face
@@ -375,8 +375,8 @@ zero, the month's three letters, upper case, in English. Saira Semi Condensed, s
   history, read with `:period => 1` at most once a minute, if it is valid and no more than 3
   minutes old; otherwise `--`. It is read, not stored, and not taken from the face's recording,
   whose newest minute is up to 5 minutes old between runs.
-- Read at every `onUpdate()` in high power, never stored from here: the recording comes from the
-  system's history (§16).
+- Read at every `onUpdate()`, in high power and in always-on (once a minute there, §14.2), never
+  stored from here: the recording comes from the system's history (§16).
 - The heart is drawn from two cubic curves; with the centre (x, y) and hs as above, the simulator's
   path is the reference (its height is 1.5328 hs, from 0.8 hs under the centre to 0.7328 hs above it,
   at t = 3/4 of each curve): from (x, y + 0.8 hs), a curve through control points (x − 1.5 hs,
@@ -405,6 +405,8 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 | Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw`; also low/avg/high's values (§11, #48), digits only |
 | Axis small, weight 500 | Saira Semi Condensed | 12 | the range arc's ends: `0123456789`, with the range arc. (The 13 px of the gauge's ruler went with the ruler, #16.) |
 | GaugeEnds, weight 500 | Saira Semi Condensed | 24 | the gauge's two bottom lines (§8.2): the months' and AM/PM's capitals `ABCDEFGJLMNOPRSTUVY`, `0123456789: ot` (no weekday since #52) |
+| AlwaysOnFigures, weight 600 | Saira Semi Condensed | 90 | always-on's time and heart rate (§14.2, #67): `0123456789:-` |
+| AlwaysOnLabels, weight 600 | Saira Semi Condensed | 45 | always-on's `AM`, `PM` and `BPM`: `ABMP` |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
@@ -416,7 +418,9 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
   Medium 24 (`Layout.ENDS_SIZE`, the owner's choice on the wrist); the range arc's ends (12) come
   with the range arc.
 - The simulator draws the empty-history text at the axis's size, 21 px, as the face does.
-- The always-on time uses the time font itself, in grey: there is no outline font (§14.2).
+- Always-on draws in two fonts of its own (#67, the owner's pick): `AlwaysOnFigures`, SemiBold 90
+  (`0123456789:-`), and `AlwaysOnLabels`, SemiBold 45 (`ABMP`), filled in grey: there is no outline
+  font (§14.2).
 - The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
   development build only) is over; its fonts are gone, and Barlow Condensed with them (#52). So is
   #52's trial of the plots' small texts (*Legend size* 1x to 2x, *Bottom lines size* 16 to 26 px,
@@ -669,7 +673,7 @@ Grey up to the top of zone 1 is intended (owner, mock 4).
 | Low/avg/high, unlit bars | `#4A4F4C` |
 | Low/avg/high, lit bar, coloured: highest, average, lowest | `#FF3B30`, `#FFD60A`, `#4CD964` |
 | No heart rate: digits, heart | `#777777`, `#555555` |
-| Always-on: time and plot line | `#8A8A8A` |
+| Always-on: everything it draws (owner's pick, 2026-12-04, #67) | `#A8A8A8` |
 
 ### 10.3 On a 64-colour MIP screen
 
@@ -829,19 +833,29 @@ AMOLED products the 3-minute limit is **[assumed]** (`design/devices.md` §3.1).
 the strictest reading: 10 % of the round screen's pixels counted as any pixel that is not black
 (about 13,600 of 135,900 at 416 px), and no pixel lit 3 minutes.
 
-**The scene** (owner, 2026-12-02: the time **filled in grey**, the plot as a grey line, through a
-checkerboard that swaps every minute; the lit share calculated):
+**The scene** (owner, 2026-12-02: filled in grey, through a checkerboard that swaps every minute,
+the lit share calculated; and the owner's pick of 2026-12-04, #67, mock round 2: the time and the
+heart rate alone, larger, in every layout, without the plot's line):
 
 | Part | Rule |
 |---|---|
-| Time | The time alone, **filled** in `#8A8A8A` with the glyphs of the active face, at its usual size and baseline, centred on cx. In 12-hour time `AM` or `PM` stands under it at half size, filled, ending at the minutes' right edge on the labels' baseline, as awake (owner, 2026-12-03, #43). |
-| Timeline | **Always the curve**, whatever the theme: a `#8A8A8A` line through the bucket points, no fill, no colours; each run starts with its 3 × 3 px square. |
-| Distribution | The outline of the bars as one stepped `#8A8A8A` line: up from the baseline at the left edge, along the top of each band, down to the baseline at the right edge. As built (#17): axis-aligned rectangles `AOD_P` thick (3 px at 416) centred on the path, at the band boundaries and at the bars' heights (§9.3, a band with minutes 1 px up), inside the plot rectangle padded by 2 px, which the mask covers. |
-| Stroke | `AOD_P` = 2.6 px (0.0063) for the plot's line: heavier than a line needs alone, because half of it is masked. |
-| Baseline, base arc | 1 px, `#2A2A2A`. |
-| Hidden | The date, the heart, the heart rate and `BPM`, low/avg/high, every tick, mark and label, the gauge's bottom lines, the "now" mark, the range arc, the empty-history text (§22). |
-| **Mask** | After the scene is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
+| Figures | The time over the heart rate, both in Saira Semi Condensed **SemiBold at 90 px** (at 416; `AlwaysOnFigures`), **filled** in `#A8A8A8`, **right-aligned to one edge**. The digits keep the face's fixed cells (§6.3). The heart rate is the current value, read once a minute, at the first always-on update of each absolute minute, so that the scene is a function of the minute alone (§14.1, §6.6): live, as measured on the epix Pro (Gen 2) on 2026-12-04 (screen 6 of the measurements page): 1,124 low-power reads gave a value and 6 none; they stood closer to the history's next sample than to any earlier one, and within 1.2 bpm on average of the value read seconds later, awake. Without a reading it is `--`, as awake. |
+| Suffixes | `AM` or `PM` (12-hour only) after the time and `BPM` after the heart rate, SemiBold at **45 px** (`AlwaysOnLabels`), filled in `#A8A8A8`, each on its figure's baseline, placed by their ink as the mock places them (owner, 2026-12-04): their inks start in **one column**, 0.28 of their em (13 px) after the ink of the widest last digit. The face has no ink at run time, so `AlwaysOn` takes the ink's margins as constants: the furthest-reaching digit's ink stops 0.045 of the figures' em (4 px) short of its cell, and A's ink starts 0.022 of the labels' em (1 px) into its glyph, B's and P's 0.072 (3 px). `tools/check-font-config.py` holds the three to every family's bitmaps within a pixel. |
+| Heart | Before the heart rate, filled in `#A8A8A8`: the face's heart (§6.6), 0.4836 of the figures' em high (44 px), its middle at half the digits' height, 0.17 of the em (15 px) left of the heart rate's first glyph. |
+| Lines | The time's baseline and the heart rate's digits' top 0.22 of the em (20 px) apart. |
+| Place | The block **stands still but for its digits' count** (owner, 2026-12-04): it is **centred on the screen both ways on its widest form for the hour's number of digits and the heart rate's class**: one or two hour digits (on a 24-hour watch always two), and a heart rate of three digits or of fewer (two digits, one, and `--` are one class). So it **moves only at 9:59 → 10:00 and 12:59 → 1:00, and when the heart rate crosses 99 and 100**; where the time is the wider line (a two-digit hour), the heart rate's class leaves it in place. Across, the widest form runs from its first glyph's own left edge (a 1 is narrower than its cell) to `BPM`'s end; down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. The widest time has a 1 first on a 12-hour watch under a two-digit hour, any digit under a one-digit hour, and a 0, 1 or 2 first on a 24-hour watch; the widest heart rate is three digits with a 1 or 2 first, or two with any. A shorter form of its class keeps the figures' right edge and the labels' column, so its ink sits a little right of the exact centre (`tools/aod-burnin-sim.py`, every minute of a day with heart rates of every width): **on a 24-hour watch 1.5 to 5 px; on a 12-hour watch none under a two-digit hour, and under a one-digit hour at most 3 px with three digits and 5 px with two digits or `--`**. Down, every form is centred. |
+| Layouts | The same block in every layout, the gauge included, and in both editions. |
+| Hidden | Everything else: the plot (its line, baseline and base arc), the date, low/avg/high, every tick, mark and label, the gauge's bottom lines, the range arc, the empty-history text (§22). |
+| **Mask** | After the block is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
 | Movement | None: the scene does not shift. |
+
+On the other screens every length follows the fonts, as the line's do (§6.1): the two fonts are
+made by `garmin-font-scaler` at 90 × s / 416 and 45 × s / 416 (`Layout.ALWAYS_ON_SIZE` and
+`ALWAYS_ON_LABEL_SIZE`, 56 and 28 at 260, 101 and 50 at 466; `docs/fonts.md`), the face reads each
+em back from its font's ascent (`Layout.em`), and the cap height, the gaps and the heart are
+fractions of those ems (`AlwaysOn.measures`). `tools/check-font-config.py` works out the widest
+block on every family from its bitmaps and holds its corners to the screen: 15 px to spare at 260,
+22 at 416, 27 at 466.
 
 **Why a mask and not a shift, and why the time is filled.** The mock the owner approved moved the
 scene by 3 px a minute round a square and drew the time as an outline. Its own check, run for this
@@ -860,8 +874,7 @@ its pixels alternately black and transparent, with **both sides even** (Climber 
 258 × 130), so that tiles laid side by side keep the phase. After the scene is drawn:
 
 ```
-box  = what the scene can light: the whole screen in the gauge layout;
-       in the centre layout the time's box and the plot rectangle, each padded by 2 px
+box  = what the scene can light: the block's box, padded by 2 px
 ox   = box.x − ((box.x + box.y + minute + 1) mod 2)   moves the origin by 0 or 1 px to set the phase
 dc.setClip(box)
 for ty from box.y step CHECKER_H, for tx from ox step CHECKER_W: dc.drawBitmap(tx, ty, checker)
@@ -869,86 +882,68 @@ dc.clearClip()
 ```
 
 where the bitmap's black pixels are those with even x + y counted from its own corner, so that the
-pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is at most a dozen `drawBitmap` calls a minute.
+pixels left lit are those of the rule (the clip starts at box.x, so the extra column is not drawn). That is four `drawBitmap` calls a minute at 416.
 
-**As built** (issues #13, #14, #43 and #16, §22): in the centre layout, the distribution's always (#17), the boxes are the time's,
-from its left edge to its right (`AM` or `PM`, under it, within it) and from the top of the time
-font's box to the bottom of the time's or the labels' box, whichever is lower, and the plot
-rectangle with its baseline, each padded by 2 px; in the gauge layout the whole screen, once the
-timeline's line is drawn. The
-bitmap is loaded when always-on is first drawn and kept; what it costs in the face's memory is
-**[measure]**. What the tests check (#19): `SceneTest` that the tiled bitmap, from the origin
+**As built** (#67, §22): the block is `AlwaysOn.ops` (pure, `source/utils/AlwaysOn.mc`) drawn by
+`Face.drawAlwaysOn`, and the one box masked is `AlwaysOn.box`: exactly what the block draws, from
+its first glyph's left edge (or the heart's) to `BPM`'s end and from the top of the time's font
+box to the bottom of the heart rate's, padded by 2 px (at most 337 × 228 px at 416). The heart rate is
+read once per absolute minute (`Face.onUpdate` keeps the minute it was read in). The two fonts
+are loaded when always-on is first drawn and kept; a loaded font costs the face's memory a few
+hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simulator
+(`tools/aod-geometry-dump.mc`). What the tests check: `SceneTest` that the tiled bitmap, from the origin
 `Scene.checkerOrigin` gives, leaves lit exactly the pixels of the rule, pixel by pixel over four
-consecutive minutes, so that none is lit two minutes running; `TimelineTest` the same phase over the
-plot's box, and that every point the plot's line can reach lies inside that box;
-`DistributionDrawnTest` that the outline does. The time's box is `LineLayout.lowPowerBox`, and
-`LineDrawnTest` checks that every text the always-on line draws, in the real fonts, lies inside it
-even unpadded. `LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then
-`onUpdate` on a 416 buffer, in both layouts, for both plots, low/avg/high on and off) and checks
-that every text and rectangle it draws lies inside a box it passes to `Face.maskAt`, the one call
-that masks: without the mask it fails. Whatever lies inside a masked box is lit one minute at most,
-by construction; a pixel outside every box would be the only way to fail the 3-minute limit.
+consecutive minutes, so that none is lit two minutes running; `AlwaysOnTest` the block's
+arithmetic against figures worked out by hand from the real fonts' measures at 416; and
+`LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then `onUpdate` on a 416
+buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for eleven times
+and heart rates, the widest forms, a heart leftmost and no reading among them) and checks that it
+draws the time, AM or PM, the heart rate and `BPM` in the always-on grey and fonts, one heart and
+nothing of the plot; that every text and every point of the heart lies inside the one box it passes
+to `Face.maskAt`, the one call that masks, and that nothing is drawn after it; that the box is
+exactly the union of what was drawn, padded; that the widest forms are centred, every form centred
+down, and the labels' ink in one column GAP_LABELS after the widest last digit's; that the block
+stands still for a given number of hour digits and heart rate class; and that every layout draws the
+same block. Without the mask, or with the block drawn after it, it fails. It also walks every minute
+of a day in both clock modes, the heart rate changing every minute through both classes, and checks
+that the block moves only where the hour's digits or the heart rate's class change, and does move
+wherever the widest form changes with them; with the hour alone anchoring it, it fails. Whatever lies inside
+the masked box is lit one minute at most, by construction; a pixel outside it would be the only way
+to fail the 3-minute limit.
 
-**Measured in the simulator** [mock], for this document, every minute of a simulated day from
-10:42, counting any pixel brighter than 24 of 255 in any channel, against the round screen:
+**The face-geometry simulation** (#19, #67, 2026-12-04, `epix2pro47mm`; `tools/aod-burnin-sim.py`):
+a reconstruction, not the check of record. Every minute of a day from 10:42, in 12 and 24 hours, is
+drawn from the face's own bitmap fonts at 416 and its `checker.png`, with the block worked out by a
+port of `AlwaysOn.ops` and `AlwaysOn.box` from the measures the face takes of its fonts
+(`tools/aod-geometry-416.txt`, printed in the Connect IQ simulator by the one-off test
+`tools/aod-geometry-dump.mc`); before simulating, the script checks that the port gives exactly what
+the face drew for the dumped cases (every text's position, the heart's polygon, the mask's box).
+The heart is filled with anti-aliasing, any covered pixel counted as lit, and the mask tiled as
+`Face.maskAt` tiles it. Lit is any pixel that is not black; the share is of the round screen's
+135,948 pixels; the luminance is the scene's grey summed against a screen all white. Heart rates: a
+plausible day (52 bpm at night, about 75 by day, a run to 165 at 18:00); the three-digit rate whose
+glyphs light the most pixels (208 bpm), all day; no reading (`--`), all day. Every time of the
+day is drawn, the widest included. The scene is the same in every layout and both editions, so these
+rows hold for all of them:
 
-| Scene | Lit, lowest to highest | Longest any pixel stayed lit |
-|---|--:|--:|
-| Timeline as the gauge, last 24 hours (Lite) | 2.1 to 2.4 % | 1 min |
-| Distribution, 10 bpm (Lite) | 1.2 to 1.6 % | 1 min |
-| Distribution, zones, 12-hour time (Lite) | 1.2 to 1.5 % | 1 min |
-| Timeline in the centre, week (Premium) | 2.3 to 2.6 % | 1 min |
-| Timeline as the gauge, week, 12-hour time (Premium) | 2.3 to 2.6 % | 1 min |
-
-Measured with the time filled (the simulator at `e8e82be`); with the outline of the revision before
-it the figures were the same to a tenth.
-
-Every scene is far inside the 10 % by pixel count, and so by luminance. These figures are the
-browser's, with its anti-aliasing; the face's bitmap font and strokes will differ a little, and the
-build is checked in the Connect IQ simulator's heat map and on the wrist (§20). **Whether the masked
-scene reads well on the wrist is the owner's to judge**: what to look at is in §20.
-
-**The face-geometry simulation** (#19, 2026-12-03, `epix2pro47mm`; `tools/aod-burnin-sim.py`): a
-reconstruction, not the check of record. Every minute of a day from 10:42, in 12 and 24 hours, is
-drawn from the face's own bitmap fonts at 416 and its `checker.png`, at the positions and in the
-mask's boxes the face itself computes (`tools/aod-geometry-416.txt`, printed in the Connect IQ
-simulator by the one-off test `tools/aod-geometry-dump.mc`: the frame, the texts `Face.drawOps` draws,
-`LineLayout.lowPowerBox` and `Timeline.lowPowerBox`), with the plot's line and outline as
-`TimelineDraw` and `DistributionDraw` draw them in always-on (a 3 px line with a 1 px anti-aliased
-fringe counted as lit), and the mask tiled as `Face.maskAt` tiles it. Lit is any pixel that is not
-black; the share is of the round screen's 135,948 pixels; the luminance is the scene's grey summed
-against a screen all white. A plausible day: 52 bpm at night, about 75 by day, a run to 165 at
-18:00. The worst case for the line's length: buckets alternating between 45 and 185. Lite's frame
-has low/avg/high on (the plot 97 px high in the centre); Premium's default has them off (117 px).
-
-| Scene | Lit, lowest to highest | Luminance | Longest any pixel stayed lit | Drawn outside the mask |
+| Clock, heart rate | Lit, lowest to highest | Luminance | Longest any pixel stayed lit | Drawn outside the mask |
 |---|--:|--:|--:|--:|
-| Lite: timeline as the gauge, last 24 hours | 2.3 to 2.8 % | 1.1 % | 1 min | 0 |
-| Lite: the same, buckets alternating 45 and 185 | 6.0 to 6.5 % | 2.6 % | 1 min | 0 |
-| Lite: distribution, 10 bpm | 1.1 to 1.6 % | 0.8 % | 1 min | 0 |
-| Lite: distribution, zones | 1.1 to 1.6 % | 0.8 % | 1 min | 0 |
-| Lite: distribution, 10 bpm, alternating | 1.3 to 1.8 % | 0.9 % | 1 min | 0 |
-| Premium: timeline in the centre, last 24 hours | 1.6 to 2.1 % | 0.9 % | 1 min | 0 |
-| Premium: timeline in the centre, week | 3.1 to 3.6 % | 1.5 % | 1 min | 0 |
-| Premium: timeline in the centre, hour | 1.1 to 1.7 % | 0.7 % | 1 min | 0 |
-| Premium: distribution, 10 bpm | 1.2 to 1.7 % | 0.8 % | 1 min | 0 |
-| Premium: timeline in the centre, last 24 hours, alternating | **11.2 to 11.7 %** | 5.2 % | 1 min | 0 |
-| Premium: timeline in the centre, week, alternating every hour | **12.9 to 13.4 %** | 6.7 % | 1 min | 0 |
-| Premium: timeline in the centre, hour, alternating every minute | 8.4 to 8.9 % | 3.8 % | 1 min | 0 |
-| Premium: timeline as the gauge, week, alternating every hour | 8.9 to 9.4 % | 3.9 % | 1 min | 0 |
-| Premium, low/avg/high on: centre, last 24 hours, alternating | 9.5 to 10.0 % | 4.4 % | 1 min | 0 |
-| Premium, low/avg/high on: centre, week, alternating | **10.9 to 11.4 %** | 5.7 % | 1 min | 0 |
+| 12 hours, a plausible day | 3.6 to 5.4 % | 3.2 % | 1 min | 0 |
+| 12 hours, 208 bpm all day | 4.6 to 6.0 % | 3.6 % | 1 min | 0 |
+| 12 hours, no reading (`--`) all day | 2.9 to 4.3 % | 2.5 % | 1 min | 0 |
+| 24 hours, a plausible day | 3.5 to 5.4 % | 3.2 % | 1 min | 0 |
+| 24 hours, 208 bpm all day | 4.6 to 6.0 % | 3.6 % | 1 min | 0 |
+| 24 hours, no reading (`--`) all day | 2.8 to 4.2 % | 2.5 % | 1 min | 0 |
 
-The same scenes without the mask keep pixels lit the whole day (the base arc, the colon), so the
-check sees what it is for. **Lite is inside both limits with room**: 2.8 % on a plausible day,
-6.5 % at worst, no pixel lit two minutes running. **Premium's timeline in the centre fails the
-pixel-count rule this section chose** (10 % of the pixels, any that is not black) in its worst case:
-11.7 % over the last 24 hours and 13.4 % over the week with low/avg/high off, the default, and
-11.4 % over the week with them on, when every bucket swings between 45 and 185 bpm. By luminance it
-stays under 7 %. On a plausible day it lights under 4 %. What to do about it (a thinner or sparser
-always-on line, or judging by luminance) is the owner's decision, recorded in #67; nothing is
-changed for it now. **The checks of record are still to do**: the Connect IQ simulator's heat map
-over 24 hours and the wrist, §20, item 16, both the owner's.
+The same plausible day without the mask lights up to 10.8 % and keeps pixels lit the whole day, so the
+check sees what it is for.
+**Every case is inside both limits with room**: at most 6.0 % of the pixels, no pixel lit two minutes
+running. The rows of the plot's always-on line are gone with the line: **Premium's timeline in the
+centre, which reached 13.4 % by pixel count in its worst case (buckets swinging between 45 and 185
+bpm), no longer exists in always-on**, and with it the only case over the 10 % this section designs
+to. The owner's mock computed about 5 % for the same block. **The checks of record are still to do**:
+the Connect IQ simulator's heat map over 24 hours and the wrist, §20, item 16, both the owner's;
+and whether the block reads well through the checkerboard is the owner's to judge, item 17.
 
 ### 14.3 MIP, wrist down
 
@@ -1645,8 +1640,8 @@ seconds awake (thirty-four of each for Premium's week). That is inside the bound
   low power takes five minutes in Lite. It can only start there after an absence or a clock jump;
   a period is chosen with the watch awake.
 - **While a rebuild runs**, the face draws as for an empty history without its text (§13): the
-  line, the date, the baseline or the base arc, and nothing that depends on the data. In always-on,
-  the time and the baseline or base arc. Nothing is drawn from half-built data, so no scale or bar
+  line, the date, the baseline or the base arc, and nothing that depends on the data. Always-on
+  draws no plot, and is unaffected. Nothing is drawn from half-built data, so no scale or bar
   jumps.
 
 The current heart rate on the line is not part of this: §6.6.
@@ -1663,7 +1658,8 @@ closes". The line changes every minute, and with the heart rate.
   `onUpdate()`; the line, the date and the "now" disk are drawn over it. Climber Time keeps its
   static layer the same way (`Graphics.createBufferedBitmap`, guarded by `has`).
 - Where the buffer cannot be had, the plot is drawn directly at each update.
-- **Always-on and MIP wrist down**: drawn directly, once a minute; no buffer is needed.
+- **MIP wrist down**: drawn directly, once a minute; no buffer is needed. **Always-on**: not drawn
+  (§14.2, #67); the plot's input is still read at every update.
 - The gauge's bars are up to 168 ring segments, each a polygon with four computed corners; their
   corner coordinates are worked out when the buffer is drawn, not per update.
 - What the buffer costs in memory, and what a direct draw of 168 segments costs in instructions on
@@ -1675,13 +1671,13 @@ closes". The line changes every minute, and with the heart rate.
   settings or the frame change, the open bucket moves (the day's "now" mark), the minute moves for
   the hour period (its end label), the watch's 12 or 24 hours, the time zone's offset or the
   wearer's zones change (compared by value), or the buffer's bitmap is not the one last drawn into
-  (the graphics pool took it back and it was made again, empty). On MIP with the wrist down, in
-  always-on and where no buffer can be had, the plot is drawn directly. **The budget**: a step of
+  (the graphics pool took it back and it was made again, empty). On MIP with the wrist down and
+  where no buffer can be had, the plot is drawn directly; in always-on it is not drawn (#67). **The budget**: a step of
   the source that walked more than 60 samples (`Plot.SHARE`) takes its update: nothing of the plot
   is worked out or drawn again in it (the buffer as it was is copied; drawn directly, only the
   baseline or the base arc), and the plot data and the drawing follow at the next update. A
-  smaller step shares its update with them, so the plot drawn once a minute (MIP wrist down,
-  always-on) is never starved by its reads. Plot data worked out over more than 180 minutes (a
+  smaller step shares its update with them, so the plot drawn once a minute (MIP wrist down) is
+  never starved by its reads. Plot data worked out over more than 180 minutes (a
   bucket closing in the last 24 hours or the week) leaves the buffer's redraw to the next update
   too; drawn directly, the plot is drawn in the same update. **Measured in the Connect IQ
   simulator** (#16; the watchdog as a meter: the work repeated 1, 2, 3, ... times in successive
@@ -1689,17 +1685,16 @@ closes". The line changes every minute, and with the heart rate.
   bound, the update's own drawing included in it): a step of 180 samples ≤ 26,700 (about 148 a
   sample, so a full read of 360, in two steps, ≤ 53,300); the plot data over 360 minutes
   ≤ 30,000; a redraw of the week with all 168 buckets filled ≤ 34,300 as bars in the gauge,
-  ≤ 40,000 as the curve in the centre and ≤ 48,000 as the curve in the gauge; the always-on line
-  of the week in the gauge ≤ 26,700. Every one fits 60,000 and so `fr255`'s 120,000; on the watch
+  ≤ 40,000 as the curve in the centre and ≤ 48,000 as the curve in the gauge (and, before #67 took
+  the plot out of always-on, its always-on line of the week in the gauge ≤ 26,700). Every one fits 60,000 and so `fr255`'s 120,000; on the watch
   §20, 6. **The distribution** (#17) is drawn by the same `Plot`, into the same buffer, from the same
   plot data, and so by the same rules; measured the same way, a redraw of it, the bands summed from the
   counts and everything drawn through the face, costs ≤ 20,000 for 10 bpm over 360 minutes, ≤ 20,000
   over a full week (10 bpm, fixed range, and the zones alike: the sum runs over the 256 counts, not the
-  minutes), ≤ 26,700 for the adaptive range's widest case (30 to 250, 22 bands) and ≤ 13,300 for its
-  always-on outline over a week. The costs measured in the Connect IQ simulator are in #16's PR.
-  **Since #15** the plot data comes from the face's own recording, behind the same `PlotSource`
-  interface (`RecorderSource`; §16.11); until then it came from the system's last six hours, held in
-  memory.
+  minutes) and ≤ 26,700 for the adaptive range's widest case (30 to 250, 22 bands). The costs
+  measured in the Connect IQ simulator are in #16's PR. **Since #15** the plot data comes from the
+  face's own recording, behind the same `PlotSource` interface (`RecorderSource`; §16.11); until then
+  it came from the system's last six hours, held in memory.
 - **The day across a change of the clocks** (§7.4) is worked out from the local time of day of
   given UTC minutes (`Period.day`, `Period.midnights`, tested with a made-up zone); on the watch
   the local time comes from `Gregorian.info`. That `Gregorian.info` applies the rules of the moment
@@ -2096,8 +2091,8 @@ Not the development build's:
 
 | | Question | How |
 |---|---|---|
-| 16 | Always-on against the burn-in protector, with the face's real fonts and the checker bitmap. | The Connect IQ simulator's *File > View Screen Heat Map* over its 24 hours, on one device per AMOLED resolution; then on the wrist, always-on on, wrist down for 10 minutes at rest, for each plot: it must not blank (`devices.md` §8.1). |
-| 17 | Whether the masked always-on scene reads well. | **The owner's eye**: at arm's length, indoors and in daylight, is the grey time read at a glance through the checkerboard, and does the plot's line read as a line? If not: a lighter grey, or a heavier line. |
+| 16 | Always-on against the burn-in protector, with the face's real fonts and the checker bitmap. | The Connect IQ simulator's *File > View Screen Heat Map* over its 24 hours, on one device per AMOLED resolution; then on the wrist, always-on on, wrist down for 10 minutes at rest: it must not blank (`devices.md` §8.1). The scene is the same for every plot and layout since #67. |
+| 17 | Whether the masked always-on scene reads well. | **The owner's eye**: at arm's length, indoors and in daylight, are the grey time and heart rate (90 px, #67) read at a glance through the checkerboard, and the heart and `BPM` with them? If not: a lighter grey. |
 | 18 | The MIP look: Ember's four steps against black indoors and in daylight, the 21 px labels at 260 px (13 px there), a 3 px curve. | `devices.md` §8.6: the simulator on `fenix7`, then a MIP watch. |
 | 19 | The layout at 260, 454 and 320 × 360. | The simulator, extended to those sizes, then the Connect IQ simulator. |
 | 20 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
@@ -2149,6 +2144,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 |---|---|
 | Always-on through a checkerboard that swaps every minute, in place of the 3 px shift, which left pixels lit all day by the mock's own check. | **Seen and accepted, 2026-12-02.** |
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
+| Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2); the block anchored on its widest form and the suffixes placed by their ink decided by the owner the same day. The simulator draws it as built (`drawAlwaysOn`); the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the pick's record. |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
 | A menu of fourteen rows with *Record history* and *Clear history*; Lite's fixed settings starred. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
@@ -2203,7 +2199,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 31 | When the current heart rate is missing, the newest sample of the system's history stands in while it is under 3 minutes old (§6.6). |
 | 32 | No seconds: the owner removed them, the setting, the drawing and the room kept for them on MIP, so that the line stays one line at a size that reads (owner, 2026-12-02, #43; §6). The simulator's *Seconds* switch is gone too. |
 | 32a | The heart is as tall as the digits and its box its own width, 1.64 hs, 39 px at 416 in whole pixels (§6.2, #43); the heart is a polygon of sixteen pieces a curve (§6.6). |
-| 32b | The always-on mask covers the whole screen in the gauge layout, and the time's box and the plot's rectangle in the centre layout (§14.2, #16). |
+| 32b | The always-on mask covers exactly the block's box, padded by 2 px, in every layout (§14.2, #67; before it, the whole screen in the gauge layout, #16). |
 | 32c | The gauge's end labels and ruler are replaced by two centred bottom lines, `{start} to {end}` and `{lo} to {hi}`, each ` to ` centred on cx (owner, 2026-12-03, #16; the mock `spans`). At 24 px (#52), with the time alone at the ends in 12- and 24-hour time, the widest side's ink keeps at least the margin `make check-fonts` prints to the screen's edge on every family (§8.2); the face's development label moved from under the empty-history text to above the date, inside the gauge. |
 | 32d | A bar in the centre at the scale's floor keeps 1 px; the simulator draws it 0 px high, so a bucket whose mean is a multiple of 10 and the period's lowest vanished (§8.1, #16). |
 | 32e | The curve's fills are drawn before all its lines, so that no fill covers a line where segments meet; the simulator draws fill and line segment by segment (§8, #16). |
@@ -2217,7 +2213,8 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 33 | Every text on the face is a bitmap font: the time and the heart rate from Saira Semi Condensed (the owner's choice, #43), every label and low/avg/high's values from it too (#52, #48), as the simulator draws them; the menu is the watch's own, in the watch's fonts (#57; §15.3). |
 | 33a | The fit's box and room are the mock's: the line's extent, from the digits' top to 4 px under the labels' baseline, against the round screen less 10 px or the gauge's inside (§6.2). |
 | 34 | The date is in English, upper case (§6.5). |
-| 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time, and covers the whole screen in the gauge layout (§14.2). |
+| 35 | The checker is a tiled bitmap over the scene's box, as in Climber Time (§14.2). |
+| 35a | Always-on keeps the face's fixed cells for its digits (§6.3) where the mock set each figure as one string, so nothing moves with the minutes; a narrow digit keeps a full cell, which makes the mock's sample, 10:08 and 172, 323 px wide where the mock drew 310 in ink. The block is centred on its widest form's glyph boxes (their advance widths) where the mock measured ink, which leaves that form's ink within a pixel or two of the centre; the shorter forms sit off it by the figures in §14.2 (*Place*). |
 | 36 | Awake, the plot is drawn into a buffered bitmap when its data or a setting changes, and copied at each update; directly where no buffer can be had (§16.8). |
 
 **Settings**

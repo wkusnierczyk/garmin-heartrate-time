@@ -19,16 +19,11 @@ import Toybox.Lang;
 // right-aligned left of the ticks; one bar per band with minutes, in its band, standing on the
 // baseline, in the colour of the band's middle; and, measured in the font, no label running
 // into the next or off the round screen. At 416, the design's own figures. Empty: the baseline
-// and "recording starts now" only. Always-on: nothing but the dim baseline and the grey
-// outline, every piece of it a stroke (nothing filled), a step along each band's top at its
-// boundaries and its bar's height and a riser wherever the height changes, and all of it inside
-// the box the face's checkerboard covers (Timeline.lowPowerBox, Face.MASK_PAD).
+// and "recording starts now" only. (In always-on the plot is not drawn at all: LowPowerTest.)
 (:test)
 class DistributionDrawnTest {
 
     static const NOW = 29936802;   // Wed 2 Dec 2026, 10:42 UTC
-    // Face.MASK_PAD, which is private.
-    static const MASK_PAD = 2;
 
     static function measuringDc() as Graphics.Dc? {
         return LineDrawnTest.measuringDc();
@@ -62,7 +57,7 @@ class DistributionDrawnTest {
     }
 
     static function draw(face as RecordingFace, dc as Graphics.Dc, f as Layout.Frame, data as PlotData?, bands as Number,
-                         range as Number, zones as Array<Number>, font as Graphics.FontType, lowPower as Boolean) as DistributionDraw {
+                         range as Number, zones as Array<Number>, font as Graphics.FontType) as DistributionDraw {
         var p = new DistributionDraw(f);
         p.data = data;
         p.bands = bands;
@@ -71,11 +66,7 @@ class DistributionDrawnTest {
         p.font = font;
         p.sink = face;
         face.reset();
-        if (lowPower) {
-            p.lowPower(dc);
-        } else {
-            p.awake(dc);
-        }
+        p.awake(dc);
         return p;
     }
 
@@ -103,7 +94,7 @@ class DistributionDrawnTest {
         bands as Number, range as Number, zones as Array<Number>, what as String, problems as Array<String>
     ) as Void {
         var data = dataOf(values);
-        draw(face, dc, f, data, bands, range, zones, font, false);
+        draw(face, dc, f, data, bands, range, zones, font);
         var x = f.plotX;
         var w = f.plotW;
         var base = f.plotY + f.plotH;
@@ -297,7 +288,7 @@ class DistributionDrawnTest {
         var ascent = Graphics.getFontAscent(font);
         var face = new RecordingFace();
         draw(face, dc, f, dataOf(spread(35, 200, 700, 72, 700)), Distribution.BPM_10, Distribution.FIXED,
-            Colours.DEFAULT_ZONES, font, false);
+            Colours.DEFAULT_ZONES, font);
         var t = face.texts;
         // At 21 px "190" is 34 wide: a step of three 19.7 px bands holds 1.5 x 34 + 6 (#52).
         Test.assertEqualMessage(t.size(), 8, "two of the scale, six limits");
@@ -323,123 +314,23 @@ class DistributionDrawnTest {
         var f = frame();
         var font = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
         var face = new RecordingFace();
-        draw(face, dc, f, dataOf([] as Array<Number>), Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, font, false);
+        draw(face, dc, f, dataOf([] as Array<Number>), Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, font);
         Test.assertMessage(face.texts.size() == 1 && face.texts[0].text.equals(Timeline.EMPTY_TEXT)
             && face.texts[0].justify == Graphics.TEXT_JUSTIFY_CENTER && face.texts[0].x == f.plotX + f.plotW / 2,
             "recording starts now, centred in the plot");
         Test.assertMessage(face.rects.size() == 1 && face.rects[0].colour == Colours.BASELINE, "and the baseline");
         var off = dataOf([] as Array<Number>);
         off.off = true;
-        draw(face, dc, f, off, Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, font, false);
+        draw(face, dc, f, off, Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, font);
         Test.assertMessage(face.texts.size() == 1 && face.texts[0].text.equals(Timeline.OFF_TEXT),
             "with Record history off: recording is off (§13)");
-        draw(face, dc, f, null, Distribution.ZONES, Distribution.FIXED, Colours.DEFAULT_ZONES, font, false);
+        draw(face, dc, f, null, Distribution.ZONES, Distribution.FIXED, Colours.DEFAULT_ZONES, font);
         Test.assertMessage(face.texts.size() == 0 && face.rects.size() == 1, "being built: the baseline alone");
-        draw(face, dc, f, dataOf([] as Array<Number>), Distribution.BPM_10, Distribution.FIXED, Colours.DEFAULT_ZONES, font, true);
-        Test.assertMessage(face.texts.size() == 0 && face.rects.size() == 1 && face.rects[0].colour == Colours.BASELINE_AOD,
-            "always-on, empty: the dim baseline alone, no text");
-        return true;
-    }
-
-    static function hasRect(rects as Array<DrawnRect>, x as Number, y as Number, w as Number, h as Number) as Boolean {
-        for (var i = 0; i < rects.size(); i++) {
-            var r = rects[i];
-            if (r.x == x && r.y == y && r.w == w && r.h == h) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    // §14.2: the outline in always-on, for each scheme, a full and a partial history.
-    (:test)
-    static function inAlwaysOnTheOutlineAloneInsideTheMask(logger as Test.Logger) as Boolean {
-        var dc = measuringDc();
-        if (dc == null) {
-            return false;
-        }
-        var f = frame();
-        var font = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
-        var face = new RecordingFace();
-        var pen = Geometry.stroke(Timeline.AOD_W, f.s);
-        var box = Timeline.lowPowerBox(f, MASK_PAD);
-        var base = f.plotY + f.plotH;
-        var cases = [[spread(35, 200, 700, 72, 700), Distribution.BPM_10], [spread(40, 200, 500, 100, 100), Distribution.ZONES],
-                     [spread(70, 80, 12, 74, 30), Distribution.BPM_10]] as Array<Array>;
-        var problems = [] as Array<String>;
-        for (var c = 0; c < cases.size(); c++) {
-            var data = dataOf(cases[c][0] as Array<Number>);
-            var bands = cases[c][1] as Number;
-            draw(face, dc, f, data, bands, Distribution.FIXED, Colours.DEFAULT_ZONES, font, true);
-            var limits = Distribution.limits(bands, Distribution.FIXED, Colours.DEFAULT_ZONES, data.lowest, data.highest);
-            var mins = Distribution.minutes(data.counts, bands, limits, Colours.DEFAULT_ZONES);
-            var most = Distribution.largest(mins);
-            if (face.texts.size() != 0) {
-                problems.add("case " + c + ": a text in always-on");
-            }
-            var tops = 0;
-            for (var i = 0; i < face.rects.size(); i++) {
-                var r = face.rects[i];
-                if (i == 0) {
-                    if (r.colour != Colours.BASELINE_AOD || r.h != 1 || r.y != base) {
-                        problems.add("case " + c + ": the first is not the dim baseline");
-                    }
-                    continue;
-                }
-                if (r.colour != Colours.ALWAYS_ON) {
-                    problems.add("case " + c + ": a rectangle in " + r.colour.format("%06X"));
-                }
-                if (r.w != pen && r.h != pen) {
-                    problems.add("case " + c + ": a rectangle " + r.w + "x" + r.h + " is filled, not a stroke of " + pen);
-                }
-                if (r.x < box[0] || r.y < box[1] || r.x + r.w > box[0] + box[2] || r.y + r.h > box[1] + box[3]) {
-                    problems.add("case " + c + ": " + r.x + "," + r.y + " " + r.w + "x" + r.h + " outside the mask's box");
-                }
-                if (r.h == pen && r.w > pen) {
-                    tops++;
-                }
-            }
-            // One step along the top of each band, at its height (the baseline for an empty band):
-            // from its left boundary to its right one (x + round(k w / nb), Timeline.edge), widened
-            // by half the pen at each end, centred on base - Distribution.height; and a riser at
-            // every boundary where the height changes, from the one height to the other.
-            var nb = mins.size();
-            if (tops != nb || nb == 0 || most == 0) {
-                problems.add("case " + c + ": " + tops + " steps for " + nb + " bands");
-            }
-            var half = pen / 2;
-            var x = f.plotX;
-            var w = f.plotW;
-            var prev = base;
-            for (var k = 0; k <= nb; k++) {
-                var xk = x + Math.round(k * w.toFloat() / nb).toNumber();
-                var yk = (k < nb) ? base - Distribution.height(mins[k], most, f.plotH) : base;
-                if (k < nb) {
-                    var xn = x + Math.round((k + 1) * w.toFloat() / nb).toNumber();
-                    if (!hasRect(face.rects, xk - half, yk - half, xn - xk + pen, pen)) {
-                        problems.add("case " + c + ": no step for band " + k + " at " + (xk - half) + "," + (yk - half)
-                            + " " + (xn - xk + pen) + "x" + pen);
-                    }
-                }
-                if (yk != prev) {
-                    var y0 = (yk < prev) ? yk : prev;
-                    var y1 = (yk < prev) ? prev : yk;
-                    if (!hasRect(face.rects, xk - half, y0 - half, pen, y1 - y0 + pen)) {
-                        problems.add("case " + c + ": no riser at boundary " + k + " from " + y0 + " to " + y1);
-                    }
-                }
-                prev = yk;
-            }
-        }
-        for (var i = 0; i < problems.size(); i++) {
-            logger.error(problems[i]);
-        }
-        Test.assertMessage(problems.size() == 0, problems.size() + " problems in always-on");
         return true;
     }
 
     // The hand-off (#17): Plot draws the distribution when the settings say so, through the face
-    // it was given, into the buffer and directly, and its outline in always-on.
+    // it was given, into the buffer and directly.
     (:test)
     static function plotDrawsTheDistributionThroughTheFace(logger as Test.Logger) as Boolean {
         var d = PlotTest.dc();
@@ -467,15 +358,6 @@ class DistributionDrawnTest {
             Test.assertMessage(labels >= 4 && face.texts[1].text.equals("0"), "the distribution's labels through the face"
                 + ((direct == 1) ? ", drawn directly" : ", into the buffer") + ": " + labels);
             Test.assertMessage(plot.lastBuckets > 0, "and its bars");
-            face.reset();
-            plot.drawLowPower(d, frame, s, NOW, 0, false);
-            var grey = 0;
-            for (var i = 0; i < face.rects.size(); i++) {
-                if (face.rects[i].colour == Colours.ALWAYS_ON) {
-                    grey++;
-                }
-            }
-            Test.assertMessage(face.texts.size() == 0 && grey > 0, "always-on: the grey outline, no text");
         }
         return true;
     }

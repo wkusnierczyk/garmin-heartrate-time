@@ -4,10 +4,10 @@ using Toybox.Math;
 import Toybox.Lang;
 
 
-// Draws the timeline (DESIGN.md §8) into a Dc: the plot's buffer awake, the screen itself in
-// always-on (§14.2). Thin: every position and colour is asked of source/utils (Timeline,
+// Draws the timeline (DESIGN.md §8) into a Dc: the plot's buffer, or the screen itself where
+// there is none (Plot). Thin: every position and colour is asked of source/utils (Timeline,
 // Colours); this class only holds what one drawing needs and makes the calls. Plot fills in
-// the fields and calls one of the four draw functions.
+// the fields and calls awake.
 class TimelineDraw {
 
     var frame as Layout.Frame;
@@ -253,42 +253,6 @@ class TimelineDraw {
         }
     }
 
-    // -------------------------------------------------------------- always-on
-
-    // §14.2: the plot's line alone, whatever the theme: a grey curve through the buckets' points,
-    // no fill and no colour, each run starting with its square, over a dim baseline; nothing
-    // else. In the centre layout.
-    function centreLowPower(dc as Graphics.Dc) as Void {
-        var f = frame;
-        var base = f.plotY + f.plotH;
-        dc.setColor(Colours.BASELINE_AOD, Graphics.COLOR_TRANSPARENT);
-        dc.fillRectangle(f.plotX, base, f.plotW, 1);
-        var d = data;
-        if (d == null || d.isEmpty()) {
-            return;
-        }
-        var sc = Timeline.scale(d.lowest, d.highest, false);
-        centrePoints(f.plotX, f.plotW, f.plotY, f.plotH, sc[0], sc[1]);
-        antiAlias(dc, true);
-        line(dc, Geometry.stroke(Timeline.AOD_W, f.s), true);
-        antiAlias(dc, false);
-    }
-
-    // The same as the gauge.
-    function gaugeLowPower(dc as Graphics.Dc) as Void {
-        var f = frame;
-        baseArc(dc, Colours.BASELINE_AOD);
-        var d = data;
-        if (d == null || d.isEmpty()) {
-            return;
-        }
-        var sc = Timeline.scale(d.lowest, d.highest, false);
-        gaugePoints(f.cx, f.cy, f.gaugeR, f.gaugeD, Geometry.stroke(Timeline.INSET, f.s), sc[0], sc[1]);
-        antiAlias(dc, true);
-        line(dc, Geometry.stroke(Timeline.AOD_W, f.s), true);
-        antiAlias(dc, false);
-    }
-
     // ------------------------------------------------------------ the curve
 
     // The points of the buckets with a mean, worked out once for both passes of the curve:
@@ -383,20 +347,16 @@ class TimelineDraw {
                 run = true;
             }
         }
-        line(dc, Geometry.stroke(Timeline.CURVE_W, frame.s), false);
+        line(dc, Geometry.stroke(Timeline.CURVE_W, frame.s));
     }
 
-    // The line through the points, each run starting with its square: in the buckets' colours,
-    // or in always-on in grey.
-    private function line(dc as Graphics.Dc, pen as Number, grey as Boolean) as Void {
+    // The line through the points, each run starting with its square, in the buckets' colours.
+    private function line(dc as Graphics.Dc, pen as Number) as Void {
         var n = window.n;
         var means = (data as PlotData).means;
         var side = Geometry.stroke(Timeline.CURVE_W, frame.s);
         var half = side / 2.0;
         dc.setPenWidth(pen);
-        if (grey) {
-            dc.setColor(Colours.ALWAYS_ON, Graphics.COLOR_TRANSPARENT);
-        }
         var table = Colours.table(colours, mip, false);
         var xs = _xs;
         var ys = _ys;
@@ -407,13 +367,11 @@ class TimelineDraw {
                 run = false;
                 continue;
             }
-            if (!grey) {
-                var c = table[v];
-                if (c == null) {
-                    c = colour(v);
-                }
-                dc.setColor(c, Graphics.COLOR_TRANSPARENT);
+            var c = table[v];
+            if (c == null) {
+                c = colour(v);
             }
+            dc.setColor(c, Graphics.COLOR_TRANSPARENT);
             var x = xs[k] as Float;
             var y = ys[k] as Float;
             if (run) {
