@@ -10,7 +10,7 @@ every product Garmin lists), and Garmin's developer forum. The probe described b
 development build's measurements page (#29, #33; procedure `docs/measurements.md`), and was worn for
 about 42 hours on the owner's **epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4**. Its figures
 are in `design/measurements/2026-12-04.md` and are marked **[measured]** below, beside the question
-each answers. **Checks A, B and D are answered, E in part; C and F are not measured**, nor the
+each answers. **Checks A and B are answered, D and E in part; C and F are not measured**, nor the
 activity, another face and the restart: see *Measured on the epix Pro, 2026-12-04*.
 
 Every figure carries one of these marks:
@@ -56,9 +56,11 @@ Every figure carries one of these marks:
   screen (another face, an app, an activity) or after the face itself restarted, up to 6 hours of
   one-minute samples can be read back instead of leaving a gap. `design/recording.md` builds the
   recorder on exactly this (archiving the system history into the face's own rings). Whether an
-  activity leaves a hole in the history is an open report, **[measure]** (not run yet). **In sleep mode
-  the face is not drawn at all, while its background service still reads the full 6 hours
-  [measured]** (checks D and A below): backfill is what records the night.
+  activity leaves a hole in the history is an open report, **[measure]** (not run yet). **Through a
+  night in sleep mode the face had an `onUpdate()` in only 5 minutes of the hours 23 to 05, while its
+  background service read the full 6 hours at every run [measured]** (checks D and A below): backfill
+  is what records the night. That the system stops drawing the face in sleep mode is the owner's
+  reading of it **[assumed]**.
 
 ## Do the calls work in a watch face
 
@@ -122,12 +124,14 @@ It is `null`:
 | High power (about ten seconds after a wrist gesture or on returning to the face) | `onUpdate()` every second | **[doc: `Toybox/WatchUi/WatchFace.html`]** |
 | Low power | `onUpdate()` at the top of every minute | **[doc, same page]** |
 | Low power, where partial updates exist | `onPartialUpdate()` in the other 59 seconds, inside the power budget | **[doc, same page]** |
-| Low power on the epix Pro | Once a minute only: the supported-devices list of `WatchFace.onPartialUpdate` (75 products) has no epix and no Venu **[doc, same page]**; "With the AMOLED devices, onPartialUpdate() isn't used" **[report, thread 286382, 2022-02-18]** | **[measured]**, check D: every minute of the hour while worn by day (60 of 60, nearly all of them asleep); **none at all in sleep mode**. `onPartialUpdate()` was not counted |
+| Low power on the epix Pro | Once a minute only: the supported-devices list of `WatchFace.onPartialUpdate` (75 products) has no epix and no Venu **[doc, same page]**; "With the AMOLED devices, onPartialUpdate() isn't used" **[report, thread 286382, 2022-02-18]** | **[measured]**, check D: 60 minutes of 60 with an `onUpdate()`, nearly all of them asleep, in six hours worn by day (always-on display **[assumed]** on); 43 to 55 in five others, for reasons not known; through a night in sleep mode, 5 minutes in the hours 23 to 05. `onPartialUpdate()` was not counted |
 
 Whether the value read at the top of a low-power minute is a live reading or an older one: check E.
-**The wake pairs say live [measured]**: a low-power read and the first value read awake within ten
-seconds after it differ by 1.2 bpm on average over 94 pairs. The controlled rise that would make it
-decisive (`docs/measurements.md`, step 4) was not run. On newer optical sensors an app "can use
+**Measured**: a low-power read and the first value read awake within ten seconds after it differ by
+1.2 bpm on average over 94 pairs **[measured]**. That this makes the low-power value live is the
+reading `docs/measurements.md` gives it (*Reading screen 6*), not a measurement. The controlled rise
+that would make the comparison with the history decisive (`docs/measurements.md`, step 4) was not
+run. On newer optical sensors an app "can use
 Activity.getActivityInfo().currentHeartrate, and see the HR every second" **[report, thread 6674]**.
 
 `design/recording.md` raises a separate question that bounds all of this: whether `onUpdate()` runs at
@@ -229,8 +233,9 @@ Read this table with care:
 - It is what the **simulator** is configured with. Whether the firmware of the epix Pro really keeps 360
   one-minute samples: **it does [measured]**. Both calls return 360 samples, the oldest 359 minutes
   old, every interval 60 s (smallest, median and largest), none over 150 s and none under 45 s
-  (screens 2 and 3: `n360`, `old 359m`, `med 60 max 60`, `min 60 g0 s0`; every summary of the day on
-  screen 13 and in the log the same). The other 65 definitions of the row, and the 48-hour and 4-hour
+  (screens 2 and 3: `n360`, `old 359m`, `med 60 max 60`, `min 60 g0 s0`). Every summary on screen 13
+  and in the log has 360 samples, the oldest 359 or 360 minutes old (`S 10:00 360 360m`), and the
+  log's all have `d=60/60/60`. The other 65 definitions of the row, and the 48-hour and 4-hour
   rows, are not measured.
 - Two things in the forum agree with it. A bug report pastes the history of a real Venu 2: its summary
   line reads `2880 date null:0 invalid:2833 hr null:0 hr not null:47`, and the pasted timestamps step
@@ -265,10 +270,11 @@ Read this table with care:
 - Off the wrist: invalid samples (`null` or 255) **[report, threads 5977 and 7094]**. Whether the buffer
   holds an invalid entry per minute or skips the minute: **an entry [measured]**, for the invalid
   samples seen: 8 of 360 were invalid at 10:27 (4 at 10:00, 9 at 10:42) while the 360 still spanned 359
-  minutes with no interval other than 60 s (screens 2, 3 and 13; log `i9`). They were not tied to a
-  known time off the wrist: the 15 minutes off it (`docs/measurements.md`, optional step) were not
-  run, and the afternoon on the cable fell outside the 6 hours read. Place samples by `when`, never by
-  the index.
+  minutes with no interval other than 60 s (screens 2, 3 and 13; log `i9`). Where they came from is
+  **unknown**: the watch lay on a table while the 10:27 photographs were taken, and the count grew
+  from 4 to 8 to 9 around then, but which minutes were invalid is not recorded. The 15 minutes off the
+  wrist (`docs/measurements.md`, optional step) were not run, and the afternoon on the cable fell
+  outside the 6 hours read. Place samples by `when`, never by the index.
 - A sample of the `ActivityMonitor` call may come without a time: `HeartRateSample.when` is declared
   `Moment or Null` **[doc]**, where `SensorSample.when` is a `Moment`. A sample with no `when` cannot be
   placed on a timeline: the face skips it, and the probe counts such samples (check B). Whether any
@@ -428,8 +434,9 @@ instead of page 1, the crash log (`CIQ_LOG.YAML` in `/GARMIN/APPS/LOGS` **[doc:
 
 > **Measured, 2026-12-04 [measured]. Answered.** In the face, every call worked every time: `cur`
 > 1,205 reads with a value and 22 without, `SH` 75 and 39, `AM` 74 and 39, **no failure** (`f0`), no
-> collector fault, no error (screen 1). In the background service, all three calls gave a value and
-> both histories 360 samples in its last run, and in each of the five before it (screens 9 and 10).
+> collector fault, no error (screen 1). In the background service's last run, at 09:14, all three
+> calls gave a value and both histories 360 samples (screen 9); screen 10 shows only the sample
+> counts of the last five runs, that one included: 360 from each history call in every one.
 > The `has` checks are not shown one by one: the build ends a call with `no sym` where a symbol is
 > missing (`docs/measurements.md`, screen 1), and none did. The crash log has `ConnectIQ-Version: 6.0.4`
 > and `Firmware-Version: '28.08'`. Not measured: `Toybox has :Complications`, which the development
@@ -466,8 +473,9 @@ counts instructions (check F).
 > +1,840 / +2,064 / +328 B (`S`) and +1,648 / +1,872 / +224 B (`A`) for the iterator, the walk's
 > peak and after; 330 and 352 ms. The two compared over the stretch both cover: `S=A same`. The
 > depth with no limit, from an iterator's oldest and newest sample: 359 minutes (screen 12). Every
-> summary on screen 13 (10:00, and 10:27 three times) and in the log (10:42, four times, `i9`,
-> `d=60/60/60`) reads the same way. So: **6 hours, one sample a minute, an invalid minute held as
+> summary on screen 13 (10:00, and 10:27 three times) and in the log (10:42, four times,
+> `d=60/60/60`) has 360 samples; the oldest is 359 minutes old in all but `S 10:00 360 360m`, and the
+> invalid count is 4 at 10:00, 8 at 10:27 and 9 at 10:42. So: **6 hours, one sample a minute, an invalid minute held as
 > an entry, the two calls alike**, on this watch and firmware.
 
 **C. The options, once at start (page 3).** The count and the span returned for: `:period => 10`;
@@ -488,17 +496,22 @@ state set in `onExitSleep()` and `onEnterSleep()`): `onUpdate()` calls, `onParti
 `onUpdate()` calls per clock hour in a 24-entry table. The last is the same counter as
 `design/recording.md`'s M6.
 
-> **Measured, 2026-12-04 [measured]. Answered for the day with the display in low power, and for a
-> night in sleep mode.** Distinct minutes with an `onUpdate()` per clock hour, and after the slash
-> those between `onEnterSleep()` and `onExitSleep()` (screen 4, the 24 hours to 10:27): **60/60** in
-> the hours worn by day (06, 07, 09, 18, 20, 21; 55/55 at 08, 43/43 at 19): the face is updated
-> every minute while the wrist is down. **None from 23:00 to 05:59**, 5/1 at 00 and 10/1 at 22: the
-> owner wore the watch in sleep mode from about 22:10 to 06:00 (do not disturb, no lighting on a
-> gesture), and in it the system does not draw the face. 13:00 to 16:59 (6, 2, 22, 0) the watch was on
-> its cable, which stops the face. In all (screen 5): 52,830 `onUpdate()` calls, 43,881 asleep; by
-> `System.getDisplayMode()`, 9,745 high power, 43,076 low power, 9 off; 758 calls not asleep while
-> the display was not in high power; 591 `onEnterSleep()`, 554 `onExitSleep()`, 191 `onShow()`, 183
-> `onHide()`. **Not measured**: always-on display off (`docs/measurements.md`, the optional repeat of
+> **Measured, 2026-12-04 [measured]. In part: a day with the display in low power, and a night in
+> sleep mode.** Distinct minutes with an `onUpdate()` per clock hour, and after the slash those
+> between `onEnterSleep()` and `onExitSleep()` (screen 4, the 24 hours to 10:27): **60/60** in six
+> hours worn by day (06, 07, 09, 18, 20, 21): in those hours the face was updated every minute, nearly
+> all of them asleep. Five other daytime hours had fewer, for reasons not recorded: 55/55 at 08, 49/48
+> at 11, 50/50 at 12, 46/45 at 17, 43/43 at 19. Always-on display by day is **[assumed]** on: the
+> owner did not state it with the figures, and the procedure asks for it. Through the night, worn in
+> sleep mode from about 22:10 to 06:00 (do not disturb, no lighting on a gesture): **no minute in the
+> hours 23 and 01 to 05, 5 at 00 (1 of them asleep)** and 10 at 22 (1 asleep). What the 5 minutes at
+> 00 were is **unknown**; that the system stops drawing the face in sleep mode is the owner's
+> reading **[assumed]**, not a figure. 13:00 to 16:59 (6, 2, 22, 0) the watch was on its cable, which
+> stops the face. In all (screen 5): 52,830 `onUpdate()` calls, 43,881 asleep; by
+> `System.getDisplayMode()`, 9,745 high power, 43,076 low power, and **9 with the display off**, at
+> times not recorded; 758 calls not asleep while the display was not in high power; 591
+> `onEnterSleep()`, 554 `onExitSleep()`, 191 `onShow()`, 183 `onHide()` (every show and hide,
+> the measurements page's included). **Not measured**: always-on display off (`docs/measurements.md`, the optional repeat of
 > step 7), and `onPartialUpdate()`, which the build does not count (the epix is not in its
 > documented device list **[doc]**).
 
@@ -521,16 +534,19 @@ the probe compares each low-power read with independent readings of the same mom
 
 Both need the heart rate to be changing: step 2.
 
-> **Measured, 2026-12-04 [measured]. Answered by the wake pairs; the controlled rise not run.** The
+> **Measured, 2026-12-04 [measured]. In part: the wake pairs, and a reading of them; the controlled
+> rise not run.** The
 > development build pairs each low-power read with the history's samples two before, one before, the
 > nearest (` 0`) and one after (`docs/measurements.md`, *Reading screen 6*). Over about 42 hours of
 > ordinary wear (screen 6): 1,124 low-power reads with a value, 6 without; mean differences
 > **6.2, 5.7, 4.8 and 2.8 bpm** for `-2`, `-1`, ` 0` and `+1` (1,102 to 1,121 pairs), exact matches
 > 75, 80, 96 and 183. The reads lie about half a second from their sample ` 0` on average (log, `off=608`
-> over 1,125 pairs). The smallest difference is on `+1`, which by *Reading screen 6* means the
-> history lags the read, and the wake pairs decide: **94 pairs, a mean difference of 1.2 bpm** between
-> the low-power value and the first value read awake within ten seconds after it. So the low-power
-> value is live, and the history lags it by about a minute. The four
+> over 1,125 pairs). The smallest difference is on `+1`. The wake pairs: **94 pairs, a mean
+> difference of 1.2 bpm** between the low-power value and the first value read awake within ten
+> seconds after it. Those are the figures. **The reading**, by *Reading screen 6* and not itself
+> measured: `+1` smallest means the history lags the read, so the wake pairs decide, and a small wake
+> difference means the low-power value is live; so the low-power value is taken as live, and the
+> history as about a minute behind it **[assumed]**. The four
 > lines differ, so the heart rate did vary enough to tell; the controlled rise (`docs/measurements.md`,
 > step 4) would confirm the history comparison and was not run. **Not measured**: the complication's
 > value, which the build does not read.
@@ -610,8 +626,8 @@ epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4; the development build,
 | A. Do the calls work | **Answered** | All three work in the face and in the background service, and give values; no failure (screens 1, 9, 10) | Nothing for the decision. `Toybox has :Complications` is not checked by the build |
 | B. The history | **Answered** | 360 samples, 60 s apart, the oldest 359 minutes old: 6 hours; never more than one a minute; invalid minutes are entries; `SensorHistory` and `ActivityMonitor` agree; no sample without a `when`; iterator +1.8 KB, walk 330 to 353 ms (screens 2, 3, 12, 13; log) | Nothing for the decision |
 | C. The period options | **Not answered** | A `Number` period of 360 and no period work, in both orders; a `Duration` is not tried | A step the build does not have. Nothing depends on it while reads are capped by a `Number` |
-| D. How often the face runs | **Answered** for the day with always-on and a night in sleep mode | Every minute with the wrist down by day; **not at all in sleep mode** (screens 4, 5) | Always-on off: the optional repeat of step 7. `onPartialUpdate()` is not counted |
-| E. Is the low-power value live | **Answered by the wake pairs** | Live: 1.2 bpm from the value read awake seconds later (94 pairs); the history lags it by about a minute (screen 6) | Step 4, the controlled rise, to confirm the history comparison. The complication is not read by the build |
+| D. How often the face runs | **In part**: a day (always-on **[assumed]** on) and a night in sleep mode | Every minute in six daytime hours, 43 to 55 in five others; in the night's hours 23 to 05, 5 minutes, all at 00; 9 updates with the display off (screens 4, 5) | The owner: always-on by day, and what the 5 minutes at 00 were. Always-on off: the optional repeat of step 7. `onPartialUpdate()` is not counted |
+| E. Is the low-power value live | **In part** | Measured: 94 wake pairs within 1.2 bpm; `+1` the smallest history difference (screen 6). Read by *Reading screen 6* **[assumed]**: the value is live, the history about a minute behind | Step 4, the controlled rise, to confirm the history comparison. The complication is not read by the build |
 | F. Watchdog headroom | **Not answered** | Only a floor: 360 samples a call in the face, 720 in one service run, no trip | Step 9, the *Watchdog step*, until the face stops with `IQ!`; then screen 11 |
 | Another face (the note's step 4) | Not run | | Step 5 |
 | An activity (the note's step 5) | Not run | | Step 6 |
@@ -619,8 +635,8 @@ epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4; the development build,
 | A restart (the note's step 7) | Not run | | Step 8 |
 
 So #1's question, which periods the system history covers alone, is answered for the epix Pro: the
-hour, and nothing longer (*Answer in short*). Checks C and F are open, and the backfill cases (another
-face, an activity, a restart) are unmeasured.
+hour, and nothing longer (*Answer in short*). Checks C and F are open, D and E answered in part, and
+the backfill cases (another face, an activity, a restart) are unmeasured.
 
 ## Recommendation
 
@@ -644,7 +660,8 @@ face, an activity, a restart) are unmeasured.
    the choice is the owner's, on the permission.*
 4. **Current value: `Activity.getActivityInfo().currentHeartRate`, guarded by `has` and a `null`
    check**, then the newest history sample. Decide on the complication after check E shows whether it
-   is fresher in low power. *Measured 2026-12-04: the low-power value is live (check E); the
+   is fresher in low power. *Measured 2026-12-04: the low-power value agrees with the value read
+   awake seconds later within 1.2 bpm, which reads as live (check E; the reading is assumed); the
    complication was not measured.*
 5. **Read incrementally, always with a sample cap, always by `when`**, computing the range while
    iterating; do not rely on `getMin()`, `getMax()` or the index, and use a `Duration` period only once
