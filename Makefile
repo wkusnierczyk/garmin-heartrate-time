@@ -1,7 +1,9 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
 # sideload, fonts, export, beta, check, clean and help. CI runs them from .github/workflows/build.yml
 # (#11), and a v* tag exports the release from .github/workflows/release.yml (#12). The
-# icons (#20) and the store images come with their own issues.
+# launcher icons and the store covers are drawn by icons and checked by check-icons (#20);
+# the store gallery, the README's screenshots and the hero draft are captured by graphics
+# and preview (#21).
 #
 # CIQ_HOME and SDK_BIN are macOS defaults read from the SDK manager's own pointer, so they
 # follow whichever SDK is selected there and no version is written down here; on another
@@ -165,7 +167,7 @@ EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 .PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
         check-store check-capture check-capture-day check-release test-release test-checks test-sideload check-settings check-garmin-graphics-generator \
-        install-garmin-graphics-generator graphics preview clean help check-help
+        install-garmin-graphics-generator graphics preview icons check-icons clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -630,12 +632,15 @@ check: check-manifests check-fonts check-settings check-dev-leak check-capture-d
 # install-garmin-graphics-generator installs it from its tag, in a virtual environment of
 # its own, GRAPHICS_VENV, and GRAPHICS_PYTHON is that environment's Python once it exists,
 # as in Climber Time. 0.8.1 is the release the targets were written and run against
-# (tools/make-graphics.py), with Pillow GRAPHICS_PILLOW_VERSION, Climber Time's and the
-# family's pin, so that the icons (#20) can compare pixels with it.
+# (tools/make-graphics.py), and the first that records the renderer in the jungle's
+# "Regenerate with:" line, so every machine writes that line the same way. Pillow is pinned
+# to GRAPHICS_PILLOW_VERSION, Climber Time's and the family's pin and CI's
+# (.github/workflows/build.yml): check-icons (#20) compares pixels, which only one Pillow
+# reproduces.
 ## The generator's virtual environment, which install-garmin-graphics-generator replaces
 GRAPHICS_VENV ?= $(HOME)/.local/share/venvs/garmin-graphics-generator
 # test -x, not $(wildcard): wildcard splits a path with spaces, and reads [ and * as patterns.
-## The Python graphics and preview run in: GRAPHICS_VENV's, else python3
+## The Python icons, check-icons, graphics and preview run in: GRAPHICS_VENV's, else python3
 GRAPHICS_PYTHON ?= $(shell test -x "$(GRAPHICS_VENV)/bin/python" && printf '%s' "$(GRAPHICS_VENV)/bin/python" || echo python3)
 # The same choice as the scaler's environment (FONT_SCALER_PYTHON, above), for the same reason.
 ## The Python to build the generator's environment on; empty tries /usr/bin/python3, then python3
@@ -658,7 +663,7 @@ define require_graphics_tool
   echo "  make install-garmin-graphics-generator"; exit 1; }
 endef
 
-## Check that GRAPHICS_PYTHON has garmin-graphics-generator, new enough for the images [GRAPHICS_PYTHON]
+## Check that GRAPHICS_PYTHON has garmin-graphics-generator, new enough for the icons and the images [GRAPHICS_PYTHON]
 check-garmin-graphics-generator:
 	$(require_graphics_tool)
 	@echo "garmin-graphics-generator $$($(call graphics_tool_version,$(GRAPHICS_PYTHON))) for $(GRAPHICS_PYTHON)."
@@ -686,9 +691,9 @@ install-garmin-graphics-generator:
 # On the reference product, epix2pro47mm, whatever DEVICE says: the images show what CI
 # builds and tests. Writes store/lite/graphics/ and store/premium/graphics/: <App>Capture.png,
 # the first frame's raw screen; <App>1.png and on, the gallery at 200 px, which the README
-# uses too; <App>Cover.png, 500 x 500; and <App>Hero-draft.png with its 900 x 450 banner.
-# Never <App>Hero.png, the name a published hero takes (tools/hero-prompt.txt).
-## Capture the store gallery, the cover and a draft hero into store/<edition>/graphics [PLATFORM GRAPHICS_PYTHON]
+# uses too; and <App>Hero-draft.png with its 900 x 450 banner. Never <App>Hero.png, the name a
+# published hero takes (tools/hero-prompt.txt), nor <App>Cover.png, which make icons draws.
+## Capture the store gallery and a draft hero into store/<edition>/graphics [PLATFORM GRAPHICS_PYTHON]
 graphics:
 	$(require_graphics_tool)
 	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py $(if $(PLATFORM),--platform $(PLATFORM),)
@@ -703,6 +708,48 @@ preview:
 	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py --preview $(PREVIEW_DIR) -d $(DEVICE) \
 	  $(if $(PLATFORM),--platform $(PLATFORM),)
 	@echo "Contact sheet: $(PREVIEW_DIR)/contact-sheet.png"
+
+# The launcher icons (#20). Their size is a per-device property, not a per-family one, so
+# the icons and the per-product jungle mapping that serves them are generated from the
+# products manifest.xml names and the SDK's device definitions rather than kept by hand, by
+# garmin-graphics-generator's icons command with the renderer tools/launcher_icon.py: the
+# owner's pick, a heart of Ember bars, drawn at each size. The command writes
+# resources-icon-<size>/, the fallback resources/drawables/launcher_icon.png (the largest
+# size), the block between the markers in monkey.jungle, and the size table in
+# docs/graphics.md that follows the sentence in ICONS_README. The store covers,
+# store/lite/graphics/HeartrateTimeCover.png and store/premium/graphics/HeartrateTimePremiumCover.png,
+# are the same drawing at 500 x 500, Premium's with a gold star (owner, 2026-12-04); the
+# command knows nothing about them, so the renderer, run as a script, writes and checks them.
+# The three manifests name the
+# same products (check-manifests) and monkey.jungle serves all three builds, so Lite's
+# manifest, the default, maps them all: after a change to the products, make icons is all
+# it takes. --check needs no SDK: it cross-checks the mapping with the device definitions
+# when they are there, and skips that when not (CI).
+#
+# Both go through GRAPHICS_PYTHON, not through the tool's own garmin-graphics-generator
+# script, which may belong to another interpreter: so one Pillow draws the icons and the
+# covers, and checks them.
+ICONS_TOOL = "$(GRAPHICS_PYTHON)" -c 'import sys; from garmin_graphics_generator.cli import main; \
+  sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
+ICONS_README := --readme docs/graphics.md --readme-anchor 'Each supported product is mapped to the icon its device asks for'
+
+## Regenerate the launcher icons, their mapping in monkey.jungle, docs/graphics.md's table and the store covers [GRAPHICS_PYTHON]
+icons:
+	$(require_graphics_tool)
+	@echo "Generating the launcher icons..."
+	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README)
+	@echo "Generating the store covers..."
+	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py cover
+
+# Not in make check, which needs Python alone: this needs the generator and its Pillow. CI
+# runs it in the checks job, with both installed.
+## Check the launcher icons, their mapping, docs/graphics.md's table and the store covers, and their pixels against the renderer [GRAPHICS_PYTHON]
+check-icons:
+	$(require_graphics_tool)
+	@echo "Checking the launcher icons..."
+	@$(ICONS_TOOL) icons $(ICONS_README) --check
+	@echo "Checking the icons' and the store covers' pixels against the renderer..."
+	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
 
 ## Remove build output
 clean:

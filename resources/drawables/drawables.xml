@@ -1,7 +1,7 @@
 <drawables xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
-    <!-- A placeholder, so that the project builds. The real icons, one size per product,
-         come with #20. -->
+    <!-- The fallback launcher icon, the largest size make icons draws (#20); each product
+         takes its own size from resources-icon-<size>/, mapped in monkey.jungle. -->
     <bitmap id="LauncherIcon" filename="launcher_icon.png" dithering="none"/>
     <!-- The always-on mask (DESIGN.md §14.2, #19), as in Climber Time: black on even (x + y),
          transparent on odd, 258 x 130 (both sides even, so that tiles keep the phase), drawn

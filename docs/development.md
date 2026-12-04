@@ -28,6 +28,8 @@ make test       # the unit tests, in the simulator
 make sideload   # build for the watch connected by USB and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
+make icons      # regenerate the launcher icons, their mapping and the store covers (needs garmin-graphics-generator): docs/graphics.md
+make check-icons  # check them, and their pixels against the renderer
 make check-store  # build the three editions and check that the store ones hold nothing of the development build;
                   # then compile the capture builds of make graphics (make check-capture)
 make export EDITION=lite  # the store bundle of an edition, lite or premium
@@ -123,7 +125,8 @@ the three manifests list it alone, and `make build DEVICE=<another product>` is 
 64-colour MIP from 260 px), is kept in
 [`design/production-products.txt`](../design/production-products.txt), and the fonts are still generated
 for its nine screen families. Restoring it is #42. That list and the permissions the manifests ask for are provisional
-until the design settles. The launcher icon is a placeholder (#20).
+until the design settles. The launcher icons are generated from the manifests' products ([Graphics](graphics.md)):
+after #42, `make icons` draws the sizes the production list needs.
 
 ## Always-on burn-in
 

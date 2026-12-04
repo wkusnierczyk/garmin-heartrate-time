@@ -1,7 +1,14 @@
-# Store and README images
+# Graphics
 
-`make graphics` captures the store galleries, the README's screenshots, the store covers and a draft
-hero for each edition, on the epix Pro (Gen 2) 47 mm (`epix2pro47mm`), into
+The face's images, and how each is made: the [store and README images](#store-and-readme-images)
+and the [hero](#the-hero), captured from the face; and the [launcher icon and the store
+covers](#launcher-icon-and-store-covers), drawn. All of them are generated, never edited by hand,
+except the hero, which an image model composes.
+
+## Store and README images
+
+`make graphics` captures the store galleries, the README's screenshots and a draft hero for each
+edition, on the epix Pro (Gen 2) 47 mm (`epix2pro47mm`), into
 `store/lite/graphics/` and `store/premium/graphics/`. `make preview` captures the same frames at full
 size onto a labelled contact sheet, `.dev/scratchpad/preview/contact-sheet.png`, for review; its
 frames are also the inputs of the image model's hero (below).
@@ -13,14 +20,14 @@ frames are also the inputs of the image model's hero (below).
 | 3 | always-on, the gauge | always-on, the centre |
 
 Each edition's directory holds `<App>Capture.png`, the first frame's raw 416 x 416 screen;
-`<App>1.png` to `<App>3.png`, watch renders 200 px wide, for the store gallery and the README;
-`<App>Cover.png`, the first frame's screen centred on a 500 x 500 black square, at most 300 KB, until
-the launcher icon (#20) gives the face a drawing of its own; and `<App>Hero-draft.png`, 1440 x 720,
-with its 900 x 450 `<App>Hero-draft-small.png`, which are not committed (`.gitignore`): they change on
-every run, and kept beside the published hero they could be uploaded in its place. `<App>` is
-`HeartrateTime` for Lite and `HeartrateTimePremium` for Premium.
+`<App>1.png` to `<App>3.png`, watch renders 200 px wide, for the store gallery and the README; and
+`<App>Hero-draft.png`, 1440 x 720, with its 900 x 450 `<App>Hero-draft-small.png`, which are not
+committed (`.gitignore`): they change on every run, and kept beside the published hero they could be uploaded in its place. `<App>` is
+`HeartrateTime` for Lite and `HeartrateTimePremium` for Premium. `<App>Cover.png`, the store cover,
+is beside them but is not a capture: `make icons` draws it from the launcher icon
+([below](#launcher-icon-and-store-covers)).
 
-## The capture build
+### The capture build
 
 The simulator has no heart-rate history, so a capture of the face as it ships would show an empty
 plot, at whatever time the clock says. Every image is therefore a build of its own, through
@@ -57,7 +64,7 @@ and the sizes. The day is described there too, as anchors joined by straight lin
 seeded noise; `tools/make-graphics.py --write-day` writes `capture/Day.mc` from it, and every run
 stops if the file does not match.
 
-## Running it
+### Running it
 
 The captures run the simulator in a container under `Xvfb`, through
 [`garmin-graphics-generator`](https://github.com/wkusnierczyk/garmin-graphics-generator) 0.8.1 or
@@ -68,10 +75,11 @@ so per image. The simulator runs at UTC, so the face shows the moment's wall-clo
 
 The generator is not on PyPI: `make install-garmin-graphics-generator` installs it from its tag, with
 Pillow 11.3.0, in a virtual environment of its own (`~/.local/share/venvs/garmin-graphics-generator`,
-`GRAPHICS_VENV`), whose Python the image targets then run in (`GRAPHICS_PYTHON`, which defaults to it
-when it exists, else to `python3`); `make check-garmin-graphics-generator` checks it. It needs `git`
+`GRAPHICS_VENV`), whose Python the image and icon targets then run in (`GRAPHICS_PYTHON`, which
+defaults to it when it exists, else to `python3`); `make check-garmin-graphics-generator` checks it. It needs `git`
 and a Python 3 that can make a virtual environment with `pip`; pick one with
-`GRAPHICS_VENV_PYTHON=/path/to/python3`.
+`GRAPHICS_VENV_PYTHON=/path/to/python3`. Pillow is pinned because `make check-icons` compares the
+icons' and the covers' pixels, which only the Pillow they were drawn with reproduces.
 
 Run `make graphics` again whenever what the face draws changes: nothing reports the images stale.
 The hero draft's placement is random, so look at it and run it again if it is poor.
@@ -103,3 +111,43 @@ Its inputs, in this order, are `make preview`'s first five frames:
 
 Compose it again whenever what the five frames show changes: `make graphics` does not, and nothing
 reports the hero stale.
+
+## Launcher icon and store covers
+
+A heart cut into the face's vertical bars, on black: each bar coloured from the face's Ember by its own
+height, and some of them stopping short of the outline, so that the heart's top is ragged like a plot.
+It is the owner's pick on #20, candidate F of the icon mock ("a chipped heart of bars", 2026-12-03),
+drawn with the mock's numbers exactly by
+[`tools/launcher_icon.py`](../tools/launcher_icon.py): seven bars show from 60 x 60 and five below,
+so they stay apart at the small sizes. The mock lays out nine bars, or seven, across the box; the
+outer two fall outside the heart and are clipped away. Its docstring says how the drawing matches
+the mock's canvas (the Bezier heart, the probe for its top, the anti-aliasing).
+
+The launcher icon's size is set per device, from 38 x 38 to 70 x 70 across the production products,
+and not per screen, so each size is drawn on its own (never scaled from one image) into
+`resources-icon-<size>/`, and `monkey.jungle` maps each product to its own; the fallback,
+`resources/drawables/launcher_icon.png`, is the largest size. The sizes and the mapping come from the
+products the manifests name and the SDK's device definitions: until production builds start the
+manifests name the epix Pro (Gen 2) 47 mm alone, so there is one icon, 60 x 60. When the production
+list returns (#42), `make icons` is all it takes to draw every size it needs and map every product.
+
+The store covers, `store/lite/graphics/HeartrateTimeCover.png` and
+`store/premium/graphics/HeartrateTimePremiumCover.png`, are the same drawing at the store's 500 x 500 on
+black, at most 300 KB (owner, 2026-12-04, #20): Lite's as it is, and Premium's with the family's
+Premium mark, Matrix Time's five-point gold star on a black disc in the top-right corner. The
+launcher icons carry no star: Lite and Premium share them.
+
+`make icons` regenerates all of it, the covers and this table included, after a change to the
+products or the drawing, and `make check-icons` checks it with no SDK (in CI too): the mapping,
+this table, the covers' size and weight, and every icon's and cover's pixels against the renderer.
+It checks the sizes against the devices only where the SDK's device definitions are installed; in
+CI, which has none, it checks each PNG against its directory's size. Both need
+[`garmin-graphics-generator`](https://github.com/wkusnierczyk/garmin-graphics-generator) 0.8.1 or
+newer for `GRAPHICS_PYTHON`, installed as in [Running it](#running-it), but neither Docker nor the
+tester image.
+
+Each supported product is mapped to the icon its device asks for:
+
+| Product      |    Icon |
+| :----------- | ------: |
+| epix2pro47mm | 60 x 60 |
