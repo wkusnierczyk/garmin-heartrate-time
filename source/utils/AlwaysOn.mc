@@ -14,11 +14,11 @@ import Toybox.Lang;
 //
 // The figures keep the face's fixed cells (§6.3): every digit centred in a cell of the widest
 // digit's width, a colon or a dash its own width, so that a digit keeps its place whatever the
-// others are. The block stands still (owner, 2026-12-04, #67): it is centred on its widest form,
-// taken once per clock mode on a 24-hour watch, and on a 12-hour one for the hour's number of
-// digits, so that it moves only at 9:59 to 10:00 and 12:59 to 1:00; a shorter time or heart rate
-// leaves it off the exact centre (DESIGN.md §14.2 gives by how much). The heart rate's digits
-// never move it: the widest heart rate is always taken. Across, the widest form runs from its first glyph's own box
+// others are. The block stands still but for the digits' count (owner, 2026-12-04, #67): it is
+// centred on its widest form for the hour's number of digits (on a 12-hour watch one or two; on a
+// 24-hour one always two) and the heart rate's class (three digits, or fewer and "--"), so that it
+// can move only at 9:59 to 10:00 and 12:59 to 1:00 and when the heart rate crosses 99 and 100, and
+// a shorter form stands off the exact centre by a few pixels at most (DESIGN.md §14.2). Across, the widest form runs from its first glyph's own box
 // (not its cell: a 1 is narrower than its cell) to BPM's end; down, from the time's digits' top
 // (their cap height above the baseline) to the heart rate's baseline.
 //
@@ -109,22 +109,25 @@ module AlwaysOn {
 
     // The widest the figures can be drawn, from the first glyph's own box to the cells' right
     // edge: the time (on a 24-hour watch two hour digits, a 0, 1 or 2 first; on a 12-hour one with
-    // two, a 1 first, or with one, any of 1 to 9), or the heart and a heart rate of three digits
-    // (a 1 or a 2 first: HeartRate.valid stops below 255), whichever is wider.
-    function figuresWidest(twelve as Boolean, oneDigitHour as Boolean, m as Measures) as Number {
+    // two, a 1 first, or with one, any of 1 to 9), or the heart and the heart rate (three digits, a
+    // 1 or a 2 first, since HeartRate.valid stops below 255; or else two digits, any first, which
+    // "--" and one digit never pass), whichever is wider.
+    function figuresWidest(twelve as Boolean, oneDigitHour as Boolean, threeDigitRate as Boolean, m as Measures)
+        as Number {
+        var anyFirst = leadOf(1, m);
+        for (var d = 2; d <= 9; d++) {
+            anyFirst = minimum(anyFirst, leadOf(d, m));
+        }
         var first;
         var time;
         if (twelve && oneDigitHour) {
-            first = leadOf(1, m);
-            for (var d = 2; d <= 9; d++) {
-                first = minimum(first, leadOf(d, m));
-            }
-            time = 3 * m.cell + m.colon - first;
+            time = 3 * m.cell + m.colon - anyFirst;
         } else {
             first = twelve ? leadOf(1, m) : minimum(minimum(leadOf(0, m), leadOf(1, m)), leadOf(2, m));
             time = 4 * m.cell + m.colon - first;
         }
-        var rate = 3 * m.cell - minimum(leadOf(1, m), leadOf(2, m)) + m.heartGap + m.heartW;
+        var rate = (threeDigitRate ? 3 * m.cell - minimum(leadOf(1, m), leadOf(2, m)) : 2 * m.cell - anyFirst)
+            + m.heartGap + m.heartW;
         return (time > rate) ? time : rate;
     }
 
@@ -140,13 +143,13 @@ module AlwaysOn {
 
     // The block centred on (cx, cy): time "H:MM" or "HH:MM"; meridiem "AM" or "PM", or null on
     // a 24-hour watch; rate the heart rate as drawn, digits or "--" (HeartRate.text). Placed by
-    // its widest form for the clock mode and, on a 12-hour watch, the hour's number of digits. In the order
+    // its widest form for the hour's number of digits and the heart rate's class. In the order
     // drawn: the time, AM or PM, the heart, the heart rate, BPM. The roles are LineLayout's: TIME
     // and RATE in the figures' font, MERIDIEM and BPM in the labels'.
     function ops(cx as Number, cy as Number, time as String, meridiem as String?, rate as String, m as Measures)
         as Array<LineLayout.Op> {
         var twelve = meridiem != null;
-        var figures = figuresWidest(twelve, time.length() == 4, m);
+        var figures = figuresWidest(twelve, time.length() == 4, rate.length() == 3, m);
         var width = figures - m.digitRight + m.gapLabels + labelsRight(twelve, m);
         var right = cx - width / 2 + figures;
         var column = right - m.digitRight + m.gapLabels;

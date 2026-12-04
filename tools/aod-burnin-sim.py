@@ -157,13 +157,15 @@ def lead(s):
     return lead_of(int(s[0])) if is_digit(s[0]) else 0
 
 
-def figures_widest(twelve, one_digit_hour):
+def figures_widest(twelve, one_digit_hour, three_digit_rate):
+    any_first = min(lead_of(d) for d in range(1, 10))
     if twelve and one_digit_hour:
-        time = 3 * M['cell'] + M['colon'] - min(lead_of(d) for d in range(1, 10))
+        time = 3 * M['cell'] + M['colon'] - any_first
     else:
         first = lead_of(1) if twelve else min(lead_of(0), lead_of(1), lead_of(2))
         time = 4 * M['cell'] + M['colon'] - first
-    rate = 3 * M['cell'] - min(lead_of(1), lead_of(2)) + M['heartGap'] + M['heartW']
+    rate = ((3 * M['cell'] - min(lead_of(1), lead_of(2))) if three_digit_rate else (2 * M['cell'] - any_first)) \
+        + M['heartGap'] + M['heartW']
     return max(time, rate)
 
 
@@ -174,10 +176,10 @@ def labels_right(twelve):
 
 def ops(cx, cy, time, meridiem, rate):
     """AlwaysOn.ops: [(kind, role, text, x, base)], placed by the widest form of the clock mode and,
-    in 12 hours, of the hour's number of digits; Monkey C's integer division truncates, and every
-    value it divides here is positive."""
+    in 12 hours, of the hour's number of digits, and of the heart rate's class; Monkey C's integer
+    division truncates, and every value it divides here is positive."""
     twelve = meridiem is not None
-    figures = figures_widest(twelve, len(time) == 4)
+    figures = figures_widest(twelve, len(time) == 4, len(rate) == 3)
     width = figures - M['digitRight'] + M['gapLabels'] + labels_right(twelve)
     right = cx - width // 2 + figures
     column = right - M['digitRight'] + M['gapLabels']

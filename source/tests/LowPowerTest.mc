@@ -61,8 +61,8 @@ class LowPowerFace extends RecordingFace {
 
 // §14.2 (#67): in always-on the face draws the time over the heart rate, AM or PM and BPM after
 // them and a heart before the heart rate, all in the always-on grey and the always-on fonts, the
-// same block in every layout and for every plot, standing still within a clock mode (on a 12-hour
-// watch within the hour's number of digits) and centred on its widest form; nothing of the plot; and then masks exactly the block's box, padded by
+// same block in every layout and for every plot, standing still for a given number of the hour's
+// digits and heart rate class and centred on that widest form; nothing of the plot; and then masks exactly the block's box, padded by
 // Face.MASK_PAD, once, with nothing drawn after it. So every pixel it lights lies under the
 // checkerboard, and none is lit two minutes running.
 (:test)
@@ -84,9 +84,10 @@ class LowPowerTest {
     }
 
     // On a 416 buffer, in both layouts and for both plots, with low/avg/high on and off, in both
-    // clock modes: the widest forms (10:08 and 172, 12:59 and no reading, 1:00 and 208; 08:08 and
-    // 172, 09:52 and no reading), a narrow time under a wide heart rate with the heart leftmost
-    // (9:52 and 172), a narrow heart rate (72), no reading (--), and PM.
+    // clock modes, the widest form of each class among them (10:08 and 172, 12:59 and no reading,
+    // 1:00 and 208, 8:08 and 72, 9:52 and 72 within a pixel; 08:08 and 172, 09:52 and no reading),
+    // a narrow time under a wide heart rate with the heart leftmost (9:52 and 172), no reading
+    // (--), and PM.
     (:test)
     static function inAlwaysOnTheBlockAloneUnderTheMask(logger as Test.Logger) as Boolean {
         var buffer = Graphics.createBufferedBitmap({ :width => 416, :height => 416 }).get();
@@ -103,8 +104,9 @@ class LowPowerTest {
         var ems = [LayoutTest.scalerSize(Layout.ALWAYS_ON_SIZE, s), LayoutTest.scalerSize(Layout.ALWAYS_ON_LABEL_SIZE, s)]
             as [Number, Number];
         // [time, AM or PM, heart rate, whether it is a widest form]
-        var twelve = [["10:08", "AM", 172, true], ["9:52", "AM", 172, false], ["9:52", "PM", 72, false],
-                      ["12:59", "PM", null, true], ["1:00", "PM", null, false], ["1:00", "AM", 208, true]] as Array<Array>;
+        var twelve = [["10:08", "AM", 172, true], ["9:52", "AM", 172, false], ["9:52", "PM", 72, true],
+                      ["12:59", "PM", null, true], ["1:00", "PM", null, false], ["1:00", "AM", 208, true],
+                      ["8:08", "PM", 72, true]] as Array<Array>;
         var twentyFour = [["08:08", "", 172, true], ["09:52", "", null, true], ["22:08", "", 108, false],
                           ["20:08", "", 72, false]] as Array<Array>;
         var plots = [Settings.PLOT_TIMELINE, Settings.PLOT_TIMELINE, Settings.PLOT_DISTRIBUTION] as Array<Number>;
@@ -118,7 +120,9 @@ class LowPowerTest {
             for (var k = 0; k < cases.size(); k++) {
                 var first = null as String?;
                 var sample = [cases[k][0], cases[k][1], cases[k][2]] as [String, String, Number?];
-                var key = is24 ? "24" : (sample[0].length() == 4) ? "12, one-digit hour" : "12, two-digit hour";
+                var short = HeartRate.text(sample[2]).length() < 3;
+                var key = (is24 ? "24" : (sample[0].length() == 4) ? "12, one-digit hour" : "12, two-digit hour")
+                    + (short ? ", short rate" : ", three-digit rate");
                 for (var c = 0; c < plots.size(); c++) {
                     for (var stats = 0; stats <= 1; stats++) {
                         var set = new Settings();
@@ -146,22 +150,25 @@ class LowPowerTest {
                 }
             }
         }
-        var one = anchors.get("12, one-digit hour");
-        if (one == null || one.equals(anchors.get("12, two-digit hour"))) {
-            problems.add("12h: the block stands in the same place under one- and two-digit hours");
+        var one = anchors.get("12, one-digit hour, three-digit rate");
+        if (one == null || one.equals(anchors.get("12, two-digit hour, three-digit rate"))
+            || one.equals(anchors.get("12, one-digit hour, short rate"))) {
+            problems.add("12h: the block stands in the same place under one- and two-digit hours, or both heart rate classes");
         }
         Colours.setZones(null);
         Test.assertEqualMessage(problems.size(), 0, problems.toString());
         return true;
     }
 
-    // The owner's rule (2026-12-04, #67): on a 12-hour watch the block moves at 9:59 to 10:00 and
-    // 12:59 to 1:00 and at no other minute; on a 24-hour one never. Every minute of a day through
-    // AlwaysOn.ops in the real fonts' measures, the heart rate changing every minute through every
-    // width (--, two and three digits), so that it is seen not to move the block: where the figures
-    // end and where the labels' column starts.
+    // The owner's rule (2026-12-04, #67): the block moves only when the hour's number of digits
+    // changes (on a 12-hour watch at 9:59 to 10:00 and 12:59 to 1:00) or the heart rate's class
+    // does (across 99 and 100; two digits and "--" are one class), and nowhere else; it does move
+    // there wherever the widest form changes with it (every such hour; a class change under a
+    // one-digit hour). Every minute of a day in both clock modes, through AlwaysOn.ops in the real
+    // fonts' measures, the heart rate changing every minute (--, 58, 72, 99, 100, 172, 208, 254, so
+    // within its class most minutes): where the figures end and where the labels' column starts.
     (:test)
-    static function theBlockMovesOnlyAtTheHoursDigits(logger as Test.Logger) as Boolean {
+    static function theBlockMovesOnlyWithTheDigitsCounts(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             Test.assertMessage(false, "no buffered bitmap for the fonts' measures");
@@ -172,27 +179,42 @@ class LowPowerTest {
             WatchUi.loadResource(ids[1]) as Graphics.FontType);
         var rates = ["--", "58", "72", "99", "100", "172", "208", "254"] as Array<String>;
         var problems = [] as Array<String>;
+        var classMoves = 0;
         for (var mode = 0; mode < 2; mode++) {
             var is24 = mode == 1;
             var last = "";
             var lastTime = "";
+            var lastRate = "";
             for (var minute = 0; minute <= 1440; minute++) {
                 var h = (minute / 60) % 24;
                 var time = TimeText.hoursAndMinutes(h, minute % 60, is24);
-                var ops = AlwaysOn.ops(208, 208, time, is24 ? null : TimeText.meridiem(h), rates[minute % rates.size()], m);
+                var rate = rates[minute % rates.size()];
+                var ops = AlwaysOn.ops(208, 208, time, is24 ? null : TimeText.meridiem(h), rate, m);
                 var timeOp = ops[0];
                 var bpmOp = ops[ops.size() - 1];
                 var at = (timeOp.x + LineLayout.textWidth(time, m.cell, m.colon)) + "/" + (bpmOp.x + m.leftBP);
-                var moved = minute > 0 && !at.equals(last);
-                var expected = !is24 && minute > 0 && (time.equals("10:00") || time.equals("1:00"));
-                if (moved != expected) {
-                    problems.add((is24 ? "24h " : "12h ") + lastTime + " to " + time + (moved ? ": moved" : ": did not move"));
+                if (minute > 0) {
+                    var moved = !at.equals(last);
+                    var hourChange = time.length() != lastTime.length();
+                    var classChange = (rate.length() == 3) != (lastRate.length() == 3);
+                    var must = hourChange || (classChange && !is24 && time.length() == 4);
+                    var what = (is24 ? "24h " : "12h ") + lastTime + " " + lastRate + " to " + time + " " + rate;
+                    if (moved && !hourChange && !classChange) {
+                        problems.add(what + ": moved");
+                    } else if (must && !moved) {
+                        problems.add(what + ": did not move");
+                    }
+                    if (moved && classChange && !hourChange) {
+                        classMoves++;
+                    }
                 }
                 last = at;
                 lastTime = time;
+                lastRate = rate;
             }
         }
         Test.assertEqualMessage(problems.size(), 0, problems.toString());
+        Test.assertMessage(classMoves > 0, "the heart rate's class never moved the block");
         return true;
     }
 
