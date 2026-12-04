@@ -20,8 +20,6 @@ MAIN_CHECKOUT := $(shell d=$$(git rev-parse --path-format=absolute --git-common-
 DEV_KEY  ?= $(if $(MAIN_CHECKOUT),$(MAIN_CHECKOUT),.)/../garmin-keys/developer_key
 ## The product to build for, one of the manifest's
 DEVICE   ?= epix2pro47mm
-## The port the simulator listens on
-SIM_PORT ?= 1234
 
 # Which build: lite, the free edition; premium, the paid one; or dev, the development
 # build, which has a master switch between the two (#29) and never goes to the store. One
@@ -174,16 +172,16 @@ build:
 	@$(MONKEYC) $(BUILD_FLAGS) -o $(OUTPUT)
 	@echo "Build complete: $(OUTPUT)"
 
-## Start the simulator unless it is running [SIM_PORT]
+# The simulator listens on the first free port from 1234 up, so tools/sim.sh looks on 1234 to
+# 1238 (#64), and monkeydo looks there by itself. The simulator is shared with other sessions:
+# one that answers is used, whoever started it; one is started only when none answers; none is
+# ever stopped here.
+## Start the simulator unless one answers on ports 1234 to 1238
 sim:
 	$(require_sdk)
-	@if nc -z 127.0.0.1 $(SIM_PORT) 2>/dev/null; then echo "Simulator already running."; else \
-	  test -x $(CONNECTIQ) || { echo "Simulator launcher not found at $(CONNECTIQ)."; exit 1; }; \
-	  $(CONNECTIQ) & n=0; until nc -z 127.0.0.1 $(SIM_PORT) 2>/dev/null; do \
-	    n=$$((n+1)); test $$n -lt 60 || { echo "Simulator did not start."; exit 1; }; sleep 1; done; \
-	  echo "Simulator ready."; fi
+	@tools/sim.sh start $(CONNECTIQ)
 
-## Build and load into the simulator (stays attached; Ctrl-C to stop) [DEVICE EDITION DEV_KEY SIM_PORT]
+## Build and load into the simulator (stays attached; Ctrl-C to stop) [DEVICE EDITION DEV_KEY]
 run: build sim
 	@$(MONKEYDO) $(OUTPUT) $(DEVICE)
 
@@ -195,7 +193,7 @@ run: build sim
 # passing one. The simulator is started after the test build, through SUBMAKE, so that a
 # build that fails does not open it, and make -n stays dry. printf, since sh's echo reads
 # backslashes. Each edition has its own suite: run it once per EDITION, one at a time.
-## Run the (:test) functions in the simulator [DEVICE EDITION DEV_KEY SIM_PORT]
+## Run the (:test) functions in the simulator [DEVICE EDITION DEV_KEY]
 test:
 	$(require_sdk)
 	$(require_key)
