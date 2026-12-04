@@ -123,13 +123,13 @@ so they stay apart at the small sizes. The mock lays out nine bars, or seven, ac
 outer two fall outside the heart and are clipped away. Its docstring says how the drawing matches
 the mock's canvas (the Bezier heart, the probe for its top, the anti-aliasing).
 
-The launcher icon's size is set per device, from 38 x 38 to 70 x 70 across the production products,
+The launcher icon's size is set per device, from 38 x 38 to 70 x 70 across the 69 products,
 and not per screen, so each size is drawn on its own (never scaled from one image) into
 `resources-icon-<size>/`, and `monkey.jungle` maps each product to its own; the fallback,
 `resources/drawables/launcher_icon.png`, is the largest size. The sizes and the mapping come from the
-products the manifests name and the SDK's device definitions: until production builds start the
-manifests name the epix Pro (Gen 2) 47 mm alone, so there is one icon, 60 x 60. When the production
-list returns (#42), `make icons` is all it takes to draw every size it needs and map every product.
+products the manifests name and the SDK's device definitions: eight sizes for the 69 products, 38,
+40, 54, 56, 60, 61, 65 and 70 px, and the fallback at 70 x 70. After a change to the products,
+`make icons` is all it takes to draw every size they need and map every product.
 
 The store covers, `store/lite/graphics/HeartrateTimeCover.png` and
 `store/premium/graphics/HeartrateTimePremiumCover.png`, are the same drawing at the store's 500 x 500 on
@@ -148,6 +148,74 @@ tester image.
 
 Each supported product is mapped to the icon its device asks for:
 
-| Product      |    Icon |
-| :----------- | ------: |
-| epix2pro47mm | 60 x 60 |
+| Product                 |    Icon |
+| :---------------------- | ------: |
+| approachs7047mm         | 70 x 70 |
+| d2airx10                | 70 x 70 |
+| venu2                   | 70 x 70 |
+| venu2plus               | 70 x 70 |
+| venu3                   | 70 x 70 |
+| venu3s                  | 70 x 70 |
+| approachs7247mm         | 65 x 65 |
+| d2mach2                 | 65 x 65 |
+| d2mach2pro              | 65 x 65 |
+| fenix847mm              | 65 x 65 |
+| fenix8pro47mm           | 65 x 65 |
+| fenix947mm              | 65 x 65 |
+| fenix9pro47mm           | 65 x 65 |
+| fenix9pro51mm           | 65 x 65 |
+| fr57047mm               | 65 x 65 |
+| fr965                   | 65 x 65 |
+| fr970                   | 65 x 65 |
+| marq3                   | 65 x 65 |
+| venu445mm               | 65 x 65 |
+| venux1                  | 65 x 65 |
+| venu2s                  | 61 x 61 |
+| approachs7042mm         | 60 x 60 |
+| approachs7243mm         | 60 x 60 |
+| d2mach1                 | 60 x 60 |
+| descentg2               | 60 x 60 |
+| descentmk343mm          | 60 x 60 |
+| descentmk351mm          | 60 x 60 |
+| epix2                   | 60 x 60 |
+| epix2pro42mm            | 60 x 60 |
+| epix2pro47mm            | 60 x 60 |
+| epix2pro51mm            | 60 x 60 |
+| fenix843mm              | 60 x 60 |
+| fenix943mm              | 60 x 60 |
+| fenix9pro43mm           | 60 x 60 |
+| fenixe                  | 60 x 60 |
+| fr265                   | 60 x 60 |
+| fr265s                  | 60 x 60 |
+| instinct3amoled45mm     | 60 x 60 |
+| instinct3amoled50mm     | 60 x 60 |
+| marq2                   | 60 x 60 |
+| marq2aviator            | 60 x 60 |
+| approachs50             | 56 x 56 |
+| vivoactive5             | 56 x 56 |
+| fr165                   | 54 x 54 |
+| fr165m                  | 54 x 54 |
+| fr170                   | 54 x 54 |
+| fr170m                  | 54 x 54 |
+| fr57042mm               | 54 x 54 |
+| fr70                    | 54 x 54 |
+| venu441mm               | 54 x 54 |
+| vivoactive6             | 54 x 54 |
+| enduro3                 | 40 x 40 |
+| enduro4                 | 40 x 40 |
+| fenix7                  | 40 x 40 |
+| fenix7pro               | 40 x 40 |
+| fenix7pronowifi         | 40 x 40 |
+| fenix7x                 | 40 x 40 |
+| fenix7xpro              | 40 x 40 |
+| fenix7xpronowifi        | 40 x 40 |
+| fenix8solar47mm         | 40 x 40 |
+| fenix8solar51mm         | 40 x 40 |
+| fenix9prosolar47mm      | 40 x 40 |
+| fenix9prosolar51mm      | 40 x 40 |
+| fr255                   | 40 x 40 |
+| fr255m                  | 40 x 40 |
+| fr955                   | 40 x 40 |
+| venusq2                 | 40 x 40 |
+| venusq2m                | 40 x 40 |
+| instinctcrossoveramoled | 38 x 38 |

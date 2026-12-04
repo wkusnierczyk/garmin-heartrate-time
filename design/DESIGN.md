@@ -135,18 +135,14 @@ shared, `lite.jungle`, `premium.jungle`, two manifests with their own applicatio
 
 ## 3. Target devices
 
-**Provisional (§21):** the list `design/devices.md` recommends as option B260, **69 products**:
-every AMOLED product downloaded (54) and the 64-colour MIP products with a screen of 260 px or more
-(15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5 and, one per
-line, in `design/production-products.txt`.
-
-**For development the list is narrowed to the owner's watch** (owner, 2026-12-02, #38): until production
-builds start, the three manifests list `epix2pro47mm` alone, so that the face is seen on that watch
-first, sideloaded and through a store beta. CI builds one product per edition, the export one product,
-and the unit tests run on the epix as before. The 69 products of option B260 are the list to restore
-for production, with CI's families, the full export and these docs; the fonts keep their nine screen
-families meanwhile (`tools/check-font-config.py` holds them to the production list). Everything below
-in this section describes the production list.
+**Decided (owner, 2026-12-04, #4):** the list `design/devices.md` recommends as option B260, **69
+products**: every AMOLED product downloaded (54) and the 64-colour MIP products with a screen of 260 px
+or more (15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5 and
+in the three manifests, which list the same products (`make check-manifests`). From #38 to #42 the
+manifests listed `epix2pro47mm` alone, for development; #42 listed the 69 again, with CI's nine
+families, the full export and the launcher icons' eight sizes. `tools/check-font-config.py` holds the
+manifest's families to exactly the fonts' targets, and its fit checks hold the line, the always-on
+block, the gauge's bottom line, low / avg / high and the plots' labels to every family's screen.
 
 | Class | Resolutions | Products | Notes |
 |---|---|--:|---|
@@ -2142,11 +2138,10 @@ Not the development build's:
 ## 21. Provisional, awaiting the owner
 
 The design is written to a choice in each case, so that the face can be built; the owner has not
-made it.
+made it. The product list was here until the owner chose option B260 (2026-12-04, #4; §3).
 
 | | Designed to | Where | If the owner decides otherwise |
 |---|---|---|---|
-| **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px; narrowed to `epix2pro47mm` until production builds start (#38). | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
 | **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
 
@@ -2160,7 +2155,7 @@ the document gives one; **none has been confirmed by the owner.**
 | Which history call the face uses. | owner | `SensorHistory.getHeartRateHistory`, with its permission and so an installation prompt. | §16.4, §18 |
 | Whether the 48-hour watches are listed although unmeasured. | owner | **Listed** (all ten are in the 69), and read as 6-hour watches: no read asks for more than 360 samples. | R10, §3 |
 | Whether the hour plot is finer than one point a minute. | owner | No: one point a minute, the system's resolution. | R8, R9, §7.1 |
-| Whether 0.1.0 ships with MIP. | owner | Yes, with the provisional list. | §3 |
+| Whether 0.1.0 ships with MIP. | owner | Yes: **confirmed** by the owner's choice of B260 (2026-12-04, #4). | §3 |
 | On MIP: every theme in palette colours, and a light background. | owner | Every theme in palette colours; no light background. | §10.3 |
 | A probe face before the design is fixed. | owner | Decided since: one development build (issue #29). | §19 |
 | Bucket lengths. | owner | 15 minutes and an hour when drawn; minutes when stored. | R3 |
