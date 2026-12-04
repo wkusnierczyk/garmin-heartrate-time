@@ -351,3 +351,10 @@ jobs:
                                 DEVICE=epix2pro47mm \
                                 SDK_BIN=/connectiq/bin \
                                 DEV_KEY=/tmp/ci_key
+
+      # tools/sim.sh writes the simulator's own output to a file rather than to the
+      # job's log (a simulator holding make's stderr would hold any caller capturing
+      # it), so a failed run shows it here.
+      - name: The simulator's output
+        if: failure()
+        run: cat /tmp/connectiq-simulator.log || true

@@ -20,11 +20,29 @@
 # say 1234, while monkeydo still finds 1235.
 #
 # The simulator is shared with other sessions: one that answers is used as it is, whoever
-# started it, and this script never stops one. It starts one only when none answers.
+# started it, and this script never stops one. It starts one only when none runs: one that
+# runs but does not answer yet is waited for, not launched again.
 
 set -eu
 
 PORTS='1234 1235 1236 1237 1238'
+
+# Where a simulator started here writes what it prints. Not the caller's stdout or stderr:
+# on Linux the launcher is the simulator itself, which runs on after this script, and a
+# caller capturing either (out=$(make test 2>&1)) would wait for it to exit.
+LOG=${TMPDIR:-/tmp}/connectiq-simulator.log
+
+# Both tools decide whether a simulator runs, so a missing one would read as "none
+# running" and start a second simulator beside the first. macOS has both; Linux needs
+# procps and netcat (playbook, reference/testing.md).
+require() {
+  for tool in pgrep nc; do
+    command -v "$tool" >/dev/null 2>&1 || {
+      echo "$tool not found: tools/sim.sh needs pgrep and nc to tell whether a simulator runs." >&2
+      echo "On Linux, install procps and netcat (Debian, Ubuntu: procps netcat-openbsd)." >&2
+      exit 1; }
+  done
+}
 
 # The first of PORTS a simulator answers on, printed; status 1 if none.
 sim_port() {
@@ -40,16 +58,23 @@ sim_port() {
 
 cmd_start() {
   launcher=$1
+  require
   if port=$(sim_port); then
     echo "Simulator already running, on port $port."
     return 0
   fi
-  [ -x "$launcher" ] || { echo "Simulator launcher not found at $launcher." >&2; exit 1; }
-  # On macOS the launcher is "open -a ConnectIQ.app" and returns at once; on Linux it runs
-  # the simulator itself, so it goes to the background either way. Its output goes to
-  # stderr, so that a simulator left running never holds the stdout of a caller that
-  # captures this script's output.
-  "$launcher" </dev/null >&2 &
+  if pgrep -x simulator >/dev/null 2>&1; then
+    # A simulator that runs but answers on no port yet is still starting, perhaps another
+    # session's: wait for it rather than launch again, which on macOS brings it to the
+    # front and on Linux starts a second one.
+    echo "A simulator is running but not answering yet; waiting for it." >&2
+  else
+    [ -x "$launcher" ] || { echo "Simulator launcher not found at $launcher." >&2; exit 1; }
+    # On macOS the launcher is "open -a ConnectIQ.app" and returns at once; on Linux it
+    # runs the simulator itself, so it goes to the background either way.
+    echo "Starting the simulator; its output goes to $LOG." >&2
+    "$launcher" </dev/null >>"$LOG" 2>&1 &
+  fi
   n=0
   until port=$(sim_port); do
     n=$((n + 1))
