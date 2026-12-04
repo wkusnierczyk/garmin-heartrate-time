@@ -39,7 +39,8 @@ class DevService extends System.ServiceDelegate {
         var started = System.getTimer();
         var store = new StorageStore();
         try {
-            var rec = RecorderService.run(store);
+            var rec = RecorderService.run(new Retention.Plan(Retention.week()), store, new SensorHistoryOpener(),
+                new PropertySwitches(), Time.now().value());
             var figures = DevRecService.figures(rec, store, Time.now().value(), System.getTimer() - started);
             Storage.setValue(DevKeys.RECORDER_SERVICE, figures as Storage.ValueType);
             System.println("HRT service rec " + rec.outcome + " asked " + rec.asked + " walked " + rec.walked

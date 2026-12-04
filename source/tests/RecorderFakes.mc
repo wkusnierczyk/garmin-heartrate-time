@@ -14,10 +14,20 @@ class FakeStore extends RecordStore {
     var values as Dictionary<String, Storage.ValueType> = {} as Dictionary<String, Storage.ValueType>;
     var refuse as String? = null;
     var puts as Number = 0;
+    // A history whose last iterator is watched: whether it was still held when a page was written.
+    var watch as FakeHistory? = null;
+    var heldAtWrite as Boolean = false;
     var refused as Number = 0;
 
     function initialize() {
         RecordStore.initialize();
+    }
+
+    // Another process's view of the same store: the same values, its own refusals.
+    static function sharing(other as FakeStore) as FakeStore {
+        var view = new FakeStore();
+        view.values = other.values;
+        return view;
     }
 
     // As Storage.getValue, a copy: changing what was read changes nothing stored.
@@ -33,6 +43,13 @@ class FakeStore extends RecordStore {
             return false;
         }
         puts++;
+        var w = watch;
+        if (w != null && key.find("p") == 0) {
+            var it = w.lastSamples;
+            if (it != null && it.stillAlive()) {
+                heldAtWrite = true;
+            }
+        }
         // A stored ByteArray is a copy: what the caller changes afterwards is not stored.
         values[key] = (value instanceof Lang.ByteArray) ? (value as ByteArray).slice(0, null) : value;
         return true;
@@ -108,6 +125,8 @@ class FakeHistory extends History {
     // Minutes later than now in the history (a clock set back).
     var ahead as Number = 0;
     var offset as Number = 0;
+    // The last iterator handed out, weakly: a test sees whether the recorder still holds it.
+    var lastSamples as WeakReference? = null;
 
     function initialize(now as Number) {
         History.initialize();
@@ -133,7 +152,9 @@ class FakeHistory extends History {
                 samples.add([m * 60 + 5 + j * 20, v] as [Number?, Number?]);
             }
         }
-        return new FakeSamples(samples, count);
+        var it = new FakeSamples(samples, count);
+        lastSamples = it.weak();
+        return it;
     }
 
 }
@@ -178,11 +199,13 @@ class FakeSwitches extends Switches {
     }
 
     function resetClear() as Void {
+        wrote = true;
         resets++;
         clear = false;
     }
 
     function setRecord(on as Boolean) as Void {
+        wrote = true;
         setTo = on ? 1 : 0;
         record = on;
     }

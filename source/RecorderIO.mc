@@ -160,6 +160,7 @@ class FaceSwitches extends PropertySwitches {
     }
 
     function resetClear() as Void {
+        wrote = true;
         try {
             Properties.setValue(CLEAR, false);
             reset = true;
@@ -168,6 +169,7 @@ class FaceSwitches extends PropertySwitches {
     }
 
     function setRecord(on as Boolean) as Void {
+        wrote = true;
         try {
             Properties.setValue(RECORD, on);
         } catch (e) {

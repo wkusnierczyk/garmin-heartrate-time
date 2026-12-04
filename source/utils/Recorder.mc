@@ -67,6 +67,8 @@ class Switches {
 
     var record as Boolean = true;
     var clear as Boolean = false;
+    // Whether a property was set through these switches: it is then unsaved until onStop.
+    var wrote as Boolean = false;
 
     function initialize() {
     }
@@ -160,6 +162,11 @@ class Recorder {
     private var _stopped as Boolean = false;
     // Whether the slots of P and P - 1 held another page's remains when the run loaded them: writing
     // over them erases those minutes (review of PR #74, finding 1).
+    // Whether the last take() won the turn: only then may retention erase (second review, 2).
+    var turn as Boolean = false;
+    // The minute of a clearing whose "t" is raised but whose floor is not yet stored, so that a
+    // retry does not raise "t" again (second review, 4).
+    private var _floorRaised as Number = -1;
     private var _staleP as Boolean = false;
     private var _staleQ as Boolean = false;
     private var _stale as Boolean = false;
@@ -187,6 +194,7 @@ class Recorder {
         swept = false;
         erased = 0;
         written = 0;
+        turn = false;
         var mine = service ? SERVICE_LEASE : FACE_LEASE;
         if (!_store.put(mine, nowSec)) {
             _stopped = true;
@@ -196,22 +204,21 @@ class Recorder {
         var hold = service ? FACE_HOLD : SERVICE_HOLD;
         if (other != null && other != 0 && other <= nowSec && nowSec - other < hold) {
             if (service) {
-                _store.put(mine, 0);
+                _store.remove(mine);
             }
             return false;
         }
+        turn = true;
         var n = numberAt(ERASURES);
         t = (n != null) ? n : 0;
         return true;
     }
 
-    // The lease cleared: the service at its end, the face when it is left (onHide, onStop).
+    // The lease released: the service at its end, the face when it is left (onHide, onStop) or
+    // after a run that could not write. Deleted, not written as 0: a delete needs no free memory,
+    // so the free-memory guard cannot leave a lease behind (second review, 5).
     function release() as Void {
-        _store.put(service ? SERVICE_LEASE : FACE_LEASE, 0);
-    }
-
-    // The lease deleted, which needs no free memory: after a run that could not write.
-    function dropLease() as Void {
+        turn = false;
         _store.remove(service ? SERVICE_LEASE : FACE_LEASE);
     }
 
@@ -313,15 +320,24 @@ class Recorder {
     // §17.2, steps 1 and 2: "t" raised, then the keep floor set to the minute after now. This one
     // write is the clearing: no reader sees, and no run copies, anything before it. The rest (the
     // pages deleted) needs the turn and is the next retention's.
+    // Tried again with the same minute, after a floor that could not be stored, it does not raise
+    // "t" a second time.
     function clearFloor(now as Number) as Boolean {
-        _raised = false;
-        if (!raise()) {
-            return false;
+        if (_floorRaised != now) {
+            _raised = false;
+            if (!raise()) {
+                return false;
+            }
+            _floorRaised = now;
         }
         _store.remove(PLOT_DATA);
         _store.remove(RANGES);
         unsafe = true;
-        return put(KEEP_FLOOR, now + 1);
+        if (!put(KEEP_FLOOR, now + 1)) {
+            return false;
+        }
+        _floorRaised = -1;
+        return true;
     }
 
     // Step 3: the two newest pages, checked, and the cursor, the first minute not yet taken in. A
@@ -528,6 +544,9 @@ class Recorder {
                 dirtyQ = true;
             }
         }
+        // The history's iterator is let go before the writes, which need the free memory (second
+        // review, 6).
+        samples = null;
         // Step 7: the older page first, so that a run stopped between the two leaves the cursor
         // where page P - 1 put it, and the next run reads the same minutes again.
         if ((dirtyQ && _staleQ) || (dirtyP && _staleP)) {

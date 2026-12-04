@@ -119,6 +119,11 @@ class RecorderSource extends PlotSource {
             var started = System.getTimer();
             var out = rec.record(now, nowSec, _fresh, sw);
             runMs = System.getTimer() - started;
+            if (sw.wrote) {
+                // This process has set a property, which is saved only at onStop: no later run
+                // reads the properties as saved (second review, 1).
+                _fresh = false;
+            }
             walked = rec.walked;
             if (walked > mostWalked) {
                 mostWalked = walked;
@@ -129,7 +134,7 @@ class RecorderSource extends PlotSource {
             } else if (out == Recorder.STOPPED) {
                 // A write not made (the free memory): the lease goes, so that the service is not
                 // kept off the store by a face that cannot write (finding 2).
-                rec.dropLease();
+                rec.release();
             } else {
                 ran = true;
                 _fresh = false;
@@ -277,6 +282,8 @@ class RecorderSource extends PlotSource {
         var work = _work;
         rec.retain(now, sweep, (work != null) ? work.from : now + 1);
         if (rec.stopped()) {
+            // A write not made: the lease goes, as after a stopped run (second review, 5).
+            rec.release();
             return;
         }
         _retainDue = false;
@@ -313,6 +320,8 @@ class RecorderSource extends PlotSource {
     // Stopped: the lease released; and an acknowledgement of a clearing this process carried out
     // goes, since the property's reset is being saved now (§17.4).
     function stop() as Void {
+        // A switch set on the watch and not yet stored has a last try (second review, 4).
+        retryWatch();
         rec.release();
         if (FaceSwitches.reset) {
             store.remove(Recorder.CLEARED);
@@ -347,14 +356,23 @@ class RecorderSource extends PlotSource {
     // stored is tried again at every update.
     function recordOnWatch(on as Boolean) as Void {
         _watchRecord = on ? 2 : 1;
+        // The settings menu sets the property next, unsaved until onStop: from now on no run of
+        // this process reads the properties as saved (second review, 1).
+        _fresh = false;
         retryWatch();
         _forced = true;
     }
 
-    // The watch's switches whose write is still to be made.
+    // The watch's switches whose write is still to be made. A clearing that lands drops the plot
+    // data, which is rebuilt from the floor on: nothing cleared stays drawn (second review, 4).
     private function retryWatch() as Void {
         if (_clearAt >= 0 && rec.clearFloor(_clearAt)) {
             _clearAt = -1;
+            _work = null;
+            _snap = null;
+            _scan = null;
+            _changed = true;
+            _sweepDue = true;
         }
         if (_watchRecord != 0 && store.put(Recorder.WATCH_RECORD, _watchRecord)) {
             _watchRecord = 0;
@@ -429,6 +447,8 @@ module Recording {
         var s = source;
         if (s != null) {
             s.stop();
+        } else if (pendingClear >= 0 || pendingRecord != 0) {
+            retryPending(new StorageStore());
         }
     }
 
@@ -446,6 +466,12 @@ module Recording {
         }
     }
 
+    // Where the settings view runs without the face: a switch whose write was not made, kept for
+    // a last try at onStop (second review, 4): the minute of a clearing, or -1; Record history's
+    // mirror, 1 off, 2 on, or 0.
+    var pendingClear as Number = -1;
+    var pendingRecord as Number = 0;
+
     // Clear history confirmed on the watch.
     function clearOnWatch() as Void {
         var now = Time.now().value() / 60;
@@ -453,7 +479,7 @@ module Recording {
         if (s != null) {
             s.clearNow(now);
         } else {
-            new Recorder(new Retention.Plan(Retention.week()), new StorageStore(), new History(), false).clearFloor(now);
+            clearWith(new StorageStore(), now);
         }
     }
 
@@ -464,7 +490,27 @@ module Recording {
         if (s != null) {
             s.recordOnWatch(on);
         } else {
-            new StorageStore().put(Recorder.WATCH_RECORD, on ? 2 : 1);
+            recordWith(new StorageStore(), on ? 2 : 1);
+        }
+    }
+
+    // The settings view's own writes, on a given store (a test's, or Application.Storage).
+    function clearWith(store as RecordStore, now as Number) as Void {
+        pendingClear = new Recorder(new Retention.Plan(Retention.week()), store, new History(), false).clearFloor(now)
+            ? -1 : now;
+    }
+
+    function recordWith(store as RecordStore, value as Number) as Void {
+        pendingRecord = store.put(Recorder.WATCH_RECORD, value) ? 0 : value;
+    }
+
+    // At onStop of a process with no face: what is still pending, tried once more.
+    function retryPending(store as RecordStore) as Void {
+        if (pendingClear >= 0) {
+            clearWith(store, pendingClear);
+        }
+        if (pendingRecord != 0) {
+            recordWith(store, pendingRecord);
         }
     }
 

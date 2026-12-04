@@ -41,8 +41,8 @@ The face reads the clock, the watch's 12 or 24 hours, whether it is asleep, the 
 current heart rate through `source/Now.mc`, whose definitions are annotated `(:live)`.
 `graphics.jungle` excludes `(:live)` and adds `capture/`, whose `Now.mc` answers them from
 `capture/Frame.mc` (Thursday 3 December 2026, 10:08, a 12-hour watch, a heart rate of 72) and feeds
-the plot a fixed, plausible day of heart rate, `capture/Day.mc`, minute by minute into the face's own
-`PlotBuilder`: asleep from 23:00 to 06:40, a run with intervals at 07:00, a walk to work, a desk day
+the plot a fixed, plausible day of heart rate, `capture/Day.mc`, minute by minute, as the pages the
+face's own `Rebuild` works the plot data out from: asleep from 23:00 to 06:40, a run with intervals at 07:00, a walk to work, a desk day
 with a lunch walk and a meeting, a ride home at 17:40, and the watch off the wrist to charge from
 20:40 to 21:10, which the plot shows as a gap. Always-on, which the simulator gives only through its
 window, is forced through the sleep flag the face already reads. Everything drawn is the face's own

@@ -1770,14 +1770,22 @@ free.
   (`StorageStore.MIN_FREE`). A page write not made stops the copy where it is, which §16.4's table
   shows to be safe, and the system's history still holds what it would have written. Three more
   rules make the other writes safe too:
-  - the face, its run stopped, **deletes its lease `"f"`** (a delete needs no free memory), so that the
-    service is not kept off the store by a face that cannot write;
-  - **retention runs even after a copy that stopped**, in the service and the face alike, and **a
-    trimmed page that cannot be written is deleted** instead: R6 holds, at the price of that page's
-    minutes after keepFrom;
+  - **a lease is released by deleting it**, never by writing 0, so the guard cannot leave one behind;
+    the face deletes `"f"` after a run, or a retention, that could not write, so that the service is
+    not kept off the store by a face that cannot write;
+  - **the service runs retention after every run in which it won the turn**, whether or not its copy
+    could be written, and never without the turn (its sweep could delete a page the face has just
+    written into a shared slot); the face runs retention only when it is due (after a run that
+    completed), as before. **A trimmed page that cannot be written is deleted** instead: R6 holds, at
+    the price of that page's minutes after keepFrom;
   - ***Clear history* and *Record history* set on the watch stay pending** when their write (`"t"`
-    and `"k"`; `"w"`) is not made, and are tried again at every update, the floor for the minute the
-    clearing was confirmed in.
+    and `"k"`; `"w"`) is not made: the face tries them again at every update and once more at
+    `onStop()`, a settings view running without the face once at its `onStop()`. The floor is for
+    the minute the clearing was confirmed in, and `"t"` is raised once over the tries. When the
+    floor lands, the plot data is dropped and rebuilt from it, so nothing cleared stays drawn;
+  - **a process that has set a property** (*Record history* on the watch, or the face setting a
+    switch back) no longer takes its runs as reading the properties as saved (`fresh`, §16.4,
+    step 2), so that it cannot remove `"w"` while the watch's setting is unsaved.
 - **A rebuild that completes is not followed by retention in the same update**: the slide and the
   add come first, at the next update (§16.7's order), so that retention never erases bytes the new
   plot data still counts and forces a second rebuild.

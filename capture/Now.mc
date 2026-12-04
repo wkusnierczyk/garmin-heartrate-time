@@ -10,9 +10,9 @@ import Toybox.Lang;
 // graphics.jungle, which also excludes source/Now.mc's (:live) definitions, and never shipped.
 //
 // Only the inputs are fixed. What is drawn comes from the face's own code in the real
-// simulator, reading these exactly as it reads the watch: the line, the plot built by the face's
-// PlotBuilder from minutes of heart rate, low / avg / high, and in always-on the face's own
-// low-power scene and checkerboard.
+// simulator, reading these exactly as it reads the watch: the line, the plot worked out by the
+// face's own Rebuild from minutes of heart rate held as pages (CapturePages), low / avg / high, and
+// in always-on the face's own low-power scene and checkerboard.
 module Now {
 
     // The moment, a real UTC instant. The capture runs the simulator at UTC (make-graphics.py

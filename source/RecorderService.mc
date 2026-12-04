@@ -21,20 +21,24 @@ class RecorderService extends System.ServiceDelegate {
     }
 
     function onTemporalEvent() as Void {
-        RecorderService.run(new StorageStore());
+        RecorderService.run(new Retention.Plan(Retention.week()), new StorageStore(), new SensorHistoryOpener(),
+            new PropertySwitches(), Time.now().value());
         Background.exit(null);
     }
 
-    // One run of the recorder in the service: record, then retain with the sweep, then release
-    // the lease. Returns the recorder, whose figures the development build stores.
-    static function run(store as RecordStore) as Recorder {
-        var rec = new Recorder(new Retention.Plan(Retention.week()), store, new SensorHistoryOpener(), true);
-        var moment = Time.now().value();
+    // One run of the recorder in the service: record, then, with the turn, retain with the sweep,
+    // and release the lease. Everything it reads comes in, so that the tests run this very code
+    // (second review, 3): the plan, the store, the history, the switches and the epoch second.
+    // Returns the recorder, whose figures the development build stores.
+    static function run(plan as Retention.Plan, store as RecordStore, history as History, switches as Switches,
+                        moment as Number) as Recorder {
+        var rec = new Recorder(plan, store, history, true);
         var now = moment / 60;
-        var outcome = rec.record(now, moment, true, new PropertySwitches());
-        if (outcome != Recorder.GAVE_WAY) {
+        rec.record(now, moment, true, switches);
+        if (rec.turn) {
             // Retention whether or not the copy could be written: its deletions need no free
-            // memory, and R6 must hold (review of PR #74, finding 2).
+            // memory, and R6 must hold (first review, 2). Only with the turn: without it, the
+            // sweep could delete a page the face has just written (second review, 2).
             rec.retain(now, true, now + 1);
             rec.release();
         }

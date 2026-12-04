@@ -21,16 +21,12 @@ class RecorderTest {
         return new FakeSwitches(true, false);
     }
 
-    // A run as the service makes one: record, retain with the sweep, release.
-    static function serviceRun(rec as Recorder, hist as FakeHistory, now as Number, sw as Switches) as Number {
+    // A run of the service: the production code, RecorderService.run, on the test's plan, store,
+    // history and switches, at 30 seconds into the minute. Returns its recorder.
+    static function serviceRun(plan as Retention.Plan, store as RecordStore, hist as FakeHistory, now as Number,
+                               sw as Switches) as Recorder {
         hist.now = now;
-        var out = rec.record(now, now * 60 + 30, true, sw);
-        if (out != Recorder.GAVE_WAY) {
-            // Retention whether or not the copy could be written: erasing needs no free memory.
-            rec.retain(now, true, now + 1);
-            rec.release();
-        }
-        return out;
+        return RecorderService.run(plan, store, hist, sw, now * 60 + 30);
     }
 
     // The value the history holds for a minute, as stored.
@@ -216,7 +212,7 @@ class RecorderTest {
         var face = new Recorder(plan, store, hist, false);
         store.put(Recorder.FACE_LEASE, sec - 100);
         Test.assertEqualMessage(service.record(NOW, sec, true, on()), Recorder.GAVE_WAY, "a face lease of 100 s: the service gives way");
-        Test.assertEqualMessage(store.numberAt(Recorder.SERVICE_LEASE), 0, "and clears its own");
+        Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and clears its own");
         Test.assertMessage(store.get("p2") == null, "having touched nothing");
         store.put(Recorder.FACE_LEASE, sec - 660);
         Test.assertEqualMessage(service.record(NOW, sec, true, on()), Recorder.RAN, "11 minutes old: expired");
@@ -228,8 +224,9 @@ class RecorderTest {
         Test.assertEqualMessage(store.numberAt(Recorder.FACE_LEASE), sec, "having announced itself first");
         store.put(Recorder.SERVICE_LEASE, sec - 40);
         Test.assertEqualMessage(face.record(NOW, sec, false, on()), Recorder.RAN, "40 s: the service is gone");
+        store.refuse = "";
         face.release();
-        Test.assertEqualMessage(store.numberAt(Recorder.FACE_LEASE), 0, "released");
+        Test.assertMessage(store.get(Recorder.FACE_LEASE) == null, "released, deleted: even where no write can be made");
         return true;
     }
 
@@ -293,7 +290,7 @@ class RecorderTest {
             Test.assertMessage(boundary, "keepFrom met a page boundary");
             var back = NOW + span + (week ? 7 * 1440 + 30 : 1440 + 30);
             hist.now = back;
-            serviceRun(rec, hist, back, on());
+            serviceRun(plan, store, hist, back, on());
             var keep = plan.keepFrom(back, null);
             Test.assertMessage(!store.anyBefore(plan, keep), "after a long absence: nothing old");
             for (var m = keep; m < back - 359; m++) {
@@ -340,10 +337,9 @@ class RecorderTest {
         var plan = lite();
         var store = new FakeStore();
         var hist = new FakeHistory(NOW);
-        var service = new Recorder(plan, store, hist, true);
-        serviceRun(service, hist, NOW, on());
+        serviceRun(plan, store, hist, NOW, on());
         var asked = new FakeSwitches(true, true);
-        serviceRun(service, hist, NOW + 120, asked);
+        serviceRun(plan, store, hist, NOW + 120, asked);
         Test.assertEqualMessage(store.numberAt(Recorder.KEEP_FLOOR), NOW + 121, "cleared by the service");
         Test.assertEqualMessage(store.numberAt(Recorder.CLEARED), 1, "and acknowledged");
         Test.assertEqualMessage(asked.resets, 0, "the service sets no property");
@@ -355,7 +351,7 @@ class RecorderTest {
         Test.assertEqualMessage(asked.resets, 1, "it sets the property back");
         face.release();
         hist.now = NOW + 240;
-        serviceRun(service, hist, NOW + 240, asked);
+        serviceRun(plan, store, hist, NOW + 240, asked);
         Test.assertMessage(store.get(Recorder.CLEARED) == null, "a fresh run with the property unset: \"q\" goes");
         return holds(store, plan, NOW + 121, NOW + 241);
     }
@@ -368,16 +364,16 @@ class RecorderTest {
         var store = new FakeStore();
         var t0 = NOW;
         var hist = new FakeHistory(t0);
-        var service = new Recorder(plan, store, hist, true);
-        serviceRun(service, hist, t0, on());
+        serviceRun(plan, store, hist, t0, on());
         var off = new FakeSwitches(false, false);
-        Test.assertEqualMessage(serviceRun(service, hist, t0 + 120, off), Recorder.OFF, "12:00 finds it off");
+        var service = serviceRun(plan, store, hist, t0 + 120, off);
+        Test.assertEqualMessage(service.outcome, Recorder.OFF, "12:00 finds it off");
         Test.assertEqualMessage(store.numberAt(Recorder.OFF_SINCE), t0 + 120, "\"o\" stored");
         Test.assertEqualMessage(service.asked, 0, "nothing read");
-        Test.assertEqualMessage(serviceRun(service, hist, t0 + 240, on()), Recorder.RAN, "14:00 finds it on");
+        Test.assertEqualMessage(serviceRun(plan, store, hist, t0 + 240, on()).outcome, Recorder.RAN, "14:00 finds it on");
         Test.assertEqualMessage(store.numberAt(Recorder.COPY_FLOOR), t0 + 241, "the copy floor, the minute after");
         Test.assertMessage(store.get(Recorder.OFF_SINCE) == null, "and \"o\" gone");
-        serviceRun(service, hist, t0 + 360, on());
+        serviceRun(plan, store, hist, t0 + 360, on());
         for (var m = t0 + 1; m <= t0 + 240; m++) {
             if (store.minute(plan, m) > 0) {
                 Test.assertMessage(false, "minute " + (m - t0) + " after 10:00 was copied");
@@ -563,6 +559,40 @@ class RecorderTest {
         rec.take(NOW * 60);
         rec.retain(NOW, false, NOW + 1);
         Test.assertMessage(!store.anyBefore(plan, keep), "nothing before keepFrom");
+        return true;
+    }
+
+    // Second review, 2 and 3: the service whose own lease cannot be written, while the face holds
+    // the store, erases nothing: retention only with the turn. Through RecorderService.run itself.
+    (:test)
+    static function theServiceRetainsOnlyWithTheTurn(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        store.put(Recorder.VERSION_KEY, 1);
+        store.put(Recorder.FACE_LEASE, NOW * 60);
+        store.put(Recorder.slotKey(0), "torn");
+        store.refuse = "b";
+        var service = serviceRun(plan, store, new FakeHistory(NOW), NOW, on());
+        Test.assertEqualMessage(service.erased, 0, "nothing erased without the turn");
+        Test.assertMessage("torn".equals(store.get(Recorder.slotKey(0))), "the damaged slot is the next run's");
+        store.refuse = null;
+        store.remove(Recorder.FACE_LEASE);
+        service = serviceRun(plan, store, new FakeHistory(NOW + 1), NOW + 1, on());
+        Test.assertMessage(service.erased > 0 && store.get(Recorder.slotKey(0)) == null, "with the turn, the sweep deletes it");
+        Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and the lease is released");
+        return true;
+    }
+
+    // Second review, 6: the history's iterator is let go before the pages are written.
+    (:test)
+    static function theIteratorIsLetGoBeforeTheWrites(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        store.watch = hist;
+        var rec = new Recorder(plan, store, hist, false);
+        Test.assertEqual(rec.record(NOW, NOW * 60, true, on()), Recorder.RAN);
+        Test.assertMessage(store.puts > 0 && !store.heldAtWrite, "no page written while the iterator was held");
         return true;
     }
 

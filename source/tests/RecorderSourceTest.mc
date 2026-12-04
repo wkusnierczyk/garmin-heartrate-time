@@ -112,9 +112,8 @@ class RecorderSourceTest {
         var t = s.fake.numberAt(Recorder.ERASURES);
         var later = NOW + 180;
         s.hist.now = later;
-        var service = new Recorder(s.rec.plan, s.fake, s.hist, true);
-        Test.assertEqualMessage(RecorderTest.serviceRun(service, s.hist, later, new FakeSwitches(true, false)),
-            Recorder.RAN, "the face's lease has lapsed: the service runs");
+        var service = RecorderTest.serviceRun(s.rec.plan, s.fake, s.hist, later, new FakeSwitches(true, false));
+        Test.assertEqualMessage(service.outcome, Recorder.RAN, "the face's lease has lapsed: the service runs");
         Test.assertMessage(service.erased > 0 && s.fake.numberAt(Recorder.ERASURES) > t, "it erased, and raised \"t\" first");
         s.storageChanged();
         settle(s, later, 50);
@@ -125,9 +124,8 @@ class RecorderSourceTest {
     // The service's runs, every 2 hours with the sweep, for `minutes` before NOW: a store as full
     // as the edition keeps.
     static function fillByService(s as TestSource, minutes as Number) as Void {
-        var rec = new Recorder(s.rec.plan, s.fake, s.hist, true);
         for (var now = NOW - minutes; now < NOW; now += 120) {
-            RecorderTest.serviceRun(rec, s.hist, now, new FakeSwitches(true, false));
+            RecorderTest.serviceRun(s.rec.plan, s.fake, s.hist, now, new FakeSwitches(true, false));
         }
     }
 
@@ -162,23 +160,25 @@ class RecorderSourceTest {
         return agrees(s, NOW + 89, "after a 40-minute gap across 12:00 UTC");
     }
 
-    // Finding 2: page writes refused (the free memory) while the lease's pass: the face's run
-    // stops, and lets go of its lease, so that the service is not kept off; the service's trim,
-    // unable to write a page, deletes it. Nothing older than the window stays.
+    // Finding 2: the face short of free memory, so that none of its writes is made (the guard
+    // refuses them all), while the service, a process of its own, has memory. The face's runs stop
+    // and let go of the lease, so the service is never kept off, and its retention keeps nothing
+    // older than the window.
     (:test)
     static function aStoppedRunLetsTheServiceIn(logger as Test.Logger) as Boolean {
         var s = new TestSource(NOW);
         fillByFace(s);
         settle(s, NOW, 20);
-        s.fake.refuse = "p";
+        var serviceStore = FakeStore.sharing(s.fake);
+        s.fake.refuse = "";
         var gave = 0;
         // Six hours: three service runs, keepFrom moved on by six hours past the full store's start.
         var end = NOW + 6 * 60;
         for (var now = NOW + 1; now < end; now++) {
             tick(s, now);
             if (now % 120 == 0) {
-                var service = new Recorder(s.rec.plan, s.fake, s.hist, true);
-                if (RecorderTest.serviceRun(service, s.hist, now, new FakeSwitches(true, false)) == Recorder.GAVE_WAY) {
+                if (RecorderTest.serviceRun(s.rec.plan, serviceStore, s.hist, now, new FakeSwitches(true, false)).outcome
+                        == Recorder.GAVE_WAY) {
                     gave++;
                 }
             }
@@ -273,8 +273,7 @@ class RecorderSourceTest {
         var s = new TestSource(NOW);
         settle(s, NOW, 20);
         tick(s, NOW + 5);
-        var service = new Recorder(s.rec.plan, s.fake, s.hist, true);
-        Test.assertEqualMessage(RecorderTest.serviceRun(service, s.hist, NOW + 7, new FakeSwitches(true, false)),
+        Test.assertEqualMessage(RecorderTest.serviceRun(s.rec.plan, s.fake, s.hist, NOW + 7, new FakeSwitches(true, false)).outcome,
             Recorder.GAVE_WAY, "a face lease two minutes old");
         return true;
     }
@@ -310,6 +309,97 @@ class RecorderSourceTest {
         var d = s.plotData(Period.window(Period.LAST_24H, NOW, 0, 0));
         Test.assertMessage(d != null && d.isEmpty() && d.off, "empty, and off");
         Test.assertEqualMessage(s.hist.opened, 0, "the history is not read");
+        return true;
+    }
+
+    // Second review, 1: the face's first run stops (its lease cannot be written), and Record
+    // history is then turned off on the watch, the property set but unsaved. The next run is not
+    // taken as reading the properties as saved, and keeps "w".
+    (:test)
+    static function aWatchOffSurvivesAStoppedStart(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        s.fake.refuse = "f";
+        tick(s, NOW);
+        s.fake.refuse = null;
+        s.recordOnWatch(false);
+        s.sw.record = false;
+        tick(s, NOW + 1);
+        Test.assertEqualMessage(s.fake.numberAt(Recorder.WATCH_RECORD), 1, "\"w\" kept until the property is saved");
+        return true;
+    }
+
+    // Second review, 4: a clearing whose floor is stored only by a later retry, at an update with no
+    // run due, drops the plot data at once: nothing cleared stays drawn. Its "t" is raised once.
+    (:test)
+    static function aClearingThatLandsLateRedraws(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        settle(s, NOW, 20);
+        for (var m = NOW + 1; m <= NOW + 6; m++) {
+            tick(s, m);
+        }
+        var at = NOW + 6;
+        var t = s.fake.numberAt(Recorder.ERASURES);
+        s.fake.refuse = "k";
+        s.clearNow(at);
+        tick(s, at);
+        tick(s, at);
+        Test.assertEqualMessage(s.fake.numberAt(Recorder.ERASURES), t + 1, "\"t\" raised once over the tries");
+        s.fake.refuse = null;
+        var minutes = -1;
+        for (var m = at + 1; m <= at + 3; m++) {
+            tick(s, m);
+            var d = s.plotData(Period.window(Period.LAST_24H, m, 0, 0));
+            minutes = (d != null) ? d.minutes : 0;
+        }
+        Test.assertEqualMessage(s.fake.numberAt(Recorder.KEEP_FLOOR), at + 1, "the floor, for the minute of the clearing");
+        Test.assertMessage(minutes <= 3, "the plot no longer shows what was cleared: " + minutes + " minutes");
+        return true;
+    }
+
+    // Second review, 4: a clearing not yet stored has a last try when the face stops.
+    (:test)
+    static function aClearingIsTriedAgainAtStop(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        settle(s, NOW, 20);
+        s.fake.refuse = "k";
+        s.clearNow(NOW + 1);
+        s.fake.refuse = null;
+        s.stop();
+        Test.assertEqualMessage(s.fake.numberAt(Recorder.KEEP_FLOOR), NOW + 2, "stored at onStop");
+        return true;
+    }
+
+    // Second review, 4: where the settings view runs without the face, a switch not stored is kept
+    // and tried again at onStop.
+    (:test)
+    static function theSettingsViewAloneRetriesAtStop(logger as Test.Logger) as Boolean {
+        var store = new FakeStore();
+        store.refuse = "k";
+        Recording.clearWith(store, NOW);
+        store.refuse = "w";
+        Recording.recordWith(store, 1);
+        Test.assertMessage(Recording.pendingClear == NOW && Recording.pendingRecord == 1, "both pending");
+        store.refuse = null;
+        Recording.retryPending(store);
+        Test.assertEqualMessage(store.numberAt(Recorder.KEEP_FLOOR), NOW + 1, "the floor stored at onStop");
+        Test.assertEqualMessage(store.numberAt(Recorder.WATCH_RECORD), 1, "and the mirror");
+        Test.assertMessage(Recording.pendingClear == -1 && Recording.pendingRecord == 0, "nothing pending");
+        return true;
+    }
+
+    // Second review, 5: a retention the face cannot complete (here its "t" cannot be written
+    // before the sweep deletes a damaged page) lets go of the lease.
+    (:test)
+    static function aStoppedRetentionReleasesTheLease(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        fillByFace(s);
+        settle(s, NOW, 20);
+        tick(s, NOW + 1);
+        s.fake.put(Recorder.slotKey(s.rec.plan.slot(NOW / Page.MINUTES - 2)), "torn");
+        s.fake.put(Recorder.KEEP_FLOOR, NOW - 5000);
+        s.fake.refuse = "t";
+        tick(s, NOW + 5);
+        Test.assertMessage(s.fake.get(Recorder.FACE_LEASE) == null, "the lease released");
         return true;
     }
 
