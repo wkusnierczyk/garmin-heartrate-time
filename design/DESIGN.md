@@ -843,7 +843,7 @@ heart rate alone, larger, in every layout, without the plot's line):
 | Suffixes | `AM` or `PM` (12-hour only) after the time and `BPM` after the heart rate, SemiBold at **45 px** (`AlwaysOnLabels`), filled in `#A8A8A8`, each on its figure's baseline, placed by their ink as the mock places them (owner, 2026-12-04): their inks start in **one column**, 0.28 of their em (13 px) after the ink of the widest last digit. The face has no ink at run time, so `AlwaysOn` takes the ink's margins as constants: the furthest-reaching digit's ink stops 0.045 of the figures' em (4 px) short of its cell, and A's ink starts 0.022 of the labels' em (1 px) into its glyph, B's and P's 0.072 (3 px). `tools/check-font-config.py` holds the three to every family's bitmaps within a pixel. |
 | Heart | Before the heart rate, filled in `#A8A8A8`: the face's heart (§6.6), 0.4836 of the figures' em high (44 px), its middle at half the digits' height, 0.17 of the em (15 px) left of the heart rate's first glyph. |
 | Lines | The time's baseline and the heart rate's digits' top 0.22 of the em (20 px) apart. |
-| Place | The block **never moves** (owner, 2026-12-04): it is placed once per clock mode, **centred on the screen both ways on its widest form**. Across, the widest form runs from its first glyph's own left edge (a 1 is narrower than its cell) to `BPM`'s end. Down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. The widest form is a two-digit hour (a 1 first on a 12-hour watch; a 0, 1 or 2 on a 24-hour one), or the heart and three digits, whichever is wider. Every shorter form keeps the figures' right edge and the labels' column, so it sits right of the exact centre, by its ink (`tools/aod-burnin-sim.py`): **on a 24-hour watch 1.5 to 5 px**; **on a 12-hour watch none from 10:00 to 12:59, 6 px under a one-digit hour with a three-digit heart rate, and 23 to 27 px under a one-digit hour with a two-digit heart rate or `--`**: on a plausible day, 71 % of a 12-hour day sits more than 20 px off. Down, every form is centred. |
+| Place | The block **stands still** (owner, 2026-12-04): it is **centred on the screen both ways on its widest form**, taken once per clock mode on a 24-hour watch and, on a 12-hour watch, for the hour's number of digits, so that it **moves only at 9:59 → 10:00 and 12:59 → 1:00**. The heart rate's digits never move it: the widest heart rate is always taken. Across, the widest form runs from its first glyph's own left edge (a 1 is narrower than its cell) to `BPM`'s end; down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. The widest form is a two-digit hour (a 1 first on a 12-hour watch; a 0, 1 or 2 on a 24-hour one), under a one-digit hour any digit, or the heart and three digits, whichever is wider. A shorter form keeps the figures' right edge and the labels' column, so its ink sits right of the exact centre (`tools/aod-burnin-sim.py`): **on a 24-hour watch 1.5 to 5 px**; **on a 12-hour watch under a two-digit hour (10:00 to 12:59) none; under a one-digit hour 0 to 3 px with a three-digit heart rate, and 20 to 24 px with a two-digit one or `--`**, since the widest heart rate (the heart and three digits) is wider than any one-digit time. On a plausible day 71 % of a 12-hour day sits more than 10 px off. Down, every form is centred. |
 | Layouts | The same block in every layout, the gauge included, and in both editions. |
 | Hidden | Everything else: the plot (its line, baseline and base arc), the date, low/avg/high, every tick, mark and label, the gauge's bottom lines, the range arc, the empty-history text (§22). |
 | **Mask** | After the block is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
@@ -896,15 +896,18 @@ hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simu
 consecutive minutes, so that none is lit two minutes running; `AlwaysOnTest` the block's
 arithmetic against figures worked out by hand from the real fonts' measures at 416; and
 `LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then `onUpdate` on a 416
-buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for nine times
+buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for ten times
 and heart rates, the widest forms, a heart leftmost and no reading among them) and checks that it
 draws the time, AM or PM, the heart rate and `BPM` in the always-on grey and fonts, one heart and
 nothing of the plot; that every text and every point of the heart lies inside the one box it passes
 to `Face.maskAt`, the one call that masks, and that nothing is drawn after it; that the box is
 exactly the union of what was drawn, padded; that the widest forms are centred, every form centred
 down, and the labels' ink in one column GAP_LABELS after the widest last digit's; that the block
-stands still within a clock mode; and that every layout draws the same block. Without the mask, or
-with the block drawn after it, it fails. Whatever lies inside
+stands still within a clock mode, and on a 12-hour watch within the hour's number of digits; and
+that every layout draws the same block. Without the mask, or with the block drawn after it, it fails.
+It also walks every minute of a day in both clock modes, the heart rate changing width every minute,
+and checks that the block moves at 9:59 → 10:00 and 12:59 → 1:00 on a 12-hour watch and at no other
+minute. Whatever lies inside
 the masked box is lit one minute at most, by construction; a pixel outside it would be the only way
 to fail the 3-minute limit.
 

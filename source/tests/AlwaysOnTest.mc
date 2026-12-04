@@ -62,15 +62,17 @@ class AlwaysOnTest {
         return true;
     }
 
-    // The widest forms, which place the block: on a 12-hour watch the time with a 1 first,
-    // 4 x 54 + 23 - 11 = 228 (wider than the heart and three digits, 3 x 54 - 3 + 15 + 48 = 222);
-    // on a 24-hour one with a 0 first, 239 - 1 = 238. The labels reach 89 - 3 past their column
-    // (BPM; AM 63 - 1, PM 62 - 3).
+    // The widest forms, which place the block: on a 12-hour watch, under a two-digit hour, the
+    // time with a 1 first, 4 x 54 + 23 - 11 = 228 (wider than the heart and three digits,
+    // 3 x 54 - 3 + 15 + 48 = 222), and under a one-digit hour the heart and three digits, 222
+    // (wider than an 8 first, 3 x 54 + 23 = 185); on a 24-hour one the time with a 0 first,
+    // 239 - 1 = 238. The labels reach 89 - 3 past their column (BPM; AM 63 - 1, PM 62 - 3).
     (:test)
     static function theWidestForms(logger as Test.Logger) as Boolean {
         var m = measures();
-        Test.assertEqualMessage(AlwaysOn.figuresWidest(true, m), 228, "12-hour");
-        Test.assertEqualMessage(AlwaysOn.figuresWidest(false, m), 238, "24-hour");
+        Test.assertEqualMessage(AlwaysOn.figuresWidest(true, false, m), 228, "12-hour, two-digit hours");
+        Test.assertEqualMessage(AlwaysOn.figuresWidest(true, true, m), 222, "12-hour, one-digit hours");
+        Test.assertEqualMessage(AlwaysOn.figuresWidest(false, false, m), 238, "24-hour");
         Test.assertEqualMessage(AlwaysOn.labelsRight(true, m), 86, "12-hour labels");
         Test.assertEqualMessage(AlwaysOn.labelsRight(false, m), 86, "24-hour labels");
         return true;
@@ -98,20 +100,24 @@ class AlwaysOnTest {
         return true;
     }
 
-    // The block never moves within a clock mode: a narrower time or heart rate keeps the figures'
-    // right edge (275 on a 12-hour watch, 280 on a 24-hour one) and the labels' column; the heart
-    // stays 15 + 24 left of the heart rate's first glyph; PM is drawn 3 left of the column, as BPM.
-    // Off the screen's centre, the whole block moves with it.
+    // The block stands still but for the hour's number of digits on a 12-hour watch: a narrower
+    // time or heart rate keeps the figures' right edge and the labels' column, 275 and 284 under a
+    // two-digit hour (as 10:08 above), 208 - 317 / 2 + 222 = 272 and 281 under a one-digit one, and
+    // 280 and 289 on a 24-hour watch; the heart stays 15 + 24 left of the heart rate's first glyph;
+    // PM is drawn 3 left of the column, as BPM. Off the screen's centre, the whole block moves
+    // with it.
     (:test)
-    static function theBlockNeverMoves(logger as Test.Logger) as Boolean {
+    static function theBlockMovesOnlyWithTheHoursDigits(logger as Test.Logger) as Boolean {
         var m = measures();
         var twelve = [LineLayout.TIME, LineLayout.MERIDIEM, LineLayout.HEART_RATE, LineLayout.RATE, LineLayout.BPM]
             as Array<Number>;
         var bases = [198, 198, 271, 280, 280] as Array<Number>;
         Test.assertEqualMessage(text(AlwaysOn.ops(208, 208, "9:52", "AM", "172", m)),
-            expect(twelve, [90, 283, 85, 113, 281] as Array<Number>, bases), "9:52 AM, 172");
+            expect(twelve, [87, 280, 82, 110, 278] as Array<Number>, bases), "9:52 AM, 172");
         Test.assertEqualMessage(text(AlwaysOn.ops(208, 208, "9:52", "PM", "--", m)),
-            expect(twelve, [90, 281, 174, 213, 281] as Array<Number>, bases), "9:52 PM, --");
+            expect(twelve, [87, 278, 171, 210, 278] as Array<Number>, bases), "9:52 PM, --");
+        Test.assertEqualMessage(text(AlwaysOn.ops(208, 208, "12:59", "PM", "72", m)),
+            expect(twelve, [36, 281, 133, 167, 281] as Array<Number>, bases), "12:59 PM, 72: as 10:08");
         var roles = [LineLayout.TIME, LineLayout.HEART_RATE, LineLayout.RATE, LineLayout.BPM] as Array<Number>;
         Test.assertEqualMessage(text(AlwaysOn.ops(208, 208, "22:08", null, "172", m)),
             expect(roles, [41, 90, 118, 286] as Array<Number>, [198, 271, 280, 280] as Array<Number>), "22:08, 172");
@@ -133,9 +139,9 @@ class AlwaysOnTest {
         var a = AlwaysOn.box(AlwaysOn.ops(208, 208, "10:08", "AM", "172", m), m, figures, labels, 0);
         Test.assertEqualMessage(a.toString(), [47, 95, 323, 224].toString(), "10:08 AM, 172: the 1's left edge to BPM's end");
         var d = AlwaysOn.box(AlwaysOn.ops(208, 208, "9:52", "AM", "172", m), m, figures, labels, 2);
-        Test.assertEqualMessage(d.toString(), [59, 93, 313, 228].toString(), "9:52 AM, 172: from the heart's left edge, padded");
+        Test.assertEqualMessage(d.toString(), [56, 93, 313, 228].toString(), "9:52 AM, 172: from the heart's left edge, padded");
         var c = AlwaysOn.box(AlwaysOn.ops(208, 208, "9:52", "PM", "--", m), m, figures, labels, 0);
-        Test.assertEqualMessage(c.toString(), [91, 95, 279, 224].toString(), "9:52 PM, --: the 9's left edge (90 + 1)");
+        Test.assertEqualMessage(c.toString(), [88, 95, 279, 224].toString(), "9:52 PM, --: the 9's left edge (87 + 1)");
         return true;
     }
 

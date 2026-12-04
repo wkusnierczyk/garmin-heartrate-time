@@ -157,9 +157,12 @@ def lead(s):
     return lead_of(int(s[0])) if is_digit(s[0]) else 0
 
 
-def figures_widest(twelve):
-    first = lead_of(1) if twelve else min(lead_of(0), lead_of(1), lead_of(2))
-    time = 4 * M['cell'] + M['colon'] - first
+def figures_widest(twelve, one_digit_hour):
+    if twelve and one_digit_hour:
+        time = 3 * M['cell'] + M['colon'] - min(lead_of(d) for d in range(1, 10))
+    else:
+        first = lead_of(1) if twelve else min(lead_of(0), lead_of(1), lead_of(2))
+        time = 4 * M['cell'] + M['colon'] - first
     rate = 3 * M['cell'] - min(lead_of(1), lead_of(2)) + M['heartGap'] + M['heartW']
     return max(time, rate)
 
@@ -170,10 +173,11 @@ def labels_right(twelve):
 
 
 def ops(cx, cy, time, meridiem, rate):
-    """AlwaysOn.ops: [(kind, role, text, x, base)], placed by the clock mode's widest form; Monkey
-    C's integer division truncates, and every value it divides here is positive."""
+    """AlwaysOn.ops: [(kind, role, text, x, base)], placed by the widest form of the clock mode and,
+    in 12 hours, of the hour's number of digits; Monkey C's integer division truncates, and every
+    value it divides here is positive."""
     twelve = meridiem is not None
-    figures = figures_widest(twelve)
+    figures = figures_widest(twelve, len(time) == 4)
     width = figures - M['digitRight'] + M['gapLabels'] + labels_right(twelve)
     right = cx - width // 2 + figures
     column = right - M['digitRight'] + M['gapLabels']
@@ -369,17 +373,22 @@ def ink_offset(time, meridiem, rate):
 
 def offsets(is24):
     """The block stands still and is centred on its widest form: how far off the centre its ink
-    is over a day's times with heart rates of every width, the furthest, and on a plausible day."""
-    worst, case = 0.0, None
+    is, by the hour's number of digits and the heart rate's (no reading, two, three), the furthest
+    over a day's times; and over a plausible day."""
+    worst = {}
     for minute in range(1440):
         time, meridiem = clock(minute, is24)
         for rate in ('--', '72', '100', '172', '208'):
+            key = (len(time) - 3, 'no reading' if rate == '--' else f"{len(rate)} digits")
             off = ink_offset(time, meridiem, rate)
-            if abs(off) > abs(worst):
-                worst, case = off, f"{time}{' ' + meridiem if meridiem else ''}, {rate}"
+            if key not in worst or abs(off) > abs(worst[key][0]):
+                worst[key] = (off, f"{time}{' ' + meridiem if meridiem else ''}, {rate}")
+    for (hour, rate), (off, case) in sorted(worst.items()):
+        print(f"{'24' if is24 else '12'} h, {hour}-digit hour, heart rate {rate}: at most {off:+.1f} px ({case})")
     day = [abs(ink_offset(*clock(m, is24), str(hr_day(m)))) for m in range(0, 1440, 7)]
-    print(f"{'24' if is24 else '12'} h: ink off the centre by at most {worst:+.1f} px ({case}); "
-          f"on a plausible day {min(day):.1f} to {max(day):.1f} px", flush=True)
+    over = sum(o > 10 for o in day) / len(day)
+    print(f"{'24' if is24 else '12'} h, a plausible day: {min(day):.1f} to {max(day):.1f} px off, "
+          f"{100 * over:.0f} % of it more than 10 px", flush=True)
 
 
 if __name__ == '__main__':

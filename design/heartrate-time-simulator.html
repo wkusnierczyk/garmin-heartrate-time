@@ -327,8 +327,8 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // Always-on (the owner's pick, 2026-12-04, #67, mock round 2): the time over the heart rate, both SemiBold at 90 px,
   // right-aligned to one edge, in the face's cells; AM/PM (12-hour only) and BPM SemiBold at 45 px on their figure's
   // baseline, their ink in one column 13 px after the ink of the widest last digit; a heart before the heart rate; all
-  // filled in grey. The block never moves: it is placed once per clock mode, centred on its widest form (owner,
-  // 2026-12-04). As the face's AlwaysOn.ops, with its ink margins (4 px short of the cell's end, A 1 px and B, P 3 px
+  // filled in grey. The block stands still: centred on its widest form, per clock mode and on a 12-hour watch per
+  // the hour's number of digits, so it moves only at 9:59 to 10:00 and 12:59 to 1:00 (owner, 2026-12-04). As the face's AlwaysOn.ops, with its ink margins (4 px short of the cell's end, A 1 px and B, P 3 px
   // in); no plot, no date, nothing else.
   var AODPX = 90, AODLPX = 45;
   function drawAlwaysOn(cx, cy) {
@@ -342,7 +342,10 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     function leadOf(d) { return cell / 2 - ctx.measureText(String(d)).width / 2; }
     function lead(t) { return /[0-9]/.test(t[0]) ? leadOf(t[0]) : 0; }
     var twelve = !!ap, colon = ctx.measureText(':').width;
-    var fw = Math.max(4 * cell + colon - (twelve ? leadOf(1) : Math.min(leadOf(0), leadOf(1), leadOf(2))),
+    var oneDigit = twelve && main.length === 4, minLead = leadOf(1);
+    for (var d = 2; d <= 9; d++) minLead = Math.min(minLead, leadOf(d));
+    var fw = Math.max(oneDigit ? 3 * cell + colon - minLead
+      : 4 * cell + colon - (twelve ? leadOf(1) : Math.min(leadOf(0), leadOf(1), leadOf(2))),
       3 * cell - Math.min(leadOf(1), leadOf(2)) + hg + hw);
     var tw = monoW(main, AODPX, 600), rw = monoW(hv, AODPX, 600);
     font(AODLPX, 600);
@@ -633,7 +636,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     ctx.restore();
     if (aod) {
       measure();
-      cap = 'Always-on: the time over the heart rate, large, filled in grey, the same in every layout and never moving (centred on its widest form), through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
+      cap = 'Always-on: the time over the heart rate, large, filled in grey, the same in every layout and standing still (centred on its widest form), through a checkerboard that swaps every minute, so no pixel stays lit two minutes running. Lit now: ' + aodLit.toFixed(1) + ' % of the round screen (limit 10 %). Longest any pixel has stayed lit: ' + aodMax + ' min (limit 3). Set the clock to 1 min / s to watch the count; it restarts when a switch changes or the clock jumps.';
     } else { lastMin = null; aodDirty = true; }
     document.getElementById('caption').textContent = cap;
   }

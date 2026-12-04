@@ -61,8 +61,8 @@ class LowPowerFace extends RecordingFace {
 
 // §14.2 (#67): in always-on the face draws the time over the heart rate, AM or PM and BPM after
 // them and a heart before the heart rate, all in the always-on grey and the always-on fonts, the
-// same block in every layout and for every plot, never moving within a clock mode and centred on
-// its widest form; nothing of the plot; and then masks exactly the block's box, padded by
+// same block in every layout and for every plot, standing still within a clock mode (on a 12-hour
+// watch within the hour's number of digits) and centred on its widest form; nothing of the plot; and then masks exactly the block's box, padded by
 // Face.MASK_PAD, once, with nothing drawn after it. So every pixel it lights lies under the
 // checkerboard, and none is lit two minutes running.
 (:test)
@@ -84,9 +84,9 @@ class LowPowerTest {
     }
 
     // On a 416 buffer, in both layouts and for both plots, with low/avg/high on and off, in both
-    // clock modes: the widest forms (10:08 and 172; 08:08 and 172, 09:52 and no reading), a
-    // narrow time under a wide heart rate with the heart leftmost (9:52 and 172), a narrow heart
-    // rate (72), no reading (--), and PM.
+    // clock modes: the widest forms (10:08 and 172, 12:59 and no reading, 1:00 and 208; 08:08 and
+    // 172, 09:52 and no reading), a narrow time under a wide heart rate with the heart leftmost
+    // (9:52 and 172), a narrow heart rate (72), no reading (--), and PM.
     (:test)
     static function inAlwaysOnTheBlockAloneUnderTheMask(logger as Test.Logger) as Boolean {
         var buffer = Graphics.createBufferedBitmap({ :width => 416, :height => 416 }).get();
@@ -104,19 +104,21 @@ class LowPowerTest {
             as [Number, Number];
         // [time, AM or PM, heart rate, whether it is a widest form]
         var twelve = [["10:08", "AM", 172, true], ["9:52", "AM", 172, false], ["9:52", "PM", 72, false],
-                      ["12:59", "PM", null, true], ["1:00", "PM", null, false]] as Array<Array>;
+                      ["12:59", "PM", null, true], ["1:00", "PM", null, false], ["1:00", "AM", 208, true]] as Array<Array>;
         var twentyFour = [["08:08", "", 172, true], ["09:52", "", null, true], ["22:08", "", 108, false],
                           ["20:08", "", 72, false]] as Array<Array>;
         var plots = [Settings.PLOT_TIMELINE, Settings.PLOT_TIMELINE, Settings.PLOT_DISTRIBUTION] as Array<Number>;
         var layouts = [Layout.GAUGE, Layout.CENTRE, Layout.CENTRE] as Array<Number>;
         var problems = [] as Array<String>;
+        // Where the block stands, by clock mode and on a 12-hour watch the hour's number of digits.
+        var anchors = {} as Dictionary<String, String>;
         for (var mode = 0; mode < 2; mode++) {
             var is24 = mode == 1;
             var cases = is24 ? twentyFour : twelve;
-            var anchor = null as String?;
             for (var k = 0; k < cases.size(); k++) {
                 var first = null as String?;
                 var sample = [cases[k][0], cases[k][1], cases[k][2]] as [String, String, Number?];
+                var key = is24 ? "24" : (sample[0].length() == 4) ? "12, one-digit hour" : "12, two-digit hour";
                 for (var c = 0; c < plots.size(); c++) {
                     for (var stats = 0; stats <= 1; stats++) {
                         var set = new Settings();
@@ -134,8 +136,9 @@ class LowPowerTest {
                         } else if (!drawn[0].equals(first)) {
                             problems.add(what + ": not the block drawn in the first layout");
                         }
+                        var anchor = anchors.get(key);
                         if (anchor == null) {
-                            anchor = drawn[1];
+                            anchors.put(key, drawn[1]);
                         } else if (!drawn[1].equals(anchor)) {
                             problems.add(what + ": the block moved: " + drawn[1] + ", not " + anchor);
                         }
@@ -143,7 +146,52 @@ class LowPowerTest {
                 }
             }
         }
+        var one = anchors.get("12, one-digit hour");
+        if (one == null || one.equals(anchors.get("12, two-digit hour"))) {
+            problems.add("12h: the block stands in the same place under one- and two-digit hours");
+        }
         Colours.setZones(null);
+        Test.assertEqualMessage(problems.size(), 0, problems.toString());
+        return true;
+    }
+
+    // The owner's rule (2026-12-04, #67): on a 12-hour watch the block moves at 9:59 to 10:00 and
+    // 12:59 to 1:00 and at no other minute; on a 24-hour one never. Every minute of a day through
+    // AlwaysOn.ops in the real fonts' measures, the heart rate changing every minute through every
+    // width (--, two and three digits), so that it is seen not to move the block: where the figures
+    // end and where the labels' column starts.
+    (:test)
+    static function theBlockMovesOnlyAtTheHoursDigits(logger as Test.Logger) as Boolean {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            Test.assertMessage(false, "no buffered bitmap for the fonts' measures");
+            return false;
+        }
+        var ids = Face.alwaysOnFontIds();
+        var m = Face.measureAlwaysOn(dc, WatchUi.loadResource(ids[0]) as Graphics.FontType,
+            WatchUi.loadResource(ids[1]) as Graphics.FontType);
+        var rates = ["--", "58", "72", "99", "100", "172", "208", "254"] as Array<String>;
+        var problems = [] as Array<String>;
+        for (var mode = 0; mode < 2; mode++) {
+            var is24 = mode == 1;
+            var last = "";
+            var lastTime = "";
+            for (var minute = 0; minute <= 1440; minute++) {
+                var h = (minute / 60) % 24;
+                var time = TimeText.hoursAndMinutes(h, minute % 60, is24);
+                var ops = AlwaysOn.ops(208, 208, time, is24 ? null : TimeText.meridiem(h), rates[minute % rates.size()], m);
+                var timeOp = ops[0];
+                var bpmOp = ops[ops.size() - 1];
+                var at = (timeOp.x + LineLayout.textWidth(time, m.cell, m.colon)) + "/" + (bpmOp.x + m.leftBP);
+                var moved = minute > 0 && !at.equals(last);
+                var expected = !is24 && minute > 0 && (time.equals("10:00") || time.equals("1:00"));
+                if (moved != expected) {
+                    problems.add((is24 ? "24h " : "12h ") + lastTime + " to " + time + (moved ? ": moved" : ": did not move"));
+                }
+                last = at;
+                lastTime = time;
+            }
+        }
         Test.assertEqualMessage(problems.size(), 0, problems.toString());
         return true;
     }

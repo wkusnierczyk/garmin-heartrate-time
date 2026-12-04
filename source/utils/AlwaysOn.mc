@@ -14,9 +14,11 @@ import Toybox.Lang;
 //
 // The figures keep the face's fixed cells (§6.3): every digit centred in a cell of the widest
 // digit's width, a colon or a dash its own width, so that a digit keeps its place whatever the
-// others are. The block never moves (owner, 2026-12-04, #67): it is placed once per clock mode,
-// centred on its widest form, so a shorter time or heart rate leaves it off the exact centre
-// (DESIGN.md §14.2 gives by how much). Across, the widest form runs from its first glyph's own box
+// others are. The block stands still (owner, 2026-12-04, #67): it is centred on its widest form,
+// taken once per clock mode on a 24-hour watch, and on a 12-hour one for the hour's number of
+// digits, so that it moves only at 9:59 to 10:00 and 12:59 to 1:00; a shorter time or heart rate
+// leaves it off the exact centre (DESIGN.md §14.2 gives by how much). The heart rate's digits
+// never move it: the widest heart rate is always taken. Across, the widest form runs from its first glyph's own box
 // (not its cell: a 1 is narrower than its cell) to BPM's end; down, from the time's digits' top
 // (their cap height above the baseline) to the heart rate's baseline.
 //
@@ -105,13 +107,23 @@ module AlwaysOn {
         return LineLayout.isDigit(c) ? leadOf(c.toNumber() - '0'.toNumber(), m) : 0;
     }
 
-    // The widest the figures can be drawn on a 12- or a 24-hour watch, from the first glyph's own
-    // box to the cells' right edge: the time with two hour digits (on a 12-hour watch a 1 first;
-    // on a 24-hour one a 0, 1 or 2), or the heart and a heart rate of three digits (a 1 or a 2
-    // first: HeartRate.valid stops below 255), whichever is wider.
-    function figuresWidest(twelve as Boolean, m as Measures) as Number {
-        var first = twelve ? leadOf(1, m) : minimum(minimum(leadOf(0, m), leadOf(1, m)), leadOf(2, m));
-        var time = 4 * m.cell + m.colon - first;
+    // The widest the figures can be drawn, from the first glyph's own box to the cells' right
+    // edge: the time (on a 24-hour watch two hour digits, a 0, 1 or 2 first; on a 12-hour one with
+    // two, a 1 first, or with one, any of 1 to 9), or the heart and a heart rate of three digits
+    // (a 1 or a 2 first: HeartRate.valid stops below 255), whichever is wider.
+    function figuresWidest(twelve as Boolean, oneDigitHour as Boolean, m as Measures) as Number {
+        var first;
+        var time;
+        if (twelve && oneDigitHour) {
+            first = leadOf(1, m);
+            for (var d = 2; d <= 9; d++) {
+                first = minimum(first, leadOf(d, m));
+            }
+            time = 3 * m.cell + m.colon - first;
+        } else {
+            first = twelve ? leadOf(1, m) : minimum(minimum(leadOf(0, m), leadOf(1, m)), leadOf(2, m));
+            time = 4 * m.cell + m.colon - first;
+        }
         var rate = 3 * m.cell - minimum(leadOf(1, m), leadOf(2, m)) + m.heartGap + m.heartW;
         return (time > rate) ? time : rate;
     }
@@ -128,13 +140,13 @@ module AlwaysOn {
 
     // The block centred on (cx, cy): time "H:MM" or "HH:MM"; meridiem "AM" or "PM", or null on
     // a 24-hour watch; rate the heart rate as drawn, digits or "--" (HeartRate.text). Placed by
-    // its widest form for the clock mode alone, so that only the drawn texts change. In the order
+    // its widest form for the clock mode and, on a 12-hour watch, the hour's number of digits. In the order
     // drawn: the time, AM or PM, the heart, the heart rate, BPM. The roles are LineLayout's: TIME
     // and RATE in the figures' font, MERIDIEM and BPM in the labels'.
     function ops(cx as Number, cy as Number, time as String, meridiem as String?, rate as String, m as Measures)
         as Array<LineLayout.Op> {
         var twelve = meridiem != null;
-        var figures = figuresWidest(twelve, m);
+        var figures = figuresWidest(twelve, time.length() == 4, m);
         var width = figures - m.digitRight + m.gapLabels + labelsRight(twelve, m);
         var right = cx - width / 2 + figures;
         var column = right - m.digitRight + m.gapLabels;

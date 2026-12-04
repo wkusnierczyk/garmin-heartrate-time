@@ -764,6 +764,8 @@ if None not in A.values() and hw_m is not None and HEART_H is not None:
         right_in, left_a, left_bp = want[0], want[1], want[2]
         rows = []
         for twelve in (True, False):
+            # The widest block of the clock mode: on a 12-hour watch a two-digit hour's, which a
+            # one-digit hour's is never wider than.
             first = lead_of('1') if twelve else min(lead_of('0'), lead_of('1'), lead_of('2'))
             figures = max(4 * cell + fig[2][':'] - first,
                           3 * cell - min(lead_of('1'), lead_of('2')) + half_up(A['HEART_GAP'] * em) + heart_w)
