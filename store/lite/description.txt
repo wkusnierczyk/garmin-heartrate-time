@@ -19,3 +19,5 @@ In always-on mode (AMOLED), the face shows the time and your heart rate, large a
 After installing, the plot starts with the last six hours your watch holds, and fills up over the day.
 
 Every setting can be changed on the watch, from the face's Customize menu, as well as in the Connect IQ app. On the watch, the menu also lists the settings of Heartrate Time Premium, the paid edition, marked Premium.
+
+Font credit: all text on the face is drawn in bitmap fonts made from Saira Semi Condensed, Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira". The bitmaps are a modified version, named Heartrate Semi Condensed, licensed like the original under the SIL Open Font License, Version 1.1. The licence's full text, with this notice: https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/resources/fonts/OFL-SairaSemiCondensed.txt. The licence and its FAQ: https://openfontlicense.org/open-font-license-official-text/
