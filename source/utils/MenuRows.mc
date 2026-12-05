@@ -51,8 +51,8 @@ module MenuRows {
 
     // Whether Lite locks the row (§15.3): every setting Lite fixes. Open in Lite: the plot, the
     // timeline's theme, the distribution's bands and the two rows about the recording. A locked
-    // row carries the amber star and does nothing on select (it is not dimmed: the watch's menu
-    // cannot dim a row); nothing is locked in Premium.
+    // row reads its value then " · Premium" (#82) and does nothing on select (it is not dimmed:
+    // the watch's menu cannot dim a row); nothing is locked in Premium.
     function locked(key as String, premium as Boolean) as Boolean {
         return !premium && !key.equals(Settings.PLOT) && !key.equals(Settings.THEME) && !key.equals(Settings.BANDS)
             && !key.equals(Settings.RECORD_HISTORY) && !key.equals(Settings.CLEAR_HISTORY);

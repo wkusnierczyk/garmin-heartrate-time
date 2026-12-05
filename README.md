@@ -82,8 +82,8 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | Range arc | no | a setting, not drawn yet (#56) |
 | The gauge's interval names | short: `24h`, its only period | short or long: `1h`, `1 hour`; `24h`, `24 hours` |
 
-Lite keeps Premium's whole settings menu, with the options it does not offer marked with an amber
-star ([Settings](#settings)). Neither edition is released yet. The decisions behind the editions are
+Lite keeps Premium's whole settings menu, with the options it does not offer marked Premium
+([Settings](#settings)). Neither edition is released yet. The decisions behind the editions are
 in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
@@ -140,11 +140,11 @@ as on the watch; a sideloaded face has none there.
 | Record history | On, Off | On | yes |
 | Clear history | asks *Clear history?* on the watch; a switch in the phone app | | yes |
 
-* **Lite** has the same menu: a setting it does not offer is starred, not dimmed (the watch's menu
-  cannot dim a row): an amber star at its right, the value Lite uses under its name, and selecting it
-  does nothing. The watch shortens a name or value too long for a starred row; which ones may be cut
-  is in [`design/DESIGN.md`](design/DESIGN.md) §15.2. In the phone app Lite lists its own five
-  settings only.
+* **Lite** has the same menu: a setting it does not offer is a row like the others, not dimmed (the
+  watch's menu cannot dim a row), with the value Lite uses under its name followed by `· Premium`
+  (`Last 24 h · Premium`), and selecting it does nothing. The watch shortens a value too long for its
+  row; which ones may be cut is in [`design/DESIGN.md`](design/DESIGN.md) §15.2 and §15.3. In the
+  phone app Lite lists its own five settings only.
 * **Interval names** name the period in the line under the gauge, so it has an effect in the gauge
   layout only, and on larger screens only: from 280 px. On the 260 px watches (the fēnix 7, 7 Pro, 8
   Solar 47 mm and 9 Pro Solar 47 mm, the Forerunner 255, 255 Music and 955) the names are always

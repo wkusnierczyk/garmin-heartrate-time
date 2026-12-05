@@ -64,6 +64,7 @@ MIN_LENGTH = 6
 ALLOWED = {
     'Edition': 'the menu label is also the name of the Edition module, which a debug build lists',
     'Recorder': 'the measurements screen\'s title is also the name of the Recorder class, which a debug build lists',
+    'Premium': 'the edition switch\'s value is also the string Locked, the mark of a row Lite locks (#82), which every edition\'s resources hold',
 }
 
 fail = []

@@ -91,10 +91,10 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
 The settings and their values are in the [README](../README.md#settings). The menu on the watch is the
 watch's own (a `Menu2`, #57): each row is a setting with its value under it, a switch reading plain
 `On` or `Off`; select steps a list to its next value and turns a switch on or off. The value shown is
-the one the face draws by. In Lite, a setting Lite does not offer carries an amber star at the row's
-right and does nothing when selected. A face installed from the store also has its settings in the
-Connect IQ phone app; a sideloaded face has them on the watch only. The system lays the rows out in its own fonts and shortens what does not fit: the names and values that
-may be cut on a starred row are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2.
+the one the face draws by. In Lite, a setting Lite does not offer reads the value Lite uses followed
+by `· Premium` (`Last 24 h · Premium`) and does nothing when selected. A face installed from the store also has its settings in the
+Connect IQ phone app; a sideloaded face has them on the watch only. The system lays the rows out in its own fonts and shortens what does not fit: the values that
+may be cut with `· Premium` after them are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2 and §15.3.
 
 ## The browser simulator
 

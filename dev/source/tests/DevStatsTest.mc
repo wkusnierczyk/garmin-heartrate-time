@@ -695,7 +695,7 @@ class DevStatsTest {
     }
 
     // A Premium setting in the menu follows the switch: as Premium it is a plain row that select
-    // flips, as Lite the row is an IconMenuItem with the star, shows Lite's value and select
+    // flips, as Lite the same plain row shows Lite's value marked Premium (#82) and select
     // writes nothing. What was stored is put back.
     (:test)
     static function aPremiumSettingIsLockedAsLite(logger as Test.Logger) as Boolean {
@@ -711,7 +711,7 @@ class DevStatsTest {
         Test.assertEqualMessage(Settings.read().showDate, !date, "and flips the date");
         var row = menu.getItem(at);
         Test.assertMessage(row != null && !(row instanceof WatchUi.IconMenuItem)
-            && (date ? "Off" : "On").equals(row.getSubLabel()), "the row is plain, and shows it at once");
+            && (date ? "Off" : "On").equals(row.getSubLabel()), "the row is plain, unmarked, and shows it at once");
         Test.assertMessage(SettingsMenu.step(Settings.SHOW_DATE), "and back");
         Test.assertEqual(Settings.read().showDate, date);
 
@@ -720,8 +720,8 @@ class DevStatsTest {
         Test.assertMessage(!SettingsMenu.step(Settings.SHOW_DATE), "as Lite, select writes nothing");
         Test.assertEqual(Settings.read().showDate, date);
         row = menu.getItem(at);
-        Test.assertMessage(row instanceof WatchUi.IconMenuItem && "Off".equals(row.getSubLabel()),
-            "and the row is locked, starred, reading Lite's off");
+        Test.assertMessage(row != null && !(row instanceof WatchUi.IconMenuItem) && "Off · Premium".equals(row.getSubLabel()),
+            "and the row is locked, plain, reading Lite's off marked Premium");
         var edRow = menu.getItem(menu.findItemById(DevMenu.EDITION));
         Test.assertMessage(edRow != null && "Lite".equals(edRow.getSubLabel()), "the switch's row follows");
 

@@ -50,6 +50,11 @@
     <string id="ValueOff">Off</string>
     <string id="ValueOn">On</string>
 
+    <!-- Under the name of a setting Lite locks, in the menu on the watch (DESIGN.md §15.3; owner,
+         2026-12-05, #82): its value marked as Premium's ($1$ is the value), or the mark alone. -->
+    <string id="LockedValue">$1$ · Premium</string>
+    <string id="Locked">Premium</string>
+
     <!-- What the watch asks before it clears the history (§17.2). -->
     <string id="ClearHistoryAsk">Clear history?</string>
 
