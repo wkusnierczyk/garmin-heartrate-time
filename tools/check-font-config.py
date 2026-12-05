@@ -12,9 +12,8 @@ and fonts.md, whose first table docs/fonts.md copies (#58). This script derives 
 checks them, never the reverse. It also holds every size to the design's (DESIGN.md §6.1, the
 fractions in source/utils/Layout.mc), every text the face draws to the glyphs of the font it is
 drawn in, the typefaces and every bitmap to the SHA-256 hashes make fonts records in
-fonts.sha256, and, where the SDK's device definitions are present, every product in
-manifest.xml to a family with fonts and the production list (design/production-products.txt)
-to exactly the targets. Pure Python, no SDK, no font tools.
+fonts.sha256, and, where the SDK's device definitions are present, the families of the
+products in manifest.xml to exactly the targets. Pure Python, no SDK, no font tools.
 
 Every text is Saira Semi Condensed (owner, 2026-12-03, #43, #52): the time and the heart rate,
 and, Medium, AM/PM and BPM at half the line's size, the date, the plots' small texts, and the
@@ -376,43 +375,28 @@ for fid, (stem, size) in sorted(refsize.items()):
 dev_dir = os.environ.get('CIQ_DEVICES') or next(
     (p for p in map(os.path.expanduser, DEVICE_DIRS) if os.path.isdir(p)), None)
 #
-# Until production the manifests list the owner's watch only (#38), while the fonts keep the
-# targets of the production list, design/production-products.txt. So the manifest's families
-# must have fonts, and the production list's families must be exactly the targets: no family
-# without fonts, no fonts for no family. Once the manifests list the production list again the
-# two checks are the one they were.
-PRODUCTION = 'design/production-products.txt'
+# The manifest's families must be exactly the targets: no product without fonts, no fonts for
+# no product (#42 restored this after the manifests went back to the 69 products).
 products = re.findall(r'<iq:product id="([^"]+)"', read('manifest.xml'))
-production = ([l.strip() for l in read(PRODUCTION).splitlines() if l.strip() and not l.strip().startswith('#')]
-              if os.path.exists(PRODUCTION) else products)
 if dev_dir is None:
     print(f"  SKIP  every product has a font family: no device definitions (looked in "
           f"{', '.join(DEVICE_DIRS)}; set CIQ_DEVICES)")
 else:
-    def families_of(ids, source):
-        families, missing = {}, []
-        for p in ids:
-            f = os.path.join(dev_dir, p, 'compiler.json')
-            if os.path.exists(f):
-                families.setdefault(json.loads(read(f))['deviceFamily'], []).append(p)
-            else:
-                missing.append(p)
-        ok(not missing, f"every product in {source} must have a device definition in {dev_dir}"
-           + (f" (missing {missing})" if missing else ""))
-        return set(families)
-    want_fam = {f"{s}-{w}x{h}" for w, h, s in targets}
+    families, missing = {}, []
+    for p in products:
+        f = os.path.join(dev_dir, p, 'compiler.json')
+        if os.path.exists(f):
+            families.setdefault(json.loads(read(f))['deviceFamily'], []).append(p)
+        else:
+            missing.append(p)
     ok(bool(products), "manifest.xml must list at least one product")
-    ok(bool(production), f"{PRODUCTION} must list at least one product")
-    fam = families_of(products, 'manifest.xml')
-    ok(fam <= want_fam,
-       f"the family of every product in manifest.xml ({len(products)}) must have fonts in resolutions.json's targets"
-       + ("" if fam <= want_fam else f" (without fonts: {sorted(fam - want_fam)})"))
-    if production is not products:
-        fam = families_of(production, PRODUCTION)
-    ok(fam == want_fam,
-       f"the {len(production)} production products' families must be exactly resolutions.json's targets"
-       + ("" if fam == want_fam else
-          f" (without fonts: {sorted(fam - want_fam)}, no product: {sorted(want_fam - fam)})"))
+    ok(not missing, f"every product in manifest.xml must have a device definition in {dev_dir}"
+       + (f" (missing {missing})" if missing else ""))
+    want_fam = {f"{s}-{w}x{h}" for w, h, s in targets}
+    ok(set(families) == want_fam,
+       f"the {len(products)} products' families must be exactly resolutions.json's targets"
+       + ("" if set(families) == want_fam else
+          f" (without fonts: {sorted(set(families) - want_fam)}, no product: {sorted(want_fam - set(families))})"))
 
 # The typefaces and every bitmap, by the hashes make fonts records: a changed TTF, or a bitmap
 # copied over another of the same name, passes every other check.
@@ -799,11 +783,19 @@ ok(not aod_over, "the widest always-on block must stay on the screen on every fa
 # target's bitmap by its ink (alpha of half or more, the glyphs' own pixels, not their boxes) and
 # the heart by its box. The ink must stay on the screen (inside the round screen; inside the width
 # on a rectangle), and the line a pixel clear of the gauge where it ends (its bars and base arc at
-# 45 and 135 degrees). Printed: the widest line, its ink's least room to the edge, and its
-# clearance from the gauge's ends.
+# 45 and 135 degrees). On a round screen the line's box (its ends, from the digits' cap height to
+# the baseline) must stay inside too, as BottomLineTest measures it on the simulator: at 260 the
+# long names kept the ink on the screen by 0 px and the box overran by 1.4, so below
+# BottomLine.LONG_MIN only the short names are drawn and measured (owner, 2026-12-04, #42).
+# Printed: the widest line, its ink's and its box's least room to the edge, and its clearance from
+# the gauge's ends.
 print("\nBOTTOM LINE (the widest line; its ink's least room to the screen's edge and to the gauge's ends, px)")
 bl = read('source/utils/BottomLine.mc')
 B = {n: const(bl, n) for n in ('UNIT_GAP', 'NAME_GAP', 'RANGE_GAP', 'HEART_CAP', 'HEART_BOX')}
+# The long names are drawn only from LONG_MIN px (owner, 2026-12-04, #42): below it the short ones,
+# whatever the setting, so a smaller screen is measured with the short names alone.
+LONG_MIN = const(bl, 'LONG_MIN')
+L_CAP = const(layout, 'CAP')
 _short = re.search(r'const SHORT = \[(.*?)\] as', bl, re.S)
 _long = re.search(r'const LONG = \[(.*?)\] as', bl, re.S)
 _dash = re.search(r'const DASH = "([^"]*)"', bl)
@@ -811,8 +803,8 @@ SHORT_NAMES = [list(p) for p in re.findall(r'\["([^"]*)", "([^"]*)"\]', _short.g
 LONG_NAMES = re.findall(r'"([^"]*)"', _long.group(1)) if _long else []
 DASH = _dash.group(1) if _dash else '?'
 G_BOTTOM = const(layout, 'GAUGE_BOTTOM')
-ok(None not in B.values() and G_BOTTOM is not None and len(SHORT_NAMES) == 4 and len(LONG_NAMES) == 4 and DASH == '–',
-   "BottomLine's gaps, heart, names and en dash and Layout.GAUGE_BOTTOM must be read")
+ok(None not in B.values() and LONG_MIN is not None and L_CAP is not None and G_BOTTOM is not None and len(SHORT_NAMES) == 4 and len(LONG_NAMES) == 4 and DASH == '–',
+   "BottomLine's gaps, heart, names, en dash and LONG_MIN and Layout.GAUGE_BOTTOM and CAP must be read")
 HEART_HALF = const(read('source/utils/Heart.mc'), 'HALF_WIDTH')
 HEART_TIP = const(read('source/utils/Heart.mc'), 'TIP')
 HEART_TOP = const(read('source/utils/Heart.mc'), 'TOP')
@@ -885,7 +877,13 @@ for w, h, shape in targets:
         return (s_ / 2 - math.hypot(px + 0.5 - w / 2, py + 0.5 - h / 2)) if shape == 'round' else min(px, w - 1 - px)
 
     least, clear, widest = 999.0, 999.0, (0, '')
-    for names in [[n] for n in LONG_NAMES] + SHORT_NAMES:
+    # And by the line's box, as BottomLineTest.theWidestLineFits measures it on the simulator: its
+    # ends from the digits' cap height to the baseline, inside the round screen (on a rectangle the
+    # ink's room above is the same measure).
+    capline = base - half_up(L_CAP * em) if L_CAP is not None else base
+    boxed = 999.0
+    longs = [[n] for n in LONG_NAMES] if LONG_MIN is not None and s_ >= LONG_MIN else []
+    for names in longs + SHORT_NAMES:
         name_w = sum(width(n) for n in names) + unit_gap * (len(names) - 1)
         for b in (b for b in BOUNDS if width(b) >= widest_b - 6):
             total = name_w + name_gap + box + range_gap + width(b)
@@ -900,17 +898,21 @@ for w, h, shape in targets:
             pts += [(px, py) for px in (heart[0][0], heart[1][0]) for py in (heart[0][1], heart[1][1])]
             pts += ink_points(b, left + name_w + name_gap + box + range_gap, base, adv, pix)
             least = min(least, min(room(px, py) for px, py in pts))
+            if shape == 'round':
+                boxed = min(boxed, s_ / 2 - max(math.hypot(x_ - cx, y_ - cy)
+                                                for x_ in (left, left + total) for y_ in (capline, base)))
             ink_box = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts) + 1, max(p[1] for p in pts) + 1)
             clear = min(clear, min(ray_clearance(cx, cy, a, gr - gd, gr, ink_box) for a in (math.pi / 4, 3 * math.pi / 4)))
             if total > widest[0]:
                 widest = (total, ''.join(names) + ' ' + b)
     print(f"        {shape + '-' + str(w) + 'x' + str(h):22} size {size:>2}: widest {widest[0]:>3} px ({widest[1]}), "
-          f"{math.floor(least):>3} px to the edge, {clear:4.1f} px clear of the gauge's ends")
-    if least < 0 or clear < 1:
+          f"{math.floor(least):>3} px to the edge ({'box ' + format(boxed, '.1f') if shape == 'round' else 'box as ink'}), "
+          f"{clear:4.1f} px clear of the gauge's ends" + ("" if longs else " (short names only)"))
+    if least < 0 or clear < 1 or boxed < 0:
         bottom_over.append(f"{shape}-{w}x{h}")
     if (w, h) == (416, 416):
         bottom416 = widest[0]
-ok(not bottom_over, "the gauge's bottom line must stay on the screen and a pixel clear of the gauge's ends on every family"
+ok(not bottom_over, "the gauge's bottom line must stay on the screen, by its ink and by its box, and a pixel clear of the gauge's ends on every family"
    + (f" (it does not on {bottom_over})" if bottom_over else ""))
 
 # ------------------------------------------------------------- the timeline's end labels

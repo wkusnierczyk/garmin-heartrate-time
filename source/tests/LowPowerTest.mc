@@ -90,6 +90,12 @@ class LowPowerTest {
     // (--), and PM.
     (:test)
     static function inAlwaysOnTheBlockAloneUnderTheMask(logger as Test.Logger) as Boolean {
+        // A MIP product has no always-on scene: asleep, it draws the whole face (§14.3), which
+        // SceneTest's first test holds it to. Nothing to run here (#42: CI runs the suite on fenix7).
+        if (!(System has :getDisplayMode)) {
+            logger.debug("no System.getDisplayMode on this product: no always-on scene to test");
+            return true;
+        }
         var buffer = Graphics.createBufferedBitmap({ :width => 416, :height => 416 }).get();
         if (buffer == null) {
             Test.assertMessage(false, "no 416 buffer");

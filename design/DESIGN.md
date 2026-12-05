@@ -135,18 +135,14 @@ shared, `lite.jungle`, `premium.jungle`, two manifests with their own applicatio
 
 ## 3. Target devices
 
-**Provisional (§21):** the list `design/devices.md` recommends as option B260, **69 products**:
-every AMOLED product downloaded (54) and the 64-colour MIP products with a screen of 260 px or more
-(15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5 and, one per
-line, in `design/production-products.txt`.
-
-**For development the list is narrowed to the owner's watch** (owner, 2026-12-02, #38): until production
-builds start, the three manifests list `epix2pro47mm` alone, so that the face is seen on that watch
-first, sideloaded and through a store beta. CI builds one product per edition, the export one product,
-and the unit tests run on the epix as before. The 69 products of option B260 are the list to restore
-for production, with CI's families, the full export and these docs; the fonts keep their nine screen
-families meanwhile (`tools/check-font-config.py` holds them to the production list). Everything below
-in this section describes the production list.
+**Decided (owner, 2026-12-04, #4):** the list `design/devices.md` recommends as option B260, **69
+products**: every AMOLED product downloaded (54) and the 64-colour MIP products with a screen of 260 px
+or more (15). It is Climber Time's product list, id for id; the ids are in `design/devices.md` §5 and
+in the three manifests, which list the same products (`make check-manifests`). From #38 to #42 the
+manifests listed `epix2pro47mm` alone, for development; #42 listed the 69 again, with CI's nine
+families, the full export and the launcher icons' eight sizes. `tools/check-font-config.py` holds the
+manifest's families to exactly the fonts' targets, and its fit checks hold the line, the always-on
+block, the gauge's bottom line, low / avg / high and the plots' labels to every family's screen.
 
 | Class | Resolutions | Products | Notes |
 |---|---|--:|---|
@@ -550,7 +546,7 @@ da = 270° / n (2.8125° for 96 buckets, 4.5° for 60, 1.607° for 168).
 | **Bars** | Bucket k: the ring segment between `GR` and R(mean) over its angles, narrowed by 0.17° (0.003 rad) at each side when n ≤ 96, so that neighbours do not touch. |
 | **Curve** | A line 3 px wide with round ends between the points (135° + (k + 0.5)·da, R(mean)) of consecutive non-empty buckets; the area between each segment and the base arc filled at 26 %. The first bucket of every run is a 3 × 3 px square at its point, as in the centre. |
 | Marks along the sweep | Disks of radius 2 px, `#5F6763`, at radius GR + 5 px, at the positions of §8.1's horizontal marks. |
-| **The bottom line** (owner, 2026-12-04, #75) | In the opening, one line centred on cx, on the baseline of §5.2, in Saira Semi Condensed Medium, 28 px (`BottomLine`): the **interval** the period covers, white; a **heart** in the dim grey (`#8F9A94`); the scale's **bounds**, `{lo}–{hi}`, an en dash and no spaces (`40–160`), white. The interval's names are a Premium setting (§15.1, *Interval names*): short, `1h`, `1d`, `24h`, `1w` (the default, and Lite's), the number and the unit 0.08 em apart (2 px at 28), drawn as two texts, since the font's space is a quarter of an em and it has no thinner one; or long, `1 hour`, `1 day`, `24 hours`, `1 week`, one text. Between the interval and the heart's box 0.55 em (15 px), the box 1.64 hs wide (16 px) with hs half of 0.70 em (9.8 px), the heart centred in it at 0.35 em above the baseline (§6.6's outline), and 0.22 em (6 px) to the bounds. It replaces the two lines of #16 (`{start} to {end}` over `{lo} to {hi}`, each ` to ` centred on cx), which had replaced the end labels and the ruler. |
+| **The bottom line** (owner, 2026-12-04, #75) | In the opening, one line centred on cx, on the baseline of §5.2, in Saira Semi Condensed Medium, 28 px (`BottomLine`): the **interval** the period covers, white; a **heart** in the dim grey (`#8F9A94`); the scale's **bounds**, `{lo}–{hi}`, an en dash and no spaces (`40–160`), white. The interval's names are a Premium setting (§15.1, *Interval names*): short, `1h`, `1d`, `24h`, `1w` (the default, and Lite's), the number and the unit 0.08 em apart (2 px at 28), drawn as two texts, since the font's space is a quarter of an em and it has no thinner one; or long, `1 hour`, `1 day`, `24 hours`, `1 week`, one text. **The long names only from 280 px** (owner, 2026-12-04, #42): on a screen smaller than that (`BottomLine.LONG_MIN`, by `Layout.Frame`'s s; the 260 px products) the short names are drawn whatever the setting says (`BottomLine.drawsLong`). Between the interval and the heart's box 0.55 em (15 px), the box 1.64 hs wide (16 px) with hs half of 0.70 em (9.8 px), the heart centred in it at 0.35 em above the baseline (§6.6's outline), and 0.22 em (6 px) to the bounds. It replaces the two lines of #16 (`{start} to {end}` over `{lo} to {hi}`, each ` to ` centred on cx), which had replaced the end labels and the ruler. |
 | "Now" mark, day period only (owner, 2026-12-04, #75) | The red disk of §8.1, at the current bucket's middle angle, its centre 9 px towards the centre from the bucket's bar end or curve point, R(mean); when the bucket has no data yet, 9 px inside the base arc. It replaced a white 1 px line along the radius at the bucket's end. |
 
 There are no vertical ticks in the gauge: the bottom line's bounds replace them.
@@ -559,9 +555,13 @@ The widest bottom line is a long name with three-digit bounds: at 416, `24 hours
 (`1 week ♥ 200–260` 228 px; the widest short one, `24h`, 196 px), whose ink keeps 4 px to the round
 screen's edge and 11 px to the gauge's ends; `tools/check-font-config.py` works out every period's
 short and long name with every scale's bounds a heart rate can give (lo 0 to 220, hi up to 260) on
-every family, measures the ink against the screen's edge and its box against the gauge's ends, and
-prints the room (0 px at 260, the least). `BottomLineTest` measures the same on the simulator's
-screen with the face's own drawing.
+every family, measures the ink and the line's box (its ends, from the digits' cap height to the
+baseline) against the screen's edge and its box against the gauge's ends, and prints the room.
+`BottomLineTest` measures the box on the simulator's screen with the face's own drawing. At 260 the
+long names left the ink 0 px and the box 1.4 px past the edge (`24 hours ♥ 200–240`, CI on `fenix7`,
+#42), so 260 draws the short names only: its widest line is `24h ♥ 200–240`, 129 px, its ink 11 px
+and its box 9.9 px from the edge, 17.7 px clear of the gauge's ends. The least room is now at 280,
+`24 hours ♥ 200–240`: 2 px by the ink, 0.5 px by the box.
 
 ## 9. The distribution
 
@@ -1003,7 +1003,7 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `showStats` | Low/avg/high | boolean | on, off | off | Premium. Lite: on |
 | `statColours` | Low/avg/high colours | boolean | on, off | off | Premium. Lite: off |
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
-| `intervalNames` | Interval names | number | 0 Short, 1 Long | 0 | Premium. Lite: 0 |
+| `intervalNames` | Interval names | number | 0 Short, 1 Long | 0 | Premium. Lite: 0. Long applies from 280 px only (§8.2) |
 | `colours` | Colours | number | 0 Ember, 1 Zones, 2 Ice, 3 Mono | 0 | Premium. Lite: 0 |
 | `rangeArc` | Range arc | boolean | on, off | off | Premium. Lite: off |
 | `rangeArcEnds` | Range arc ends | number | 0 40 to 190, 1 50 to 170, 2 Adaptive | 0 | Premium. Lite: 0 |
@@ -1022,7 +1022,7 @@ Dependencies:
   drawn and the setting keeps its value.
 - `intervalNames` names the period in the gauge's bottom line (§8.2, owner, 2026-12-04, #75): short,
   `1h`, `1d`, `24h`, `1w`, or long, `1 hour`, `1 day`, `24 hours`, `1 week`; it has an effect in the
-  gauge layout only.
+  gauge layout only, and from 280 px only: smaller screens draw the short names (§8.2, #42).
 - `rangeArc` has no effect while the plot is the gauge; `rangeArcEnds` only with it on;
   `statColours` only with `showStats` on.
 - 12 or 24 hours is the watch's own setting (§6.4) and has no entry.
@@ -2142,11 +2142,10 @@ Not the development build's:
 ## 21. Provisional, awaiting the owner
 
 The design is written to a choice in each case, so that the face can be built; the owner has not
-made it.
+made it. The product list was here until the owner chose option B260 (2026-12-04, #4; §3).
 
 | | Designed to | Where | If the owner decides otherwise |
 |---|---|---|---|
-| **The product list** | `design/devices.md`'s recommendation, option B260: 69 products, AMOLED plus 64-colour MIP from 260 px; narrowed to `epix2pro47mm` until production builds start (#38). | §3 | AMOLED only (54): §10.3 and §14.3 fall away, nothing else changes. Wider (218 and 240 px): the layout must be seen there first. |
 | **The consent step** | `design/user-data.md`'s option C (the statement opening the store description and in the README, a privacy page, the installation prompt as a deliberate part with `SensorHistory` declared, *Clear history*, retention capped at the longest period), **plus the *Record history* switch, on by default, that the simulator's menu now has: that note's option D.** Which history call the face uses follows from this choice. | §17, §18 | Option C alone: the switch, R13 and §17.3 go. Option E: the switch off by default, with a notice where the plot would be. |
 | **A background service** | With it, every 2 hours. | R11, §16.9 | Without: no `Background` permission, the same recorder from the face only, and gaps after more than 6 hours off the face. |
 
@@ -2160,7 +2159,7 @@ the document gives one; **none has been confirmed by the owner.**
 | Which history call the face uses. | owner | `SensorHistory.getHeartRateHistory`, with its permission and so an installation prompt. | §16.4, §18 |
 | Whether the 48-hour watches are listed although unmeasured. | owner | **Listed** (all ten are in the 69), and read as 6-hour watches: no read asks for more than 360 samples. | R10, §3 |
 | Whether the hour plot is finer than one point a minute. | owner | No: one point a minute, the system's resolution. | R8, R9, §7.1 |
-| Whether 0.1.0 ships with MIP. | owner | Yes, with the provisional list. | §3 |
+| Whether 0.1.0 ships with MIP. | owner | Yes: **confirmed** by the owner's choice of B260 (2026-12-04, #4). | §3 |
 | On MIP: every theme in palette colours, and a light background. | owner | Every theme in palette colours; no light background. | §10.3 |
 | A probe face before the design is fixed. | owner | Decided since: one development build (issue #29). | §19 |
 | Bucket lengths. | owner | 15 minutes and an hour when drawn; minutes when stored. | R3 |

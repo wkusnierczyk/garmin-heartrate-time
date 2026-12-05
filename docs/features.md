@@ -69,7 +69,8 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   Under the gauge one centred line names the period and gives the scale: the interval, a heart in dim
   grey and the scale's bounds, `24h ♥ 40–160` (#75). The interval's names are a Premium setting,
   *Interval names*: short, `1h`, `1d`, `24h`, `1w` (the default, and Lite's), or long, `1 hour`,
-  `1 day`, `24 hours`, `1 week`. In Lite the wearer chooses the plot: the
+  `1 day`, `24 hours`, `1 week`. The setting applies on larger screens, from 280 px: on a 260 px
+  watch the names are always short, since the long ones would reach the screen's edge (#42). In Lite the wearer chooses the plot: the
   timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
   layout is a setting, *Layout*; the distribution is always in the centre.
 - **Always-on** (AMOLED): the time over the heart rate, both large (90 px on the epix Pro's 416 px

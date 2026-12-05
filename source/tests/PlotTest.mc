@@ -180,7 +180,8 @@ class PlotTest {
         if (d == null) {
             return false;
         }
-        var frame = Layout.frame(120, 120, Layout.GAUGE, false);
+        // 280 px, the smallest frame that draws the long names (BottomLine.LONG_MIN, #42).
+        var frame = Layout.frame(280, 280, Layout.GAUGE, false);
         var bottom = WatchUi.loadResource(Rez.Fonts.BottomLine) as Graphics.FontType;
         var axis = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
         for (var k = 0; k < 4; k++) {
