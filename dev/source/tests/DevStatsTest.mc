@@ -660,8 +660,7 @@ class DevStatsTest {
         return true;
     }
 
-    // The menu: the face's settings menu (#18), then the switch, the page and the line's sample
-    // (#43), the last.
+    // The menu: the face's settings menu (#18) with About last (#66), then the switch and the page.
     (:test)
     static function theMenuSwitchesTheEdition(logger as Test.Logger) as Boolean {
         var menu = DevMenu.build();
@@ -671,13 +670,15 @@ class DevStatsTest {
             var row = menu.getItem(i);
             Test.assertMessage(row != null && keys[i].equals(row.getId()), "first the face's rows, in their order");
         }
+        var about = menu.getItem(keys.size());
+        Test.assertMessage(about != null && About.ID.equals(about.getId()), "then About, after Clear history");
         for (var i = 0; i < ids.size(); i++) {
-            var row = menu.getItem(keys.size() + i);
+            var row = menu.getItem(keys.size() + 1 + i);
             Test.assertMessage(row != null && ids[i].equals(row.getId()) && ids[i].equals(row.getLabel())
                 && DevMenu.valueOf(ids[i]).equals(row.getSubLabel()) && !(row instanceof WatchUi.IconMenuItem),
                 "then the build's own, never locked, each with its value");
         }
-        Test.assertMessage(menu.getItem(keys.size() + ids.size()) == null, "the last");
+        Test.assertMessage(menu.getItem(keys.size() + 1 + ids.size()) == null, "the last");
         Test.assertEqualMessage(DevMenu.valueOf(DevMenu.EDITION), DevMenu.editionLabel(Edition.isPremium()),
             "the switch shows the edition");
         Test.assertMessage(DevMenu.pageFor(DevMenu.EDITION) == null, "the switch opens nothing");

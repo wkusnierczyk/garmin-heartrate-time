@@ -1040,7 +1040,8 @@ selected period (§16.7) and redraws the plot (§16.8).
 
 Every setting is changeable on the watch, in every edition (family rule): `getSettingsView()` returns
 the watch's own menu, a `WatchUi.Menu2`, with one row per setting, the fifteen of §15.1 in that
-order, the name as the label and the current value under it. *Select* steps a list to its next value
+order, the name as the label and the current value under it, and last a row that is no setting,
+*About* (§15.4). *Select* steps a list to its next value
 and toggles a boolean; the phone and the watch read and write the same properties.
 
 - Title: the application's name, `Heartrate Time` or `Heartrate Time Premium` (`Heartrate Time Dev`
@@ -1060,7 +1061,7 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   (at `onStop()`, §17.4), so the change was lost. So while a view of the settings covers the face,
   `onUpdate()` does nothing: no recorder run, no rebuild, no settings read again. Either of two
   signals says it is covered: `onHide()` with no `onShow()` since; or `WatchUi.getCurrentView()`
-  naming a `Menu2` (or the development build's measurements page) on top, trusted for two minutes
+  naming a `Menu2`, the About page (§15.4) or the development build's measurements page on top, trusted for two minutes
   after it first says so and then taken as stale, so that it can never keep the face from drawing.
   A rebuild under way is let go when the settings view is about to be made (`getSettingsView()`
   comes before `onHide()`), not at every hide, and starts again once the face updates (§16.7). The
@@ -1154,6 +1155,77 @@ AMOLED and the vívoactive 5); the TrueType estimates put it over on 28 more, mo
 4 %, inside the estimate's error. No other name overruns anywhere. How the watch shortens a name or
 a value too long (cut, ellipsis, scrolled when focused) is **[measure]** (§20, row 14); nothing else
 is renamed until the owner has seen it.
+
+### 15.4 About: the version, the build and the font's credit
+
+**Decided (owner, 2026-12-05, #66; picked in a mock, `.dev/picks/66-about.json`).** The menu's last
+row, in every edition, is **About**, with **Credits** under it: a row that leads somewhere rather
+than holding a value. In the development build it comes before the build's own rows (§19). It is no
+property and has no phone setting (`settings.xml` is unchanged): the phone shows the store's version
+already. *Select* opens a page of text; *back* returns to the menu; *select* on the page does nothing.
+
+The page puts the typeface's copyright notice in the build itself, which the SIL Open Font License's
+condition 2 asks of every copy (`docs/fonts.md`), under the version installed on the watch and the
+build, as Matrix Time Premium's About page has them. Top to bottom:
+
+| Kind | Text |
+|---|---|
+| label | `Version` |
+| value | the edition's manifest's version, `0.1.0` |
+| label | `Build` |
+| value | the commit, seven hex digits, `-dirty` after them for uncommitted work |
+| gap | |
+| label | `Font` |
+| value | `Saira Semi Condensed` |
+| note | `Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".` (the first line of `resources/fonts/OFL-SairaSemiCondensed.txt`, word for word, with a full stop) |
+| note | `Drawn here as Heartrate Semi Condensed, a modified version.` |
+| gap | |
+| label | `Licence` |
+| value | `SIL Open Font License 1.1` |
+| note | `openfontlicense.org` |
+
+- **Type.** A label is grey (`0xAAAAAA`) in `FONT_XTINY`, a value white in `FONT_SMALL`, a note light
+  grey in `FONT_XTINY`: the mock's `0xD0D0D0`, and on a 64-colour MIP screen, which is asked only for
+  its palette's colours (§10.3), the nearest of them, `0xAAAAAA`, the labels' grey. A gap is 0.45 of
+  `FONT_XTINY`'s height. The background is black. Every text is a string resource.
+- **The column.** The text stands in a window from 0.15 of the screen's height to 0.85, the bands
+  above and below left clear. The column is as wide as the round screen at the window's top, less
+  0.04 of the screen on each side (on a rectangular screen, the screen's width less the margins), so
+  every line in the window is on the glass: 262 px on the epix Pro (Gen 2) 47 mm, 177 on the fēnix
+  7X, 165 on the fēnix 7. Each block wraps greedily by words to that width, measured with
+  `getTextWidthInPixels`; a word wider than the column breaks after its `@`, else after the last `.`
+  that fits (the e-mail address needs it), the pieces joined with no space. Lines are centred.
+- **Scrolling.** The page is taller than its window on every watch (19 lines, 713 px in a window of
+  292 on the epix). *Up* and *down* (`onPreviousPage`, `onNextPage`, which a swipe also sends) move it
+  by one `FONT_XTINY` line, clamped at the top and the end; text shorter than its window would be
+  centred in it. The text is drawn clipped to the window. A small grey triangle (0.03 of the screen)
+  above the window says there is more above, one below it that there is more below.
+- **The build stamp.** An app cannot read its own version: the SDK has no call for it, and the
+  manifest's version never reaches the `.prg`. So every `make` target that compiles (`build`, `test`,
+  `export`, `beta`) first writes `<edition>/resources-stamp/strings/stamp.xml` with `AppVersion`, the
+  edition's manifest's version, and `AppCommit`, the first seven hex digits of `HEAD` and `-dirty`
+  when `git status --porcelain` is not empty; each edition's jungle puts its stamp directory after its
+  `resources-base`, so the stamp replaces the `Unknown` fallbacks in `resources/strings/strings.xml`.
+  The directories are gitignored, and `make clean` removes them. A build outside `make` (the capture
+  builds of `make graphics`) shows the fallbacks, or the last stamp. `make beta` copies its stamp into
+  the tree it exports from, checked against the commit it records. CI's export step deletes the
+  stamps first and fails unless `make export` wrote each again, with a commit without `-dirty`;
+  `release.yml` checks the same. As Matrix Time Premium's (playbook, `reference/settings.md`).
+- **Memory.** The settings are the face's tightest moment (§15.2, #78). The menu holds the row's two
+  strings and nothing of the page; the page loads its texts and works its lines out when it is first
+  drawn, once, and lets them go when it is hidden or popped. Its code is in the face's memory all the
+  time, as all code is: `--build-stats` (release, `epix2pro47mm`) gives the foreground 3,077 bytes
+  more code and about 890 more data in every edition (Lite and Premium 55,290 to 59,248 bytes; the
+  development build 82,223 to 86,190), about 4 KB less free at every moment, the settings' included.
+  The page's own memory while it is open is **[measure]**: the simulator did not answer when this
+  was built (#66), so neither the menu's nor the page's peak was measured, nor the development
+  build's measurements page over the new menu.
+- **As built (#66)**: `source/About.mc` (the stamp's reading, the page's blocks, the drawing, the
+  view and its delegate) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
+  scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
+  and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
+  and the fēnix 7 and 7X, every family's column with the device's fonts (no line wider than it, every
+  line inside the circle while in the window), the drawing into a recorder, and the scrolling.
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi
@@ -2110,7 +2182,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
 - **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18, #57), whose Premium rows are
-  locked and marked Premium while the switch says Lite, with two rows of its own after *Clear history*:
+  locked and marked Premium while the switch says Lite, with two rows of its own after its last, *About* (§15.4):
   *Edition* and *Measurements*. *Line sample* (#43), the full history walk and the 5,000-byte
   storage probe are gone (owner, 2026-12-04, #15): their questions are answered, and the build
   needed their memory for the recorder (§16.11). So, since #78, are the line's fit on the face

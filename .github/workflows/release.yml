@@ -182,6 +182,10 @@ jobs:
       # fails the job rather than attaching a misnamed bundle. HOME, because the image keeps the device
       # definitions in root's home while a container job runs with
       # HOME=/github/home, and monkeyc finds them by expanding ~.
+      #
+      # The bundle's About page shows the build stamp make export writes (#66): it
+      # must be this release's version and the tagged commit, without -dirty, never
+      # the Unknown fallbacks. build.yml checks the same on every push.
       - name: Export the store bundle
         shell: bash
         env:
@@ -190,8 +194,15 @@ jobs:
           BUNDLE_APP: ${{ matrix.app }}
           BUNDLE_VERSION: ${{ matrix.version }}
         run: |
+          rm -rf "$EDITION/resources-stamp"
           make export EDITION="$EDITION" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/developer_key
           ls -l "export/$BUNDLE_APP-$BUNDLE_VERSION.iq"
+          commit=$(git -c safe.directory="$PWD" rev-parse HEAD | cut -c1-7)
+          stamp="$EDITION/resources-stamp/strings/stamp.xml"
+          grep -qxF "    <string id=\"AppVersion\">$BUNDLE_VERSION</string>" "$stamp" &&
+            grep -qxF "    <string id=\"AppCommit\">$commit</string>" "$stamp" || {
+            echo "::error::make export did not stamp version $BUNDLE_VERSION and commit $commit (#66)"
+            cat "$stamp" || true; exit 1; }
 
       # if: always(), so a failed export does not leave the key behind for
       # whatever steps this job grows later. The container goes away with the job

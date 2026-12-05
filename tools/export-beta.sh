@@ -19,12 +19,17 @@
 # then moved to its upload path, so that an interrupted run leaves nothing there. Beside it goes
 # <bundle>.txt (export/HeartrateTimeDev-0.1.0-beta.txt), recording the commit the beta was built
 # from, -dirty when the tree had uncommitted changes, which are warned about but not refused: a
-# beta of work in progress is a legitimate trial. Matrix Time stamps its commit into Premium's
-# .prg for an About entry instead; this face has none yet.
+# beta of work in progress is a legitimate trial.
+#
+# The same commit is in the build, on its About page (#66): make writes the stamp, STAMP
+# (dev/resources-stamp/strings/stamp.xml), before it runs this, and passes the commit it stamped as
+# APP_COMMIT. The stamp is gitignored, so the copy lacks it; it is copied in, after checking that it
+# carries this commit and APP_VERSION, so that the beta never shows Unknown or another build's.
 #
 # Usage, through the Makefile:
 #   SDK_BIN=... DEV_KEY=... MANIFEST=manifest-dev.xml APP=HeartrateTimeDev BETA_ID=<uuid> \
-#   APP_VERSION=0.1.0 JUNGLES="monkey.jungle;dev.jungle" EXPORT_OPTS="-e -r -w" \
+#   APP_VERSION=0.1.0 APP_COMMIT=<commit> STAMP=dev/resources-stamp/strings/stamp.xml \
+#   JUNGLES="monkey.jungle;dev.jungle" EXPORT_OPTS="-e -r -w" \
 #   tools/export-beta.sh export/HeartrateTimeDev-0.1.0-beta.iq
 set -eu
 cd "$(dirname "$0")/.."
@@ -48,6 +53,8 @@ rm -f "$output" "$record"
 : "${APP:?APP is not set}"
 : "${BETA_ID:?BETA_ID is not set}"
 : "${APP_VERSION:?APP_VERSION is not set}"
+: "${APP_COMMIT:?APP_COMMIT is not set; run this through \"make beta\"}"
+: "${STAMP:?STAMP is not set; run this through \"make beta\"}"
 : "${JUNGLES:?JUNGLES is not set}"
 : "${EXPORT_OPTS:?EXPORT_OPTS is not set}"
 
@@ -90,6 +97,12 @@ if [ -n "$(git -c safe.directory="$PWD" status --porcelain 2> /dev/null)" ]; the
     echo "WARNING: the tree has uncommitted changes, which go into the beta; it is recorded as $commit." >&2
     git -c safe.directory="$PWD" status --short >&2
 fi
+test "$commit" = "$APP_COMMIT" ||
+    { echo "make stamped commit $APP_COMMIT, but the tree is at $commit: run make beta again" >&2; exit 1; }
+test -f "$STAMP" || { echo "No build stamp at $STAMP: run this through \"make beta\"" >&2; exit 1; }
+grep -qxF "    <string id=\"AppVersion\">$APP_VERSION</string>" "$STAMP" &&
+    grep -qxF "    <string id=\"AppCommit\">$commit</string>" "$STAMP" ||
+    { echo "The build stamp $STAMP is not of version $APP_VERSION and commit $commit" >&2; exit 1; }
 
 # The bundle is checked by reading its manifest back out, and an .iq is a 7-zip archive, which
 # libarchive's tar reads: macOS's tar is bsdtar; on Linux, install bsdtar (Debian and Ubuntu:
@@ -113,6 +126,8 @@ git -c safe.directory="$PWD" ls-files -z --cached --others --exclude-standard |
     tar --null -T - -cf - | tar -xf - -C "$copy"
 
 manifest_id --replace "$BETA_ID" "$MANIFEST" > "$copy/$MANIFEST"
+mkdir -p "$copy/$(dirname "$STAMP")"
+cp "$STAMP" "$copy/$STAMP"
 test "$(manifest_id "$copy/$MANIFEST")" = "$BETA_ID" ||
     { echo "Could not put the beta id into the copy of $MANIFEST" >&2; exit 1; }
 diff "$MANIFEST" "$copy/$MANIFEST" | grep -c '^[<>]' | grep -qx 2 ||

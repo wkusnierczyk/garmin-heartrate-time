@@ -139,6 +139,7 @@ as on the watch; a sideloaded face has none there.
 | Date | On, Off | On | off |
 | Record history | On, Off | On | yes |
 | Clear history | asks *Clear history?* on the watch; a switch in the phone app | | yes |
+| About | on the watch only: a page with the version, the build and the font's credit | | yes |
 
 * **Lite** has the same menu: a setting it does not offer is a row like the others, not dimmed (the
   watch's menu cannot dim a row), with the value Lite uses under its name followed by `· Premium`
@@ -156,6 +157,10 @@ as on the watch; a sideloaded face has none there.
   deleted at the face's next run.
 * **Not working yet**: the range arc and its ends (#56). Its settings are stored, and take effect when
   it lands.
+* **About**, the menu's last row (*Credits* under it), is no setting: it opens a page with the version
+  installed on the watch, the build (the commit it was made from) and the credit of the typeface with
+  its copyright notice and licence. Up and down, or a swipe, scroll it a line at a time; back returns
+  to the menu. It is on the watch only, in both editions.
 * The 12 or 24 hour format is the watch's own setting, not the face's.
 
 ## Devices
@@ -195,7 +200,8 @@ watch's own, in the watch's fonts):
   time and always-on, Medium for everything else, under the SIL Open Font License 1.1
   ([`resources/fonts/OFL-SairaSemiCondensed.txt`](resources/fonts/OFL-SairaSemiCondensed.txt)). The
   licence reserves the name "Saira", so the face's bitmap conversions of it are named Heartrate Semi
-  Condensed ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)).
+  Condensed ([The bitmaps' name](docs/fonts.md#the-bitmaps-name)). The credit, with the font's
+  copyright notice, is also on the watch: the settings menu's *About* page.
 
 > The development of Garmin watch faces motivated the implementation of two useful tools:
 > * A TTF to FNT+PNG converter ([`ttf2bmp`](https://github.com/wkusnierczyk/ttf2bmp)).  

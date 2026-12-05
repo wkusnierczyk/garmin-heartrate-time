@@ -58,4 +58,28 @@
     <!-- What the watch asks before it clears the history (§17.2). -->
     <string id="ClearHistoryAsk">Clear history?</string>
 
+    <!-- The menu's last row and the page it opens (DESIGN.md §15.4; owner, 2026-12-05, #66): the
+         version and the build, then the typeface's credit, which puts the font's copyright notice
+         in the build itself (the SIL Open Font License's condition 2). The copyright line is the
+         first line of resources/fonts/OFL-SairaSemiCondensed.txt, word for word, with a full stop.
+         Loaded only while the page is open. -->
+    <string id="AboutTitle">About</string>
+    <string id="AboutSubLabel">Credits</string>
+    <string id="AboutVersion">Version</string>
+    <string id="AboutBuild">Build</string>
+    <string id="AboutFont">Font</string>
+    <string id="AboutFontName">Saira Semi Condensed</string>
+    <string id="AboutCopyright">Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".</string>
+    <string id="AboutModified">Drawn here as Heartrate Semi Condensed, a modified version.</string>
+    <string id="AboutLicence">Licence</string>
+    <string id="AboutLicenceName">SIL Open Font License 1.1</string>
+    <string id="AboutLicenceLink">openfontlicense.org</string>
+
+    <!-- The version and the commit the About page shows: fallbacks, for a build that does not go
+         through make. make writes the real ones into <edition>/resources-stamp/ before every build,
+         which each edition's jungle puts after this directory, so that they replace these (see
+         STAMP in the Makefile). -->
+    <string id="AppVersion">Unknown</string>
+    <string id="AppCommit">Unknown</string>
+
 </resources>

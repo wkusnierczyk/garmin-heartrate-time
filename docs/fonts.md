@@ -40,14 +40,17 @@ their names, and this page and the README credit the design to Saira Semi Conden
 authors, which the FAQ welcomes as acknowledgement (FAQ 5.2: "The best way to
 acknowledge the source of the design is to thank the original authors"). In this repository the
 copyright notice and the licence go with the bitmaps unchanged, beside them in `resources/fonts/`. The
-store build, the `.prg` a watch installs, carries neither. The licence's condition 2 asks that each
-copy contain the notice and the licence, and OFL FAQ 1.20 that an app include them, mentioning an
-About box with a link as good practice. The owner chose the store description as the place for the
-credit (2026-12-04, #66): its last paragraph, in `store/lite/description.txt`, gives the copyright
-statement with the reserved name, says that the bitmaps are a modified version under the same
-licence, and links the licence's full text. Premium's description, written with Premium's first
-release, ends with the same paragraph. Whether the `.prg` itself also carries the notice, in an
-About entry of the settings, is the owner's to decide (#66).
+licence's condition 2 asks that each copy contain the notice and the licence, and OFL FAQ 1.20 that
+an app include them, mentioning an About box with a link as good practice. The owner chose the store
+description as the place for the credit (2026-12-04, #66): its last paragraph, in
+`store/lite/description.txt`, gives the copyright statement with the reserved name, says that the
+bitmaps are a modified version under the same licence, and links the licence's full text. Premium's
+description, written with Premium's first release, ends with the same paragraph. **The build carries
+the credit too** (owner, 2026-12-05, #66): the settings menu's last row, *About*, opens a page that,
+under the version and the build, gives *Font* Saira Semi Condensed, the licence's copyright line word
+for word, "Drawn here as Heartrate Semi Condensed, a modified version.", and *Licence* SIL Open Font
+License 1.1 with `openfontlicense.org`, in every edition (`design/DESIGN.md` §15.4). The licence's
+full text is not in the `.prg`; the page names it and where to read it.
 
 `make fonts` makes the name, nothing renames the files afterwards: the scaler reads a bitmap's TTF
 by the bitmap's name, and `ttf2bmp` names its files and the `face=` line after the TTF it reads, so

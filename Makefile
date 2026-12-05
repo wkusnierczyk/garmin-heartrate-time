@@ -97,6 +97,59 @@ ifneq ($(findstring environment,$(origin VERSION)),)
 endif
 EXPORT = $(EXPORT_DIR)/$(APP)-$(APP_VERSION).iq
 
+# The About page (DESIGN.md §15.4, #66) shows the version installed on the watch and the commit it
+# was built from, and an app cannot read either for itself: the SDK has no call that returns an
+# app's own version, and the manifest's version attribute never reaches the .prg. So every build
+# of every edition first writes both into a string resource, STAMP, which the edition's jungle
+# puts after its resources-base, so that its AppVersion and AppCommit replace the Unknown
+# fallbacks committed in resources/strings. The version is APP_VERSION, the edition's manifest's,
+# read as export reads it, so the manifest stays the one record of it; a manifest with none fails
+# the build. Each edition has its own directory, <edition>/resources-stamp, which no other
+# edition's jungle names; all three are gitignored, and make clean removes them. As Matrix Time
+# Premium's (wkusnierczyk/garmin-matrix-time#181; playbook, reference/settings.md).
+#
+# The commit rather than the day of the build, so that a build is a function of its commit: the
+# first seven hex digits of HEAD, cut rather than taken from git's --short, whose length grows
+# with the repository; with -dirty after it when the tree differs from that commit -- a tracked
+# file changed, or a new one git does not ignore -- so that a build of uncommitted work cannot pass
+# for the commit. safe.directory because CI's container jobs run as another user than the one
+# owning the checkout. Without git, or outside a repository, it is empty, and the build fails.
+#
+# APP_COMMIT can be given on the command line. So recipes read it from their environment, as
+# "$$APP_COMMIT", rather than spliced into the shell source, and check its shape with case, which
+# matches the whole value, so a quote or a second line is refused rather than run. make beta
+# passes it to tools/export-beta.sh, which builds in a copy of the tree with no stamp directory
+# (it is ignored) and checks that the stamp it copies there carries it. APP_VERSION can be spliced
+# in: it is override, and only ever digits and dots, or empty.
+#
+# The stamp is written to a temporary file and renamed into place, so that two recipes run in
+# parallel, make -j build export say, never let monkeyc read a half-written one; monkeyc ignores a
+# file that does not end in .xml in a resource directory.
+STAMP_DIR := $(EDITION)/resources-stamp
+STAMP := $(STAMP_DIR)/strings/stamp.xml
+STAMP_DIRS := lite/resources-stamp premium/resources-stamp dev/resources-stamp
+GIT := git -c safe.directory="$(CURDIR)"
+APP_COMMIT := $(shell commit=$$($(GIT) rev-parse HEAD 2>/dev/null | cut -c1-7); \
+  test -z "$$commit" || { test -z "$$($(GIT) status --porcelain 2>/dev/null)" && echo "$$commit" || \
+  echo "$$commit-dirty"; })
+export APP_COMMIT
+# Seven lower-case hex digits, spelt out: a range such as [a-f] matches capitals too in some
+# locales, macOS's among them.
+HEXDIGIT := [0123456789abcdef]
+HEX := $(HEXDIGIT)$(HEXDIGIT)$(HEXDIGIT)$(HEXDIGIT)$(HEXDIGIT)$(HEXDIGIT)$(HEXDIGIT)
+define stamp
+@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
+@test -n "$$APP_COMMIT" || { echo "No git commit to stamp into the About page: build from a git checkout."; exit 1; }
+@case "$$APP_COMMIT" in $(HEX) | $(HEX)-dirty) ;; *) \
+  echo "APP_COMMIT must be seven hex digits, with -dirty or not, not \"$$APP_COMMIT\"."; exit 1 ;; esac
+@mkdir -p $(dir $(STAMP)) && printf '%s\n' \
+  '<!-- Written by make before every build (#66); see STAMP in the Makefile. -->' \
+  '<resources>' \
+  '    <string id="AppVersion">$(APP_VERSION)</string>' \
+  "    <string id=\"AppCommit\">$$APP_COMMIT</string>" \
+  '</resources>' > $(STAMP).$$$$ && mv -f $(STAMP).$$$$ $(STAMP)
+endef
+
 # The store beta of the development build (#39): a separate Connect IQ app with an id of its own,
 # so that the development build, with its Lite/Premium switch and its settings, can be installed
 # from the store and its settings seen in the phone app. A bundle uploaded under another app's id
@@ -176,6 +229,7 @@ all: build
 build:
 	$(require_sdk)
 	$(require_key)
+	$(stamp)
 	@echo "Building $(EDITION) for $(DEVICE)..."
 	@$(MONKEYC) $(BUILD_FLAGS) -o $(OUTPUT)
 	@echo "Build complete: $(OUTPUT)"
@@ -205,6 +259,7 @@ run: build sim
 test:
 	$(require_sdk)
 	$(require_key)
+	$(stamp)
 	@echo "Running the $(EDITION) unit tests on $(DEVICE)..."
 	@$(MONKEYC) $(TEST_FLAGS) -o test_build.prg
 	@$(SUBMAKE) --no-print-directory sim
@@ -476,6 +531,7 @@ else
 	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
+	$(stamp)
 	@beta=$$(printf '%s' "$(BETA_ID)" | tr -d '-' | tr '[:upper:]' '[:lower:]'); \
 	  for m in manifest*.xml; do \
 	    id=$$(python3 tools/manifest_id.py --normal "$$m") || exit 1; \
@@ -517,8 +573,9 @@ else
 	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
+	$(stamp)
 	@SDK_BIN="$(SDK_BIN)" DEV_KEY="$(DEV_KEY)" MANIFEST="$(MANIFEST)" APP="$(APP)" BETA_ID="$(BETA_ID)" \
-	  APP_VERSION="$(APP_VERSION)" JUNGLES="$(JUNGLES)" EXPORT_OPTS="$(EXPORT_OPTS)" \
+	  APP_VERSION="$(APP_VERSION)" JUNGLES="$(JUNGLES)" EXPORT_OPTS="$(EXPORT_OPTS)" STAMP="$(STAMP)" \
 	  tools/export-beta.sh "$(BETA_EXPORT)"
 endif
 
@@ -765,9 +822,10 @@ check-icons:
 	@echo "Checking the icons' and the store covers' pixels against the renderer..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
 
-## Remove build output
+## Remove build output, and the About page's build stamps
 clean:
-	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ $(FONT_STAGE)/
+	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ $(FONT_STAGE)/ \
+	  $(STAMP_DIRS)
 	@echo "Clean complete."
 
 # The help is the "## " line above each target and ?= variable; tools/make-help.py

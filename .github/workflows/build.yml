@@ -271,15 +271,33 @@ jobs:
       # Deliberately no if: clause: a failure in the per-family build fails here
       # too, on the same cause, so the default -- skip once an earlier step has
       # failed -- reports the fault once.
+      #
+      # Each edition's build stamp, the version and commit its About page shows
+      # (#66), is removed first and looked for after. The steps above leave one
+      # behind, so without this an export that had stopped writing its own would
+      # pass here on that one -- and release.yml, which exports on a fresh
+      # checkout, would ship Unknown. AboutTest proves the stamp reaches a build;
+      # this proves export writes it: the manifest's version, and the commit
+      # checked out, without -dirty, since nothing before the export may change a
+      # tracked file or leave an untracked one that is not ignored.
       - name: Export the store bundle of each store edition
         shell: bash
         env:
           HOME: /root
         run: |
-          rm -rf export
+          rm -rf export lite/resources-stamp premium/resources-stamp
+          commit=$(git -c safe.directory="$PWD" rev-parse HEAD | cut -c1-7)
           for edition in lite premium; do
             echo "::group::export -- $edition"
             make export EDITION="$edition" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+            manifest=manifest.xml
+            test "$edition" = lite || manifest=manifest-$edition.xml
+            version=$(sed -nE 's/.*<iq:application[^>]* version="([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$manifest")
+            stamp=$edition/resources-stamp/strings/stamp.xml
+            grep -qxF "    <string id=\"AppVersion\">$version</string>" "$stamp" &&
+              grep -qxF "    <string id=\"AppCommit\">$commit</string>" "$stamp" || {
+              echo "::error::make export did not write $edition's build stamp, version $version and commit $commit (#66)"
+              cat "$stamp" || true; git -c safe.directory="$PWD" status --short; exit 1; }
             echo "::endgroup::"
           done
           ls -l export/HeartrateTime-*.iq export/HeartrateTimePremium-*.iq

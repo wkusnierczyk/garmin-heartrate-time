@@ -255,7 +255,8 @@ class SettingsMenuTest {
         return true;
     }
 
-    // The menu this build shows: the fifteen rows in order, of the kinds its edition gives them.
+    // The menu this build shows: the fifteen rows in order, of the kinds its edition gives them,
+    // then About (#66, AboutTest).
     (:test)
     static function theMenuHasTheRowsOfThisEdition(logger as Test.Logger) as Boolean {
         var menu = SettingsMenu.build();
@@ -272,7 +273,9 @@ class SettingsMenuTest {
                     MenuRows.locked(keys[i], premium), keys[i] + " marked Premium as the edition locks it");
             }
         }
-        Test.assertMessage(menu.getItem(keys.size()) == null, "no other row");
+        var about = menu.getItem(keys.size());
+        Test.assertMessage(about != null && About.ID.equals(about.getId()), "then About");
+        Test.assertMessage(menu.getItem(keys.size() + 1) == null, "no other row");
         SettingsMenu.close();
         Test.assertMessage(SettingsMenu.menu == null, "let go when closed");
         return true;
@@ -292,7 +295,8 @@ class SettingsMenuTest {
         return end != null && end.equals(tail);
     }
 
-    // Clear history opens a confirmation in every edition; no other row opens anything.
+    // Clear history opens a confirmation in every edition; no other setting's row opens anything
+    // (About's page: AboutTest).
     (:test)
     static function onlyClearHistoryAsks(logger as Test.Logger) as Boolean {
         var keys = MenuRows.keys();

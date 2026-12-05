@@ -7,10 +7,19 @@ export/
 *.prg
 *.prg.*
 
+# The About page's build stamps (#66), which make writes before every build of each edition and
+# make clean removes; see STAMP in the Makefile.
+/lite/resources-stamp/
+/premium/resources-stamp/
+/dev/resources-stamp/
+
 # monkeyc writes <prg>-settings.json beside a .prg once the app has settings (as in
 # wkusnierczyk/garmin-matrix-time#32).
 HeartrateTime*-settings.json
 test_build-settings.json
+# CI's builds of each edition for each family (.github/workflows/build.yml), with their
+# -settings.json, which would otherwise mark the export after them -dirty (#66).
+/bin/
 
 # make graphics' hero drafts, placed at random on every run. The published hero,
 # <App>Hero.png, is composed separately by an image model from make preview's frames, with

@@ -685,11 +685,11 @@ class Face extends WatchUi.WatchFace {
     function waited(reason as Number) as Void {
     }
 
-    // A view the settings open: the menu (WatchUi.Menu2); the development build adds its
-    // measurements page. Clear history's confirmation is no View to the type checker: under it
-    // the face goes by onHide.
+    // A view the settings open: the menu (WatchUi.Menu2) and the About page (#66); the development
+    // build adds its measurements page. Clear history's confirmation is no View to the type
+    // checker: under it the face goes by onHide.
     function settingsView(view as WatchUi.View) as Boolean {
-        return view instanceof WatchUi.Menu2;
+        return view instanceof WatchUi.Menu2 || view instanceof AboutView;
     }
 
     // The callbacks only keep the flag and ask for a redraw: onUpdate decides the scene.
