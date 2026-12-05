@@ -71,7 +71,9 @@ The menu is the watch's own, which cannot dim a row, so they are not dimmed; the
 selected (owner, 2026-12-03, #57). From 2026-12-03 to #82 the mark was an amber star at the right
 of the row, no text; on the watch the system's row with an icon drew its texts against the star, or
 with the star at the left put the texts after it larger than the other rows, and the watches' menu
-fonts have no star character, so the star went.
+fonts have no star character, so the star went. On the watch, *Distribution range*'s `Fixed, 40 to max HR · Premium` was
+too long and its mark fell off the screen, so its values became `40 to max HR` and `Adaptive`, on the
+watch and in the phone app alike (owner, 2026-12-05, #82).
 
 ## Considerations
 

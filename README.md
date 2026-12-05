@@ -128,7 +128,7 @@ as on the watch; a sideloaded face has none there.
 | Period | Hour, Day, Last 24 h, Week | Last 24 h | the last 24 hours |
 | Timeline theme | Bars, Curve | Bars | yes |
 | Distribution bands | 10 bpm, Zones | 10 bpm | yes |
-| Distribution range | Fixed, 40 to max HR; Adaptive | Fixed | fixed |
+| Distribution range | 40 to max HR; Adaptive | 40 to max HR | 40 to max HR |
 | Low/avg/high | On, Off | Off | always on |
 | Low/avg/high colours | On, Off | Off | off |
 | Layout | Plot in the centre, Plot as a gauge | Plot in the centre | follows the plot |

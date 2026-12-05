@@ -105,6 +105,9 @@ class SettingsMenuTest {
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.PERIOD)[2]) as String, "Last 24 h");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.COLOURS)[1]) as String, "Zones");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.RANGE_ARC_ENDS)[2]) as String, "Adaptive");
+        // Distribution range's values (owner, 2026-12-05, #82): "Fixed, " dropped, to fit with " · Premium".
+        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.DIST_RANGE)[0]) as String, "40 to max HR");
+        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.DIST_RANGE)[1]) as String, "Adaptive");
         Test.assertEqual(Application.loadResource(MenuRows.nameOf(Settings.INTERVAL_NAMES)) as String, "Interval names");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.INTERVAL_NAMES)[0]) as String, "Short");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.INTERVAL_NAMES)[1]) as String, "Long");
@@ -232,6 +235,8 @@ class SettingsMenuTest {
         var stored = SettingsTest.everythingOn();
         var item = SettingsMenu.itemFor(Settings.PERIOD, Settings.derive(stored, false), false);
         Test.assertMessage(shows(item, "Last 24 h · Premium"), "Lite's period, whatever is stored, marked");
+        item = SettingsMenu.itemFor(Settings.DIST_RANGE, Settings.derive(stored, false), false);
+        Test.assertMessage(shows(item, "40 to max HR · Premium"), "Lite's distribution range, marked");
         item = SettingsMenu.itemFor(Settings.THEME, Settings.derive(stored, false), false);
         Test.assertMessage(shows(item, "Curve"), "an open row unmarked");
         item = SettingsMenu.itemFor(Settings.CLEAR_HISTORY, Settings.derive(stored, false), false);

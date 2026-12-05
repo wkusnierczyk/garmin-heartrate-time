@@ -35,7 +35,7 @@
     <string id="ThemeBars">Bars</string>
     <string id="ThemeCurve">Curve</string>
     <string id="Bands10">10 bpm</string>
-    <string id="RangeFixed">Fixed, 40 to max HR</string>
+    <string id="RangeFixed">40 to max HR</string>
     <string id="LayoutCentre">Plot in the centre</string>
     <string id="LayoutGauge">Plot as a gauge</string>
     <string id="NamesShort">Short</string>

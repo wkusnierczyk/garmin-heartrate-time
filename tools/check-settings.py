@@ -98,7 +98,7 @@ def editions_of(row):
 
 def count_of(row):
     """A list's values in the table: '0 Hour, 1 Day, ...', each after its number, 0, 1, 2 and on
-    (a name may hold a number of its own: '0 Fixed, 40 to the maximum, 1 Adaptive')."""
+    (a name may hold a number of its own: '0 40 to max HR, 1 Adaptive')."""
     n = 0
     for v in re.findall(r'(?:^|, )(\d+) ', row['values']):
         n += int(v) == n

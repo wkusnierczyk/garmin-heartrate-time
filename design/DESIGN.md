@@ -1000,7 +1000,7 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `period` | Period | number | 0 Hour, 1 Day, 2 Last 24 h, 3 Week | 2 | Premium. Lite: 2 |
 | `theme` | Timeline theme | number | 0 Bars, 1 Curve | 0 | Lite, Premium |
 | `bands` | Distribution bands | number | 0 10 bpm, 1 Zones | 0 | Lite, Premium |
-| `distRange` | Distribution range | number | 0 Fixed, 40 to the maximum, 1 Adaptive | 0 | Premium. Lite: 0 |
+| `distRange` | Distribution range | number | 0 40 to max HR, 1 Adaptive | 0 | Premium. Lite: 0 |
 | `showStats` | Low/avg/high | boolean | on, off | off | Premium. Lite: on |
 | `statColours` | Low/avg/high colours | boolean | on, off | off | Premium. Lite: off |
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
@@ -1071,16 +1071,18 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a row's text may be 343 px
   wide (`simulator.json`, `menu2.items.stringWidths.basic`; every row is a plain `MenuItem` since
   #82), the name in `FONT_SMALL` and the value in `FONT_TINY`. Every name fits, the widest
-  *Low/avg/high colours* (332). A locked row's value carries ` · Premium` (151 px), and measured in
-  the simulator (`SettingsMenuTest.theLockedRowsTextsAreMeasured`) three of the values Lite shows
-  then exceed 343 px: `Fixed, 40 to max HR · Premium` (425, *Distribution range*), `Plot in the
-  centre · Premium` (389) and `Plot as a gauge · Premium` (363, *Layout*). The rest fit, the widest
-  `40 to 190 · Premium` (280). The other products' widths, worked out from their device definitions
-  (§15.3), overrun on most of them too. How the watch shortens a value is **[measure]** (§20, row
-  14); nothing is renamed until the owner has seen it.
+  *Low/avg/high colours* (332). A locked row's value carries ` · Premium` (151 px). Measured in the
+  simulator (`SettingsMenuTest.theLockedRowsTextsAreMeasured`), `Fixed, 40 to max HR · Premium` was
+  425 px; on the watch its mark fell off the screen, so *Distribution range*'s values became
+  `40 to max HR` and `Adaptive` (owner, 2026-12-05, #82, a change the phone's list shares):
+  `40 to max HR · Premium` is 335 px. *Layout*'s `Plot in the centre · Premium` (389) and `Plot as a
+  gauge · Premium` (363) exceed 343 px by the simulator's figures, yet on the watch the owner found
+  only *Distribution range* too long (2026-12-05); they are not renamed. The rest fit, the widest
+  `40 to 190 · Premium` (280). The other products' widths, worked out from their device definitions,
+  are in §15.3. How the watch shortens a value is **[measure]** (§20, row 14).
 - The values' names are the phone's: one string per value in `resources/strings/strings.xml`, shared
-  by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s first reads
-  `Fixed, 40 to max HR`, and a switch reads `On` or `Off`.
+  by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s read `40 to max HR`
+  and `Adaptive` (`Fixed, 40 to max HR` until 2026-12-05, #82), and a switch reads `On` or `Off`.
 - **As built (#18, #57, #82)**: `source/SettingsMenu.mc` (the menu, its rows, a locked row's
   mark and the delegates) and `source/utils/MenuRows.mc` (which rows, their values, what select
   writes, what Lite locks). The mark is the strings `LockedValue` (`$1$ · Premium`) and `Locked`
@@ -1127,25 +1129,31 @@ The store covers' gold star (`docs/graphics.md`) is not the menu's and stays.
 
 **Fit.** The value line is the row's sub-label, in the device's sub-label font, within the plain
 row's width (`simulator.json`, `menu2.items.stringWidths.basic`, and `menu2.items.item.subLabelFont`).
-On the epix Pro (Gen 2) 47 mm (343 px, `FONT_TINY`) three values Lite shows overrun (§15.2): `Fixed,
-40 to max HR · Premium` (425), `Plot in the centre · Premium` (389) and `Plot as a gauge · Premium`
-(363). On the fēnix 7X (231 px) the same three overrun (310, 282, 265); `40 to 190 · Premium` (207)
-and the rest fit. Worked out for the 69 products from their device definitions (the bitmap fonts'
-glyph advances, which give the epix's simulator figures exactly; the TrueType fonts estimated at
-their stated size and density, at the default font scale), `Fixed, 40 to max HR · Premium` overruns
-on 60 of them, `Plot in the centre · Premium` on 55 and `Plot as a gauge · Premium` on 47. All fit on
-nine: the approach S70 47 mm, D2 Air X10, Descent Mk3 51 mm, epix Pro (Gen 2) 51 mm, Venu 2, 2 Plus,
-2S and 3, and the fēnix 7, whose definition gives its row 1,211 px, most likely a slip (the fēnix 7
-Pro's is 211, against which it overruns too). Without the mark every value Lite shows fits every
+On the epix Pro (Gen 2) 47 mm (343 px, `FONT_TINY`), `Fixed, 40 to max HR · Premium` was 425 px, and on
+the watch its mark fell off the screen. **The owner's decision (2026-12-05, #82)**: *Distribution
+range*'s values become `40 to max HR` and `Adaptive`, on the watch and on the phone, which share the
+strings. Now `40 to max HR · Premium` is 335 px on the epix (8 to spare) and 245 on the fēnix 7X,
+whose row is 231; `Adaptive · Premium` is 273 and 197, and Lite never shows it. *Layout*'s `Plot in
+the centre · Premium` (389) and `Plot as a gauge · Premium` (363) exceed the epix's 343 px by these
+figures, but the owner saw only *Distribution range* too long on the watch; on the fēnix 7X they are
+282 and 265. `40 to 190 · Premium` (280 on the epix, 207 on the fēnix 7X) and the rest fit. Worked out
+for the 69 products from their device definitions (the bitmap fonts' glyph advances, which give the
+epix's simulator figures exactly; the TrueType fonts estimated at their stated size and density, at
+the default font scale): `40 to max HR · Premium` overruns on 30 (60 before the change), 10 of them
+by the bitmap fonts (the approach S50, fēnix 7 Pro and 7X Pro with and without Wi-Fi, fēnix 7X,
+Forerunner 255, 255 Music and 955, Instinct Crossover AMOLED) and 20 by the estimates, most by under
+3 % (up to 14 %); `Adaptive · Premium` on none; `Plot in the centre · Premium` on 55 and `Plot as a
+gauge · Premium` on 47. The fēnix 7's definition gives its row 1,211 px, most likely a slip (the fēnix
+7 Pro's is 211). Without the mark every value Lite shows fits every
 product. **Names overrun too**, in the device's label font (`menu2.items.item.labelFont`), in both
 editions and before #82 as well: every name fits the epix Pro (Gen 2) 47 mm, but *Low/avg/high
 colours* is 242 px against the fēnix 7X's 231 (the fēnix 7X Pro's too), and overruns on 12 products
-by their bitmap fonts' advances (the fēnix 7 Pro, 7X and 7X Pro, each with and without Wi-Fi, the
-Forerunner 255 and 255 Music, the Venu Sq 2 and Sq 2 Music, the approach S50, the Instinct Crossover
+by their bitmap fonts' advances (the fēnix 7 Pro and 7X Pro, each with and without Wi-Fi, the fēnix
+7X, the Forerunner 255 and 255 Music, the Venu Sq 2 and Sq 2 Music, the approach S50, the Instinct Crossover
 AMOLED and the vívoactive 5); the TrueType estimates put it over on 28 more, most of them by 0.3 to
 4 %, inside the estimate's error. No other name overruns anywhere. How the watch shortens a name or
-a value too long (cut, ellipsis, scrolled when focused) is **[measure]** (§20, row 14); nothing is
-renamed until the owner has seen it.
+a value too long (cut, ellipsis, scrolled when focused) is **[measure]** (§20, row 14); nothing else
+is renamed until the owner has seen it.
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi
@@ -2179,7 +2187,7 @@ table says what each result decides here.
 | 11 | **Can a `setValue()` be torn?** Write a 372 B page in a loop, every byte the same counter, and force the watch off while it writes, 20 times; after each restart the page must be whole and of one value, or absent. A count of zero does not prove it cannot happen: the page's check stays. | M12 | Nothing is removed if it passes; a checksum is added if it fails in a way the two copies miss. |
 | 12 | Whether the service can read `Application.Properties`; **when a property set by the face becomes visible to the service** (at the call, or only after `onStop()`); when one set on the phone reaches the face and the service, with the face running and not. | this document | R13; `"q"` and `"w"` (§17.4). |
 | 13 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
-| 14 | How the watch shortens a locked row's value that overruns with ` · Premium` (`Fixed, 40 to max HR · Premium`, *Layout*'s two) and a name too long (*Low/avg/high colours* on the fēnix 7X; §15.2, §15.3), and whether a confirmation can be pushed from the menu: open. The star's side, asked here before, was answered (#82): the star of an `IconMenuItem` could not stand at the row's right with the texts left-aligned at the normal size, either alignment seen on the watch and rejected; the star went (owner, 2026-12-05). (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
+| 14 | How the watch shortens a locked row's value that overruns with ` · Premium` (*Layout*'s two by the simulator's figures, `40 to max HR · Premium` on the fēnix 7X; *Distribution range*'s `Fixed, 40 to max HR · Premium` lost its mark off the epix's screen and was renamed, owner, 2026-12-05, #82) and a name too long (*Low/avg/high colours* on the fēnix 7X; §15.2, §15.3), and whether a confirmation can be pushed from the menu: open. The star's side, asked here before, was answered (#82): the star of an `IconMenuItem` could not stand at the row's right with the texts left-aligned at the normal size, either alignment seen on the watch and rejected; the star went (owner, 2026-12-05). (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
 | 15 | Whether `onHide()` or `onStop()` is called when the face is left, so that `"m"` is written and the lease released. | this document | How often a start has to rebuild (§16.7). |
 
 Not the development build's:
