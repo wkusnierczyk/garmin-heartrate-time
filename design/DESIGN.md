@@ -2082,9 +2082,9 @@ property to what `"w"` says and keeps `"w"`: the watch's setting was never saved
 
 - `Activity.getActivityInfo()` and `Application.Storage` need none **[doc]**.
 - **Never declared**: `Communications`, `PushNotification`, `BluetoothLowEnergy`, `Ant`, `Sensor`,
-  `Positioning`. `make check` reads both manifests and fails on any permission outside the three
-  above.
-- The two manifests differ in the application id and the version only.
+  `Positioning`. `make check` reads the three manifests and fails on any permission outside the
+  three above (`make check-manifests`, #86).
+- The three manifests differ in the application id and the version only.
 - The SDK's permission table leaves `SensorHistory` unmarked for watch faces while its tooling
   allows it; it is taken as allowed **[assumed]**, **[measure]** (§20, check A).
 

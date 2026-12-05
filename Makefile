@@ -519,8 +519,9 @@ else
 endif
 
 # The three manifests duplicate the product list, and everything else but the application
-# id and version. Checked rather than generated, as in Matrix Time. Pure Python, no SDK.
-## Check that the three manifests agree
+# id and version. Checked rather than generated, as in Matrix Time. Each may declare only the
+# three permissions of DESIGN.md §18, which docs/privacy.md promises (#86). Pure Python, no SDK.
+## Check that the three manifests agree, with only the face's three permissions
 check-manifests:
 	@echo "Checking the manifests against each other..."
 	@python3 tools/check-manifests.py --beta-id "$(BETA_ID)"
