@@ -40,8 +40,12 @@ their names, and this page and the README credit the design to Saira Semi Conden
 authors, which the FAQ welcomes as acknowledgement (FAQ 5.2: "The best way to
 acknowledge the source of the design is to thank the original authors"). In this repository the
 copyright notice and the licence go with the bitmaps unchanged, beside them in `resources/fonts/`. The
-store build, the `.prg` a watch installs, carries neither; giving the credit where the face's users
-can see it is #66.
+store build, the `.prg` a watch installs, carries neither, so the credit goes where the face's users
+see it, as OFL FAQ 1.20 asks of an app: the last paragraph of the store description,
+`store/lite/description.txt`, gives the copyright statement with the reserved name, says that the
+bitmaps are a modified version under the same licence, and links the licence's text (owner,
+2026-12-04, #66). Premium's description, written with its first release, ends with the same
+paragraph.
 
 `make fonts` makes the name, nothing renames the files afterwards: the scaler reads a bitmap's TTF
 by the bitmap's name, and `ttf2bmp` names its files and the `face=` line after the TTF it reads, so
