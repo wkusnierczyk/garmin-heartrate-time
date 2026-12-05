@@ -223,7 +223,8 @@ module DevRec {
         if (s.rebuilds != loggedRebuilds && !s.rebuilding()) {
             loggedRebuilds = s.rebuilds;
             System.println("HRT rec rebuild #" + s.rebuilds + ": " + s.rebuildSteps + " steps, " + s.rebuildMs
-                + " ms, slowest step " + s.stepMsMax + " ms; used " + System.getSystemStats().usedMemory);
+                + " ms, slowest step " + s.stepMsMax + " ms, waited " + s.waits + " for memory; used "
+                + System.getSystemStats().usedMemory);
         }
     }
 

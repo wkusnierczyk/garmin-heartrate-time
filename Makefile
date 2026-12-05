@@ -166,7 +166,7 @@ EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
-        check-store check-capture check-capture-day check-release test-release test-checks test-sideload check-settings check-garmin-graphics-generator \
+        check-store check-capture check-capture-day check-dev-screens check-release test-release test-checks test-sideload check-settings check-garmin-graphics-generator \
         install-garmin-graphics-generator graphics preview icons check-icons clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
@@ -612,8 +612,16 @@ check-capture-day:
 	@echo "Checking the capture build's day..."
 	@python3 tools/make-graphics.py --check-day
 
-## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the capture day, the tests of the release and id checks and of sideload's device log, and the help
-check: check-manifests check-fonts check-settings check-dev-leak check-capture-day test-release test-checks test-sideload check-help
+# The measurements page's screens are data (#78): tools/dev-screens.py writes them, from the
+# collectors' enums, into dev/resources-base/jsonData/screens.xml; this checks the file is what it
+# writes. Pure Python, no SDK.
+## Check that the measurements page's screens are what tools/dev-screens.py writes
+check-dev-screens:
+	@echo "Checking the measurements page's screens..."
+	@python3 tools/dev-screens.py --check
+
+## Run the consistency checks: the manifests, the fonts, the settings, the store builds, the capture day, the measurements page's screens, the tests of the release and id checks and of sideload's device log, and the help
+check: check-manifests check-fonts check-settings check-dev-leak check-capture-day check-dev-screens test-release test-checks test-sideload check-help
 
 # The store and README images (#21), captured by garmin-graphics-generator: the Connect IQ
 # simulator in a container under Xvfb, so Docker and nothing else -- no desktop simulator,

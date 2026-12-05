@@ -1,5 +1,6 @@
 using Toybox.Graphics;
 using Toybox.Math;
+using Toybox.System;
 using Toybox.Time;
 using Toybox.Time.Gregorian;
 
@@ -38,43 +39,8 @@ module DevText {
         return "not run";
     }
 
-    function probe(value as Number) as String {
-        switch (value) {
-            case DevStats.PROBE_OK: return "ok";
-            case DevStats.PROBE_WRITE_THREW: return "SET!";
-            case DevStats.PROBE_READ_THREW: return "GET!";
-            case DevStats.PROBE_WRONG_TYPE: return "TYPE";
-            case DevStats.PROBE_DIFFERENT: return "DIFF";
-        }
-        return "-";
-    }
-
-    // Hist.compare's code: same, none (no overlap), ? (not known), or diff with what
-    // differs: n the number of samples, i the invalid ones, v the values.
-    function agreement(value as Number) as String {
-        if (value == Hist.SAME) {
-            return "same";
-        }
-        if (value == Hist.NO_OVERLAP) {
-            return "none";
-        }
-        if (value < Hist.DIFFERENT) {
-            return "?";
-        }
-        var differs = value - Hist.DIFFERENT;
-        return "diff "
-            + (((differs & Hist.COUNT) != 0) ? "n" : "")
-            + (((differs & Hist.INVALID_COUNT) != 0) ? "i" : "")
-            + (((differs & Hist.VALUES) != 0) ? "v" : "");
-    }
-
     function signed(value as Number) as String {
         return ((value >= 0) ? "+" : "") + value;
-    }
-
-    // A figure, or - for none.
-    function figure(value as Number) as String {
-        return (value == DevCalls.NONE || value < 0) ? "-" : value.toString();
     }
 
     // The age of a timestamp at `now`, in minutes, or - for none.
@@ -105,7 +71,6 @@ module DevText {
     function summaryLine(h as Array<Number>, slot as Number, tag as String) as String {
         var at = slot * Hist.SIZE;
         var now = h[at + Hist.TIME];
-        var before = h[at + Hist.MEM_BEFORE];
         return tag + " " + clock(now)
             + " " + h[at + Hist.N]
             + " " + minutesAgo(now, h[at + Hist.OLDEST])
@@ -117,10 +82,6 @@ module DevText {
             + " gaps=" + h[at + Hist.GAPS] + " short=" + h[at + Hist.SHORT] + " back=" + h[at + Hist.BACKWARDS]
             + " at=" + clock(h[at + Hist.MAX_GAP_AT])
             + " lo=" + h[at + Hist.LOW] + " hi=" + h[at + Hist.HIGH] + " sum=" + h[at + Hist.SUM]
-            + " it=" + figure(h[at + Hist.IT_MIN]) + "/" + figure(h[at + Hist.IT_MAX])
-            + "/" + minutesAgo(now, h[at + Hist.IT_OLDEST])
-            + " mem=" + before + signed(h[at + Hist.MEM_ITERATOR] - before)
-            + signed(h[at + Hist.MEM_PEAK] - before) + signed(h[at + Hist.MEM_AFTER] - before)
             + " ms=" + h[at + Hist.MS];
     }
 
@@ -128,8 +89,11 @@ module DevText {
 
 
 // The measurements page: what each of its screens says, as lines of text, and where the
-// lines go. The first line of a screen is its title. Pure but for the clock conversions,
-// so that a test can read every screen and check that it fits.
+// lines go. The first line of a screen is its title. Only the screen shown is laid out, from the
+// collectors and from what that screen read for itself (DevScreen), never every screen at once;
+// and what the screens say is data, a resource per screen that tools/dev-screens.py writes, read
+// for the screen shown, not code held all day (#78: about 6 KB). Pure but for the clock
+// conversions and screen 7's free memory now, so that a test can read every screen and check it.
 module DevPages {
 
     enum {
@@ -142,232 +106,154 @@ module DevPages {
     const MAX_LINES = 8;
     const FONT = Graphics.FONT_XTINY;
 
-    // No line is longer than about 20 characters with a day's figures: the smallest font is
-    // wide on some products (a Venu Sq 2 has room for 22).
-    function lines(page as Number, s as DevStats) as Array<String> {
-        var out = [] as Array<String>;
-        var title = (page + 1) + "/" + COUNT + " ";
-        var c = s.counters;
-        switch (page) {
-            case CALLS:
-                out.add(title + "Calls");
-                callLines(out, s, "cur", DevStats.CALL_CURRENT);
-                callLines(out, s, "SH", DevStats.CALL_SENSOR);
-                callLines(out, s, "AM", DevStats.CALL_MONITOR);
-                out.add("faults " + c[DevStats.FAULTS] + " @" + DevText.clock(c[DevStats.FAULT_TIME]));
-                out.add(DevText.head((s.error.length() > 0) ? s.error : "no error", 20));
-                break;
-            case SENSOR:
-                out.add(title + "History SH");
-                historyLines(out, s.history, Hist.SENSOR, "");
-                break;
-            case MONITOR:
-                out.add(title + "History AM");
-                historyLines(out, s.history, Hist.MONITOR, " S=A " + DevText.agreement(c[DevStats.AGREE]));
-                break;
-            case MINUTES:
-                out.add(title + "Minutes/hour");
-                for (var row = 0; row < 8; row++) {
-                    var line = (row * 3).format("%02d");
-                    for (var k = 0; k < 3; k++) {
-                        var hour = row * 3 + k;
-                        line += " " + s.minutes.all[hour] + "/" + s.minutes.asleep[hour];
-                    }
-                    out.add(line);
-                }
-                break;
-            case DISPLAY:
-                out.add(title + "Display");
-                out.add("upd " + c[DevStats.UPDATES] + " a " + c[DevStats.UPDATES_ASLEEP]);
-                out.add("hi " + c[DevStats.MODE_HIGH] + " lo " + c[DevStats.MODE_LOW]);
-                out.add("off " + c[DevStats.MODE_OFF] + " oth " + c[DevStats.MODE_OTHER] + " no " + c[DevStats.MODE_NONE]);
-                out.add("awake not hi " + c[DevStats.LAG]);
-                out.add("sleep " + c[DevStats.SLEEPS] + " @" + DevText.clock(c[DevStats.SLEEP_TIME]));
-                out.add("wake " + c[DevStats.WAKES] + " @" + DevText.clock(c[DevStats.WAKE_TIME]));
-                out.add("show " + c[DevStats.SHOWS] + " @" + DevText.clock(c[DevStats.SHOW_TIME]));
-                out.add("hide " + c[DevStats.HIDES] + " @" + DevText.clock(c[DevStats.HIDE_TIME]));
-                break;
-            case LOW_POWER:
-                out.add(title + "Low-power HR");
-                var m = s.match;
-                out.add("v" + c[DevStats.LOW_VALUE] + " n" + c[DevStats.LOW_NULL]
-                    + " @" + DevText.clock(m[m.size() - 1]));
-                out.add("-2 " + matchLine(m, LowReads.MINUS_2));
-                out.add("-1 " + matchLine(m, LowReads.MINUS_1));
-                out.add(" 0 " + matchLine(m, LowReads.ZERO));
-                out.add("+1 " + matchLine(m, LowReads.PLUS_1));
-                var w = s.matchWake();
-                out.add("wk " + m[w + DevStats.WAKE_N] + " d" + DevText.mean(m[w + DevStats.WAKE_SUM], m[w + DevStats.WAKE_N])
-                    + " " + m[w + DevStats.WAKE_LOW] + "/" + m[w + DevStats.WAKE_HIGH]);
-                for (var p = 0; p < 2; p++) {
-                    var at = s.matchPairs() + p * LowReads.PAIR_SIZE;
-                    if (m[at] > 0) {
-                        out.add(m[at + LowReads.PAIR_VALUE] + " " + m[at + LowReads.PAIR_MINUS_2]
-                            + "/" + m[at + LowReads.PAIR_MINUS_1] + "/" + m[at + LowReads.PAIR_ZERO]
-                            + "/" + m[at + LowReads.PAIR_PLUS_1]);
-                    }
-                }
-                break;
-            case STARTS:
-                out.add(title + "Starts, mem");
-                out.add("start " + c[DevStats.STARTS] + " stop " + c[DevStats.STOPS]);
-                out.add("stop " + DevText.stamp(c[DevStats.STOP_TIME]));
-                var n = s.starts.size();
-                for (var i = (n > 2) ? n - 2 : 0; i < n; i++) {
-                    out.add("start " + DevText.stamp(s.starts[i]));
-                }
-                out.add("u " + c[DevStats.MEM_USED] + " mx " + c[DevStats.MEM_USED_MAX]);
-                out.add("f " + c[DevStats.MEM_FREE] + " mn " + c[DevStats.MEM_FREE_MIN]);
-                out.add("total " + c[DevStats.MEM_TOTAL] + " @" + DevText.clock(c[DevStats.MEM_TIME]));
-                break;
-            case SAVES:
-                out.add(title + "Saves");
-                out.add("saves " + c[DevStats.SAVES] + " fail " + c[DevStats.SAVE_FAILS]);
-                out.add("took " + c[DevStats.SAVE_MS] + "ms max " + c[DevStats.SAVE_MS_MAX]);
-                out.add("last " + DevText.stamp(c[DevStats.SAVE_TIME]));
-                out.add("bad " + c[DevStats.SAVES_FAILED] + " skip " + c[DevStats.SAVE_SKIPS]);
-                out.add("bad @" + DevText.stamp(c[DevStats.SAVE_FAIL_TIME]));
-                out.add("changed " + c[DevStats.STORAGE_CHANGED] + " @" + DevText.clock(c[DevStats.STORAGE_CHANGED_TIME]));
-                out.add("bg data " + c[DevStats.BACKGROUND_DATA] + " @" + DevText.clock(c[DevStats.BACKGROUND_DATA_TIME]));
-                out.add("reset " + DevText.stamp(c[DevStats.RESET_TIME]));
-                break;
-            case SERVICE:
-                out.add(title + "Service, last");
-                var runs = s.service;
-                var r = runs.size() - DevKeys.RUN_SIZE;
-                if (r < 0) {
-                    out.add("no run yet");
-                    out.add("reg " + c[DevStats.REGISTER_CODE] + " @" + DevText.clock(c[DevStats.REGISTER_TIME]));
-                    break;
-                }
-                out.add("#" + runs[r + DevKeys.RUN_SEQ] + " @" + DevText.clock(runs[r + DevKeys.RUN_TIME])
-                    + " stage " + runs[r + DevKeys.RUN_STAGE]);
-                out.add("late " + late(runs[r + DevKeys.RUN_LATE]) + " ev " + late(runs[r + DevKeys.RUN_EVENT_AGE]));
-                out.add("cur " + DevText.code(runs[r + DevKeys.RUN_CURRENT]));
-                out.add("SH " + DevText.code(runs[r + DevKeys.RUN_SENSOR]) + " n" + runs[r + DevKeys.RUN_SENSOR_N]);
-                out.add("AM " + DevText.code(runs[r + DevKeys.RUN_MONITOR]) + " n" + runs[r + DevKeys.RUN_MONITOR_N]);
-                out.add("u " + runs[r + DevKeys.RUN_USED] + " f " + runs[r + DevKeys.RUN_FREE]);
-                out.add("st " + runs[r + DevKeys.RUN_STORE] + " pr " + runs[r + DevKeys.RUN_PROPERTIES]
-                    + " " + runs[r + DevKeys.RUN_MS] + "ms");
-                out.add("face key " + late(runs[r + DevKeys.RUN_FACE_AGE]) + " old");
-                break;
-            case RUNS:
-                out.add(title + "Service runs");
-                out.add("reg " + c[DevStats.REGISTER_CODE] + " @" + DevText.clock(c[DevStats.REGISTER_TIME])
-                    + " n " + c[DevStats.SERVICE_SEEN]);
-                out.add("seen " + late(c[DevStats.SERVICE_DELAY]) + " max " + c[DevStats.SERVICE_DELAY_MAX]);
-                var all = s.service;
-                var count = all.size() / DevKeys.RUN_SIZE;
-                for (var j = (count > 5) ? count - 5 : 0; j < count; j++) {
-                    var q = j * DevKeys.RUN_SIZE;
-                    out.add(DevText.clock(all[q + DevKeys.RUN_TIME]) + " " + late(all[q + DevKeys.RUN_LATE])
-                        + " " + all[q + DevKeys.RUN_SENSOR_N] + "/" + all[q + DevKeys.RUN_MONITOR_N]);
-                }
-                if (s.serviceError.length() > 0) {
-                    out.add(DevText.head(s.serviceError, 20));
-                }
-                break;
-            case PROBES:
-                out.add(title + "Probes");
-                var pr = s.probes;
-                out.add("372 " + probeLine(pr, DevStats.PAGE_CODE));
-                out.add("m " + DevText.signed(pr[DevStats.PAGE_WRITE_MEM]) + " " + DevText.signed(pr[DevStats.PAGE_READ_MEM]));
-                out.add("lease " + probeLine(pr, DevStats.LEASE_CODE));
-                out.add("wd try " + pr[DevStats.WATCHDOG_TRYING] + " ok " + pr[DevStats.WATCHDOG_PASSED]
-                    + " n" + pr[DevStats.WATCHDOG_SAMPLES]);
-                out.add("wd @" + DevText.stamp(pr[DevStats.WATCHDOG_TIME]));
-                break;
-            case DEPTH:
-                out.add(title + "Depth");
-                out.add("dep " + DevText.code(c[DevStats.DEPTH_CODE]) + " @" + DevText.clock(c[DevStats.DEPTH_TIME]));
-                out.add("old " + DevText.minutesAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_OLDEST])
-                    + " new " + DevText.secondsAgo(c[DevStats.DEPTH_TIME], c[DevStats.DEPTH_NEWEST]));
-                out.add("m " + DevText.signed(c[DevStats.DEPTH_MEMORY]));
-                break;
-            case RECORDER:
-                // The face's recorder (#15): its runs, the last one's read, its writes and the
-                // memory around them, retention, and the rebuilds of the plot data.
-                out.add(title + "Recorder");
-                var rf = s.recorder;
-                out.add("run " + rf[DevRec.RUNS] + " @" + DevText.clock(rf[DevRec.LAST_RUN]) + " g" + rf[DevRec.GAVE_WAY]);
-                out.add(DevRec.outcome(rf[DevRec.OUTCOME]) + " " + rf[DevRec.RUN_MS] + "ms lag " + rf[DevRec.LAG]);
-                out.add("rd " + rf[DevRec.ASKED] + "/" + rf[DevRec.WALKED] + " pl " + rf[DevRec.PLACED]);
-                out.add("mx " + rf[DevRec.MOST_WALKED] + " t " + rf[DevRec.ERASURE_COUNT]);
-                out.add("wr " + rf[DevRec.WRITES] + " " + rf[DevRec.WRITE_MS] + "ms mx " + rf[DevRec.WRITE_MS_MAX]);
-                out.add("fr " + rf[DevRec.FREE] + " mn " + rf[DevRec.FREE_MIN]);
-                out.add("sk " + rf[DevRec.SKIPPED] + " er " + rf[DevRec.ERASURES] + " sw " + rf[DevRec.SWEEPS]);
-                out.add("rb " + rf[DevRec.REBUILDS] + " u" + rf[DevRec.REBUILD_STEPS] + " " + rf[DevRec.REBUILD_MS] + "/"
-                    + rf[DevRec.STEP_MS_MAX] + "ms");
-                break;
-            case STORE:
-                // What the store holds, read when the page was shown, and the service's recorder.
-                out.add(title + "Store");
-                var st = s.stored;
-                out.add("pg " + st[DevRec.PAGES] + " " + (st[DevRec.PAGES] * Page.SIZE) + "B bad " + st[DevRec.OTHER]);
-                out.add("min " + st[DevRec.MINUTES] + " " + DevRec.flag(st[DevRec.OLDEST]) + "-"
-                    + DevRec.flag(st[DevRec.NEWEST]) + "m");
-                out.add("k " + DevRec.floor(st[DevRec.KEEP]) + " c " + DevRec.floor(st[DevRec.COPY]));
-                out.add("o " + DevRec.floor(st[DevRec.OFF_SINCE]) + " q" + DevRec.flag(st[DevRec.CLEARED]) + " w"
-                    + DevRec.flag(st[DevRec.WATCH]) + " d" + DevRec.flag(st[DevRec.DENSE]) + " v"
-                    + DevRec.flag(st[DevRec.VERSION]));
-                var sr = s.serviceRecorder;
-                out.add("bg " + DevText.clock(sr[DevRecService.TIME]) + " " + DevRec.outcome(sr[DevRecService.OUTCOME])
-                    + " " + sr[DevRecService.MS]);
-                out.add("bg rd " + sr[DevRecService.ASKED] + "/" + sr[DevRecService.WALKED] + " pl " + sr[DevRecService.PLACED]);
-                out.add("bg wr " + sr[DevRecService.WRITTEN] + " er " + sr[DevRecService.ERASED] + " sk "
-                    + sr[DevRecService.SKIPPED]);
-                out.add("bg fr " + sr[DevRecService.FREE_MIN] + " " + sr[DevRecService.WRITE_MS] + "ms");
-                break;
-            case SUMMARIES:
-                out.add(title + "Summaries");
-                for (var k = 0; k < s.lines.size() && k < MAX_LINES; k++) {
-                    out.add(DevText.head(s.lines[k], 19));
-                }
-                if (s.lines.size() == 0) {
-                    out.add("none yet");
-                }
-                break;
+    // The screens' resources, in the order above (tools/dev-screens.py writes them).
+    function resource(page as Number) as ResourceId {
+        return [Rez.JsonData.DevScreen1, Rez.JsonData.DevScreen2, Rez.JsonData.DevScreen3, Rez.JsonData.DevScreen4,
+            Rez.JsonData.DevScreen5, Rez.JsonData.DevScreen6, Rez.JsonData.DevScreen7, Rez.JsonData.DevScreen8,
+            Rez.JsonData.DevScreen9, Rez.JsonData.DevScreen10, Rez.JsonData.DevScreen11, Rez.JsonData.DevScreen12,
+            Rez.JsonData.DevScreen13, Rez.JsonData.DevScreen14, Rez.JsonData.DevScreen15][page] as ResourceId;
+    }
+
+    // What a screen's lines are made of (tools/dev-screens.py, which checks these against its own and
+    // says how a line is written): a figure is fmt * 100000 + src * 1000 + index, an index from 500 on
+    // counting from the end.
+    enum {
+        F_NUM, F_CLOCK, F_STAMP, F_CODE, F_SIGNED, F_MIN_AGO, F_SEC_AGO, F_MEAN, F_OUTCOME, F_FLOOR, F_FLAG,
+        F_LATE, F_TEXT, F_PAGE_BYTES, F_FREE
+    }
+    enum {
+        S_COUNTERS, S_CALLS, S_HISTORY, S_MATCH, S_PROBES, S_ALL, S_ASLEEP, S_STARTS, S_NUMBERS, S_MORE,
+        S_ERROR, S_SCREEN_TEXT, S_LINES
+    }
+    // A line's guard, a figure of format GUARD + kind: the line is shown only when the figure is above
+    // 0, or its source empty.
+    enum { G_POSITIVE, G_EMPTY }
+    const GUARD = 98;
+
+    // The screen's title, numbered, then each of its lines that has its figures. No line is longer
+    // than about 20 characters with a day's figures: the smallest font is wide on some products (a
+    // Venu Sq 2 has room for 22).
+    function lines(page as Number, s as DevStats, screen as DevScreen) as Array<String> {
+        var spec = screen.spec;
+        var out = [(page + 1) + "/" + COUNT + " " + spec[0]] as Array<String>;
+        for (var i = 1; i < spec.size(); i++) {
+            var text = line(spec[i], s, screen);
+            if (text != null) {
+                out.add(text);
+            }
         }
         return out;
     }
 
-    // Two lines a call: how it last ended and when, then how often it gave a value (v),
-    // worked and gave none (n), and failed (f).
-    function callLines(out as Array<String>, s as DevStats, name as String, call as Number) as Void {
-        var at = call * DevStats.CALL_SIZE;
-        out.add(name + " " + DevText.code(s.calls[at + DevStats.CALL_CODE])
-            + " @" + DevText.clock(s.calls[at + DevStats.CALL_TIME]));
-        out.add("v" + s.calls[at + DevStats.CALL_VALUE] + " n" + s.calls[at + DevStats.CALL_NO_VALUE]
-            + " f" + s.calls[at + DevStats.CALL_FAILED]);
+    // One line, its text with each figure between bars written out, or null when a figure is
+    // missing or its guard says no.
+    function line(spec as String, s as DevStats, screen as DevScreen) as String? {
+        var text = "";
+        var rest = spec;
+        var figure = false;
+        // The first figure of a format of two, waiting for the second.
+        var first = null as Number?;
+        var firstFmt = 0;
+        while (true) {
+            var bar = rest.find("|");
+            var part = (bar == null) ? rest : rest.substring(0, bar) as String;
+            if (!figure) {
+                text += part;
+            } else {
+                var code = part.toNumber() as Number;
+                var fmt = code / 100000;
+                var v = (fmt == F_TEXT || fmt == F_FREE) ? 0 : figureOf(code, s, screen);
+                if (fmt >= GUARD) {
+                    var shown = (fmt - GUARD == G_EMPTY) ? size(source(code, s, screen)) == 0 : v > 0;
+                    if (!shown) {
+                        return null;
+                    }
+                } else if (v == MISSING) {
+                    return null;
+                } else if (first != null) {
+                    text += (firstFmt == F_MEAN) ? DevText.mean(first, v)
+                        : ((firstFmt == F_MIN_AGO) ? DevText.minutesAgo(v, first) : DevText.secondsAgo(v, first));
+                    first = null;
+                } else if (fmt == F_MEAN || fmt == F_MIN_AGO || fmt == F_SEC_AGO) {
+                    first = v;
+                    firstFmt = fmt;
+                } else if (fmt == F_TEXT) {
+                    var from = source(code, s, screen);
+                    var t = (from instanceof Lang.String) ? from : at(from, code);
+                    if (!(t instanceof Lang.String) || t.length() == 0) {
+                        return null;
+                    }
+                    text += DevText.head(t, 20);
+                } else if (fmt == F_FREE) {
+                    text += System.getSystemStats().freeMemory;
+                } else {
+                    text += format(fmt, v);
+                }
+            }
+            if (bar == null) {
+                return text;
+            }
+            rest = rest.substring(bar + 1, rest.length()) as String;
+            figure = !figure;
+        }
+        return text;
     }
 
-    function historyLines(out as Array<String>, h as Array<Number>, slot as Number, extra as String) as Void {
-        var at = slot * Hist.SIZE;
-        var now = h[at + Hist.TIME];
-        var before = h[at + Hist.MEM_BEFORE];
-        out.add(DevText.code(h[at + Hist.CODE]) + extra);
-        out.add("n" + h[at + Hist.N] + " nw" + h[at + Hist.NO_WHEN] + " inv" + h[at + Hist.INVALID]);
-        out.add("old " + DevText.minutesAgo(now, h[at + Hist.OLDEST]) + " new " + DevText.secondsAgo(now, h[at + Hist.NEWEST]));
-        out.add("med " + h[at + Hist.MEDIAN] + " max " + h[at + Hist.MAX_GAP]);
-        out.add("min " + h[at + Hist.MIN_GAP] + " g" + h[at + Hist.GAPS] + " s" + h[at + Hist.SHORT]);
-        out.add(h[at + Hist.LOW] + "-" + h[at + Hist.HIGH]
-            + " it " + DevText.figure(h[at + Hist.IT_MIN]) + "-" + DevText.figure(h[at + Hist.IT_MAX]));
-        out.add("m " + DevText.signed(h[at + Hist.MEM_ITERATOR] - before)
-            + " " + DevText.signed(h[at + Hist.MEM_PEAK] - before)
-            + " " + DevText.signed(h[at + Hist.MEM_AFTER] - before));
-        out.add(h[at + Hist.MS] + "ms @" + DevText.clock(now));
+    function format(fmt as Number, v as Number) as String {
+        switch (fmt) {
+            case F_CLOCK: return DevText.clock(v);
+            case F_STAMP: return DevText.stamp(v);
+            case F_CODE: return DevText.code(v);
+            case F_SIGNED: return DevText.signed(v);
+            case F_OUTCOME: return DevRec.outcome(v);
+            case F_FLOOR: return DevRec.floor(v);
+            case F_FLAG: return DevRec.flag(v);
+            case F_LATE: return (v == DevCalls.NONE) ? "-" : DevText.signed(v);
+            case F_PAGE_BYTES: return (v * Page.SIZE).toString();
+        }
+        return v.toString();
     }
 
-    function matchLine(m as Array<Number>, at as Number) as String {
-        return m[at] + " d" + DevText.mean(m[at + 1], m[at]) + " =" + m[at + 2];
+    // Where a figure is read from.
+    function source(code as Number, s as DevStats, screen as DevScreen) as Array<Number> or Array<String> or String {
+        switch ((code / 1000) % 100) {
+            case S_COUNTERS: return s.counters;
+            case S_CALLS: return s.calls;
+            case S_HISTORY: return s.history;
+            case S_MATCH: return s.match;
+            case S_PROBES: return s.probes;
+            case S_ALL: return s.minutes.all;
+            case S_ASLEEP: return s.minutes.asleep;
+            case S_STARTS: return s.starts;
+            case S_NUMBERS: return screen.numbers;
+            case S_MORE: return screen.more;
+            case S_ERROR: return s.error;
+            case S_SCREEN_TEXT: return screen.text;
+        }
+        return s.lines;
     }
 
-    function probeLine(probes as Array<Number>, at as Number) as String {
-        return DevText.probe(probes[at]) + " w" + probes[at + 1] + " r" + probes[at + 2];
+    function size(from as Array<Number> or Array<String> or String) as Number {
+        return (from instanceof Lang.String) ? from.length() : from.size();
     }
 
-    function late(seconds as Number) as String {
-        return (seconds == DevCalls.NONE) ? "-" : DevText.signed(seconds);
+    // The element a figure names, or null past either end.
+    function at(from as Array<Number> or Array<String>, code as Number) as Number or String or Null {
+        var i = code % 1000;
+        if (i >= 500) {
+            i = from.size() - (1000 - i);
+        }
+        return (i >= 0 && i < from.size()) ? from[i] : null;
+    }
+
+    // What figureOf answers for a figure that is missing: no figure is this.
+    const MISSING = -99998;
+
+    // A figure's number, or MISSING.
+    function figureOf(code as Number, s as DevStats, screen as DevScreen) as Number {
+        var from = source(code, s, screen);
+        var v = (from instanceof Lang.Array) ? at(from, code) : null;
+        return (v instanceof Lang.Number) ? v : MISSING;
     }
 
     // ---- Where the lines go ----

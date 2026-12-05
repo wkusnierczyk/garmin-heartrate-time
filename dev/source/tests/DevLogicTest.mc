@@ -4,7 +4,7 @@ import Toybox.Lang;
 
 
 // The pure parts of the development build's collectors: the interval statistics, the
-// history walk and the comparison of the two calls, the minute counters and check E.
+// history walk, the minute counters and check E.
 (:test)
 class DevLogicTest {
 
@@ -65,10 +65,6 @@ class DevLogicTest {
         Test.assertEqualMessage(walk.low, 60, "lowest valid value");
         Test.assertEqualMessage(walk.high, 99, "highest valid value, the untimed one included");
         Test.assertMessage(walk.lastHadValue, "the newest sample had a value");
-        Test.assertEqualMessage(walk.headCount, Hist.HEAD, "the first four timed samples are kept");
-        Test.assertEqualMessage(walk.headTimes[3], t0 + 180, "with their times");
-        Test.assertEqualMessage(walk.headValues[3], 63, "and values");
-        Test.assertEqualMessage(walk.inN, 0, "nothing is in bounds that were not set");
         // The window starts at the second sample's minute: 61, 62, 63, none (invalid), 65, 66.
         Test.assertEqualMessage(window[0], 61, "the window's first minute");
         Test.assertEqualMessage(times[0], t0 + 60, "with the sample's time");
@@ -86,73 +82,6 @@ class DevLogicTest {
         back.add(900, null);
         Test.assertEqualMessage(back.backwards, 1, "a sample older than the one before is counted, not measured");
         Test.assertMessage(!back.lastHadValue, "the newest sample had no value");
-        return true;
-    }
-
-    // A walk of `count` samples a minute apart from `first` (epoch seconds), sample i worth
-    // 60 + (its minute modulo 50), every tenth minute invalid; `wrong` is added to one value.
-    static function walkOf(first as Number, count as Number, lower as Number, upper as Number, wrong as Number) as HistoryWalk {
-        var walk = new HistoryWalk(IntervalStats.create());
-        walk.bound(lower, upper);
-        for (var i = 0; i < count; i++) {
-            var when = first + i * 60;
-            var minute = when / 60;
-            var value = 60 + minute % 50 + ((i == count / 2) ? wrong : 0);
-            walk.add(when, (minute % 10 == 0) ? null : value);
-        }
-        return walk;
-    }
-
-    // The second walk is taken later: it may hold newer samples and have lost the oldest.
-    // The two are compared over what both cover.
-    (:test)
-    static function theTwoCallsAreComparedOverTheirOverlap(logger as Test.Logger) as Boolean {
-        var t0 = 6000000;
-        var first = walkOf(t0, 360, 0, 0, 0);
-        var upper = first.newest;
-
-        var same = Hist.compare(first, walkOf(t0, 360, t0, upper, 0));
-        Test.assertEqualMessage(same[0], Hist.SAME, "the same samples");
-        Test.assertEqualMessage(same[1], 360, "all of them compared");
-
-        // One minute later: the second walk starts and ends one sample on.
-        var shifted = Hist.compare(first, walkOf(t0 + 60, 360, t0, upper, 0));
-        Test.assertEqualMessage(shifted[0], Hist.SAME, "a walk one sample later agrees over the overlap");
-        Test.assertEqualMessage(shifted[1], 359, "which is one sample shorter");
-        // Three later, the dropped head including an invalid sample (minute t0 / 60 is a tenth).
-        var three = Hist.compare(first, walkOf(t0 + 180, 360, t0, upper, 0));
-        Test.assertEqualMessage(three[0], Hist.SAME, "three samples later still agrees");
-        Test.assertEqualMessage(three[1], 357, "over three fewer");
-
-        var wrong = Hist.compare(first, walkOf(t0 + 60, 360, t0, upper, 7));
-        Test.assertEqualMessage(wrong[0], Hist.DIFFERENT + Hist.VALUES, "another value in the overlap differs, in the values");
-        var fewer = Hist.compare(first, walkOf(t0 + 120, 300, t0, upper, 0));
-        Test.assertMessage(fewer[0] >= Hist.DIFFERENT && ((fewer[0] - Hist.DIFFERENT) & Hist.COUNT) != 0,
-            "fewer samples in the overlap differs, in the count");
-
-        var far = Hist.compare(first, walkOf(t0 + 600, 360, t0, upper, 0));
-        Test.assertEqualMessage(far[0], Hist.NO_OVERLAP, "more of the first is out of reach than its head keeps");
-        var apart = Hist.compare(first, walkOf(t0 + 400 * 60, 360, t0, upper, 0));
-        Test.assertEqualMessage(apart[0], Hist.NO_OVERLAP, "nothing in common");
-        Test.assertEqualMessage(Hist.compare(first, new HistoryWalk(IntervalStats.create()))[0], Hist.NO_OVERLAP,
-            "an empty walk");
-
-        // Samples without a time cannot be placed: the whole walks are compared.
-        var untimed = new HistoryWalk(IntervalStats.create());
-        var other = new HistoryWalk(IntervalStats.create());
-        for (var i = 0; i < 5; i++) {
-            untimed.add(null, 70 + i);
-            other.add(t0 + i * 60, 70 + i);
-        }
-        Test.assertEqualMessage(Hist.compare(other, untimed)[0], Hist.SAME, "untimed samples compare by count and values");
-        untimed.add(null, null);
-        Test.assertEqualMessage(Hist.compare(other, untimed)[0], Hist.DIFFERENT + Hist.COUNT + Hist.INVALID_COUNT,
-            "and say how they differ");
-
-        Test.assertEqualMessage(DevText.agreement(Hist.SAME), "same", "as the page says it");
-        Test.assertEqualMessage(DevText.agreement(Hist.DIFFERENT + Hist.COUNT + Hist.VALUES), "diff nv", "with what differs");
-        Test.assertEqualMessage(DevText.agreement(Hist.NO_OVERLAP), "none", "or no overlap");
-        Test.assertEqualMessage(DevText.agreement(Hist.UNKNOWN), "?", "or not known");
         return true;
     }
 

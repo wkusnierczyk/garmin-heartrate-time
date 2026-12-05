@@ -4,11 +4,15 @@ import Toybox.Lang;
 
 
 // The fit of the line the owner settled on (Saira Semi Condensed, the time at 52 px at 416, AM/PM
-// and BPM under it, #43): the face's label and the log say whether the widest line the watch's 12-
-// or 24-hour setting can draw stays inside its room in both layouts. No overrun is acceptable
-// (owner, 2026-12-03). The Line sample that drew that widest line on the face is gone (owner,
-// 2026-12-04, #15: the memory it took); tools/check-font-config.py works the fit out for every
-// family from the bitmaps.
+// and BPM under it, #43): whether the widest line the watch's 12- or 24-hour setting can draw stays
+// inside its room in both layouts. No overrun is acceptable (owner, 2026-12-03). The Line sample
+// that drew that widest line on the face is gone (owner, 2026-12-04, #15: the memory it took), and
+// so, since the line fits both layouts on the watch (2026-12-04, 8 px to spare in each), is the
+// face's check of it at every change of the settings, with its label "· wide" and its log lines
+// (#78: the memory). The arithmetic stays, beside the tests that alone use it (:test), which
+// measure the fit with the real fonts (DevLineTest), and for tools/check-font-config.py, which reads
+// MARGIN and PAD here and works the fit out for every family from the bitmaps.
+(:test)
 module DevLine {
 
     // The room (the mock's fit, DESIGN.md §6.2): in the centre layout the round screen less

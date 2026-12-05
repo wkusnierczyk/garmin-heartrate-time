@@ -75,6 +75,53 @@ class RecorderSourceTest {
         return agrees(s, NOW, "at start");
     }
 
+    // #78: short of free memory, a rebuild does not start: it waits, an update at a time, with the
+    // plot empty, and starts once there is room. A face started with a period it cannot afford
+    // waits rather than stopping.
+    (:test)
+    static function aRebuildWaitsForMemory(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        var window = Period.window(Period.LAST_24H, NOW, 0, 0);
+        s.freeBytes = RecorderSource.REBUILD_FREE - 1;
+        for (var i = 0; i < 5; i++) {
+            tick(s, NOW);
+        }
+        Test.assertEqualMessage(s.rebuilds, 0, "no rebuild started");
+        Test.assertMessage(s.waits >= 3, "it waited, an update at a time: " + s.waits);
+        Test.assertMessage(s.plotData(window) == null && s.rebuilding(), "nothing drawn meanwhile");
+        s.freeBytes = 1000000;
+        var updates = settle(s, NOW, 20);
+        Test.assertEqualMessage(s.rebuilds, 1, "with room, it starts");
+        Test.assertMessage(updates < 20, "and ends");
+        return agrees(s, NOW, "after the wait");
+    }
+
+    // #78: a rebuild under way goes on through a hide (a glance at a widget), and is let go only when
+    // the settings view is about to be made (yieldMemory); then it starts again once the face
+    // updates, and ends with the plot data the store holds.
+    (:test)
+    static function aRebuildLetGoForTheSettingsStartsAgain(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        tick(s, NOW);
+        tick(s, NOW);
+        Test.assertMessage(s.rebuilding() && s.rebuilds == 1, "a rebuild under way");
+        s.hide();
+        settle(s, NOW, 20);
+        Test.assertEqualMessage(s.rebuilds, 1, "a hide does not start it over");
+        Test.assertMessage(agrees(s, NOW, "after a hide"), "and it ends as it would have");
+
+        s = new TestSource(NOW);
+        tick(s, NOW);
+        tick(s, NOW);
+        Test.assertMessage(s.rebuilding() && s.rebuilds == 1, "another, under way");
+        s.yieldMemory();
+        Test.assertMessage(s.rebuilding(), "let go for the settings: nothing to draw");
+        var updates = settle(s, NOW, 20);
+        Test.assertEqualMessage(s.rebuilds, 2, "it starts again at the next update");
+        Test.assertMessage(updates < 20 && !s.rebuilding(), "and ends");
+        return agrees(s, NOW, "after the settings");
+    }
+
     // A day and a half on screen, an update a minute: the plot data always agrees with the store, no
     // rebuild after the first, retention keeps the store to the edition's window.
     (:test)
@@ -479,6 +526,13 @@ class TestSource extends RecorderSource {
 
     function seconds(now as Number) as Number {
         return now * 60 + 30;
+    }
+
+    // The free memory the source sees: plenty, whatever the test runner has, unless a test sets less.
+    var freeBytes as Number = 1000000;
+
+    function free() as Number {
+        return freeBytes;
     }
 
 }

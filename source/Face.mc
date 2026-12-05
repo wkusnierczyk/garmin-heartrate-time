@@ -33,6 +33,21 @@ class Face extends WatchUi.WatchFace {
     // every one.
     private static var _stale as Boolean = true;
 
+    // Between onHide and onShow: under the settings menu, the development build's page, or another
+    // view (#78). See waiting().
+    private var _shown as Boolean = true;
+    // When WatchUi.getCurrentView() first named a view of the settings over the face since it was
+    // last shown (System.getTimer()), or null: waiting() trusts that signal for COVER_BOUND at most.
+    private var _coveredSince as Number? = null;
+
+    // How long, in milliseconds, a view of the settings named by WatchUi.getCurrentView() alone, with
+    // no onHide, holds the face (waiting): longer, and it is taken as stale, so that it can never keep
+    // the face from drawing. The rebuild's own floor (RecorderSource.REBUILD_FREE) still holds then.
+    static const COVER_BOUND = 120000;
+    // What decided waiting(), told to waited(): the face hidden; a settings view named on top; such a
+    // view named for longer than COVER_BOUND, so not waiting.
+    enum { WAIT_HIDDEN, WAIT_VIEW, WAIT_STALE }
+
     // Set between onEnterSleep and onExitSleep. It is one of two signals: Scene.choose
     // reads it together with the display mode, since on the epix Pro (Gen 2) the callbacks
     // lag behind the display.
@@ -159,6 +174,19 @@ class Face extends WatchUi.WatchFace {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
+        // Nothing while the settings are open over the face: no recorder run, no rebuild of the
+        // plot data for a setting just changed, no fonts loaded again, on top of the menu's memory
+        // (#78: on the watch a change of the period crashed the face with the menu open). It all
+        // follows at the first update once the face is shown again.
+        if (waiting()) {
+            return;
+        }
+        drawFace(dc);
+    }
+
+    // The update proper, once waiting() has said no: the development build's update calls it after
+    // its own check.
+    function drawFace(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
 
@@ -593,6 +621,8 @@ class Face extends WatchUi.WatchFace {
     // Shown again: the recorder runs at the next update, whatever the minute (§16.4).
     function onShow() as Void {
         WatchFace.onShow();
+        _shown = true;
+        _coveredSince = null;
         _plot.force();
     }
 
@@ -600,7 +630,66 @@ class Face extends WatchUi.WatchFace {
     // away (§16.4, step 0).
     function onHide() as Void {
         WatchFace.onHide();
+        _shown = false;
         Recording.hide();
+    }
+
+    // Whether the face waits rather than updates: while a settings view of this app is over it
+    // (#78). Either of two signals says so: onHide without onShow since; or WatchUi.getCurrentView()
+    // naming a view of the settings (settingsView) on top, in case the watch hides nothing, which the
+    // face trusts for COVER_BOUND after it first says so, and no longer: a stale answer must never
+    // keep the face from drawing. Each wait, and a stale answer, is told to waited().
+    function waiting() as Boolean {
+        if (!_shown) {
+            waited(WAIT_HIDDEN);
+            return true;
+        }
+        var top = topView();
+        if (top == null || top == self || !settingsView(top)) {
+            _coveredSince = null;
+            return false;
+        }
+        var now = timer();
+        var since = _coveredSince;
+        if (since == null) {
+            since = now;
+            _coveredSince = since;
+        }
+        if (now - since > COVER_BOUND) {
+            waited(WAIT_STALE);
+            return false;
+        }
+        waited(WAIT_VIEW);
+        return true;
+    }
+
+    // The view on top, as WatchUi.getCurrentView() names it, or null where it cannot. A test answers
+    // for the watch.
+    function topView() as WatchUi.View? {
+        if (WatchUi has :getCurrentView) {
+            try {
+                return WatchUi.getCurrentView()[0];
+            } catch (e) {
+            }
+        }
+        return null;
+    }
+
+    // The millisecond clock waiting() bounds its trust by. A test answers for it.
+    function timer() as Number {
+        return System.getTimer();
+    }
+
+    // What decided a wait (WAIT_HIDDEN, WAIT_VIEW) or an answer taken as stale (WAIT_STALE): nothing
+    // here; the development build counts them.
+    function waited(reason as Number) as Void {
+    }
+
+    // A view the settings open: the menu (WatchUi.Menu2); the development build adds its
+    // measurements page. Clear history's confirmation is no View to the type checker: under it
+    // the face goes by onHide.
+    function settingsView(view as WatchUi.View) as Boolean {
+        return view instanceof WatchUi.Menu2;
     }
 
     // The callbacks only keep the flag and ask for a redraw: onUpdate decides the scene.

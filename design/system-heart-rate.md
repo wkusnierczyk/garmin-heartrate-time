@@ -564,8 +564,10 @@ trip only stops the simulated app.
 > **Measured, 2026-12-04: not run. Not answered.** The development build's *Watchdog step*
 > (`docs/measurements.md`, step 9) is this check; screen 11 reads `wd try 0 ok 0 n0`, `wd @never`.
 > In the simulator (#33) a walk costs 170 to 190 instructions a sample and trips between 1,260 and
-> 1,350 samples on `epix2pro47mm`, so the step is expected to pass 2 walks of 360 and trip at 4
-> (`docs/measurements.md`, *What a walk costs*). What the watch shows so far is only a floor
+> 1,350 samples on `epix2pro47mm`, so the step was expected to pass 2 walks of 360 and trip at 4.
+> Since #78 the walk is cheaper (no memory readings, no head kept for the comparison of the two
+> calls): in the simulator the step passes 4 walks and trips at 8 (`docs/measurements.md`, *What a
+> walk costs*). What the watch shows so far is only a floor
 > **[measured]**: no trip in about 42 hours of 360-sample walks in the face, and the service walking
 > both calls, 720 samples, in one run.
 
