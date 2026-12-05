@@ -1920,21 +1920,20 @@ that note's recommended option C.
 
 ### 17.1 The statement, and what makes it true
 
-Nothing leaves the watch, in any edition: no network, no companion app, no analytics. **For the
-release** (issue #21, the README and the listing), the store description is to open with a plain
-statement, the README is to carry the full one, and a privacy page (`docs/privacy.md`) is to be
-given as the listing's privacy-policy URL. None of the three exists yet: this section is their
-specification, not a description of the repository. The wording is
-`design/user-data.md`'s, with these corrections from this design:
+Nothing leaves the watch, in any edition: no network, no companion app, no analytics. The full
+statement is [`docs/privacy.md`](../docs/privacy.md), *Your data*, which the README links and which
+is given as the listing's privacy-policy URL; the store description (`store/lite/description.txt`)
+opens with its short form, before the features (#21). The wording is `design/user-data.md`'s, with
+these corrections from this design:
 
 | The statement says | What keeps it true |
 |---|---|
 | The face records your heart rate on your watch. | §16: `Application.Storage` only. |
 | It reads the heart-rate history the watch already keeps and stores its own copy. | R1, §16.4. At installation it copies up to the last 6 hours. |
-| **Lite: for at most 24 hours. Premium: for at most 7 days.** Older readings are deleted automatically **while the face is your watch face**. | R4, R6. `design/user-data.md` proposes "at most 7 days" for every edition; Lite's figure is 24 hours. The clause on being the selected face is §16.5's consequence and must be in the wording: "If you switch to another watch face, what was recorded up to then stays on the watch until you switch back, clear it or uninstall." |
+| **Lite: for 24 hours. Premium: for 7 days.** Older readings are deleted automatically **while the face is your watch face**, within two hours. | R4, R6; the two hours are §16.5's bound between the service's runs, so the listing cannot say "at most" without it. `design/user-data.md` proposes "at most 7 days" for every edition; Lite's figure is 24 hours. The clause on being the selected face is §16.5's consequence and must be in the wording: "If you switch to another watch face, what was recorded up to then stays on the watch until you switch back, clear it or uninstall." |
 | Nothing is sent anywhere; the developer never receives your data. | The manifest declares none of `Communications`, `PushNotification`, `BluetoothLowEnergy`, `Ant`, and `make check` fails a build that does (§18). |
 | Your heart-rate zones are read from your Garmin profile and never stored. | §9.2. |
-| To erase the record, choose *Clear history*, or uninstall the face. To stop recording, turn *Record history* off: it stops from the next time the face runs. | §17.2, §17.3; "or uninstall" only once §20 has confirmed it. |
+| To erase the record, choose *Clear history*, or uninstall the face. To stop recording, turn *Record history* off: it stops from the next time the face runs. | §17.2, §17.3; "or uninstall" only once §20 has confirmed it, so `docs/privacy.md` and the listing leave it out until then (row 13 is not measured). |
 | Not a medical device; for information only. | Nothing in the face names a condition, a warning or a target. |
 
 Every sentence is a promise the build must keep: a change to §16 or §18 changes the statement in the

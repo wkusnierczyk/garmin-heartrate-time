@@ -58,9 +58,9 @@ while the face is shown, and every two hours from a background service while it 
 mode the watch does not draw the face at all, so the service is what records the night). What is
 older than the edition's longest period, 24 hours in Lite and a week in Premium, is erased, but only
 while this is the selected face. After installing, the plot starts with the six hours the watch
-holds. By design nothing leaves the watch: no network, no companion app, no analytics
-([`design/DESIGN.md`](design/DESIGN.md) §16, §17); the full data statement comes with the release
-(#21).
+holds. Nothing leaves the watch: no network, no companion app, no analytics. *Clear history* erases
+the record and *Record history* stops it. What is recorded, for how long, and why the store lists
+each permission: [Your data](docs/privacy.md).
 
 ## Editions
 
@@ -89,7 +89,7 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 ## Features
 
 <img src="store/lite/graphics/HeartrateTime1.png" align="right" width="200" alt="Heartrate Time at 10:08 AM, the last 24 hours as a gauge round the bezel, with the lowest, average and highest heart rate">
-<img src="store/premium/graphics/HeartrateTimePremium1.png" align="right" width="200" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the last 24 hours as bars in the centre">
+<img src="store/premium/graphics/HeartrateTimePremium1.png" align="right" width="200" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the last 24 hours as bars in the centre, with the lowest, average and highest heart rate">
 
 * **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52 px
   high on a 416 px screen. `AM` or `PM` under the time on a 12-hour watch, `BPM` under the heart rate.
@@ -251,6 +251,8 @@ Condensed's, by The Saira Project Authors ([The bitmaps' name](docs/fonts.md#the
 
 ## More
 
+* [Your data](docs/privacy.md): what the face records, where it stays, for how long, and how to
+  erase it.
 * [The face in detail](docs/features.md): every element, the plots, the layouts and always-on.
 * [Fonts](docs/fonts.md): the typeface, its licence, and every font's size on every screen.
 * [Development](docs/development.md): build, editions, the store bundle, the development build, CI,

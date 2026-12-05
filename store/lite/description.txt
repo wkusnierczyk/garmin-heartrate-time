@@ -1,0 +1,21 @@
+Heartrate Time records your heart rate on your watch and plots the last 24 hours: as a timeline round the bezel, or as the time spent in each heart-rate band.
+
+Your heart rate stays on your watch. The face reads the heart-rate history your watch already keeps and stores its own copy on the watch for 24 hours; older readings are deleted automatically, within two hours, while Heartrate Time is your watch face. If you switch to another face, what was recorded until then stays on the watch, untouched, until you switch back. Nothing is sent anywhere: the face has no internet access, no phone app and no analytics, and its developer never receives your data. To erase the record, choose Clear history in the face's settings; to stop recording, turn Record history off. Either takes effect the next time the face runs: at once while it is on screen, within two hours otherwise.
+
+Why the face asks for permissions: "Heart rate, barometer, temperature, and altitude history", to read your heart-rate history and nothing else from that list. "Run in the background when inactive", so that every two hours, while the watch is not showing the face (at night, for example), it copies the new readings into its record. "Your Garmin Connect fitness profile", for your maximum heart rate and heart-rate zones, which set the bands; they are kept in memory only, never stored.
+
+Heartrate Time is not a medical device. Its plots are for information only.
+
+The face shows the time, a heart and your current heart rate on one line. The heart takes the colour of your heart rate, from dim amber at rest to red at a high heart rate. Off the wrist the heart soon turns grey and the heart rate reads --.
+
+With the line, one of two plots of the last 24 hours, your choice:
+- The timeline, as a gauge round the bezel: one bar per quarter hour (or a curve, if you prefer), higher heart rates reaching further in, and a gap wherever the watch had no reading. Under the line, the period and the scale, as 24h ♥ 40–160.
+- The distribution, under the line: how long your heart rate spent in each band, the bands 10 bpm wide from 40 to your maximum heart rate, or your own heart-rate zones.
+
+With either plot, the lowest, average and highest heart rate of the last 24 hours.
+
+In always-on mode (AMOLED), the face shows the time and your heart rate, large and grey, through a checkerboard that swaps every minute to protect the screen. On MIP watches (such as the fēnix 7, the Enduro 3 and the Forerunner 955) the whole face stays on, updated once a minute when the wrist is down.
+
+After installing, the plot starts with the last six hours your watch holds, and fills up over the day.
+
+Every setting can be changed on the watch, from the face's Customize menu, as well as in the Connect IQ app. On the watch, the menu also lists the settings of Heartrate Time Premium, the paid edition, marked Premium.
