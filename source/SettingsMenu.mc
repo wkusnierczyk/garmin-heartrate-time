@@ -32,6 +32,7 @@ module SettingsMenu {
     var menu as SettingsMenuView? = null;
     // A 64-colour MIP screen, told as Face tells it (§10.3): the star's colour.
     var mip as Boolean = false;
+
     // The menu with the face's rows, their values up to date.
     function build() as SettingsMenuView {
         var m = new SettingsMenuView();
@@ -59,9 +60,9 @@ module SettingsMenu {
     function itemFor(key as String, drawn as Settings, premium as Boolean) as WatchUi.MenuItem {
         var name = Application.loadResource(MenuRows.nameOf(key)) as String;
         if (MenuRows.locked(key, premium)) {
-            // A star of its own for each row, never one shared: the system lays an icon out for its
-            // row, and with one star for every row the focused row's texts were drawn against the
-            // star instead of at the left (#82).
+            // A star of its own for each row, never one shared: with one star for every row, the
+            // watch drew the focused row's texts against the star instead of at the left (#82),
+            // likely because the system lays an icon out for its row.
             return new WatchUi.IconMenuItem(name, valueOf(key, drawn), key, new StarIcon(),
                 { :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_RIGHT });
         }

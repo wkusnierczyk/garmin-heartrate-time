@@ -252,18 +252,21 @@ free than the watch):
   shows. The build's code and data: 93,461 bytes before, 85,087 after (Lite and Premium: 56,557 and 57,180).
 - **Free with the plot drawn, at steady state**: 4,912 bytes before, 15,896 after; free before the
   recorder's write at the run after: 15,344 (the floor is 8,192).
-- **The settings menu**: about 7.2 KB (5.3 KB while its locked rows shared one star, which the watch
-  misdrew: #82). **The page**,
-  over the menu: 0.9 to 2.2 KB by screen, the most on screen 9 with eight service runs.
+- **The settings menu**: about 7.2 KB, as measured before its locked rows shared one star (5.3 KB
+  while they did, which the watch misdrew: #82). **The page**, over the menu: 0.9 to 2.2 KB by
+  screen, the most on screen 9 with eight service runs.
 - **The face waits under the settings** (`design/DESIGN.md` §15.2): no recorder run, no rebuild of
   the plot data and no collector runs while the menu or this page is open; a change made there takes
   effect once the menu is closed. A rebuild needs about 3 to 4 KB besides (least free between updates,
   as Premium: *Hour* 12,240, *Day* 9,072, *Week* 8,304, *Last 24 h* 8,936 in a build with the
   measuring code, which itself takes about 3.5 KB), and starts only with 8,192 bytes free.
 - `pg f` on screen 7 is the free memory with the menu and the page open: the figure to photograph.
-  Screen 9, with eight service runs, takes about 1.3 KB more than screen 7 (the simulator): on the
-  watch the free memory there is expected below the collectors' 8,192-byte floor for a save, so
-  leaving the page from screen 9 may skip a save (`skip` on screen 8 grows); it is made at the next.
+  Screen 9, with eight service runs, takes about 1.3 KB more than screen 7 (the simulator). With a
+  star per locked row again (#82, about 1.9 KB more than with one shared), the free memory on the
+  watch is expected below the collectors' 8,192-byte floor for a save on every screen of the page,
+  and likely at the save made when the menu opens and hides the face (about 7.2 KB free there).
+  So `skip` on screen 8 grows each time the menu opens or the page is left; nothing is lost, the
+  save is made at the next.
 
 ## What this cannot measure
 
