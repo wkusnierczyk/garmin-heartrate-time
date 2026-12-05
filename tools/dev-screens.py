@@ -278,7 +278,8 @@ def depth():
         ['m ', c('DEPTH_MEMORY', 'SIGNED')],
         # The updates the face waited through under the settings (#78), by what decided: hidden, a
         # settings view on top, and such a view taken as stale (not waited).
-        ['wait h', c('WAIT_HIDDEN'), ' v', c('WAIT_VIEW'), ' st', c('WAIT_STALE')],
+        ['wait h', c('WAIT_HIDDEN'), ' v', c('WAIT_VIEW')],
+        ['wait stale ', c('WAIT_STALE')],
     ]
 
 

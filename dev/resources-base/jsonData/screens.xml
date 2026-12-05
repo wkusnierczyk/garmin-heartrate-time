@@ -133,9 +133,10 @@
          dep {CODE COUNTERS[52]} @{CLOCK COUNTERS[56]}
          old {MIN_AGO COUNTERS[53]}{NUM COUNTERS[56]} new {SEC_AGO COUNTERS[54]}{NUM COUNTERS[56]}
          m {SIGNED COUNTERS[55]}
-         wait h{NUM COUNTERS[49]} v{NUM COUNTERS[50]} st{NUM COUNTERS[51]}
+         wait h{NUM COUNTERS[49]} v{NUM COUNTERS[50]}
+         wait stale {NUM COUNTERS[51]}
     -->
-    <jsonData id="DevScreen12">["Depth, waits","dep |300052| @|100056|","old |500053||56| new |600054||56|","m |400055|","wait h|49| v|50| st|51|"]</jsonData>
+    <jsonData id="DevScreen12">["Depth, waits","dep |300052| @|100056|","old |500053||56| new |600054||56|","m |400055|","wait h|49| v|50|","wait stale |51|"]</jsonData>
 
     <!-- 13 Summaries
          {TEXT LINES[0]}

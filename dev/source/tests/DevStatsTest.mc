@@ -216,7 +216,8 @@ class DevStatsTest {
         expect(DevPages.SUMMARIES, s, ["13/15 Summaries", "none yet"] as Array<String>);
         s.lines = ["S 10:00 360 359m i4"] as Array<String>;
         expect(DevPages.SUMMARIES, s, ["13/15 Summaries", "S 10:00 360 359m i4"] as Array<String>);
-        expect(DevPages.DEPTH, s, ["12/15 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0 st0"]
+        expect(DevPages.DEPTH, s, ["12/15 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0",
+            "wait stale 0"]
             as Array<String>);
         expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never"] as Array<String>);
 
