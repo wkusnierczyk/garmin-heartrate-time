@@ -100,8 +100,12 @@ class AboutTest {
 
     // On every family of DESIGN.md §3, the same, with this watch's fonts scaled to the family's
     // screen (a test can measure no other watch's fonts): the window, the column and the scrolling
-    // hold on every screen size and shape. This watch's fonts at their own size would not do: the
-    // epix's FONT_SMALL on a 260 px column is wider than any 260 px watch's.
+    // hold on every screen size and shape. Scaled with the screen, or less where this watch's
+    // FONT_XTINY takes more of its screen than the epix Pro (Gen 2) 47 mm's, 31 px of 416, the
+    // mock's reference. This watch's fonts at their own size would not do (the epix's FONT_SMALL on
+    // a 260 px column is wider than any 260 px watch's), nor scaled with the screen alone from the
+    // Venu Sq 2 (its FONT_XTINY is 39 px of 320, its column a rectangle's, and scaled to a round
+    // 260 px it makes openfontlicense.org wider than the column).
     (:test)
     static function thePageFitsEveryFamily(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
@@ -110,11 +114,16 @@ class AboutTest {
         }
         var settings = System.getDeviceSettings();
         var own = (settings.screenWidth < settings.screenHeight) ? settings.screenWidth : settings.screenHeight;
+        var xtiny = dc.getFontHeight(Graphics.FONT_XTINY);
+        var unit = 31.0 / 416 / xtiny;
+        if (unit > 1.0 / own) {
+            unit = 1.0 / own;
+        }
         var fams = families();
         for (var f = 0; f < fams.size(); f++) {
             var w = fams[f][0];
             var h = fams[f][1];
-            var scaled = new ScaledDc(dc, ((w < h) ? w : h).toFloat() / own);
+            var scaled = new ScaledDc(dc, ((w < h) ? w : h) * unit);
             checkFamily(scaled as Graphics.Dc, w, h, fams[f][2], logger);
         }
         return true;

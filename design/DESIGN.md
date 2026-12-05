@@ -1225,7 +1225,8 @@ build, as Matrix Time Premium's About page has them. Top to bottom:
   scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
   and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
   and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts (CI's four products,
-  four of the nine families) and on every family with those fonts scaled to it (no line wider than
+  four of the nine families) and on every family with those fonts scaled to it, no larger for the
+  screen than the epix's (no line wider than
   the column, every word kept, every line inside the circle while in the window), the drawing into a
   recorder, and the scrolling.
 
