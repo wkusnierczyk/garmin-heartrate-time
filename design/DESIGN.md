@@ -1224,8 +1224,10 @@ build, as Matrix Time Premium's About page has them. Top to bottom:
   view and its delegate) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
   scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
   and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
-  and the fēnix 7 and 7X, every family's column with the device's fonts (no line wider than it, every
-  line inside the circle while in the window), the drawing into a recorder, and the scrolling.
+  and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts (CI's four products,
+  four of the nine families) and on every family with those fonts scaled to it (no line wider than
+  the column, every word kept, every line inside the circle while in the window), the drawing into a
+  recorder, and the scrolling.
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi

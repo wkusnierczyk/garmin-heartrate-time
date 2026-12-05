@@ -82,15 +82,45 @@ class AboutTest {
         return out;
     }
 
-    // On every family, with this device's fonts: no line wider than the column; the lines add up
-    // to the texts, nothing lost; and at every scroll position, every line's part in the window is
-    // inside the circle (on a rectangle, the screen).
+    // On this watch's own screen, with its own fonts (CI runs the suite on the epix Pro (Gen 2)
+    // 47 mm, the fenix 7 and 7X and the Venu Sq 2: four of the nine families, each with its real
+    // fonts): no line wider than the column; the lines add up to the texts, nothing lost; and at
+    // every scroll position, every line's part in the window is inside the circle (on a
+    // rectangle, the screen).
+    (:test)
+    static function thePageFitsThisScreen(logger as Test.Logger) as Boolean {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return false;
+        }
+        var settings = System.getDeviceSettings();
+        checkFamily(dc, settings.screenWidth, settings.screenHeight, settings.screenShape == System.SCREEN_SHAPE_ROUND, logger);
+        return true;
+    }
+
+    // On every family of DESIGN.md §3, the same, with this watch's fonts scaled to the family's
+    // screen (a test can measure no other watch's fonts): the window, the column and the scrolling
+    // hold on every screen size and shape. This watch's fonts at their own size would not do: the
+    // epix's FONT_SMALL on a 260 px column is wider than any 260 px watch's.
     (:test)
     static function thePageFitsEveryFamily(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             return false;
         }
+        var settings = System.getDeviceSettings();
+        var own = (settings.screenWidth < settings.screenHeight) ? settings.screenWidth : settings.screenHeight;
+        var fams = families();
+        for (var f = 0; f < fams.size(); f++) {
+            var w = fams[f][0];
+            var h = fams[f][1];
+            var scaled = new ScaledDc(dc, ((w < h) ? w : h).toFloat() / own);
+            checkFamily(scaled as Graphics.Dc, w, h, fams[f][2], logger);
+        }
+        return true;
+    }
+
+    static function checkFamily(dc as Graphics.Dc, w as Number, h as Number, round as Boolean, logger as Test.Logger) as Void {
         var ids = About.texts();
         var want = "";
         for (var i = 0; i < ids.size(); i++) {
@@ -99,34 +129,27 @@ class AboutTest {
                 want += unspaced(WatchUi.loadResource(id) as String);
             }
         }
-        var fams = families();
-        for (var f = 0; f < fams.size(); f++) {
-            var w = fams[f][0];
-            var h = fams[f][1];
-            var round = fams[f][2];
-            var layout = new AboutLayout(dc, w, h, round);
-            var what = w + "x" + h;
-            var got = "";
-            for (var i = 0; i < layout.texts.size(); i++) {
-                var width = dc.getTextWidthInPixels(layout.texts[i], About.fontOf(layout.kinds[i]));
-                Test.assertMessage(width <= layout.column, what + ": \"" + layout.texts[i] + "\" is " + width
-                    + " px, in a column of " + layout.column);
-                got += unspaced(layout.texts[i]);
-            }
-            Test.assertMessage(want.equals(got), what + ": the lines hold every word");
-            var most = layout.maxScroll();
-            var scroll = 0;
-            while (true) {
-                checkOnTheGlass(layout, scroll, round, what);
-                if (scroll >= most) {
-                    break;
-                }
-                scroll = TextColumn.clamp(scroll + layout.step, most);
-            }
-            logger.debug(what + ": " + layout.texts.size() + " lines, " + layout.total + " px in a window of "
-                + (layout.bottom - layout.top) + ", column " + layout.column + ", scrolls " + most + " px");
+        var layout = new AboutLayout(dc, w, h, round);
+        var what = w + "x" + h;
+        var got = "";
+        for (var i = 0; i < layout.texts.size(); i++) {
+            var width = dc.getTextWidthInPixels(layout.texts[i], About.fontOf(layout.kinds[i]));
+            Test.assertMessage(width <= layout.column, what + ": \"" + layout.texts[i] + "\" is " + width
+                + " px, in a column of " + layout.column);
+            got += unspaced(layout.texts[i]);
         }
-        return true;
+        Test.assertMessage(want.equals(got), what + ": the lines hold every word");
+        var most = layout.maxScroll();
+        var scroll = 0;
+        while (true) {
+            checkOnTheGlass(layout, scroll, round, what);
+            if (scroll >= most) {
+                break;
+            }
+            scroll = TextColumn.clamp(scroll + layout.step, most);
+        }
+        logger.debug(what + ": " + layout.texts.size() + " lines, " + layout.total + " px in a window of "
+            + (layout.bottom - layout.top) + ", column " + layout.column + ", scrolls " + most + " px");
     }
 
     static function checkOnTheGlass(layout as AboutLayout, scroll as Number, round as Boolean, what as String) as Void {
@@ -361,6 +384,30 @@ class AboutRecorder {
 
     function getTextWidthInPixels(text as String, font as Graphics.FontType) as Number {
         return _dc.getTextWidthInPixels(text, font);
+    }
+
+}
+
+
+// This watch's fonts scaled to another screen, standing in for the Dc AboutLayout measures with:
+// heights rounded, widths rounded up.
+(:test)
+class ScaledDc {
+
+    private var _dc as Graphics.Dc;
+    private var _k as Float;
+
+    function initialize(dc as Graphics.Dc, k as Float) {
+        _dc = dc;
+        _k = k;
+    }
+
+    function getFontHeight(font as Graphics.FontType) as Number {
+        return Math.round(_dc.getFontHeight(font) * _k).toNumber();
+    }
+
+    function getTextWidthInPixels(text as String, font as Graphics.FontType) as Number {
+        return Math.ceil(_dc.getTextWidthInPixels(text, font) * _k).toNumber();
     }
 
 }
