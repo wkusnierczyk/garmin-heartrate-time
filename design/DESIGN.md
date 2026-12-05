@@ -1137,8 +1137,15 @@ on 60 of them, `Plot in the centre · Premium` on 55 and `Plot as a gauge · Pre
 nine: the approach S70 47 mm, D2 Air X10, Descent Mk3 51 mm, epix Pro (Gen 2) 51 mm, Venu 2, 2 Plus,
 2S and 3, and the fēnix 7, whose definition gives its row 1,211 px, most likely a slip (the fēnix 7
 Pro's is 211, against which it overruns too). Without the mark every value Lite shows fits every
-product. How the watch shortens a value too long (cut, ellipsis, scrolled when focused) is
-**[measure]** (§20, row 14); nothing is renamed until the owner has seen it.
+product. **Names overrun too**, in the device's label font (`menu2.items.item.labelFont`), in both
+editions and before #82 as well: every name fits the epix Pro (Gen 2) 47 mm, but *Low/avg/high
+colours* is 242 px against the fēnix 7X's 231 (the fēnix 7X Pro's too), and overruns on 12 products
+by their bitmap fonts' advances (the fēnix 7 Pro, 7X and 7X Pro, each with and without Wi-Fi, the
+Forerunner 255 and 255 Music, the Venu Sq 2 and Sq 2 Music, the approach S50, the Instinct Crossover
+AMOLED and the vívoactive 5); the TrueType estimates put it over on 28 more, most of them by 0.3 to
+4 %, inside the estimate's error. No other name overruns anywhere. How the watch shortens a name or
+a value too long (cut, ellipsis, scrolled when focused) is **[measure]** (§20, row 14); nothing is
+renamed until the owner has seen it.
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi
@@ -2172,7 +2179,7 @@ table says what each result decides here.
 | 11 | **Can a `setValue()` be torn?** Write a 372 B page in a loop, every byte the same counter, and force the watch off while it writes, 20 times; after each restart the page must be whole and of one value, or absent. A count of zero does not prove it cannot happen: the page's check stays. | M12 | Nothing is removed if it passes; a checksum is added if it fails in a way the two copies miss. |
 | 12 | Whether the service can read `Application.Properties`; **when a property set by the face becomes visible to the service** (at the call, or only after `onStop()`); when one set on the phone reaches the face and the service, with the face running and not. | this document | R13; `"q"` and `"w"` (§17.4). |
 | 13 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
-| 14 | How the watch shortens a locked row's value that overruns with ` · Premium` (`Fixed, 40 to max HR · Premium`, *Layout*'s two; §15.2, §15.3), and whether a confirmation can be pushed from the menu. Answered (#82): the star of an `IconMenuItem` could not stand at the row's right with the texts left-aligned at the normal size, either alignment seen on the watch and rejected; the star went (owner, 2026-12-05). (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
+| 14 | How the watch shortens a locked row's value that overruns with ` · Premium` (`Fixed, 40 to max HR · Premium`, *Layout*'s two) and a name too long (*Low/avg/high colours* on the fēnix 7X; §15.2, §15.3), and whether a confirmation can be pushed from the menu: open. The star's side, asked here before, was answered (#82): the star of an `IconMenuItem` could not stand at the row's right with the texts left-aligned at the normal size, either alignment seen on the watch and rejected; the star went (owner, 2026-12-05). (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
 | 15 | Whether `onHide()` or `onStop()` is called when the face is left, so that `"m"` is written and the lease released. | this document | How often a start has to rebuild (§16.7). |
 
 Not the development build's:

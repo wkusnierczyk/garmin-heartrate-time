@@ -142,8 +142,8 @@ as on the watch; a sideloaded face has none there.
 
 * **Lite** has the same menu: a setting it does not offer is a row like the others, not dimmed (the
   watch's menu cannot dim a row), with the value Lite uses under its name followed by `· Premium`
-  (`Last 24 h · Premium`), and selecting it does nothing. The watch shortens a value too long for its
-  row; which ones may be cut is in [`design/DESIGN.md`](design/DESIGN.md) §15.2 and §15.3. In the
+  (`Last 24 h · Premium`), and selecting it does nothing. The watch shortens a name or value too long
+  for its row; which ones may be cut is in [`design/DESIGN.md`](design/DESIGN.md) §15.2 and §15.3. In the
   phone app Lite lists its own five settings only.
 * **Interval names** name the period in the line under the gauge, so it has an effect in the gauge
   layout only, and on larger screens only: from 280 px. On the 260 px watches (the fēnix 7, 7 Pro, 8
