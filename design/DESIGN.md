@@ -1022,7 +1022,7 @@ Dependencies:
   drawn and the setting keeps its value.
 - `intervalNames` names the period in the gauge's bottom line (§8.2, owner, 2026-12-04, #75): short,
   `1h`, `1d`, `24h`, `1w`, or long, `1 hour`, `1 day`, `24 hours`, `1 week`; it has an effect in the
-  gauge layout only.
+  gauge layout only, and from 280 px only: smaller screens draw the short names (§8.2, #42).
 - `rangeArc` has no effect while the plot is the gauge; `rangeArcEnds` only with it on;
   `statColours` only with `showStats` on.
 - 12 or 24 hours is the watch's own setting (§6.4) and has no entry.

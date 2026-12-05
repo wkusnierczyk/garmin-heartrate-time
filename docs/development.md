@@ -114,8 +114,9 @@ Every push to `main` or a release branch (`dev-*`) and every pull request runs
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
 editions for one product per screen family (`tools/ci-devices.py`: nine families, so 27 builds),
 `make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
-bundles searched for anything of the development build, and `make test` for each edition on three
-products: the epix Pro (Gen 2) 47 mm, the fēnix 7 (MIP, 260 px) and the Venu Sq 2 (320x360). `make beta`
+bundles searched for anything of the development build, and `make test` for each edition on four
+products: the epix Pro (Gen 2) 47 mm, the fēnix 7 (MIP, 260 px), the fēnix 7X (MIP, 280 px) and the
+Venu Sq 2 (320x360). `make beta`
 is not in CI: it signs with the developer key, which CI never has. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
@@ -139,8 +140,8 @@ product, 69 per store edition. Adding or removing a product means:
   ([Graphics](graphics.md));
 - the CI image, if it lacks the product's device definition (`.github/workflows/build.yml`).
 
-On a 64-colour MIP product (the fēnix 7 and 7X families, the Forerunner 255 and 955, the Enduro 3 and
-4) the face is told it is MIP by the call it lacks (`System has :getDisplayMode`, `design/DESIGN.md`
+On a 64-colour MIP product (the fēnix 7 and 7X families, the fēnix 8 Solar and 9 Pro Solar, 47 and
+51 mm, the Forerunner 255 and 955, the Enduro 3 and 4) the face is told it is MIP by the call it lacks (`System has :getDisplayMode`, `design/DESIGN.md`
 §10.3) and asks only for palette colours. The simulator here runs on `epix2pro47mm` alone; MIP and the
 other families are built locally and in CI, and the MIP look is checked on a watch.
 

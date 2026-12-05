@@ -6,7 +6,7 @@
 # edition for one product per deviceFamily, checks that the store editions hold nothing
 # of the development build, exports the store bundle of Lite and of Premium -- which
 # builds every product their manifests name (#12) -- and runs each edition's unit tests
-# in the simulator under a virtual display, on three screens (#42).
+# in the simulator under a virtual display, on four screens (#42).
 #
 # Why a container rather than a plain runner. The SDK is a public download, but
 # the device definitions monkeyc compiles against are not in it: the SDK manager
@@ -296,17 +296,18 @@ jobs:
     # container and simulator, and a red job names the edition. fail-fast off, so
     # one edition's failure does not cancel the others' results.
     #
-    # Each edition runs on three products (#42): the reference, the epix Pro (Gen 2)
+    # Each edition runs on four products (#42): the reference, the epix Pro (Gen 2)
     # 47 mm (round 416, AMOLED); the fenix 7 (round 260, 64-colour MIP: no
-    # getDisplayMode, so the MIP path, and the smallest screen); and the Venu Sq 2
-    # (rectangle 320x360). Most of the suite is arithmetic and the same everywhere,
+    # getDisplayMode, so the MIP path, and the smallest screen, with the short
+    # interval names only); the fenix 7X (round 280, MIP, the tightest fits and the
+    # owner's MIP watch); and the Venu Sq 2 (rectangle 320x360). Most of the suite is arithmetic and the same everywhere,
     # but the tests that draw, or read the screen and its fonts, take the product's
     # own, and the MIP and rectangle paths are taken nowhere else.
     strategy:
       fail-fast: false
       matrix:
         edition: [lite, premium, dev]
-        device: [epix2pro47mm, fenix7, venusq2]
+        device: [epix2pro47mm, fenix7, fenix7x, venusq2]
     # monkeydo pushes a .prg into a RUNNING simulator, and the simulator is a GUI
     # application. The image carries xvfb because its own entrypoint runs the
     # simulator under one, but a container job replaces that entrypoint with its
