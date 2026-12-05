@@ -109,8 +109,8 @@ a separate store app.
 Neither edition has seconds: the owner removed them, to keep the line one line at a size that reads
 on the wrist (2026-12-02, #43; §6).
 
-Lite keeps the whole settings menu, with the options it does not offer marked as Premium by an amber
-star and doing nothing (§15.3).
+Lite keeps the whole settings menu, with the options it does not offer marked as Premium under their
+names (`Last 24 h · Premium`) and doing nothing (§15.3).
 
 **One function decides what is drawn.** The stored settings and the edition go through `derive`, and
 everything else reads its result (the simulator's `derive()` is the reference):
@@ -1000,7 +1000,7 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `period` | Period | number | 0 Hour, 1 Day, 2 Last 24 h, 3 Week | 2 | Premium. Lite: 2 |
 | `theme` | Timeline theme | number | 0 Bars, 1 Curve | 0 | Lite, Premium |
 | `bands` | Distribution bands | number | 0 10 bpm, 1 Zones | 0 | Lite, Premium |
-| `distRange` | Distribution range | number | 0 Fixed, 40 to the maximum, 1 Adaptive | 0 | Premium. Lite: 0 |
+| `distRange` | Distribution range | number | 0 40 to max HR, 1 Adaptive | 0 | Premium. Lite: 0 |
 | `showStats` | Low/avg/high | boolean | on, off | off | Premium. Lite: on |
 | `statColours` | Low/avg/high colours | boolean | on, off | off | Premium. Lite: off |
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
@@ -1055,7 +1055,8 @@ and toggles a boolean; the phone and the watch read and write the same propertie
 - **The face waits under the menu (#78).** On the watch the face's `onUpdate()` still comes while
   the menu is open, and a change of *Period* there started the plot data's rebuild on top of the
   menu's memory (about 7.2 KB in the simulator for the development build's menu as Lite, 5.3 KB
-  since the locked rows share one star): the face ran out of memory before the property was saved
+  once the locked rows shared one star; the star has gone since, #82, and the menu has not been
+  measured again): the face ran out of memory before the property was saved
   (at `onStop()`, §17.4), so the change was lost. So while a view of the settings covers the face,
   `onUpdate()` does nothing: no recorder run, no rebuild, no settings read again. Either of two
   signals says it is covered: `onHide()` with no `onShow()` since; or `WatchUi.getCurrentView()`
@@ -1067,20 +1068,25 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   properties saved at `onStop()`, with no mirror in storage (2026-12-04, #78).
 - The names of the two low/avg/high rows are `Low/avg/high` and `Low/avg/high colours`, without
   spaces round the slashes (#18). The system lays the texts out in its own fonts and shortens what
-  does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a plain row's text may be
-  343 px wide and a row with an icon's 200 px (`simulator.json`, `menu2.items.stringWidths`), the
-  name in `FONT_SMALL` and the value in `FONT_TINY`. Measured in the simulator, these exceed 200 px
-  on a starred row in Lite: the names *Low/avg/high* (208), *Interval names* (226, #75), *Range arc ends* (235), *Distribution
-  range* (278) and *Low/avg/high colours* (332), and the values `Fixed, 40 to max HR` (274) and
-  *Layout*'s `Plot as a gauge` (212) or `Plot in the centre` (238), if the limit applies to the
-  value too. Every name and value fits a plain row. How the watch shortens them is **[measure]**
-  (#57's PR); nothing is renamed until the owner has seen it.
+  does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a row's text may be 343 px
+  wide (`simulator.json`, `menu2.items.stringWidths.basic`; every row is a plain `MenuItem` since
+  #82), the name in `FONT_SMALL` and the value in `FONT_TINY`. Every name fits, the widest
+  *Low/avg/high colours* (332). A locked row's value carries ` · Premium` (151 px). Measured in the
+  simulator (`SettingsMenuTest.theLockedRowsTextsAreMeasured`), `Fixed, 40 to max HR · Premium` was
+  425 px; on the watch its mark fell off the screen, so *Distribution range*'s values became
+  `40 to max HR` and `Adaptive` (owner, 2026-12-05, #82, a change the phone's list shares):
+  `40 to max HR · Premium` is 335 px. *Layout*'s `Plot in the centre · Premium` (389) and `Plot as a
+  gauge · Premium` (363) exceed 343 px by the simulator's figures, yet on the watch the owner found
+  only *Distribution range* too long (2026-12-05); they are not renamed. The rest fit, the widest
+  `40 to 190 · Premium` (280). The other products' widths, worked out from their device definitions,
+  are in §15.3. How the watch shortens a value is **[measure]** (§20, row 14).
 - The values' names are the phone's: one string per value in `resources/strings/strings.xml`, shared
-  by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s first reads
-  `Fixed, 40 to max HR`, and a switch reads `On` or `Off`.
-- **As built (#18, #57)**: `source/SettingsMenu.mc` (the menu, its rows, the star icon and the
-  delegates), `source/utils/MenuRows.mc` (which rows, their values, what select writes, what Lite
-  locks) and `source/utils/MenuLook.mc` (the star: its size in its box, its points, its colour).
+  by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s read `40 to max HR`
+  and `Adaptive` (`Fixed, 40 to max HR` until 2026-12-05, #82), and a switch reads `On` or `Off`.
+- **As built (#18, #57, #82)**: `source/SettingsMenu.mc` (the menu, its rows, a locked row's
+  mark and the delegates) and `source/utils/MenuRows.mc` (which rows, their values, what select
+  writes, what Lite locks). The mark is the strings `LockedValue` (`$1$ · Premium`) and `Locked`
+  (`Premium`).
   Select on a list writes the next stored value, after the last the first; a value outside its list
   was read as the default and steps from it; a switch flips. *Record history* and *Clear history* have
   their properties, rows and phone switches, and the confirmation, but the face records nothing yet:
@@ -1090,16 +1096,15 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   store their values. The menu is let go whenever it is hidden (back, the system, or a view over it)
   and taken back when it is shown again.
 
-### 15.3 Lite: the Premium settings starred
+### 15.3 Lite: the Premium settings marked
 
 Lite shows the same fifteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
 the simulator):
 
-- its row is an `IconMenuItem` whose icon is an **amber star** at the row's right, with **no text**
-  (owner, 2026-12-03, replacing the tag `PREMIUM`): five points, its inner radius 0.45 of the outer,
-  in `#FFB020` (on MIP `#FFAA00`), as the simulator draws it; the outer radius 0.3 of the shorter side
-  of the box the system gives the icon, centred in it;
-- its value, under its name, is the one Lite uses;
+- its row is a **plain `MenuItem`**, like every other row: left-aligned, at the system's normal size
+  (owner, 2026-12-05, #82);
+- under its name it reads the value Lite uses followed by **` · Premium`**: `Last 24 h · Premium`;
+  a locked row with no value would read `Premium` alone (none has one today);
 - *Select* on it does nothing;
 - it is **not dimmed**: a `Menu2` cannot dim a row **[doc, by absence: `Toybox/WatchUi/Menu2.html`,
   `MenuItem.html`]**, and the owner accepted that (2026-12-03, #57).
@@ -1108,12 +1113,47 @@ Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `in
 `colours`, `rangeArc`, `rangeArcEnds`, `showDate`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
 `clearHistory`.
 
-The star's side: the icon is passed with `:alignment => MENU_ITEM_LABEL_ALIGN_RIGHT`. The constant
-sets the side of an item's icon, check or toggle **[doc: `docs/Core_Topics/Native_Controls.html`,
-"used to set the alignment of icons, checks, and toggles"]**, the API pages calling it the label's
-alignment; the epix's `simulator.json` places an icon at x 0 by default (`menu2.items.icons.icon`:
-`left`) and at x 282 on the right, and the SDK's `Menu2Sample` names its item with
-`MENU_ITEM_LABEL_ALIGN_RIGHT` `right`. On the watch itself it is **[measure]** (#57's PR).
+**The star, and why it went (owner, 2026-12-05, #82).** From 2026-12-03 a locked row was an
+`IconMenuItem` whose icon was an amber star at the row's right, with no text (replacing the tag
+`PREMIUM`). Its side was set with `:alignment => MENU_ITEM_LABEL_ALIGN_RIGHT`, which the SDK says sets
+the side of an item's icon, check or toggle **[doc: `docs/Core_Topics/Native_Controls.html`]**; the
+epix's `simulator.json` places an icon at x 282 on the right. That was **[measure]** on the watch, and
+is now answered, both ways rejected: with `MENU_ITEM_LABEL_ALIGN_RIGHT` the epix Pro (Gen 2) 47 mm and
+the fēnix 7X Solar draw the row's name and value right-aligned against the star; with
+`MENU_ITEM_LABEL_ALIGN_LEFT` (trial build `34e3a2a`) the epix puts the star at the left and the texts
+after it, larger than the other rows. An `IconMenuItem` cannot keep its texts left-aligned at the
+normal size with the star at the right, and neither watch's menu font has a star character (the
+epix's `small` and `tiny` have only `•`, `·` and `¤`; the fēnix 7X's are Latin up to U+01C0, going by
+the fonts' ranges in the SDK). So the star left the menu and the value line says Premium instead.
+The store covers' gold star (`docs/graphics.md`) is not the menu's and stays.
+
+**Fit.** The value line is the row's sub-label, in the device's sub-label font, within the plain
+row's width (`simulator.json`, `menu2.items.stringWidths.basic`, and `menu2.items.item.subLabelFont`).
+On the epix Pro (Gen 2) 47 mm (343 px, `FONT_TINY`), `Fixed, 40 to max HR · Premium` was 425 px, and on
+the watch its mark fell off the screen. **The owner's decision (2026-12-05, #82)**: *Distribution
+range*'s values become `40 to max HR` and `Adaptive`, on the watch and on the phone, which share the
+strings. Now `40 to max HR · Premium` is 335 px on the epix (8 to spare) and 245 on the fēnix 7X,
+whose row is 231; `Adaptive · Premium` is 273 and 197, and Lite never shows it. *Layout*'s `Plot in
+the centre · Premium` (389) and `Plot as a gauge · Premium` (363) exceed the epix's 343 px by these
+figures, but the owner saw only *Distribution range* too long on the watch; on the fēnix 7X they are
+282 and 265. `40 to 190 · Premium` (280 on the epix, 207 on the fēnix 7X) and the rest fit. Worked out
+for the 69 products from their device definitions (the bitmap fonts' glyph advances, which give the
+epix's simulator figures exactly; the TrueType fonts estimated at their stated size and density, at
+the default font scale): `40 to max HR · Premium` overruns on 30 (60 before the change), 10 of them
+by the bitmap fonts (the approach S50, fēnix 7 Pro and 7X Pro with and without Wi-Fi, fēnix 7X,
+Forerunner 255, 255 Music and 955, Instinct Crossover AMOLED) and 20 by the estimates, most by under
+3 % (up to 14 %); `Adaptive · Premium` on none; `Plot in the centre · Premium` on 55 and `Plot as a
+gauge · Premium` on 47. The fēnix 7's definition gives its row 1,211 px, most likely a slip (the fēnix
+7 Pro's is 211). Without the mark every value Lite shows fits every
+product. **Names overrun too**, in the device's label font (`menu2.items.item.labelFont`), in both
+editions and before #82 as well: every name fits the epix Pro (Gen 2) 47 mm, but *Low/avg/high
+colours* is 242 px against the fēnix 7X's 231 (the fēnix 7X Pro's too), and overruns on 12 products
+by their bitmap fonts' advances (the fēnix 7 Pro and 7X Pro, each with and without Wi-Fi, the fēnix
+7X, the Forerunner 255 and 255 Music, the Venu Sq 2 and Sq 2 Music, the approach S50, the Instinct Crossover
+AMOLED and the vívoactive 5); the TrueType estimates put it over on 28 more, most of them by 0.3 to
+4 %, inside the estimate's error. No other name overruns anywhere. How the watch shortens a name or
+a value too long (cut, ellipsis, scrolled when focused) is **[measure]** (§20, row 14); nothing else
+is renamed until the owner has seen it.
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi
@@ -1134,7 +1174,8 @@ wrong, for reasons the SDK documents or the device definition shows:
 - the row widths were checked at the sketch's places, not at the system's.
 
 So the owner chose the standard menu, readable as before (the development build's `Menu2` before
-#18), with the star on the right and no dimming. The simulator's *Settings menu* screen is now a
+#18), with the star on the right and no dimming; the star gave way to the value line's ` · Premium`
+on 2026-12-05 (#82). The simulator's *Settings menu* screen is now a
 sketch of the watch's menu, not a target the face draws.
 
 On a touch product a tap on a row is *select*: it steps an open setting and does nothing on a
@@ -2070,7 +2111,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
   is untouched.
 - **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18, #57), whose Premium rows are
-  locked and starred while the switch says Lite, with two rows of its own after *Clear history*:
+  locked and marked Premium while the switch says Lite, with two rows of its own after *Clear history*:
   *Edition* and *Measurements*. *Line sample* (#43), the full history walk and the 5,000-byte
   storage probe are gone (owner, 2026-12-04, #15): their questions are answered, and the build
   needed their memory for the recorder (§16.11). So, since #78, are the line's fit on the face
@@ -2146,7 +2187,7 @@ table says what each result decides here.
 | 11 | **Can a `setValue()` be torn?** Write a 372 B page in a loop, every byte the same counter, and force the watch off while it writes, 20 times; after each restart the page must be whole and of one value, or absent. A count of zero does not prove it cannot happen: the page's check stays. | M12 | Nothing is removed if it passes; a checksum is added if it fails in a way the two copies miss. |
 | 12 | Whether the service can read `Application.Properties`; **when a property set by the face becomes visible to the service** (at the call, or only after `onStop()`); when one set on the phone reaches the face and the service, with the face running and not. | this document | R13; `"q"` and `"w"` (§17.4). |
 | 13 | What survives: a restart of the watch (the store, and the system's history), another face for 10 minutes and back, a recorded activity of 20 minutes (is it in the history?), a sideload over the build, an uninstall through the store app. | steps 4, 5, 7; M5; `user-data.md`, check 3 | §16.5's table; R11; "or uninstall" in §17. |
-| 14 | Whether the amber star of a locked row stands at the row's right (`IconMenuItem` with `MENU_ITEM_LABEL_ALIGN_RIGHT`), at a size that reads, how the starred rows' long names are shortened (§15.2), and whether a confirmation can be pushed from the menu. (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
+| 14 | How the watch shortens a locked row's value that overruns with ` · Premium` (*Layout*'s two by the simulator's figures, `40 to max HR · Premium` on the fēnix 7X; *Distribution range*'s `Fixed, 40 to max HR · Premium` lost its mark off the epix's screen and was renamed, owner, 2026-12-05, #82) and a name too long (*Low/avg/high colours* on the fēnix 7X; §15.2, §15.3), and whether a confirmation can be pushed from the menu: open. The star's side, asked here before, was answered (#82): the star of an `IconMenuItem` could not stand at the row's right with the texts left-aligned at the normal size, either alignment seen on the watch and rejected; the star went (owner, 2026-12-05). (A `CustomMenu` from `getSettingsView()` opened, but looked wrong: #57.) | this document | §15.3, §17.2. |
 | 15 | Whether `onHide()` or `onStop()` is called when the face is left, so that `"m"` is written and the lease released. | this document | How often a start has to rebuild (§16.7). |
 
 Not the development build's:
@@ -2207,7 +2248,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
 | Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2); the block anchored on its widest form and the suffixes placed by their ink decided by the owner the same day. The simulator draws it as built (`drawAlwaysOn`); the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the pick's record. |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
-| A menu of fifteen rows (fourteen until *Interval names*, #75) with *Record history* and *Clear history*; Lite's fixed settings starred. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); the row *Record history* is not yet confirmed (§21). |
+| A menu of fifteen rows (fourteen until *Interval names*, #75) with *Record history* and *Clear history*; Lite's fixed settings marked Premium. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); plain rows whose value reads ` · Premium` in place of the star on 2026-12-05 (#82); the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
 | The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. |
 
@@ -2284,7 +2325,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | | Call |
 |---|---|
 | 37 | The keys, types and defaults of §15.1, taken from the simulator's switches; on/off settings are booleans. |
-| 38 | The on-watch menu is the watch's own `Menu2` in both editions (owner, #57), the simulator's screen a sketch of it; a locked row is an `IconMenuItem` with the star and does nothing when selected or tapped (§15.3). |
-| 39 | Lite's phone settings list only Lite's five settings: the starred teaser is on the watch only. |
+| 38 | The on-watch menu is the watch's own `Menu2` in both editions (owner, #57), the simulator's screen a sketch of it; a locked row is a plain `MenuItem` whose value reads ` · Premium` (owner, 2026-12-05, #82) and does nothing when selected or tapped (§15.3). |
+| 39 | Lite's phone settings list only Lite's five settings: the teaser marked Premium is on the watch only. |
 | 40 | *Clear history* asks for confirmation on the watch, and is a self-resetting switch on the phone. |
 | 41 | `UserProfile` is declared in every configuration, because the default distribution range needs the maximum heart rate (§18). |

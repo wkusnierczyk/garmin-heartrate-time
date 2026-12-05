@@ -59,12 +59,21 @@ DEV_PRG = 'HeartrateTimeDev.prg'
 # A string that is not a named constant is looked for from this length on: shorter ones
 # (" @", "cur") are fragments a store build may well hold for reasons of its own.
 MIN_LENGTH = 6
+# The fewest strings the sources must yield, or the parsing is taken to be broken: well under the
+# count (100 at #82, after ALLOWED), so that an entry added to ALLOWED or a label dropped does not
+# trip it, while a reader that finds next to nothing does.
+MIN_MARKERS = 80
 
 # Strings of the development build that a store build may hold too, each for a reason.
 ALLOWED = {
     'Edition': 'the menu label is also the name of the Edition module, which a debug build lists',
     'Recorder': 'the measurements screen\'s title is also the name of the Recorder class, which a debug build lists',
+    'Premium': 'the edition switch\'s value is also the string Locked, the mark of a row Lite locks (#82), which every edition\'s resources hold',
 }
+# Entries of ALLOWED that hold only while a string resource outside dev/ has exactly that text:
+# once none has, the entry is stale and fails, so that it cannot outlive its reason and hide the
+# development build's own use of the text.
+ALLOWED_WHILE_RESOURCE = {'Premium'}
 
 fail = []
 
@@ -216,10 +225,25 @@ def store_binaries(arguments, beta_id):
     return out, betas
 
 
+def check_allowed():
+    print('The allowances:')
+    texts = set()
+    paths = sorted(set(glob.glob('resources*/**/*.xml', recursive=True) + glob.glob('lite/**/*.xml', recursive=True)
+                       + glob.glob('premium/**/*.xml', recursive=True)))
+    for path in paths:
+        text = re.sub(r'<!--.*?-->', '', open(path, encoding='utf-8').read(), flags=re.S)
+        texts.update(re.findall(r'<string\s+id="[^"]*"\s*>([^<]+)</string>', text))
+    for entry in sorted(ALLOWED_WHILE_RESOURCE):
+        held = entry in texts
+        check(held, f'ALLOWED entry {entry!r} must be the text of a string resource outside dev/'
+              + ('' if held else ': ALLOWED entry stale'))
+
+
 def check_binaries(arguments, require, beta_id):
     strings = markers()
     print(f'The binaries, for {len(strings)} strings of the development build:')
-    check(len(strings) >= 100, 'the sources must yield the development build\'s strings (storage keys, menu labels)')
+    check(len(strings) >= MIN_MARKERS, f'the sources must yield the development build\'s strings (storage keys, menu labels; '
+          f'{MIN_MARKERS} at least)')
 
     if glob.glob(DEV_PRG):
         held = present(open(DEV_PRG, 'rb').read(), strings)
@@ -262,6 +286,7 @@ def main():
         else:
             arguments.append(argument)
     check_jungles()
+    check_allowed()
     check_binaries(arguments, require, beta_id)
     if fail:
         print(f'\n{len(fail)} check(s) failed: something of the development build is, or could be, in a store build.')

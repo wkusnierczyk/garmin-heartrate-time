@@ -277,6 +277,6 @@ function theLogNamesThePlotsSettings(logger as Test.Logger) as Boolean {
     Test.assertEqual(DevPlot.name(Settings.THEME, Timeline.CURVE), "Curve");
     Test.assertEqual(DevPlot.name(Settings.PLOT, Settings.PLOT_DISTRIBUTION), "Distribution");
     Test.assertEqual(DevPlot.name(Settings.BANDS, Distribution.ZONES), "Zones");
-    Test.assertEqual(DevPlot.name(Settings.DIST_RANGE, Distribution.FIXED), "Fixed, 40 to max HR");
+    Test.assertEqual(DevPlot.name(Settings.DIST_RANGE, Distribution.FIXED), "40 to max HR");
     return true;
 }

@@ -85,8 +85,8 @@ The development build is the face with three additions, none of which is in a st
 
 - the face's settings menu with two rows of its own after *Clear history*: the **Edition** switch
   (*Premium edition* in the phone app, for the store beta),
-  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are starred,
-  as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
+  which makes the build behave as Lite or as Premium (as Lite, Premium's rows are marked
+  `· Premium`, as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
   everything else; and **Measurements**, the page below;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's

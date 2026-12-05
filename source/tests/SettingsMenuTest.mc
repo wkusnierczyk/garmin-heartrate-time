@@ -2,15 +2,14 @@ using Toybox.Application;
 using Toybox.Application.Properties;
 using Toybox.Application.Storage;
 using Toybox.Graphics;
-using Toybox.Math;
 using Toybox.Test;
 using Toybox.WatchUi;
 
 import Toybox.Lang;
 
 
-// The settings menu (DESIGN.md §15.2, §15.3; #18, #57): its rows, their order, their kinds and
-// values, what select does through the delegate, which rows Lite locks and the star they carry.
+// The settings menu (DESIGN.md §15.2, §15.3; #18, #57, #82): its rows, their order, their kinds and
+// values, what select does through the delegate, which rows Lite locks and how they are marked.
 (:test)
 class SettingsMenuTest {
 
@@ -106,6 +105,9 @@ class SettingsMenuTest {
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.PERIOD)[2]) as String, "Last 24 h");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.COLOURS)[1]) as String, "Zones");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.RANGE_ARC_ENDS)[2]) as String, "Adaptive");
+        // Distribution range's values (owner, 2026-12-05, #82): "Fixed, " dropped, to fit with " · Premium".
+        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.DIST_RANGE)[0]) as String, "40 to max HR");
+        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.DIST_RANGE)[1]) as String, "Adaptive");
         Test.assertEqual(Application.loadResource(MenuRows.nameOf(Settings.INTERVAL_NAMES)) as String, "Interval names");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.INTERVAL_NAMES)[0]) as String, "Short");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.INTERVAL_NAMES)[1]) as String, "Long");
@@ -114,12 +116,13 @@ class SettingsMenuTest {
         return true;
     }
 
-    // The texts of the rows Lite stars, measured as the watch lays a row out (DESIGN.md §15.2: the
-    // name in FONT_SMALL, the value in FONT_TINY; a row with an icon has 200 px on the epix Pro
-    // (Gen 2) 47 mm): logged, for §15.2's list of what the watch may shorten. Nothing is asserted:
-    // the watch shortens a text too long, and the widths are the device's.
+    // The texts of the rows Lite locks, measured as the watch lays a row out (DESIGN.md §15.2: the
+    // name in FONT_SMALL, the value in FONT_TINY; a plain row has 343 px on the epix Pro (Gen 2)
+    // 47 mm): each name, and each value as a locked row shows it, marked (#82); logged, for
+    // §15.2's list of what the watch may shorten. Nothing is asserted: the watch shortens a text
+    // too long, and the widths are the device's.
     (:test)
-    static function theStarredRowsTextsAreMeasured(logger as Test.Logger) as Boolean {
+    static function theLockedRowsTextsAreMeasured(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             return false;
@@ -133,7 +136,7 @@ class SettingsMenuTest {
             var line = name + ": " + dc.getTextWidthInPixels(name, Graphics.FONT_SMALL);
             var labels = MenuRows.labelsOf(keys[i]);
             for (var j = 0; j < labels.size(); j++) {
-                var v = Application.loadResource(labels[j]) as String;
+                var v = SettingsMenu.lockedLabel(Application.loadResource(labels[j]) as String);
                 line += ", " + v + " " + dc.getTextWidthInPixels(v, Graphics.FONT_TINY);
             }
             logger.debug(line);
@@ -193,9 +196,16 @@ class SettingsMenuTest {
         return (sub instanceof String) && want.equals(sub);
     }
 
-    // Each row's kind and texts in an edition: a locked row (Lite) an IconMenuItem with the star
-    // and Lite's value under its name; an open list or switch a plain MenuItem with its value (a
-    // switch's On or Off), as before #18; Clear history a MenuItem with nothing under it.
+    // Whether a row is a plain MenuItem: not one with an icon, a check or a toggle (#82: the star's
+    // IconMenuItem is gone).
+    static function plain(item as WatchUi.MenuItem) as Boolean {
+        return !(item instanceof WatchUi.IconMenuItem) && !(item instanceof WatchUi.ToggleMenuItem)
+            && !(item instanceof WatchUi.CheckboxMenuItem);
+    }
+
+    // Each row's kind and texts in an edition: every row a plain MenuItem (#82); a locked row
+    // (Lite) Lite's value then " · Premium" under its name; an open list or switch its value (a
+    // switch's On or Off), as before #18, never marked; Clear history nothing under it.
     static function checkRows(premium as Boolean) as Void {
         var stored = SettingsTest.everythingOn();
         var drawn = Settings.derive(stored, premium);
@@ -209,42 +219,36 @@ class SettingsMenuTest {
                 key + " is named as on the phone");
             var v = MenuRows.value(key, drawn);
             var want = (v < 0) ? null : Application.loadResource(MenuRows.labelsOf(key)[v]) as String;
+            Test.assertMessage(plain(item), key + " is a plain row" + edition);
             if (MenuRows.locked(key, premium)) {
-                Test.assertMessage(item instanceof WatchUi.IconMenuItem, key + " is starred" + edition);
-                if (item instanceof WatchUi.IconMenuItem) {
-                    Test.assertMessage(item.getIcon() instanceof StarIcon, key + "'s icon is the star");
-                }
-                Test.assertMessage(shows(item, want), key + " shows Lite's value");
+                Test.assertMessage(shows(item, (want == null) ? "Premium" : want + " · Premium"),
+                    key + " shows Lite's value, marked Premium");
             } else {
-                Test.assertMessage(!(item instanceof WatchUi.IconMenuItem) && !(item instanceof WatchUi.ToggleMenuItem),
-                    key + " is a plain row" + edition);
-                Test.assertMessage(shows(item, want), key + " shows its value" + edition);
+                Test.assertMessage(shows(item, want), key + " shows its value, unmarked" + edition);
             }
         }
     }
 
     (:test)
-    static function liteStarsWhatItLocks(logger as Test.Logger) as Boolean {
+    static function liteMarksWhatItLocksPremium(logger as Test.Logger) as Boolean {
         checkRows(false);
         var stored = SettingsTest.everythingOn();
         var item = SettingsMenu.itemFor(Settings.PERIOD, Settings.derive(stored, false), false);
-        Test.assertMessage(shows(item, "Last 24 h"), "Lite's period, whatever is stored");
+        Test.assertMessage(shows(item, "Last 24 h · Premium"), "Lite's period, whatever is stored, marked");
+        item = SettingsMenu.itemFor(Settings.DIST_RANGE, Settings.derive(stored, false), false);
+        Test.assertMessage(shows(item, "40 to max HR · Premium"), "Lite's distribution range, marked");
+        item = SettingsMenu.itemFor(Settings.THEME, Settings.derive(stored, false), false);
+        Test.assertMessage(shows(item, "Curve"), "an open row unmarked");
         item = SettingsMenu.itemFor(Settings.CLEAR_HISTORY, Settings.derive(stored, false), false);
         Test.assertMessage(shows(item, null), "Clear history shows no value");
-        // #78: one star for every locked row, not one each (the menu's memory, shared with the face's).
-        var drawn = Settings.derive(stored, false);
-        var a = SettingsMenu.itemFor(Settings.PERIOD, drawn, false);
-        var b = SettingsMenu.itemFor(Settings.LAYOUT, drawn, false);
-        Test.assertMessage(a instanceof WatchUi.IconMenuItem && b instanceof WatchUi.IconMenuItem
-            && (a as WatchUi.IconMenuItem).getIcon() == (b as WatchUi.IconMenuItem).getIcon(),
-            "two locked rows share one star");
-        SettingsMenu.close();
-        Test.assertMessage(SettingsMenu.star == null, "and it goes with the menu");
+        // No locked row has no value today; one would read the mark alone.
+        Test.assertEqualMessage(SettingsMenu.lockedLabel(null), "Premium", "a locked row with no value: Premium");
+        Test.assertEqualMessage(SettingsMenu.lockedLabel("Off"), "Off · Premium", "with one: the value, marked");
         return true;
     }
 
     (:test)
-    static function premiumHasNoStar(logger as Test.Logger) as Boolean {
+    static function premiumMarksNothing(logger as Test.Logger) as Boolean {
         checkRows(true);
         var item = SettingsMenu.itemFor(Settings.PERIOD, Settings.derive(SettingsTest.everythingOn(), true), true);
         Test.assertMessage(shows(item, "Week"), "Premium's period as stored");
@@ -262,14 +266,30 @@ class SettingsMenuTest {
             var row = menu.getItem(i);
             Test.assertMessage(row != null && keys[i].equals(row.getId()), "row " + i + " is " + keys[i]);
             if (row != null) {
-                Test.assertEqualMessage(row instanceof WatchUi.IconMenuItem, MenuRows.locked(keys[i], premium),
-                    keys[i] + " starred as the edition locks it");
+                var sub = row.getSubLabel();
+                Test.assertMessage(plain(row), keys[i] + " is a plain row");
+                Test.assertEqualMessage((sub instanceof String) && (sub.equals("Premium") || endsWith(sub, " · Premium")),
+                    MenuRows.locked(keys[i], premium), keys[i] + " marked Premium as the edition locks it");
             }
         }
         Test.assertMessage(menu.getItem(keys.size()) == null, "no other row");
         SettingsMenu.close();
         Test.assertMessage(SettingsMenu.menu == null, "let go when closed");
         return true;
+    }
+
+    // Whether a row's text ends with tail; false for no text.
+    static function endsWith(s as Object?, tail as String) as Boolean {
+        if (!(s instanceof String)) {
+            return false;
+        }
+        var n = s.length();
+        var t = tail.length();
+        if (n < t) {
+            return false;
+        }
+        var end = s.substring(n - t, n);
+        return end != null && end.equals(tail);
     }
 
     // Clear history opens a confirmation in every edition; no other row opens anything.
@@ -344,8 +364,9 @@ class SettingsMenuTest {
                         delegate.onSelect(row);
                     }
                     Test.assertMessage(SettingsMenu.tried == null, keys[i] + ": a locked row tries no write");
-                    Test.assertMessage(menu.getItem(menu.findItemById(keys[i])) instanceof WatchUi.IconMenuItem,
-                        keys[i] + " stays starred");
+                    row = menu.getItem(menu.findItemById(keys[i]));
+                    Test.assertMessage(row != null && plain(row) && endsWith(row.getSubLabel(), " · Premium"),
+                        keys[i] + " stays a plain row marked Premium");
                 }
             }
             Test.assertEqualMessage(PropertyUtils.getChoice(Settings.PERIOD, 2, 4), period, "a locked row writes nothing");
@@ -359,30 +380,6 @@ class SettingsMenuTest {
         Test.assertMessage(Settings.THEME.equals(SettingsMenu.tried), "whereas an open row does (the check can fail)");
         Test.assertEqual(PropertyUtils.getChoice(Settings.THEME, 0, 2), theme);
         SettingsMenu.close();
-        return true;
-    }
-
-    // The star (owner, 2026-12-03): amber #FFB020 (#FFAA00 on MIP), five points, centred in the
-    // box the system gives the icon, its outer radius 0.3 of the box's shorter side and the inner
-    // 0.45 of that, so that it stays inside the box; and it draws.
-    (:test)
-    static function theStarIsAmberAndInItsBox(logger as Test.Logger) as Boolean {
-        Test.assertEqualMessage(MenuLook.star(false), 0xFFB020, "the star is #FFB020");
-        Test.assertEqualMessage(MenuLook.star(true), 0xFFAA00, "and #FFAA00 on MIP");
-        Test.assertEqualMessage(MenuLook.starRadius(60, 60), 18, "18 px in a 60 px box");
-        Test.assertEqualMessage(MenuLook.starRadius(80, 40), 12, "by the shorter side");
-        Test.assertEqualMessage(MenuLook.starRadius(4, 4), 2, "at least 2 px");
-        var points = MenuLook.starPoints(30, 30, 18);
-        Test.assertEqualMessage(points.size(), 10, "five points");
-        Test.assertMessage(points[0][0] == 30 && points[0][1] == 12, "the top one first, straight up");
-        Test.assertEqualMessage(points[1][1], 30 - Math.round(18 * 0.45 * Math.cos(Math.PI / 5)).toNumber(),
-            "then an inner one, at 0.45 of the outer radius");
-        for (var i = 0; i < points.size(); i++) {
-            Test.assertMessage(points[i][0] >= 0 && points[i][0] < 60 && points[i][1] >= 0 && points[i][1] < 60,
-                "inside the box");
-        }
-        var bitmap = Graphics.createBufferedBitmap({:width => 60, :height => 60}).get() as Graphics.BufferedBitmap;
-        new StarIcon().draw(bitmap.getDc());
         return true;
     }
 
