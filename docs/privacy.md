@@ -45,7 +45,7 @@ reasoning behind it is in
     from the profile.
 
   The face asks for no other permission: no communications, no notifications, no Bluetooth or ANT
-  sensors, no location.
+  sensors, no location. A build that asked for another would fail the repository's checks.
 - **What this does not cover:** your watch and Garmin Connect record your heart rate under Garmin's
   own privacy policy, whether or not this face is installed. *Clear history* erases the face's record
   only, not the watch's own history.

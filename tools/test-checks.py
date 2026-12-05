@@ -10,7 +10,9 @@ to their refusals here, as tools/test-release-notes.py holds the release check t
   - tools/check-dev-leak.py's bundle names against their ids, in either direction: a bundle
     named -beta.iq must carry the beta id, and a store edition's name that edition's tracked
     id. The two cases of the review of PR #40 first: a Lite bundle copied to the beta's
-    upload name, and the beta bundle copied to Lite's.
+    upload name, and the beta bundle copied to Lite's;
+  - tools/check-manifests.py's permissions (#86): a permission outside the three the privacy
+    statement names fails, even when all three manifests declare it.
 
 The bundles are made-up 7-zip archives, written by libarchive's tar, as an .iq is: macOS's
 tar, or bsdtar on Linux (apt-get install libarchive-tools). check-dev-leak.py runs from the
@@ -239,6 +241,57 @@ class Bundles(unittest.TestCase):
         done = self.leak_check(self.bundle('HeartrateTimeDev-0.1.0-beta.iq', BETA, False))
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn('store beta of the development build, must hold every one of them', done.stdout)
+
+
+class ManifestPermissions(unittest.TestCase):
+    """check-manifests.py on copies of the tracked manifests, run where the copies are."""
+
+    MANIFESTS = ('manifest.xml', 'manifest-premium.xml', 'manifest-dev.xml')
+    LAST = '<iq:uses-permission id="UserProfile"/>'
+
+    def check(self, change=lambda text: text, extra=None):
+        with tempfile.TemporaryDirectory() as work:
+            for name, text in (extra or {}).items():
+                with open(os.path.join(work, name), 'w', encoding='utf-8') as handle:
+                    handle.write(text)
+            for path in self.MANIFESTS:
+                with open(os.path.join(ROOT, path), encoding='utf-8') as handle:
+                    text = handle.read()
+                self.assertIn(self.LAST, text, path)
+                with open(os.path.join(work, path), 'w', encoding='utf-8') as handle:
+                    handle.write(change(text))
+            return subprocess.run([sys.executable, os.path.join(TOOLS, 'check-manifests.py')],
+                                  cwd=work, capture_output=True, text=True, check=False)
+
+    def test_the_tracked_manifests_pass(self):
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout)
+
+    def test_a_fourth_permission_in_every_manifest_fails(self):
+        done = self.check(lambda text: text.replace(
+            self.LAST, self.LAST + '\n<iq:uses-permission id="Communications"/>'))
+        self.assertEqual(done.returncode, 1, done.stdout)
+        for path in self.MANIFESTS:
+            self.assertIn(f'FAIL  {path} may declare only Background, SensorHistory, UserProfile, '
+                          'not Communications', done.stdout)
+
+    def test_a_jungle_naming_a_fourth_manifest_fails(self):
+        done = self.check(extra={'other.jungle': 'project.manifest = manifest-other.xml\n'})
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  other.jungle names manifest-other.xml', done.stdout)
+
+    def test_a_permission_across_lines_is_read(self):
+        done = self.check(lambda text: text.replace(
+            self.LAST, self.LAST + '\n<iq:uses-permission\n  id = \'Positioning\' />'))
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  manifest.xml may declare only Background, SensorHistory, UserProfile, '
+                      'not Positioning', done.stdout)
+
+    def test_a_permission_it_cannot_read_fails(self):
+        done = self.check(lambda text: text.replace(
+            self.LAST, self.LAST + '\n<iq:uses-permission name="Positioning"/>'))
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  manifest.xml: every uses-permission, in a comment too, must read', done.stdout)
 
 
 if __name__ == '__main__':
