@@ -22,7 +22,7 @@ Images and fonts are stored with [Git LFS](https://git-lfs.com): install it (`br
 then `git lfs install`) before cloning.
 
 ```sh
-make build      # the .prg for the epix Pro (Gen 2) 47 mm, the one product until production
+make build      # the .prg for the epix Pro (Gen 2) 47 mm, or DEVICE=<product>
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
 make sideload   # build for the watch connected by USB and copy it over, with its device log
@@ -116,24 +116,38 @@ beta](beta.md).
 Every push to `main` or a release branch (`dev-*`) and every pull request runs
 [`.github/workflows/build.yml`](../.github/workflows/build.yml): `make check` and `make help` on a bare
 runner, then, in a container with the SDK and the device definitions, `make build` of the three
-editions for one product per screen family (`tools/ci-devices.py`; one family until production),
+editions for one product per screen family (`tools/ci-devices.py`: nine families, so 27 builds),
 `make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
-bundles searched for anything of the development build, and `make test` for each edition. `make beta`
+bundles searched for anything of the development build, and `make test` for each edition on four
+products: the epix Pro (Gen 2) 47 mm, the fēnix 7 (MIP, 260 px), the fēnix 7X (MIP, 280 px) and the
+Venu Sq 2 (320x360). `make beta`
 is not in CI: it signs with the developer key, which CI never has. The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 
 ## Devices
 
-**Until production builds start, the face is built for one product, the epix Pro (Gen 2) 47 mm
-(`epix2pro47mm`)**, the developer's watch, where it is tried first by sideloading and through a store beta:
-the three manifests list it alone, and `make build DEVICE=<another product>` is refused by the compiler
-("not enabled in the application manifest file"). The production list, 69 products (AMOLED, and
-64-colour MIP from 260 px), is kept in
-[`design/production-products.txt`](../design/production-products.txt), and the fonts are still generated
-for its nine screen families. Restoring it is #42. That list and the permissions the manifests ask for are provisional
-until the design settles. The launcher icons are generated from the manifests' products ([Graphics](graphics.md)):
-after #42, `make icons` draws the sizes the production list needs.
+The three manifests list the same **69 products** (`make check-manifests`), option B260 of
+[`design/devices.md`](../design/devices.md) §5, the owner's choice (#4): nine screen families, round
+260, 280, 360, 390, 416, 454 and 466 px and rectangular 320x360 and 448x486. `make build` takes any of
+them as `DEVICE`; the default is the epix Pro (Gen 2) 47 mm (`epix2pro47mm`), the reference. CI builds
+the three editions for one product per family (`tools/ci-devices.py`), and `make export` builds every
+product, 69 per store edition. Adding or removing a product means:
+
+- the three manifests, the same list in each;
+- the fonts, if the family is new: its target in `resources/fonts/resolutions.json`, then `make fonts`.
+  `make check-fonts` holds the manifest's families to exactly those targets, and its fit checks (the
+  line, the always-on block, the gauge's bottom line, low / avg / high, the plots' labels) to every
+  family's screen;
+- the launcher icons: `make icons`, which draws every size the products ask for (eight for these 69:
+  38, 40, 54, 56, 60, 61, 65 and 70 px) and maps each product to its size in `monkey.jungle`
+  ([Graphics](graphics.md));
+- the CI image, if it lacks the product's device definition (`.github/workflows/build.yml`).
+
+On a 64-colour MIP product (the fēnix 7 and 7X families, the fēnix 8 Solar and 9 Pro Solar, 47 and
+51 mm, the Forerunner 255 and 955, the Enduro 3 and 4) the face is told it is MIP by the call it lacks (`System has :getDisplayMode`, `design/DESIGN.md`
+§10.3) and asks only for palette colours. The simulator here runs on `epix2pro47mm` alone; MIP and the
+other families are built locally and in CI, and the MIP look is checked on a watch.
 
 ## Always-on burn-in
 

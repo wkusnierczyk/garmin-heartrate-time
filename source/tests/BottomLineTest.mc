@@ -73,6 +73,40 @@ class BottomLineTest {
         return true;
     }
 
+    // The long names need a screen of 280 px or more (owner, 2026-12-04, #42): below it the short
+    // names are drawn whatever the setting says; from it the setting is honoured. By the rule,
+    // then through the gauge's drawing on a 260 and a 280 px frame (the suite's own fonts: the
+    // texts drawn are what is checked, not where).
+    (:test)
+    static function theLongNamesNeedA280Screen(logger as Test.Logger) as Boolean {
+        Test.assertEqualMessage(BottomLine.LONG_MIN, 280, "the long names from 280 px");
+        Test.assertMessage(!BottomLine.drawsLong(true, 260), "260 px: the long setting draws the short names");
+        Test.assertMessage(BottomLine.drawsLong(true, 280), "280 px: the long setting is honoured");
+        Test.assertMessage(BottomLine.drawsLong(true, 320), "the 320x360 rectangle: honoured");
+        Test.assertMessage(!BottomLine.drawsLong(false, 416), "the short setting is short everywhere");
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return false;
+        }
+        var axis = WatchUi.loadResource(Rez.Fonts.Axis) as Graphics.FontType;
+        var bottom = WatchUi.loadResource(Rez.Fonts.BottomLine) as Graphics.FontType;
+        var face = new HeartColourFace();
+        var sides = [260, 280] as Array<Number>;
+        for (var i = 0; i < sides.size(); i++) {
+            var f = Layout.frame(sides[i], sides[i], Layout.GAUGE, true);
+            draw(dc, f, face, axis, bottom, Period.LAST_24H, true, 100, 240);
+            var texts = face.texts;
+            if (sides[i] < 280) {
+                Test.assertMessage(texts.size() == 3 && texts[0].text.equals("24") && texts[1].text.equals("h"),
+                    "260 px, long names set: 24h drawn, short");
+            } else {
+                Test.assertMessage(texts.size() == 2 && texts[0].text.equals("24 hours"),
+                    "280 px, long names set: 24 hours drawn");
+            }
+        }
+        return true;
+    }
+
     static function frame() as Layout.Frame {
         var settings = System.getDeviceSettings();
         return Layout.frame(settings.screenWidth, settings.screenHeight, Layout.GAUGE, true);
@@ -115,7 +149,8 @@ class BottomLineTest {
                     var lo = scales[c][0];
                     var hi = scales[c][1];
                     draw(dc, f, face, axis, bottom, period, long == 1, lo, hi);
-                    var want = (long == 1) ? [LONG[period]] as Array<String> : SHORT[period];
+                    // The long names only from 280 px (#42): below, the short ones whatever the setting.
+                    var want = (long == 1 && f.s >= 280) ? [LONG[period]] as Array<String> : SHORT[period];
                     var what = want[0] + ", " + lo + " to " + hi;
                     check(dc, f, face, bottom, ascent, em, want, lo.format("%d") + "–" + hi.format("%d"), what, problems);
                 }
@@ -228,7 +263,8 @@ class BottomLineTest {
         var problems = [] as Array<String>;
         for (var period = Period.HOUR; period <= Period.WEEK; period++) {
             for (var long = 0; long < 2; long++) {
-                var texts = BottomLine.interval(period, long == 1);
+                // As the face draws it: the long names only from 280 px (#42).
+                var texts = BottomLine.interval(period, long == 1 && f.s >= 280);
                 var widths = [] as Array<Number>;
                 for (var i = 0; i < texts.size(); i++) {
                     widths.add(dc.getTextWidthInPixels(texts[i], font));

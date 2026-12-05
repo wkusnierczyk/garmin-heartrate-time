@@ -146,7 +146,9 @@ as on the watch; a sideloaded face has none there.
   is in [`design/DESIGN.md`](design/DESIGN.md) §15.2. In the phone app Lite lists its own five
   settings only.
 * **Interval names** name the period in the line under the gauge, so it has an effect in the gauge
-  layout only.
+  layout only, and on larger screens only: from 280 px. On the 260 px watches (the fēnix 7, 7 Pro, 8
+  Solar 47 mm and 9 Pro Solar 47 mm, the Forerunner 255, 255 Music and 955) the names are always
+  short, since the long ones would reach the screen's edge.
 * **Record history** off stops the copying, in the face and in the service; what is stored stays and
   ages out, and once nothing is left the plot reads `recording is off`. **Clear history** ends the
   recording at once and for good: nothing from before it is drawn or copied again, the watch's own
@@ -158,11 +160,16 @@ as on the watch; a sideloaded face has none there.
 
 ## Devices
 
-Until production builds start, the face is built for one product, the **epix Pro (Gen 2) 47 mm**
-(`epix2pro47mm`), the developer's watch, where it is tried first. The production list, 69 products (AMOLED, and
-64-colour MIP from 260 px), is provisional and kept in
-[`design/production-products.txt`](design/production-products.txt); restoring it is #42. The reasoning
-is in [`design/devices.md`](design/devices.md), and the build side in
+Heartrate Time is built for **69 products**, listed in [`manifest.xml`](manifest.xml): 54 AMOLED
+watches on Connect IQ 5 or later, and the 15 64-colour MIP watches with a round screen of 260 px or
+more (the fēnix 7, 7 Pro, 7X and 7X Pro, the fēnix 8 Solar and 9 Pro Solar, the Enduro 3 and 4, and
+the Forerunner 255, 255 Music and 955). That is nine screen families: round 260, 280, 360, 390, 416,
+454 and 466 px, and the rectangles of the Venu Sq 2 (320x360) and the Venu X1 (448x486). On a MIP
+watch the face asks only for the screen's own 64 colours, so a colour ramp becomes steps, and with the
+wrist down the whole face stays on, redrawn once a minute.
+The face was designed and tried on an epix Pro (Gen 2) 47 mm; the other screens are built and checked
+by arithmetic and in CI, not yet seen on the wrist. The reasoning is in
+[`design/devices.md`](design/devices.md), and the build side in
 [Development](docs/development.md#devices).
 
 ## Installation

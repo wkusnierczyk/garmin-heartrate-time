@@ -23,8 +23,7 @@ make beta       # export/HeartrateTimeDev-<version>-beta.iq
 
 [`tools/export-beta.sh`](../tools/export-beta.sh) copies the tree (what git would commit), puts the beta
 id into the copy's `manifest-dev.xml`, exports the development build there with `make export`'s flags,
-for every product in `manifest-dev.xml` (one, the epix Pro (Gen 2) 47 mm, until #42 restores the
-production list), and checks the id inside the
+for every product in `manifest-dev.xml` (the 69 the store editions list), and checks the id inside the
 finished bundle; the tracked manifests keep their ids throughout, even if the run is interrupted. A
 copy rather than a jungle setting, because `monkeyc` will not let a second jungle set
 `project.manifest` again, nor take `-m` together with `-f`. The bundle is then searched as
