@@ -231,15 +231,14 @@ class SettingsMenuTest {
         Test.assertMessage(shows(item, "Last 24 h"), "Lite's period, whatever is stored");
         item = SettingsMenu.itemFor(Settings.CLEAR_HISTORY, Settings.derive(stored, false), false);
         Test.assertMessage(shows(item, null), "Clear history shows no value");
-        // #78: one star for every locked row, not one each (the menu's memory, shared with the face's).
+        // #82: a star of its own for each locked row; with one shared, the watch drew the focused
+        // row's texts against the star.
         var drawn = Settings.derive(stored, false);
         var a = SettingsMenu.itemFor(Settings.PERIOD, drawn, false);
         var b = SettingsMenu.itemFor(Settings.LAYOUT, drawn, false);
         Test.assertMessage(a instanceof WatchUi.IconMenuItem && b instanceof WatchUi.IconMenuItem
-            && (a as WatchUi.IconMenuItem).getIcon() == (b as WatchUi.IconMenuItem).getIcon(),
-            "two locked rows share one star");
-        SettingsMenu.close();
-        Test.assertMessage(SettingsMenu.star == null, "and it goes with the menu");
+            && (a as WatchUi.IconMenuItem).getIcon() != (b as WatchUi.IconMenuItem).getIcon(),
+            "two locked rows, two stars");
         return true;
     }
 

@@ -1054,8 +1054,8 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   0.1.0, as Matrix Time accepted it.
 - **The face waits under the menu (#78).** On the watch the face's `onUpdate()` still comes while
   the menu is open, and a change of *Period* there started the plot data's rebuild on top of the
-  menu's memory (about 7.2 KB in the simulator for the development build's menu as Lite, 5.3 KB
-  since the locked rows share one star): the face ran out of memory before the property was saved
+  menu's memory (about 7.2 KB in the simulator for the development build's menu as Lite; one star
+  shared by the locked rows saved 1.9 KB but misdrew them on the watch, #82): the face ran out of memory before the property was saved
   (at `onStop()`, §17.4), so the change was lost. So while a view of the settings covers the face,
   `onUpdate()` does nothing: no recorder run, no rebuild, no settings read again. Either of two
   signals says it is covered: `onHide()` with no `onShow()` since; or `WatchUi.getCurrentView()`

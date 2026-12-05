@@ -252,7 +252,8 @@ free than the watch):
   shows. The build's code and data: 93,461 bytes before, 85,087 after (Lite and Premium: 56,557 and 57,180).
 - **Free with the plot drawn, at steady state**: 4,912 bytes before, 15,896 after; free before the
   recorder's write at the run after: 15,344 (the floor is 8,192).
-- **The settings menu**: about 5.3 KB (7.2 KB before its locked rows shared one star). **The page**,
+- **The settings menu**: about 7.2 KB (5.3 KB while its locked rows shared one star, which the watch
+  misdrew: #82). **The page**,
   over the menu: 0.9 to 2.2 KB by screen, the most on screen 9 with eight service runs.
 - **The face waits under the settings** (`design/DESIGN.md` §15.2): no recorder run, no rebuild of
   the plot data and no collector runs while the menu or this page is open; a change made there takes
