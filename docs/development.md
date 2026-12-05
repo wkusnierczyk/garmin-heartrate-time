@@ -207,7 +207,10 @@ The push runs [`.github/workflows/release.yml`](../.github/workflows/release.yml
 Nothing is uploaded to the store: publishing the draft and uploading the bundle are done by hand. The
 store publishes on upload, and its version field is free text, so type the manifest's version exactly
 and paste the *What's New*. The store texts in `store/` are plain text, since the store renders no
-Markdown.
+Markdown. The form's "Does your app collect user data?" is answered yes, with the privacy page on
+`main` as the privacy-policy URL,
+<https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/privacy.md> (owner, 2026-12-05,
+#21); it is there once `main` has been fast-forwarded to the release.
 
 The developer key is a secret of the `release` environment, `DEVELOPER_KEY`: the DER key
 (`developer_key`, not the PEM), base64-encoded. It is never a repository secret. The environment's

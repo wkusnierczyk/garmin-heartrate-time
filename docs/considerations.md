@@ -179,6 +179,9 @@ The values are small, and a week of them is small too, provided they are kept as
 - The install prompt exists only if the face declares a sensor permission, which depends on the
   history call chosen (open, below). Its text is about reading sensor data, not about keeping it, and
   has not been seen on a phone.
+- **Decided** (owner, 2026-12-05, #21): the upload form's "Does your app collect user data?" is
+  answered yes, with the privacy page, [Your data](privacy.md), as the privacy-policy URL; the contact
+  route is the repository's issues. The store description opens with the statement's short form.
 
 ### Displays and devices
 
@@ -208,7 +211,6 @@ The values are small, and a week of them is small too, provided they are kept as
 |:--|:--|:--|
 | The product list: 69 products with MIP, AMOLED only, or wider. | owner | #4 |
 | The consent step for recording: the recommended statement, privacy page, install prompt and *Clear history*; or a *Record history* switch on by default; or opt-in. | owner | #3 |
-| How to answer the upload form's question on collecting user data, where the privacy page lives, and the contact route. | owner | #3 |
 | Which history call the face uses: the newer one with its permission (and so an install prompt), or the older one with none. | owner | #1 |
 | Whether the 48-hour watches are listed although unmeasured. | owner | #1 |
 | Whether the hour plot is finer than one point a minute, which the system history cannot give. | owner | #1 |
