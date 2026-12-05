@@ -21,6 +21,10 @@ Two things may differ, and one must:
 Each may declare only the permissions in PERMITTED, the three of design/DESIGN.md §18: the
 privacy statement, docs/privacy.md, promises that the face asks for nothing else, no
 communications above all, so a fourth fails here even when all three manifests add it (#86).
+Every mention of uses-permission counts, in a comment too, and each must read
+<iq:uses-permission id="..."/>: a form this check cannot read fails rather than passes. make
+export and make beta run this check before they sign anything. Every jungle that sets
+project.manifest must name one of the three, so a fourth manifest cannot go unchecked.
 
 And none may carry the application id of the development build's store beta (#39), which
 the Makefile keeps as BETA_ID and passes in as --beta-id: a bundle under it is the beta's,
@@ -29,6 +33,7 @@ and an upload of it publishes to the beta. Without --beta-id that is not checked
 manifest.xml is the one to edit first; copy the change across. Pure Python, no SDK.
 """
 import difflib
+import glob
 import re
 import sys
 import uuid
@@ -117,11 +122,16 @@ else:
         ok(normal(ids[path]) != normal(beta_id),
            f"{path} must not carry the beta id {beta_id}, which belongs in the Makefile alone")
 
+print("\nJUNGLES")
+for jungle in sorted(glob.glob('*.jungle')):
+    for named in re.findall(r'^\s*project\.manifest\s*=\s*(\S+)', open(jungle, encoding='utf-8').read(), re.M):
+        ok(named in ALL, f"{jungle} names {named}, which must be one of {', '.join(ALL)}")
+
 print("\nPERMISSIONS")
 for path in ALL:
     found = [double or single for double, single in PERMISSION_RE.findall(texts[path])]
     ok(len(found) == len(USES_PERMISSION_RE.findall(texts[path])),
-       f"{path}: every uses-permission must read <iq:uses-permission id=\"...\"/>")
+       f"{path}: every uses-permission, in a comment too, must read <iq:uses-permission id=\"...\"/>")
     extra = sorted(set(found) - set(PERMITTED))
     ok(not extra, f"{path} may declare only {', '.join(PERMITTED)}"
        + (f", not {', '.join(extra)}" if extra else ""))

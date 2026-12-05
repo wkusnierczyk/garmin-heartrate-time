@@ -472,6 +472,8 @@ ifeq ($(EDITION),dev)
 	@exit 1
 else
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
+	@python3 tools/check-manifests.py --beta-id "$(BETA_ID)" >/dev/null || { \
+	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
 	@beta=$$(printf '%s' "$(BETA_ID)" | tr -d '-' | tr '[:upper:]' '[:lower:]'); \
@@ -511,6 +513,8 @@ ifneq ($(EDITION),dev)
 	@exit 1
 else
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
+	@python3 tools/check-manifests.py --beta-id "$(BETA_ID)" >/dev/null || { \
+	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
 	@SDK_BIN="$(SDK_BIN)" DEV_KEY="$(DEV_KEY)" MANIFEST="$(MANIFEST)" APP="$(APP)" BETA_ID="$(BETA_ID)" \
@@ -520,7 +524,8 @@ endif
 
 # The three manifests duplicate the product list, and everything else but the application
 # id and version. Checked rather than generated, as in Matrix Time. Each may declare only the
-# three permissions of DESIGN.md §18, which docs/privacy.md promises (#86). Pure Python, no SDK.
+# three permissions of DESIGN.md §18, which docs/privacy.md promises (#86); export and beta
+# run it first, so no bundle is signed with another. Pure Python, no SDK.
 ## Check that the three manifests agree, with only the face's three permissions
 check-manifests:
 	@echo "Checking the manifests against each other..."

@@ -249,8 +249,11 @@ class ManifestPermissions(unittest.TestCase):
     MANIFESTS = ('manifest.xml', 'manifest-premium.xml', 'manifest-dev.xml')
     LAST = '<iq:uses-permission id="UserProfile"/>'
 
-    def check(self, change=lambda text: text):
+    def check(self, change=lambda text: text, extra=None):
         with tempfile.TemporaryDirectory() as work:
+            for name, text in (extra or {}).items():
+                with open(os.path.join(work, name), 'w', encoding='utf-8') as handle:
+                    handle.write(text)
             for path in self.MANIFESTS:
                 with open(os.path.join(ROOT, path), encoding='utf-8') as handle:
                     text = handle.read()
@@ -272,6 +275,11 @@ class ManifestPermissions(unittest.TestCase):
             self.assertIn(f'FAIL  {path} may declare only Background, SensorHistory, UserProfile, '
                           'not Communications', done.stdout)
 
+    def test_a_jungle_naming_a_fourth_manifest_fails(self):
+        done = self.check(extra={'other.jungle': 'project.manifest = manifest-other.xml\n'})
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  other.jungle names manifest-other.xml', done.stdout)
+
     def test_a_permission_across_lines_is_read(self):
         done = self.check(lambda text: text.replace(
             self.LAST, self.LAST + '\n<iq:uses-permission\n  id = \'Positioning\' />'))
@@ -283,7 +291,7 @@ class ManifestPermissions(unittest.TestCase):
         done = self.check(lambda text: text.replace(
             self.LAST, self.LAST + '\n<iq:uses-permission name="Positioning"/>'))
         self.assertEqual(done.returncode, 1, done.stdout)
-        self.assertIn('FAIL  manifest.xml: every uses-permission must read', done.stdout)
+        self.assertIn('FAIL  manifest.xml: every uses-permission, in a comment too, must read', done.stdout)
 
 
 if __name__ == '__main__':
