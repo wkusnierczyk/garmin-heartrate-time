@@ -89,10 +89,11 @@ RUN = DevKeys.RUN_SIZE
 
 
 def fig(fmt, src, index):
-    """A figure. A negative index counts from the end: -1 is the last."""
+    """A figure. A negative index counts from the end: -1 is the last, down to -500; a positive one
+    is below 500, since an index from 500 on counts from the end."""
+    assert -500 <= index < 500, index
     if index < 0:
         index += 1000
-    assert 0 <= index < 1000, index
     return F.index(fmt) * 100000 + S.index(src) * 1000 + index
 
 
@@ -271,10 +272,13 @@ def watchdog():
 
 
 def depth():
-    return 'Depth', [
+    return 'Depth, waits', [
         ['dep ', c('DEPTH_CODE', 'CODE'), ' @', c('DEPTH_TIME', 'CLOCK')],
         ['old ', c('DEPTH_OLDEST', 'MIN_AGO'), c('DEPTH_TIME'), ' new ', c('DEPTH_NEWEST', 'SEC_AGO'), c('DEPTH_TIME')],
         ['m ', c('DEPTH_MEMORY', 'SIGNED')],
+        # The updates the face waited through under the settings (#78), by what decided: hidden, a
+        # settings view on top, and such a view taken as stale (not waited).
+        ['wait h', c('WAIT_HIDDEN'), ' v', c('WAIT_VIEW'), ' st', c('WAIT_STALE')],
     ]
 
 

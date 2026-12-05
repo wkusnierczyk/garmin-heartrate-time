@@ -84,7 +84,8 @@ when it stops, and after each round of history summaries (every half hour at lea
 **One screen at a time** (#78): only the screen shown is laid out, and what it reads from storage for
 itself (the service's runs on screens 9 and 10, the recorder's figures on 14, the store on 15) it
 reads when it is shown and lets go when it is left. So screen 15 reads the store anew each time it is
-shown, a page an update, and screen 14's figures follow the recorder while it is shown.
+shown, a page an update, and screen 14's figures are the recorder's when the screen was shown (turn
+away and back to read them again).
 
 ## The screens
 
@@ -104,7 +105,7 @@ The title of a screen is its number of fifteen and a name. `@hh:mm` is when a fi
 | 9 | Service, last | The background service's last run: its number, time and the stage it reached (`9`: finished; `5`: everything but the last step, the property; lower: it ended at a call, 2 the current value, 3 `SensorHistory`, 4 `ActivityMonitor`); how late it ran against two hours after the run before (`late`, seconds), and `ev`, the seconds since what `Background.getLastTemporalEventTime()` returned, which reads about 0 if that call names the event being run and about 7,200 if it names the one before: which of the two is not documented, and this figure says; the three calls there, with the samples counted; memory used and free there; `st 1` it could read storage; `pr`: `0` it could not read a property, `1` it could read one, `3` it could also write one; how old the face's last store was when it ran. |
 | 10 | Service runs | How the registration went (`reg 0` not tried yet in this run, `1` registered, `2` it already was, `3` not on this watch, `5` failed) and when; runs the face has seen (`n`), how long after the last run it saw it and the longest; the last five runs: time, lateness, samples by each call. |
 | 11 | Watchdog | The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. |
-| 12 | Depth | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. |
+| 12 | Depth, waits | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. Then the updates the face waited through under the settings (#78), by what decided: `h` it was hidden (`onHide()`), `v` a settings view was named on top with no `onHide()`, `st` such a view named for over two minutes, taken as stale (the face drew). Those updates count on screens 4 and 5 too, but walk no history. |
 | 13 | Summaries | The last eight history summaries, one line each: the call (`S` or `A`), the time, the samples, the oldest sample's age, the invalid ones (all that is kept of them; the log has each in full). |
 | 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`) and the erasure count (`t`); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
 | 15 | Store | What the store holds, read when the screen is shown: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
@@ -178,7 +179,7 @@ the screens named; when in doubt, photograph all fifteen.
    as the watch face.
    Send: screens 1, 2, 3, 4, 5, 7, 8, 9, 10 and 12.
    Expected if the device definitions hold: on screen 1 all three calls `ok val`; on screen 2 `n360`,
-   `old` about `360m`, `med 60`; `S=A same` on screen 3; on screen 10 a run about every two hours; on
+   `old` about `360m`, `med 60`; on screen 3 the same as on screen 2; on screen 10 a run about every two hours; on
    screen 12 `old` about `360m` (more would mean the history is deeper than the definition says).
 3. **The storage steps.** Done on 2026-12-04 (`design/measurements/2026-12-04.md`); the steps are
    gone from the build (#78).
@@ -248,7 +249,7 @@ free than the watch):
 - **Less held all day.** What is answered is no longer collected (the storage steps; the comparison
   of the two history calls, a walk's memory and iterator figures; the line's fit on the face), the
   page's screens are data loaded for the screen shown, and the summaries keep only what screen 13
-  shows. The build's code and data: 93,461 bytes before, 84,683 after (Lite and Premium: 56,557 and 56,918).
+  shows. The build's code and data: 93,461 bytes before, 85,087 after (Lite and Premium: 56,557 and 57,180).
 - **Free with the plot drawn, at steady state**: 4,912 bytes before, 15,896 after; free before the
   recorder's write at the run after: 15,344 (the floor is 8,192).
 - **The settings menu**: about 5.3 KB (7.2 KB before its locked rows shared one star). **The page**,
@@ -259,6 +260,9 @@ free than the watch):
   as Premium: *Hour* 12,240, *Day* 9,072, *Week* 8,304, *Last 24 h* 8,936 in a build with the
   measuring code, which itself takes about 3.5 KB), and starts only with 8,192 bytes free.
 - `pg f` on screen 7 is the free memory with the menu and the page open: the figure to photograph.
+  Screen 9, with eight service runs, takes about 1.3 KB more than screen 7 (the simulator): on the
+  watch the free memory there is expected below the collectors' 8,192-byte floor for a save, so
+  leaving the page from screen 9 may skip a save (`skip` on screen 8 grows); it is made at the next.
 
 ## What this cannot measure
 

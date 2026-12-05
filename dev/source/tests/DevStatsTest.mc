@@ -216,7 +216,8 @@ class DevStatsTest {
         expect(DevPages.SUMMARIES, s, ["13/15 Summaries", "none yet"] as Array<String>);
         s.lines = ["S 10:00 360 359m i4"] as Array<String>;
         expect(DevPages.SUMMARIES, s, ["13/15 Summaries", "S 10:00 360 359m i4"] as Array<String>);
-        expect(DevPages.DEPTH, s, ["12/15 Depth", "dep not run @--:--", "old - new -", "m +0"] as Array<String>);
+        expect(DevPages.DEPTH, s, ["12/15 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0 st0"]
+            as Array<String>);
         expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never"] as Array<String>);
 
         // Two runs of the service: their two lines of the last five, and the last one's screen.
@@ -365,6 +366,30 @@ class DevStatsTest {
         Test.assertEqualMessage(s.match[s.match.size() - 1], now, "with the time of the pairing");
         Test.assertEqualMessage(s.pairReads(s.sensorWalk(), now), 0, "an empty history pairs nothing");
         Test.assertEqualMessage(s.waiting(), 2, "and the reads go on waiting");
+        return true;
+    }
+
+    // #78: an update the face waits through under the settings is counted (screens 4 and 5), but
+    // walks no history; the summary asked for runs at the next update the face makes. What decided
+    // each wait is counted by reason (screen 12).
+    (:test)
+    static function anUpdateUnderTheSettingsIsCountedButWalksNothing(logger as Test.Logger) as Boolean {
+        var s = new DevStats();
+        s.requestSummary();
+        s.onCoveredUpdate(false, null);
+        s.onCoveredUpdate(false, null);
+        Test.assertEqualMessage(s.counters[DevStats.UPDATES], 2, "both updates counted");
+        Test.assertMessage(s.pending(), "the summary still waits");
+        Test.assertEqualMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE], DevCalls.NOT_RUN, "no history walked");
+        s.onUpdate(false, null);
+        Test.assertMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "the face's next update walks it");
+        s.waited(Face.WAIT_HIDDEN);
+        s.waited(Face.WAIT_VIEW);
+        s.waited(Face.WAIT_VIEW);
+        s.waited(Face.WAIT_STALE);
+        Test.assertEqualMessage(s.counters[DevStats.WAIT_HIDDEN], 1, "hidden");
+        Test.assertEqualMessage(s.counters[DevStats.WAIT_VIEW], 2, "a view on top");
+        Test.assertEqualMessage(s.counters[DevStats.WAIT_STALE], 1, "a view taken as stale");
         return true;
     }
 

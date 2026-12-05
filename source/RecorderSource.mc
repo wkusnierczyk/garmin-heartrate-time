@@ -101,7 +101,8 @@ class RecorderSource extends PlotSource {
         return Time.now().value();
     }
 
-    // The free memory, for a rebuild's start. A test overrides it.
+    // The free memory a rebuild's start is weighed against (startScan, after the old plot data is let
+    // go). A test overrides it.
     function free() as Number {
         return System.getSystemStats().freeMemory;
     }
@@ -249,9 +250,10 @@ class RecorderSource extends PlotSource {
     // from the window's start or the keep floor. Its first step in the same update unless the update
     // is spent.
     //
-    // Not with less than REBUILD_FREE bytes free once the old plot data is let go (#78): a rebuild
-    // holds its sums and counts between updates (a week's, about 4 KB besides the plot data, in the
-    // simulator), and running out of memory ends the face. It waits instead, an update at a time, the
+    // Not with less than REBUILD_FREE bytes free once this source's own plot data, the work and its
+    // snapshot, is let go (#78); the plot keeps what it last drew until the new data is there. A
+    // rebuild holds its sums and counts between updates (with them, the least free memory fell by 3 to
+    // 4 KB for a day or a week, in the simulator), and running out of memory ends the face. It waits instead, an update at a time, the
     // plot empty meanwhile (§16.7, §13), so that a face started with a period it cannot afford, or
     // short of memory for a moment, never stops and starts again.
     private function startScan(now as Number, window as Period.Window, cursor as Number, t as Number,
@@ -344,10 +346,17 @@ class RecorderSource extends PlotSource {
     }
 
     // Left (onHide, onStop): the lease released, so that a service run right after is not turned
-    // away. Hidden, the face waits (Face.waiting, #78) under views that need the memory: a rebuild
-    // under way is dropped, to start again once the face is shown (it scans the store, a few
-    // updates), and the pages a run kept for the next update go (the next reads them again).
+    // away.
     function hide() as Void {
+        rec.release();
+    }
+
+    // The settings view is about to be made (App.getSettingsView, #78), on top of the face's memory
+    // and before the face is hidden: a rebuild under way is let go, to start again once the face is
+    // shown (it scans the store again, a few updates), and the pages a run kept for the next update
+    // go (the next reads them again). Not at every onHide: a week's rebuild would start over at
+    // every glance at a widget.
+    function yieldMemory() as Void {
         rec.release();
         _scan = null;
         rec.pageP = null;
@@ -477,6 +486,14 @@ module Recording {
         var s = source;
         if (s != null) {
             s.hide();
+        }
+    }
+
+    // Before the settings view is made (RecorderSource.yieldMemory).
+    function yieldMemory() as Void {
+        var s = source;
+        if (s != null) {
+            s.yieldMemory();
         }
     }
 

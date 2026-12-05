@@ -1,6 +1,7 @@
 using Toybox.Graphics;
 using Toybox.Test;
 using Toybox.Time;
+using Toybox.WatchUi;
 
 import Toybox.Lang;
 
@@ -75,16 +76,70 @@ class FaceTest {
         return true;
     }
 
+    // #78: either signal makes the face wait: onHide, whatever WatchUi.getCurrentView() names (the
+    // face itself, even); or a settings view named on top with no onHide, trusted for COVER_BOUND and
+    // then taken as stale, so that it can never keep the face from drawing; onShow trusts it again.
+    // What decided is told to waited().
+    (:test)
+    static function eitherSignalMakesTheFaceWaitAndAStaleMenuCannotFreezeIt(logger as Test.Logger) as Boolean {
+        var face = new SourcedFace(new FakeSource(Time.now().value() / 60 - 300, 3));
+        Test.assertMessage(!face.waiting(), "shown, nothing on top: the face draws");
+        face.top = face;
+        Test.assertMessage(!face.waiting(), "the face itself on top: it draws");
+
+        face.onHide();
+        Test.assertMessage(face.waiting(), "hidden, it waits, though the call names the face");
+        Test.assertEqualMessage(face.reasons[face.reasons.size() - 1], Face.WAIT_HIDDEN, "because it was hidden");
+        face.onShow();
+
+        face.top = new WatchUi.Menu2({ :title => "Settings" });
+        face.now = 1000;
+        Test.assertMessage(face.waiting(), "shown, with the menu named on top and no onHide: it waits");
+        Test.assertEqualMessage(face.reasons[face.reasons.size() - 1], Face.WAIT_VIEW, "because of the view on top");
+        face.now = 1000 + Face.COVER_BOUND;
+        Test.assertMessage(face.waiting(), "for COVER_BOUND");
+        face.now = 1001 + Face.COVER_BOUND;
+        Test.assertMessage(!face.waiting(), "and no longer: a menu named that long is stale, and the face draws");
+        Test.assertEqualMessage(face.reasons[face.reasons.size() - 1], Face.WAIT_STALE, "said as stale");
+        face.onHide();
+        face.onShow();
+        Test.assertMessage(face.waiting(), "shown again, the menu named on top is trusted again");
+        face.top = null;
+        Test.assertMessage(!face.waiting(), "gone, the face draws");
+        face.top = new WatchUi.Menu2({ :title => "Settings" });
+        face.now += 10 * Face.COVER_BOUND;
+        Test.assertMessage(face.waiting(), "named again after a gap, the bound starts again");
+        return true;
+    }
+
 }
 
 
-// The face with a plot source of the test's own.
+// The face with a plot source of the test's own; the view on top and the clock waiting() reads are
+// the test's (null: the test runner's own, as the simulator names it), and what decided each wait is
+// kept.
 (:test)
 class SourcedFace extends Face {
+
+    var top as WatchUi.View? = null;
+    var now as Number = 0;
+    var reasons as Array<Number> = [] as Array<Number>;
 
     function initialize(source as PlotSource) {
         Face.initialize();
         _plot = new Plot(source, new Period.Clock());
+    }
+
+    function topView() as WatchUi.View? {
+        return top;
+    }
+
+    function timer() as Number {
+        return now;
+    }
+
+    function waited(reason as Number) as Void {
+        reasons.add(reason);
     }
 
 }

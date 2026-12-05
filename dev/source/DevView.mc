@@ -21,18 +21,19 @@ class DevView extends Face {
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
-        // Under the settings (Face.waiting, #78): neither the face nor the collectors, whose
-        // summaries walk the history, run on top of the menu's memory.
+        // Under the settings (Face.waiting, #78): the face does nothing, and the collectors count the
+        // update but walk no history, on top of the menu's memory.
+        var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         if (waiting()) {
+            Dev.get().onCoveredUpdate(_asleep, mode);
             return;
         }
         var started = System.getTimer();
-        Face.onUpdate(dc);
+        drawFace(dc);
         var updateMs = System.getTimer() - started;
         var minute = Time.now().value() / 60;
         DevPlot.log(plot(), drawnSettings(), updateMs, minute);
         DevRec.log();
-        var mode = (System has :getDisplayMode) ? System.getDisplayMode() : null;
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
@@ -41,6 +42,11 @@ class DevView extends Face {
                 Graphics.TEXT_JUSTIFY_CENTER);
         }
         Dev.get().onUpdate(_asleep, mode);
+    }
+
+    // What decided a wait, counted for screen 12.
+    function waited(reason as Number) as Void {
+        Dev.get().waited(reason);
     }
 
     // The measurements page is one of the settings' views too.

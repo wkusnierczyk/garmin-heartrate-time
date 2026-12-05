@@ -348,9 +348,10 @@ has to spare, in pixels:
 | rectangle 320 × 360 | 40 | 223 | 40 | 5 |
 | rectangle 448 × 486 | 56 | 310 | 58 | 8 |
 
-The development build's face label says ` · wide` should that widest line ever overrun its room
-(§19). Its *Line sample*, which drew that line on the face so that the owner could judge the fit on
-the wrist, is gone (owner, 2026-12-04, #15: the memory it took).
+The development build's *Line sample*, which drew that line on the face so that the owner could judge
+the fit on the wrist, is gone (owner, 2026-12-04, #15: the memory it took), and so is its face label's
+` · wide` (#78): on the watch the line fits both layouts with 8 px to spare; the unit tests
+(`DevLineTest`) and `make check-fonts` check the fit.
 
 ### 6.3 Fixed cells
 
@@ -1053,14 +1054,17 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   0.1.0, as Matrix Time accepted it.
 - **The face waits under the menu (#78).** On the watch the face's `onUpdate()` still comes while
   the menu is open, and a change of *Period* there started the plot data's rebuild on top of the
-  menu's memory (about 6.7 KB in the simulator for the development build's menu): the face ran out
-  of memory before the property was saved (at `onStop()`, §17.4), so the change was lost. So while a
-  view of the settings covers the face (`WatchUi.getCurrentView()` names a `Menu2`, or the
-  development build's measurements page; elsewhere, between `onHide()` and `onShow()`), `onUpdate()`
-  does nothing: no recorder run, no rebuild, no settings read again. A rebuild under way is let go
-  when the face is hidden and before the menu is made (`getSettingsView()` comes before `onHide()`),
-  and starts again once the face is shown (§16.7). The change takes effect at the face's first
-  update after the menu closes.
+  menu's memory (about 7.2 KB in the simulator for the development build's menu as Lite, 5.3 KB
+  since the locked rows share one star): the face ran out of memory before the property was saved
+  (at `onStop()`, §17.4), so the change was lost. So while a view of the settings covers the face,
+  `onUpdate()` does nothing: no recorder run, no rebuild, no settings read again. Either of two
+  signals says it is covered: `onHide()` with no `onShow()` since; or `WatchUi.getCurrentView()`
+  naming a `Menu2` (or the development build's measurements page) on top, trusted for two minutes
+  after it first says so and then taken as stale, so that it can never keep the face from drawing.
+  A rebuild under way is let go when the settings view is about to be made (`getSettingsView()`
+  comes before `onHide()`), not at every hide, and starts again once the face updates (§16.7). The
+  change takes effect at the face's first update after the menu closes. The owner keeps the
+  properties saved at `onStop()`, with no mirror in storage (2026-12-04, #78).
 - The names of the two low/avg/high rows are `Low/avg/high` and `Low/avg/high colours`, without
   spaces round the slashes (#18). The system lays the texts out in its own fonts and shortens what
   does not fit; the face checks no width. On the epix Pro (Gen 2) 47 mm a plain row's text may be
@@ -1647,10 +1651,10 @@ local midnight. *Clear history* does not need one: the plot data is simply empty
 **Memory (#78).** A rebuild holds its sums and counts between its updates besides the plot data:
 measured in the simulator for the development build, the least free memory between updates fell by
 about 3 to 4 KB below the steady state for *Day* and *Week*. So a rebuild **starts only with at least
-8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the old plot
-data is let go; short of it, it waits, an update at a time, the plot empty meanwhile, and the face
+8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the source's
+own plot data is let go (the plot keeps what it drew until the new data is there); short of it, it waits, an update at a time, the plot empty meanwhile, and the face
 never stops and starts again over a saved period it cannot yet afford. A rebuild under way is let go
-when the settings cover the face (§15.2), and starts again once the face is shown.
+when the settings view is about to be made (§15.2), and starts again at the face's next update.
 
 A rebuild takes several updates, and the store must not change under it. Three rules see to that:
 
@@ -2067,11 +2071,11 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   is untouched.
 - **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18, #57), whose Premium rows are
   locked and starred while the switch says Lite, with two rows of its own after *Clear history*:
-  *Edition* and *Measurements*. The face's label adds ` · wide` when the widest line the watch's
-  12/24-hour setting can draw is wider than its room in either layout (§6.2, #43), and the log gives
-  its width and what it has to spare in both layouts, in 24 and 12 hours. *Line sample* (#43), the
-  full history walk and the 5,000-byte storage probe are gone (owner, 2026-12-04, #15): their
-  questions are answered, and the build needed their memory for the recorder (§16.11).
+  *Edition* and *Measurements*. *Line sample* (#43), the full history walk and the 5,000-byte
+  storage probe are gone (owner, 2026-12-04, #15): their questions are answered, and the build
+  needed their memory for the recorder (§16.11). So, since #78, are the line's fit on the face
+  (` · wide`), the two storage steps, the comparison of the two history calls and a walk's memory
+  figures: the build needed their memory again (`docs/measurements.md`, *Memory*).
 - **The store is Premium's in this build, whatever the switch says**: 29 pages and a week (#15).
   Switching to Lite changes what is drawn and offered, not what is kept, so that flipping the switch
   does not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
@@ -2082,14 +2086,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   | # | Screen | Shows |
   |--:|---|---|
   | 1 | Calls | The current value, `SensorHistory` and `ActivityMonitor` in the face: how each call last ended, and how often it gave a value, worked but gave none, or failed. |
-  | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, memory and time; and the two calls compared over their overlap. |
+  | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
   | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
   | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
   | 6 | Low-power HR | Each low-power read of the current value against the history's sample nearest to it, the two before and the one after; the wake pairs. |
   | 7, 8 | Starts, mem; Saves | Starts and stops; memory; stores made and failed and their time; `onStorageChanged()` and `onBackgroundData()` calls. |
   | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
-  | 11 | Probes | The storage probes and the watchdog bracket. |
-  | 12 | Depth | The history's depth read without a walk. |
+  | 11 | Watchdog | The watchdog bracket. |
+  | 12 | Depth, waits | The history's depth read without a walk; the updates the face waited through under the settings, by what decided. |
   | 13 | Summaries | The last eight summaries, one line each. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |

@@ -70,20 +70,20 @@ class App extends Application.AppBase {
 
     // The watch's own menu for the face: every setting is changeable on the watch, in every
     // edition (DESIGN.md §15.2; #18). The development build's menu is the same one with its
-    // own rows after the face's. The face's recorder lets go of a rebuild under way first, as it
-    // does when the face is hidden, which comes only after the menu is made (#78): the menu takes
-    // several kilobytes, and the face waits under it (Face.waiting).
+    // own rows after the face's. The face's recorder lets go of a rebuild under way first
+    // (Recording.yieldMemory), since the face is hidden only after the menu is made (#78): the menu
+    // takes several kilobytes, and the face waits under it (Face.waiting).
     (:store :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
         _settings = true;
-        Recording.hide();
+        Recording.yieldMemory();
         return [ SettingsMenu.build(), new SettingsMenuDelegate() ];
     }
 
     (:dev :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
         _settings = true;
-        Recording.hide();
+        Recording.yieldMemory();
         return [ DevMenu.build(), new DevMenuDelegate() ];
     }
 

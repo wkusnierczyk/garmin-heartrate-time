@@ -68,7 +68,10 @@ class DevStats {
         SERVICE_SEEN,               // runs seen
         SERVICE_DELAY, SERVICE_DELAY_MAX,   // seconds from a run to the face's seeing it
         REGISTER_CODE, REGISTER_TIME,   // the temporal event: 1 registered, 2 was registered, 3 no symbol, 5 threw
-        AGREE, AGREE_N, AGREE_TIME, // no longer counted (#78: the two calls agree, check B); kept in place
+        // Updates the face waited through under the settings (Face.waiting, #78), by what decided:
+        // it was hidden; a settings view was named on top; such a view, named too long, was taken
+        // as stale. These slots held the comparison of the two history calls (check B, answered).
+        WAIT_HIDDEN, WAIT_VIEW, WAIT_STALE,
         DEPTH_CODE,                 // the history's depth, read off an iterator with no period and no walk
         DEPTH_OLDEST, DEPTH_NEWEST, // its getOldestSampleTime() and getNewestSampleTime(); 0 for none
         DEPTH_MEMORY, DEPTH_TIME,   // what that iterator took, and when
@@ -223,6 +226,22 @@ class DevStats {
     // From every onUpdate of the face. asleep is the flag the sleep callbacks keep; mode is
     // System.getDisplayMode(), or null on a product without the call.
     function onUpdate(asleep as Boolean, mode as System.DisplayMode or Null) as Void {
+        update(asleep, mode, true);
+    }
+
+    // From an onUpdate the face waited through under the settings (Face.waiting, #78): counted as
+    // any other (screens 4 and 5, check D), but no summary walks the history on top of the menu's
+    // memory; one asked for waits for the next update the face makes.
+    function onCoveredUpdate(asleep as Boolean, mode as System.DisplayMode or Null) as Void {
+        update(asleep, mode, false);
+    }
+
+    // A wait of the face, by what decided it (Face.waited).
+    function waited(reason as Number) as Void {
+        counters[WAIT_HIDDEN + reason] += 1;
+    }
+
+    private function update(asleep as Boolean, mode as System.DisplayMode or Null, steps as Boolean) as Void {
         try {
             counters[UPDATES] += 1;
             if (asleep) {
@@ -255,7 +274,7 @@ class DevStats {
             if (_wokeAt != 0) {
                 afterWake(now, low);
             }
-            if (_pending != 0) {
+            if (steps && _pending != 0) {
                 step(now);
             }
         } catch (e) {
