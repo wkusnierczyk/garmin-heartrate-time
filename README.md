@@ -158,8 +158,8 @@ as on the watch; a sideloaded face has none there.
 * **Not working yet**: the range arc and its ends (#56). Its settings are stored, and take effect when
   it lands.
 * **About**, the menu's last row (*Credits* under it), is no setting: it opens a page with the version
-  installed on the watch, the build (the commit it was made from) and the credit of the typeface with
-  its copyright notice and licence. Up and down, or a swipe, scroll it a line at a time; back returns
+  installed on the watch, the build (the commit it was made from) and the credit of the typeface: its
+  copyright notice, and the licence's name and where to read it. Up and down, or a swipe, scroll it a line at a time; back returns
   to the menu. It is on the watch only, in both editions.
 * The 12 or 24 hour format is the watch's own setting, not the face's.
 

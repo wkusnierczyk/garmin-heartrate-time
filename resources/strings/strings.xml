@@ -61,7 +61,8 @@
     <!-- The menu's last row and the page it opens (DESIGN.md §15.4; owner, 2026-12-05, #66): the
          version and the build, then the typeface's credit, which puts the font's copyright notice
          in the build itself (the SIL Open Font License's condition 2). The copyright line is the
-         first line of resources/fonts/OFL-SairaSemiCondensed.txt, word for word, with a full stop.
+         first line of resources/fonts/OFL-SairaSemiCondensed.txt, word for word (make check-fonts holds
+         the two equal).
          Loaded only while the page is open. -->
     <string id="AboutTitle">About</string>
     <string id="AboutSubLabel">Credits</string>

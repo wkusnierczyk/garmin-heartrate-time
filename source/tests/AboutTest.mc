@@ -14,14 +14,26 @@ import Toybox.Lang;
 (:test)
 class AboutTest {
 
+    // MAJOR.MINOR.PATCH, the edition's manifest's, as make stamps it. Here rather than in About:
+    // the page loads its strings by id, and a function only the tests call would cost every
+    // edition's memory.
+    static function version() as String {
+        return WatchUi.loadResource(Rez.Strings.AppVersion) as String;
+    }
+
+    // The first seven hex digits of the commit, with -dirty after them for uncommitted work.
+    static function commit() as String {
+        return WatchUi.loadResource(Rez.Strings.AppCommit) as String;
+    }
+
     // make writes the stamp before every build, this suite's included, so the build under test
     // carries a real version and commit, not the Unknown fallbacks. A failure here means the stamp
     // no longer reaches the build: the edition's jungle lost <edition>/resources-stamp, or make
     // test stopped writing it. That export writes it is build.yml's to check.
     (:test)
     static function theBuildIsStampedWithItsVersionAndCommit(logger as Test.Logger) as Boolean {
-        Test.assertMessage(isVersion(About.version()), "\"" + About.version() + "\" is MAJOR.MINOR.PATCH");
-        Test.assertMessage(isCommit(About.commit()), "\"" + About.commit() + "\" is seven hex digits, -dirty or not");
+        Test.assertMessage(isVersion(version()), "\"" + version() + "\" is MAJOR.MINOR.PATCH");
+        Test.assertMessage(isCommit(commit()), "\"" + commit() + "\" is seven hex digits, -dirty or not");
         return true;
     }
 
@@ -94,7 +106,9 @@ class AboutTest {
             return false;
         }
         var settings = System.getDeviceSettings();
-        checkFamily(dc, settings.screenWidth, settings.screenHeight, settings.screenShape == System.SCREEN_SHAPE_ROUND, logger);
+        var round = settings.screenShape == System.SCREEN_SHAPE_ROUND;
+        checkFamily(dc, settings.screenWidth, settings.screenHeight, round, null, logger);
+        checkFamily(dc, settings.screenWidth, settings.screenHeight, round, widest(), logger);
         return true;
     }
 
@@ -124,22 +138,31 @@ class AboutTest {
             var w = fams[f][0];
             var h = fams[f][1];
             var scaled = new ScaledDc(dc, ((w < h) ? w : h) * unit);
-            checkFamily(scaled as Graphics.Dc, w, h, fams[f][2], logger);
+            checkFamily(scaled as Graphics.Dc, w, h, fams[f][2], null, logger);
+            checkFamily(scaled as Graphics.Dc, w, h, fams[f][2], widest(), logger);
         }
         return true;
     }
 
-    static function checkFamily(dc as Graphics.Dc, w as Number, h as Number, round as Boolean, logger as Test.Logger) as Void {
+    // The widest Build value the page can show: a commit of uncommitted work, in FONT_SMALL, a word
+    // that cannot break. Every check is also made with it.
+    static function widest() as String {
+        return "0123456-dirty";
+    }
+
+    // build: the Build value to lay out, or null for the stamp's commit.
+    static function checkFamily(dc as Graphics.Dc, w as Number, h as Number, round as Boolean, build as String?,
+            logger as Test.Logger) as Void {
         var ids = About.texts();
         var want = "";
         for (var i = 0; i < ids.size(); i++) {
             var id = ids[i];
             if (id != null) {
-                want += unspaced(WatchUi.loadResource(id) as String);
+                want += unspaced((build != null && id == Rez.Strings.AppCommit) ? build : WatchUi.loadResource(id) as String);
             }
         }
-        var layout = new AboutLayout(dc, w, h, round);
-        var what = w + "x" + h;
+        var layout = new AboutLayout(dc, w, h, round, build);
+        var what = w + "x" + h + ((build == null) ? "" : " with " + build);
         var got = "";
         for (var i = 0; i < layout.texts.size(); i++) {
             var width = dc.getTextWidthInPixels(layout.texts[i], About.fontOf(layout.kinds[i]));
@@ -195,7 +218,7 @@ class AboutTest {
             return true;
         }
         var w = settings.screenWidth;
-        var head = ["Version", About.version(), "Build", About.commit(), "Font", "Saira Semi", "Condensed",
+        var head = ["Version", version(), "Build", commit(), "Font", "Saira Semi", "Condensed",
             "Copyright 2016 The Saira", "Project Authors", "(omnibus.type@"] as Array<String>;
         var tail = ["Drawn here as Heartrate", "Semi Condensed, a", "modified version.", "Licence", "SIL Open Font",
             "License 1.1", "openfontlicense.org"] as Array<String>;
@@ -207,7 +230,7 @@ class AboutTest {
         } else {
             return true;
         }
-        var layout = new AboutLayout(dc, w, settings.screenHeight, true);
+        var layout = new AboutLayout(dc, w, settings.screenHeight, true, null);
         TextColumnTest.assertLines(layout.texts, head.addAll(middle).addAll(tail), w + " px");
         return true;
     }
@@ -224,7 +247,7 @@ class AboutTest {
         var settings = System.getDeviceSettings();
         var w = settings.screenWidth;
         var h = settings.screenHeight;
-        var layout = new AboutLayout(dc, w, h, settings.screenShape == System.SCREEN_SHAPE_ROUND);
+        var layout = new AboutLayout(dc, w, h, settings.screenShape == System.SCREEN_SHAPE_ROUND, null);
         var most = layout.maxScroll();
         Test.assertMessage(most > 0, "the page is taller than its window on every watch (the mock's finding)");
 
@@ -277,18 +300,18 @@ class AboutTest {
         var most = layout.maxScroll();
         Test.assertMessage(!view.scroll(-1), "nothing above the top");
         Test.assertMessage(delegate.onNextPage(), "down is handled");
-        Test.assertEqualMessage(view.scrolled(), layout.step, "a line down");
+        Test.assertEqualMessage(view.offset, layout.step, "a line down");
         var steps = 1;
         while (view.scroll(1)) {
             steps += 1;
         }
-        Test.assertEqualMessage(view.scrolled(), most, "to the end, and no further");
+        Test.assertEqualMessage(view.offset, most, "to the end, and no further");
         Test.assertEqualMessage(steps, (most + layout.step - 1) / layout.step, "a line at a time, the last step shorter");
         Test.assertMessage(delegate.onPreviousPage(), "up is handled");
-        Test.assertEqualMessage(view.scrolled(), most - layout.step, "a line up");
+        Test.assertEqualMessage(view.offset, most - layout.step, "a line up");
         while (view.scroll(-1)) {
         }
-        Test.assertEqualMessage(view.scrolled(), 0, "back to the top");
+        Test.assertEqualMessage(view.offset, 0, "back to the top");
         Test.assertMessage(delegate.onSelect(), "select is handled, and so goes nowhere");
         Test.assertMessage(view.layOut(dc, settings.screenWidth, settings.screenHeight) == layout,
             "the lines are worked out once");

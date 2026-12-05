@@ -44,17 +44,6 @@ module About {
     // The arrows saying there is more above or below: ARROW of the screen, from the window's edge.
     const ARROW = 0.03;
 
-    // MAJOR.MINOR.PATCH, the edition's manifest's.
-    function version() as String {
-        return Application.loadResource(Rez.Strings.AppVersion) as String;
-    }
-
-    // The first seven hex digits of the commit, with -dirty after them for a build of uncommitted
-    // work.
-    function commit() as String {
-        return Application.loadResource(Rez.Strings.AppCommit) as String;
-    }
-
     // The page's blocks, in order: what each is, and its text (null for a gap).
     function kinds() as Array<Number> {
         return [LABEL, VALUE, LABEL, VALUE, SPACE, LABEL, VALUE, NOTE, NOTE, SPACE, LABEL, VALUE, NOTE] as Array<Number>;
@@ -135,8 +124,9 @@ class AboutLayout {
     private var _dc as Graphics.Dc?;
     private var _font as Graphics.FontType = Graphics.FONT_XTINY;
 
-    // Measured with dc, which only measures: it may be smaller than the screen.
-    function initialize(dc as Graphics.Dc, width_ as Number, height_ as Number, round as Boolean) {
+    // Measured with dc, which only measures: it may be smaller than the screen. build is the Build
+    // value to lay out, or null for the stamp's commit: a test gives the widest, a -dirty one.
+    function initialize(dc as Graphics.Dc, width_ as Number, height_ as Number, round as Boolean, build as String?) {
         width = width_;
         height = height_;
         var window = TextColumn.window(height_);
@@ -158,7 +148,7 @@ class AboutLayout {
                 continue;
             }
             _font = About.fontOf(kind);
-            var text = Application.loadResource(id) as String;
+            var text = (build != null && id == Rez.Strings.AppCommit) ? build : Application.loadResource(id) as String;
             var lines = TextColumn.wrap(text, column, method(:widthOf) as Method(text as String) as Number);
             for (var j = 0; j < lines.size(); j++) {
                 texts.add(lines[j]);
@@ -192,7 +182,8 @@ class AboutLayout {
 class AboutView extends WatchUi.View {
 
     private var _layout as AboutLayout? = null;
-    private var _scroll as Number = 0;
+    // How far the page is scrolled, in pixels from the top.
+    var offset as Number = 0;
 
     function initialize() {
         View.initialize();
@@ -203,9 +194,9 @@ class AboutView extends WatchUi.View {
         var layout = _layout;
         if (layout == null || layout.width != width || layout.height != height) {
             var round = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
-            layout = new AboutLayout(dc, width, height, round);
+            layout = new AboutLayout(dc, width, height, round, null);
             _layout = layout;
-            _scroll = TextColumn.clamp(_scroll, layout.maxScroll());
+            offset = TextColumn.clamp(offset, layout.maxScroll());
         }
         return layout;
     }
@@ -214,7 +205,7 @@ class AboutView extends WatchUi.View {
         var layout = layOut(dc, dc.getWidth(), dc.getHeight());
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        About.draw(dc, layout, _scroll, !(System has :getDisplayMode));
+        About.draw(dc, layout, offset, !(System has :getDisplayMode));
     }
 
     // Hidden, the page lets its lines go; it lays them out again if it is shown again.
@@ -229,17 +220,13 @@ class AboutView extends WatchUi.View {
         if (layout == null) {
             return false;
         }
-        var next = TextColumn.clamp(_scroll + lines * layout.step, layout.maxScroll());
-        if (next == _scroll) {
+        var next = TextColumn.clamp(offset + lines * layout.step, layout.maxScroll());
+        if (next == offset) {
             return false;
         }
-        _scroll = next;
+        offset = next;
         WatchUi.requestUpdate();
         return true;
-    }
-
-    function scrolled() as Number {
-        return _scroll;
     }
 
 }

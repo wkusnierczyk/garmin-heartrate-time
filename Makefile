@@ -825,7 +825,7 @@ check-icons:
 ## Remove build output, and the About page's build stamps
 clean:
 	@rm -Rf HeartrateTime*.prg HeartrateTime*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ $(FONT_STAGE)/ \
-	  $(STAMP_DIRS)
+	  bin/ $(STAMP_DIRS)
 	@echo "Clean complete."
 
 # The help is the "## " line above each target and ?= variable; tools/make-help.py

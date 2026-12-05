@@ -1158,15 +1158,17 @@ is renamed until the owner has seen it.
 
 ### 15.4 About: the version, the build and the font's credit
 
-**Decided (owner, 2026-12-05, #66; picked in a mock, `.dev/picks/66-about.json`).** The menu's last
+**Decided (owner, 2026-12-05, #66, picked in a mock).** The menu's last
 row, in every edition, is **About**, with **Credits** under it: a row that leads somewhere rather
 than holding a value. In the development build it comes before the build's own rows (§19). It is no
 property and has no phone setting (`settings.xml` is unchanged): the phone shows the store's version
 already. *Select* opens a page of text; *back* returns to the menu; *select* on the page does nothing.
 
-The page puts the typeface's copyright notice in the build itself, which the SIL Open Font License's
-condition 2 asks of every copy (`docs/fonts.md`), under the version installed on the watch and the
-build, as Matrix Time Premium's About page has them. Top to bottom:
+The page puts the typeface's copyright notice in the build itself, under the version installed on
+the watch and the build, as Matrix Time Premium's About page has them. The SIL Open Font License's
+condition 2 asks that each copy contain the notice and the licence; the page carries the notice word
+for word and names the licence with its address; the licence's full text is not in the `.prg`
+(`docs/fonts.md`). Top to bottom:
 
 | Kind | Text |
 |---|---|
@@ -1177,7 +1179,7 @@ build, as Matrix Time Premium's About page has them. Top to bottom:
 | gap | |
 | label | `Font` |
 | value | `Saira Semi Condensed` |
-| note | `Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".` (the first line of `resources/fonts/OFL-SairaSemiCondensed.txt`, word for word, with a full stop) |
+| note | `Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".` (the first line of `resources/fonts/OFL-SairaSemiCondensed.txt`, word for word; `make check-fonts` holds the two equal) |
 | note | `Drawn here as Heartrate Semi Condensed, a modified version.` |
 | gap | |
 | label | `Licence` |
@@ -1214,21 +1216,26 @@ build, as Matrix Time Premium's About page has them. Top to bottom:
 - **Memory.** The settings are the face's tightest moment (§15.2, #78). The menu holds the row's two
   strings and nothing of the page; the page loads its texts and works its lines out when it is first
   drawn, once, and lets them go when it is hidden or popped. Its code is in the face's memory all the
-  time, as all code is: `--build-stats` (release, `epix2pro47mm`) gives the foreground 3,077 bytes
-  more code and about 890 more data in every edition (Lite and Premium 55,290 to 59,248 bytes; the
-  development build 82,223 to 86,190), about 4 KB less free at every moment, the settings' included.
+  time, as all code is: `--build-stats` (release, `epix2pro47mm`) gives the foreground 3,022 bytes
+  more code and about 860 more data in every edition (Lite and Premium 55,290 to 59,166 bytes; the
+  development build 82,223 to 86,108), about 3.9 KB less free at every moment, the settings'
+  included. What only the tests read (the stamp's strings by name, the scroll offset) is in the
+  tests, not in `About`.
   The page's own memory while it is open is **[measure]**: the simulator did not answer when this
   was built (#66), so neither the menu's nor the page's peak was measured, nor the development
   build's measurements page over the new menu.
-- **As built (#66)**: `source/About.mc` (the stamp's reading, the page's blocks, the drawing, the
+- **As built (#66)**: `source/About.mc` (the page's blocks, the drawing, the
   view and its delegate) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
   scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
   and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
-  and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts (CI's four products,
-  four of the nine families) and on every family with those fonts scaled to it, no larger for the
-  screen than the epix's (no line wider than
+  and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts and on every family
+  with those fonts scaled to it, no larger for the screen than the epix's, each with the stamp's
+  commit and with the widest Build value, `0123456-dirty` (no line wider than
   the column, every word kept, every line inside the circle while in the window), the drawing into a
-  recorder, and the scrolling.
+  recorder, and the scrolling. Real fonts are checked only on the four products CI runs the suites
+  on (the epix Pro (Gen 2) 47 mm, the fēnix 7 and 7X, the Venu Sq 2), four of the nine families; the
+  every-family check uses scaled fonts, so it holds the window, the column and the scrolling, not
+  another watch's own glyphs, which a test cannot measure.
 
 **Why the watch's own menu (#57; owner, 2026-12-03).** #18 drew the menu itself, a
 `WatchUi.CustomMenu` whose rows (`CustomMenuItem.draw(dc)`) and title the face drew in Saira Semi
