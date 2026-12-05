@@ -308,6 +308,13 @@ RESERVED = sorted({n for lic in LICENCES if os.path.exists(lic)
                    for n in re.findall(r'[Rr]eserved [Ff]ont [Nn]ames? "([^"]+)"', read(lic))})
 ok(RESERVED == ['Saira'], f"the licence must declare the reserved font name Saira (found {RESERVED})")
 
+# The About page carries the typeface's copyright notice (#66, the licence's condition 2): its
+# string must be the licence's first line, word for word, so that the two cannot drift apart.
+_about = re.search(r'<string id="AboutCopyright">([^<]*)</string>', read('resources/strings/strings.xml'))
+_notice = read(LICENCES[0]).splitlines()[0].strip() if os.path.exists(LICENCES[0]) else None
+ok(_about is not None and _notice is not None and _about.group(1).replace('&quot;', '"') == _notice,
+   "the About page's AboutCopyright must be the licence's first line, word for word")
+
 
 def png_text(path):
     """Every chunk of a PNG but its image data, as bytes: where a name could be (tEXt, iTXt...).
