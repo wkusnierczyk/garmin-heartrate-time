@@ -49,8 +49,14 @@ description, written with Premium's first release, ends with the same paragraph.
 the credit too** (owner, 2026-12-05, #66): the settings menu's last row, *About*, opens a page that,
 under the version and the build, gives *Font* Saira Semi Condensed, the licence's copyright line word
 for word, "Drawn here as Heartrate Semi Condensed, a modified version.", and *Licence* SIL Open Font
-License 1.1 with `openfontlicense.org`, in every edition (`design/DESIGN.md` §15.4). The licence's
-full text is not in the `.prg`; the page names it and where to read it.
+License 1.1 with `openfontlicense.org`, in every edition (`design/DESIGN.md` §15.4). **And the
+licence's full text** (owner, 2026-12-06, #66): the About page's last line, *Select: full text*, opens a
+page with the licence file's text, from its copyright line to its disclaimer, word for word, its hard
+line breaks rejoined and its dashed rules left out (`design/DESIGN.md` §15.5). So every edition's
+`.prg` contains the copyright notice and the licence, and both can be read on the watch, as condition
+2 asks of each copy and FAQ 1.20 of an app. `make check-fonts` holds both to the licence file: the
+About page's copyright line to its first line, and the licence page's strings
+(`resources/strings/licence.xml`), in order, to its paragraphs.
 
 `make fonts` makes the name, nothing renames the files afterwards: the scaler reads a bitmap's TTF
 by the bitmap's name, and `ttf2bmp` names its files and the `face=` line after the TTF it reads, so

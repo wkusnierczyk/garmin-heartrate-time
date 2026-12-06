@@ -1061,7 +1061,7 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   (at `onStop()`, §17.4), so the change was lost. So while a view of the settings covers the face,
   `onUpdate()` does nothing: no recorder run, no rebuild, no settings read again. Either of two
   signals says it is covered: `onHide()` with no `onShow()` since; or `WatchUi.getCurrentView()`
-  naming a `Menu2`, the About page (§15.4) or the development build's measurements page on top, trusted for two minutes
+  naming a `Menu2`, the About page (§15.4), the licence page (§15.5) or the development build's measurements page on top, trusted for two minutes
   after it first says so and then taken as stale, so that it can never keep the face from drawing.
   A rebuild under way is let go when the settings view is about to be made (`getSettingsView()`
   comes before `onHide()`), not at every hide, and starts again once the face updates (§16.7). The
@@ -1162,13 +1162,14 @@ is renamed until the owner has seen it.
 row, in every edition, is **About**, with **Credits** under it: a row that leads somewhere rather
 than holding a value. In the development build it comes before the build's own rows (§19). It is no
 property and has no phone setting (`settings.xml` is unchanged): the phone shows the store's version
-already. *Select* opens a page of text; *back* returns to the menu; *select* on the page does nothing.
+already. *Select* opens a page of text; *back* returns to the menu; *select* (or a tap) on the page
+opens the licence's full text (§15.5).
 
 The page puts the typeface's copyright notice in the build itself, under the version installed on
 the watch and the build, as Matrix Time Premium's About page has them. The SIL Open Font License's
 condition 2 asks that each copy contain the notice and the licence; the page carries the notice word
-for word and names the licence with its address; the licence's full text is not in the `.prg`
-(`docs/fonts.md`). Top to bottom:
+for word and names the licence with its address, and its last line leads to the licence's full text,
+a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). Top to bottom:
 
 | Kind | Text |
 |---|---|
@@ -1185,8 +1186,11 @@ for word and names the licence with its address; the licence's full text is not 
 | label | `Licence` |
 | value | `SIL Open Font License 1.1` |
 | note | `openfontlicense.org` |
+| gap | |
+| title | `Select: full text` (§15.5; owner, 2026-12-06) |
 
-- **Type.** A label is grey (`0xAAAAAA`) in `FONT_XTINY`, a value white in `FONT_SMALL`, a note light
+- **Type.** A label is grey (`0xAAAAAA`) in `FONT_XTINY`, a value white in `FONT_SMALL`, a title white
+  in `FONT_XTINY`, a note light
   grey in `FONT_XTINY`: the mock's `0xD0D0D0`, and on a 64-colour MIP screen, which is asked only for
   its palette's colours (§10.3), the nearest of them, `0xAAAAAA`, the labels' grey. A gap is 0.45 of
   `FONT_XTINY`'s height. The background is black. Every text is a string resource.
@@ -1214,8 +1218,9 @@ for word and names the licence with its address; the licence's full text is not 
   stamps first and fails unless `make export` wrote each again, with a commit without `-dirty`;
   `release.yml` checks the same. As Matrix Time Premium's (playbook, `reference/settings.md`).
 - **Memory.** The settings are the face's tightest moment (§15.2, #78). The menu holds the row's two
-  strings and nothing of the page; the page loads its texts and works its lines out when it is first
-  drawn, once, and lets them go when it is hidden or popped. Its code is in the face's memory all the
+  strings and nothing of the page; the page counts each block's lines when it is first drawn, once,
+  keeping no text (since the licence page, §15.5: each draw loads and wraps again the blocks that
+  reach into the window), and lets the counts go when it is hidden or popped. Its code is in the face's memory all the
   time, as all code is: `--build-stats` (release, `epix2pro47mm`) gives the foreground 3,022 bytes
   more code and about 860 more data in every edition (Lite and Premium 55,290 to 59,166 bytes; the
   development build 82,223 to 86,108), about 3.9 KB less free at every moment, the settings'
@@ -1225,7 +1230,7 @@ for word and names the licence with its address; the licence's full text is not 
   was built (#66), so neither the menu's nor the page's peak was measured, nor the development
   build's measurements page over the new menu.
 - **As built (#66)**: `source/About.mc` (the page's blocks, the drawing, the
-  view and its delegate) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
+  view and its delegate, shared with the licence page since §15.5) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
   scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
   and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
   and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts and on every family
@@ -1274,6 +1279,72 @@ Premium's `properties.xml` adds the rest (a Premium table joins Lite's, proved i
 Settings files merge in the order of the resource path (seen in the compiled `*-settings.json`,
 SDK 9.3.0), so Lite's screen is a file of its own, `lite/resources-base/settings/settings.xml`, on
 Lite's resource path alone, and Premium's lists all fifteen in §15.1's order.
+
+### 15.5 The licence's full text
+
+**Decided (owner, 2026-12-06, #66, picked in a mock).** The licence's full text is on the watch too,
+in every edition, so that the build carries the font's copyright notice (§15.4) and the licence, as
+the SIL Open Font License's condition 2 asks of each copy and OFL FAQ 1.20 of an app. The owner's
+picks: the way in is the About page's last line, *Select: full text*, in white `FONT_XTINY` after a
+gap; up and down turn a page; a scroll bar as well as the arrows.
+
+- **The way in.** On the About page, *select* (the START/ENTER button, and a tap on a touch screen,
+  which `BehaviorDelegate` sends as select) pushes the licence page, wherever the About page is
+  scrolled; *back* pops it, and the About page comes back where it was (it keeps its offset while
+  hidden, and lays its lines out again). On the About page a tap did nothing before (select was
+  swallowed); swipes scroll it, and still do.
+- **The text** is `resources/fonts/OFL-SairaSemiCondensed.txt` word for word, from the copyright line
+  to the disclaimer: each paragraph's hard line breaks rejoined with single spaces, the dashed rules
+  left out. It is 23 blocks, one string resource each, `Licence01` to `Licence23` in
+  `resources/strings/licence.xml`, shared by every edition: a paragraph's all-capital first line
+  (`PREAMBLE`, `DEFINITIONS`, `PERMISSION & CONDITIONS`, `TERMINATION`, `DISCLAIMER`) is a block of its
+  own, a heading, grey (`0xAAAAAA`); the title line, `SIL OPEN FONT LICENSE Version 1.1 - 26 February
+  2007`, is white; the rest is a note's light grey (`0xD0D0D0`, `0xAAAAAA` on MIP). The kind is read
+  from the text (`Licence.kindOf`). A gap of 0.45 of `FONT_XTINY`'s height goes between blocks, not
+  between a heading and its paragraph. Every line is `FONT_XTINY`. `make check-fonts`
+  (`tools/check-font-config.py`) fails unless the strings, in order, are the file's blocks so made,
+  and unless `Licence.ids()` loads them all in order.
+- **The column** is the About page's: the window from 0.15 to 0.85 of the height, the chord less 0.04
+  each side, the greedy wrap with the break after `@` or the last `.` that fits (`TextColumn`).
+- **Turning a page.** *Up* and *down* (`onPreviousPage`, `onNextPage`, and the swipes) move the text
+  by `(floor(window / line) - 1) × line`, a line at least, clamped at both ends: the last line in view
+  stays in view. On the epix Pro (Gen 2) 47 mm that is 248 px of a 292 px window, 8 lines. The
+  arrows are the About page's (`About.arrows`).
+- **The scroll bar**, while the text scrolls: on a round screen an arc along the right edge, 60°
+  centred on 3 o'clock, at half the screen less `max(3, 0.012 × S)` from the centre, `S` the
+  screen's shorter side, `max(2, round(0.008 × S))` wide. The track is `0x333333`, or on a 64-colour
+  MIP screen the palette's nearest, `0x555555`; the thumb is the arrows' grey, as long as the window's
+  share of the text (8 % of the arc at least), and moves from the arc's top end at the top of the text
+  to its bottom end at the end. The watches' `Dc` has no line caps, so the ends are square. **On a
+  rectangular screen** (the Venu Sq 2), as the About page's column takes the rectangle as it is (the
+  width less the margins), the bar is a straight line at the same distance from the right edge,
+  centred on its middle, as long as the arc's chord (its radius).
+- **Memory.** The whole text is about 4.2 KB, more than the development build can spare with the
+  settings open (§15.2, §16.7), so the page never holds it. When it is first drawn after it is shown,
+  it loads each block in turn, wraps it, keeps only its line count, its kind and its top, and lets the
+  string and its lines go: three arrays of 23 numbers, and the 23 ids. Each draw loads and wraps again
+  only the blocks that reach into the window (two or three) and drops them after. Hidden, the page
+  lets everything go; under it the About page holds nothing either (§15.4). The code is the larger
+  cost, since all code is in the face's memory all the time: the licence page is the About page's
+  view, delegate, layout and drawing, given the licence's blocks (`AboutView` with `licence`), which
+  the About page now shares, keeping no text either. `--build-stats` (release, `epix2pro47mm`):
+  the foreground 1,531 bytes more code and 441 more data in every edition (Lite and Premium 59,166 to
+  61,138 bytes; the development build 86,108 to 88,080), about 2 KB less free at every moment; the
+  background 18 bytes more; the `.prg` 6.5 KB larger, the text being in it. A licence page of its own
+  beside the About page's (its own layout, drawing, view and delegate) cost 3,650 bytes, which is
+  why the two share one.
+  The page's own memory in the development build: **[measure]**.
+- **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
+  bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
+  no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
+  `AboutDelegate.onSelect`. Tested by `LicenceTest`: the blocks and their kinds, the first the About
+  page's copyright line; the turn and its clamp, through the view and its delegate; the thumb's
+  length and position; every block wrapped within the column, every word kept, as counted, on the
+  watch's own screen with its own fonts and on every family with them scaled as `AboutTest` scales
+  them; the drawing into a recorder (the first and last lines, only the blocks in the window, the
+  clip, the arrows, the bar's arcs or lines, MIP's colours). `AboutTest.theLastLineLeadsToTheLicence`
+  checks the About page's new last line and that select's page is the licence's (a test cannot push
+  a view).
 
 ## 16. Recording, storage and retention
 

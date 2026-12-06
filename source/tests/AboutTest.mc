@@ -62,10 +62,11 @@ class AboutTest {
         var page = SettingsMenu.pageFor(About.ID);
         Test.assertMessage(page != null && page[0] instanceof AboutView, "About opens AboutView");
         Test.assertMessage(page != null && page[1] instanceof AboutDelegate, "with AboutDelegate");
+        Test.assertMessage(page != null && !(page[0] as AboutView).licence, "the About page, not the licence's");
         SettingsMenu.tried = null;
         Test.assertMessage(!SettingsMenu.step(About.ID), "About is never stepped");
         Test.assertMessage(SettingsMenu.tried == null, "and no write is tried");
-        Test.assertMessage(new Face().settingsView(new AboutView()), "the face waits under the page as under the menu");
+        Test.assertMessage(new Face().settingsView(new AboutView(false)), "the face waits under the page as under the menu");
         return true;
     }
 
@@ -161,34 +162,36 @@ class AboutTest {
                 want += unspaced((build != null && id == Rez.Strings.AppCommit) ? build : WatchUi.loadResource(id) as String);
             }
         }
-        var layout = new AboutLayout(dc, w, h, round, build);
+        var layout = new AboutLayout(dc, w, h, round, build, false);
+        var lines = new PageLines(dc, layout);
         var what = w + "x" + h + ((build == null) ? "" : " with " + build);
         var got = "";
-        for (var i = 0; i < layout.texts.size(); i++) {
-            var width = dc.getTextWidthInPixels(layout.texts[i], About.fontOf(layout.kinds[i]));
-            Test.assertMessage(width <= layout.column, what + ": \"" + layout.texts[i] + "\" is " + width
+        for (var i = 0; i < lines.texts.size(); i++) {
+            var width = dc.getTextWidthInPixels(lines.texts[i], About.fontOf(lines.kinds[i]));
+            Test.assertMessage(width <= layout.column, what + ": \"" + lines.texts[i] + "\" is " + width
                 + " px, in a column of " + layout.column);
-            got += unspaced(layout.texts[i]);
+            got += unspaced(lines.texts[i]);
         }
         Test.assertMessage(want.equals(got), what + ": the lines hold every word");
         var most = layout.maxScroll();
         var scroll = 0;
         while (true) {
-            checkOnTheGlass(layout, scroll, round, what);
+            checkOnTheGlass(layout, lines, scroll, round, what);
             if (scroll >= most) {
                 break;
             }
             scroll = TextColumn.clamp(scroll + layout.step, most);
         }
-        logger.debug(what + ": " + layout.texts.size() + " lines, " + layout.total + " px in a window of "
+        logger.debug(what + ": " + lines.texts.size() + " lines, " + layout.total + " px in a window of "
             + (layout.bottom - layout.top) + ", column " + layout.column + ", scrolls " + most + " px");
     }
 
-    static function checkOnTheGlass(layout as AboutLayout, scroll as Number, round as Boolean, what as String) as Void {
+    static function checkOnTheGlass(layout as AboutLayout, lines as PageLines, scroll as Number, round as Boolean,
+            what as String) as Void {
         var top = TextColumn.textTop(layout.top, layout.bottom - layout.top, layout.total, scroll);
-        for (var i = 0; i < layout.texts.size(); i++) {
-            var y = top + layout.ys[i];
-            var y2 = y + layout.heightOf(layout.kinds[i]);
+        for (var i = 0; i < lines.texts.size(); i++) {
+            var y = top + lines.ys[i];
+            var y2 = y + layout.heightOf(lines.kinds[i]);
             if (y < layout.top) {
                 y = layout.top;
             }
@@ -201,9 +204,9 @@ class AboutTest {
             var half = layout.column / 2.0;
             if (round) {
                 Test.assertMessage(half <= chord(y, layout.width) && half <= chord(y2, layout.width),
-                    what + " at " + scroll + ": \"" + layout.texts[i] + "\" is inside the circle");
+                    what + " at " + scroll + ": \"" + lines.texts[i] + "\" is inside the circle");
             } else {
-                Test.assertMessage(half <= layout.width / 2, what + ": \"" + layout.texts[i] + "\" is on the screen");
+                Test.assertMessage(half <= layout.width / 2, what + ": \"" + lines.texts[i] + "\" is on the screen");
             }
         }
     }
@@ -221,7 +224,7 @@ class AboutTest {
         var head = ["Version", version(), "Build", commit(), "Font", "Saira Semi", "Condensed",
             "Copyright 2016 The Saira", "Project Authors", "(omnibus.type@"] as Array<String>;
         var tail = ["Drawn here as Heartrate", "Semi Condensed, a", "modified version.", "Licence", "SIL Open Font",
-            "License 1.1", "openfontlicense.org"] as Array<String>;
+            "License 1.1", "openfontlicense.org", "Select: full text"] as Array<String>;
         var middle;
         if (w == 416 || w == 280) {
             middle = ["gmail.com), with reserved", "font name \"Saira\"."];
@@ -230,8 +233,8 @@ class AboutTest {
         } else {
             return true;
         }
-        var layout = new AboutLayout(dc, w, settings.screenHeight, true, null);
-        TextColumnTest.assertLines(layout.texts, head.addAll(middle).addAll(tail), w + " px");
+        var layout = new AboutLayout(dc, w, settings.screenHeight, true, null, false);
+        TextColumnTest.assertLines(new PageLines(dc, layout).texts, head.addAll(middle).addAll(tail), w + " px");
         return true;
     }
 
@@ -247,7 +250,8 @@ class AboutTest {
         var settings = System.getDeviceSettings();
         var w = settings.screenWidth;
         var h = settings.screenHeight;
-        var layout = new AboutLayout(dc, w, h, settings.screenShape == System.SCREEN_SHAPE_ROUND, null);
+        var layout = new AboutLayout(dc, w, h, settings.screenShape == System.SCREEN_SHAPE_ROUND, null, false);
+        var lines = new PageLines(dc, layout);
         var most = layout.maxScroll();
         Test.assertMessage(most > 0, "the page is taller than its window on every watch (the mock's finding)");
 
@@ -255,14 +259,15 @@ class AboutTest {
         About.draw(page as Graphics.Dc, layout, 0, false);
         Test.assertMessage(page.texts.size() > 0 && page.texts[0].equals("Version"), "the first line is drawn first");
         for (var i = 0; i < page.texts.size(); i++) {
-            Test.assertMessage(page.texts[i].equals(layout.texts[i]), "line " + i + " in order");
+            Test.assertMessage(page.texts[i].equals(lines.texts[i]), "line " + i + " in order");
             Test.assertEqual(page.xs[i], w / 2);
+            Test.assertEqual(page.ys[i], layout.top + lines.ys[i]);
             Test.assertEqual(page.justifies[i], Graphics.TEXT_JUSTIFY_CENTER);
-            Test.assertEqual(page.fonts[i], About.fontOf(layout.kinds[i]));
-            Test.assertEqual(page.colours[i], About.colourOf(layout.kinds[i], false));
-            Test.assertMessage(page.ys[i] <= layout.bottom, "only lines that reach into the window are drawn");
+            Test.assertEqual(page.fonts[i], About.fontOf(lines.kinds[i]));
+            Test.assertEqual(page.colours[i], About.colourOf(lines.kinds[i], false));
         }
-        Test.assertMessage(page.texts.size() < layout.texts.size(), "not the lines below the window");
+        Test.assertEqualMessage(page.texts.size(), lines.reaching(layout, 0), "the lines of the blocks that reach into the window");
+        Test.assertMessage(page.texts.size() < lines.texts.size(), "not the blocks below the window");
         var clip = [0, layout.top, w, layout.bottom - layout.top] as Array<Number>;
         Test.assertEqualMessage(page.clip.size(), 4, "the text is clipped");
         for (var i = 0; i < page.clip.size(); i++) {
@@ -275,7 +280,9 @@ class AboutTest {
         page = new AboutRecorder(dc);
         About.draw(page as Graphics.Dc, layout, most, true);
         var n = page.texts.size();
-        Test.assertMessage(n > 0 && page.texts[n - 1].equals(layout.texts[layout.texts.size() - 1]), "the last line, at the end");
+        Test.assertMessage(n > 0 && page.texts[n - 1].equals(lines.texts[lines.texts.size() - 1]), "the last line, at the end");
+        Test.assertEqualMessage(n, lines.reaching(layout, most), "the lines of the blocks that reach into the window");
+        Test.assertEqualMessage(page.arcs.size() + page.lines.size(), 0, "no scroll bar on the About page");
         Test.assertEqualMessage(page.arrows.size(), 1, "one arrow at the end");
         Test.assertMessage(page.arrows.size() == 1 && page.arrows[0] < layout.top, "above the window");
         for (var i = 0; i < n; i++) {
@@ -294,7 +301,7 @@ class AboutTest {
             return false;
         }
         var settings = System.getDeviceSettings();
-        var view = new AboutView();
+        var view = new AboutView(false);
         var delegate = new AboutDelegate(view);
         var layout = view.layOut(dc, settings.screenWidth, settings.screenHeight);
         var most = layout.maxScroll();
@@ -312,11 +319,49 @@ class AboutTest {
         while (view.scroll(-1)) {
         }
         Test.assertEqualMessage(view.offset, 0, "back to the top");
-        Test.assertMessage(delegate.onSelect(), "select is handled, and so goes nowhere");
         Test.assertMessage(view.layOut(dc, settings.screenWidth, settings.screenHeight) == layout,
             "the lines are worked out once");
         view.onHide();
         Test.assertMessage(!view.scroll(1), "hidden, the page holds no lines");
+        return true;
+    }
+
+    // The page's last line, after a gap, says that select opens the licence's full text: white, in
+    // FONT_XTINY, the last line drawn at the end of the page; and select opens the licence page (as
+    // far as a test reaches: what onSelect pushes, About.licence), which the face waits under too.
+    (:test)
+    static function theLastLineLeadsToTheLicence(logger as Test.Logger) as Boolean {
+        var kinds = About.kinds();
+        var ids = About.texts();
+        var n = kinds.size();
+        Test.assertEqualMessage(kinds[n - 1], About.TITLE, "the last block is a title");
+        Test.assertEqualMessage(kinds[n - 2], About.SPACE, "after a gap");
+        Test.assertMessage(ids[n - 1] == Rez.Strings.AboutFullText, "the way to the full text");
+        Test.assertEqual(WatchUi.loadResource(Rez.Strings.AboutFullText) as String, "Select: full text");
+        Test.assertEqual(About.colourOf(About.TITLE, false), 0xFFFFFF);
+        Test.assertEqualMessage(About.colourOf(About.TITLE, true), 0xFFFFFF, "white on MIP too");
+        Test.assertEqual(About.fontOf(About.TITLE), Graphics.FONT_XTINY);
+
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return false;
+        }
+        var settings = System.getDeviceSettings();
+        var layout = new AboutLayout(dc, settings.screenWidth, settings.screenHeight,
+            settings.screenShape == System.SCREEN_SHAPE_ROUND, null, false);
+        var lines = new PageLines(dc, layout).texts;
+        Test.assertEqual(lines[lines.size() - 1], "Select: full text");
+        var page = new AboutRecorder(dc);
+        About.draw(page as Graphics.Dc, layout, layout.maxScroll(), false);
+        var drawn = page.texts.size() - 1;
+        Test.assertMessage(drawn >= 0 && page.texts[drawn].equals("Select: full text"), "drawn last at the end");
+        Test.assertEqual(page.colours[drawn], 0xFFFFFF);
+        Test.assertEqual(page.fonts[drawn], Graphics.FONT_XTINY);
+
+        var licence = About.licence();
+        Test.assertMessage(licence[0].licence, "select opens the page with the licence's blocks");
+        Test.assertMessage(licence[1] instanceof AboutDelegate, "with the page's delegate");
+        Test.assertMessage(new Face().settingsView(licence[0]), "the face waits under the licence as under the menu");
         return true;
     }
 
@@ -380,6 +425,11 @@ class AboutRecorder {
     var arrows as Array<Number> = [] as Array<Number>;
     var clip as Array<Number> = [] as Array<Number>;
     var cleared as Boolean = false;
+    // The licence page's scroll bar: each drawArc as [colour, pen, x, y, r, start, end], each
+    // drawLine as [colour, pen, x1, y1, x2, y2]; the pen width last set.
+    var arcs as Array<Array<Numeric>> = [] as Array<Array<Numeric>>;
+    var lines as Array<Array<Numeric>> = [] as Array<Array<Numeric>>;
+    var pen as Number = 1;
 
     function initialize(dc as Graphics.Dc) {
         _dc = dc;
@@ -406,6 +456,19 @@ class AboutRecorder {
         justifies.add(justify);
     }
 
+    function setPenWidth(width as Number) as Void {
+        pen = width;
+    }
+
+    function drawArc(x as Numeric, y as Numeric, r as Numeric, attr as Graphics.ArcDirection, start as Numeric,
+            end as Numeric) as Void {
+        arcs.add([_colour, pen, x, y, r, start, end] as Array<Numeric>);
+    }
+
+    function drawLine(x1 as Numeric, y1 as Numeric, x2 as Numeric, y2 as Numeric) as Void {
+        lines.add([_colour, pen, x1, y1, x2, y2] as Array<Numeric>);
+    }
+
     function fillPolygon(points as Array<Graphics.Point2D>) as Void {
         arrows.add((points[2] as Array<Numeric>)[1] as Number);
     }
@@ -416,6 +479,44 @@ class AboutRecorder {
 
     function getTextWidthInPixels(text as String, font as Graphics.FontType) as Number {
         return _dc.getTextWidthInPixels(text, font);
+    }
+
+}
+
+
+// Every line of a page, laid out as layout, as its draws would wrap them: each line's text, its
+// block's kind, and its top from the text's top. The page holds no lines itself (AboutLayout).
+(:test)
+class PageLines {
+
+    var texts as Array<String> = [] as Array<String>;
+    var kinds as Array<Number> = [] as Array<Number>;
+    var ys as Array<Number> = [] as Array<Number>;
+
+    function initialize(dc as Graphics.Dc, layout as AboutLayout) {
+        for (var i = 0; i < layout.counts.size(); i++) {
+            var lines = (layout.counts[i] == 0) ? [] as Array<String> : layout.linesOf(dc, i);
+            Test.assertEqualMessage(lines.size(), layout.counts[i], "block " + i + " wraps as it was counted");
+            for (var j = 0; j < lines.size(); j++) {
+                texts.add(lines[j]);
+                kinds.add(layout.kinds[i]);
+                ys.add(layout.ys[i] + j * layout.heightOf(layout.kinds[i]));
+            }
+        }
+    }
+
+    // How many lines a draw scrolled by scroll draws: those of every block that reaches into the
+    // window, whole (the clip cuts them).
+    function reaching(layout as AboutLayout, scroll as Number) as Number {
+        var y0 = TextColumn.textTop(layout.top, layout.bottom - layout.top, layout.total, scroll);
+        var n = 0;
+        for (var i = 0; i < layout.counts.size(); i++) {
+            var y = y0 + layout.ys[i];
+            if (y <= layout.bottom && y + layout.counts[i] * layout.heightOf(layout.kinds[i]) >= layout.top) {
+                n += layout.counts[i];
+            }
+        }
+        return n;
     }
 
 }
