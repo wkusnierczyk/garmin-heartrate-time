@@ -27,7 +27,8 @@ The bitmaps are named HeartrateSemiCondensed (NAME), not after the typeface (own
 name, read from the licence, no bitmap may carry, in its file name, its face= line, its page's
 file name or its PNG's metadata. make fonts cuts them from the unchanged TTFs, read under NAME
 (the Makefile's FONT_NAME and TYPEFACE, held to NAME and SAIRA here); ttf() maps a bitmap's
-name back to its TTF.
+name back to its TTF. What the build carries of the licence is held to the licence file word for
+word (#66): the About page's copyright line, and the licence page's blocks (licence_blocks()).
 
 Last, the fit: the widest line a 12- or a 24-hour watch can draw, worked out from every target's
 bitmaps (their advances, as Dc.getTextWidthInPixels sums them) with the face's own arithmetic
@@ -315,6 +316,53 @@ _about = re.search(r'<string id="AboutCopyright">([^<]*)</string>', read('resour
 _notice = read(LICENCES[0]).splitlines()[0].strip() if os.path.exists(LICENCES[0]) else None
 ok(_about is not None and _notice is not None and _about.group(1).replace('&quot;', '"') == _notice,
    "the About page's AboutCopyright must be the licence's first line, word for word")
+
+
+def licence_blocks(text):
+    """The licence file as the licence page shows it (DESIGN.md §15.5, #66): each paragraph (lines
+    between blank lines) with its hard line breaks rejoined by single spaces, the dashed rules left
+    out, and a paragraph's all-capital first line (PREAMBLE...) a block of its own."""
+    blocks = []
+    for para in re.split(r'\n\s*\n', text.replace('\r', '')):
+        lines = [s.strip() for s in para.split('\n')]
+        lines = [s for s in lines if s and not re.fullmatch(r'-+', s)]
+        if not lines:
+            continue
+        if len(lines) > 1 and re.fullmatch(r'[A-Z &]+', lines[0]):
+            blocks.append(lines.pop(0))
+        blocks.append(re.sub(r'\s+', ' ', ' '.join(lines)))
+    return blocks
+
+
+# The licence page carries the licence's full text (#66, condition 2: "this license"): its string
+# resources, Licence01 on, in order, must be the licence file's blocks word for word, and the list
+# Licence.ids() loads them by must name them all, in the same order.
+_strings = 'resources/strings/licence.xml'
+if os.path.exists(_strings) and os.path.exists(LICENCES[0]):
+    import xml.etree.ElementTree as ET
+    _found = [(e.get('id'), e.text or '') for e in ET.parse(_strings).getroot().iter('string')]
+    _want = licence_blocks(read(LICENCES[0]))
+    _ids = [f'Licence{i:02d}' for i in range(1, len(_want) + 1)]
+    ok([i for i, _ in _found] == _ids,
+       f"{_strings} must hold Licence01 to Licence{len(_want):02d}, in order, and nothing else")
+    _bad = [i for (i, t), w in zip(_found, _want) if t != w]
+    ok(len(_found) == len(_want) and not _bad,
+       f"the licence page's strings must be {LICENCES[0]}'s {len(_want)} blocks, word for word"
+       + (f" (differ: {_bad[:3]})" if _bad else ""))
+    # Licence.ids() names them through a local for Rez.Strings (r.Licence01): every .LicenceNN in
+    # the code, comments left out, so that an id commented out counts as gone.
+    _code = re.sub(r'/\*.*?\*/|//[^\n]*', '', read('source/Licence.mc'), flags=re.S)
+    _loaded = re.findall(r'\.(Licence\d+)\b', _code)
+    ok(_loaded == _ids, "Licence.ids() must load every licence block, in order")
+    # Licence.kindOf takes a text longer than HEADING_MAX for a paragraph without looking at its
+    # characters, so every heading must be no longer.
+    _max = re.search(r'const HEADING_MAX = (\d+);', _code)
+    _heads = [b for b in _want if re.fullmatch(r'[A-Z &]+', b)]
+    ok(_max is not None and _heads and all(len(b) <= int(_max.group(1)) for b in _heads),
+       "every heading of the licence must be no longer than Licence.HEADING_MAX"
+       + (f" ({max(len(b) for b in _heads)} > {_max.group(1)})" if _max and _heads and max(len(b) for b in _heads) > int(_max.group(1)) else ""))
+else:
+    ok(False, f"{_strings} and {LICENCES[0]} must exist")
 
 
 def png_text(path):

@@ -103,7 +103,7 @@ module SettingsMenu {
     // check the routing: a watch face's tests may not push a view.
     function pageFor(key as String) as [WatchUi.Views, WatchUi.InputDelegates] or Null {
         if (key.equals(About.ID)) {
-            var view = new AboutView();
+            var view = new AboutView(false);
             return [view, new AboutDelegate(view)];
         }
         if (MenuRows.kindOf(key) != MenuRows.ACTION || MenuRows.locked(key, Edition.isPremium())) {

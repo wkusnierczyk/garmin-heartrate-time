@@ -683,9 +683,9 @@ class Face extends WatchUi.WatchFace {
     function waited(reason as Number) as Void {
     }
 
-    // A view the settings open: the menu (WatchUi.Menu2) and the About page (#66); the development
-    // build adds its measurements page. Clear history's confirmation is no View to the type
-    // checker: under it the face goes by onHide.
+    // A view the settings open: the menu (WatchUi.Menu2) and the About page, which is the licence
+    // page too (#66); the development build adds its measurements page. Clear history's
+    // confirmation is no View to the type checker: under it the face goes by onHide.
     function settingsView(view as WatchUi.View) as Boolean {
         return view instanceof WatchUi.Menu2 || view instanceof AboutView;
     }

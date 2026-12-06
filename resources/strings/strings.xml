@@ -75,6 +75,9 @@
     <string id="AboutLicence">Licence</string>
     <string id="AboutLicenceName">SIL Open Font License 1.1</string>
     <string id="AboutLicenceLink">openfontlicense.org</string>
+    <!-- The page's last line: select (or a tap) opens the licence's full text (§15.5; owner,
+         2026-12-06), whose blocks are in licence.xml. -->
+    <string id="AboutFullText">Select: full text</string>
 
     <!-- The version and the commit the About page shows: fallbacks, for a build that does not go
          through make. make writes the real ones into <edition>/resources-stamp/ before every build,
