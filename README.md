@@ -8,8 +8,8 @@ hours or the week.
 
 ![Heartrate Time on five watches: the timeline as a gauge, the distribution, always-on, the timeline in the centre and the distribution by zones](store/lite/graphics/HeartrateTimeHero-small.png)
 
-The first release is Lite 0.1.0, the free edition, for the Connect IQ store (see
-[Installation](#installation)); Premium is to follow. What changes between releases is in
+Heartrate Time, the free Lite edition, is in the [Connect IQ store](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) from 0.1.0, its first
+release (see [Installation](#installation)); Premium is to follow. What changes between releases is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
 > **Note**  
@@ -181,9 +181,11 @@ by arithmetic and in CI, not yet seen on the wrist. The reasoning is in
 
 ## Installation
 
-Heartrate Time Lite 0.1.0 is released for the Connect IQ store; its link follows here once the store
-publishes it. Until then, or for the development build at any time,
-**sideload** from a checkout, with the watch connected by USB:
+Install Heartrate Time from the
+[Connect IQ store](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3), for example
+through the Connect IQ app on the phone. The store publishes a version only after its review, which
+takes some days. To try a build from a checkout, or the development build, **sideload** it, with the
+watch connected by USB:
 `make sideload` ([Development](docs/development.md)), which also creates the development build's
 device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
 has its settings on the watch only.

@@ -9,7 +9,7 @@ Heartrate Time is not a medical device. Its plots are for information only.
 The face shows the time, a heart and your current heart rate on one line. The heart takes the colour of your heart rate, from dim amber at rest to red at a high heart rate. Off the wrist the heart soon turns grey and the heart rate reads --.
 
 With the line, one of two plots of the last 24 hours, your choice:
-- The timeline, as a gauge round the bezel: one bar per quarter hour (or a curve, if you prefer), higher heart rates reaching further in, and a gap wherever the watch had no reading. Under the line, the period and the scale, as 24h ♥ 40–160.
+- The timeline, as a gauge round the bezel: one bar per quarter hour (or a curve, if you prefer), higher heart rates reaching further in, and a gap wherever the watch had no reading. Under the line, the period and the scale, as 24h and 40–160.
 - The distribution, under the line: how long your heart rate spent in each band, the bands 10 bpm wide from 40 to your maximum heart rate, or your own heart-rate zones.
 
 With either plot, the lowest, average and highest heart rate of the last 24 hours.
