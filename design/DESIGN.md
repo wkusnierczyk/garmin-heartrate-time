@@ -1364,7 +1364,29 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   background 18 bytes more; the `.prg` 6.5 KB larger, the text being in it. A licence page of its own
   beside the About page's (its own layout, drawing, view and delegate) cost 3,650 bytes, which is
   why the two share one.
-  The page's own memory in the development build: **[measure]**.
+  Measured in the simulator (`epix2pro47mm`, 2026-12-06) as §15.4's figures were, on the development
+  build as Lite, with a probe build that opens the settings from the face's update (the menu and the
+  About page at the 4th update, the licence page at the 5th, then every turn of it), the plot drawn
+  while its data was still filling:
+
+  | Moment | Free | §15.4 (#90) |
+  |---|--:|--:|
+  | Steady, between updates | 10,632 | 13,184 / 12,928 |
+  | The menu open | 8,296 | 10,896 / 10,704 |
+  | The menu and About, after its first draw (lowest while it was laid out) | 6,936 (6,616) | 9,000 / 8,952 |
+  | The menu, About hidden under the licence page | 7,528 | |
+  | The licence page counted (1,040 held) | 6,496 | |
+  | Lowest while the licence page counts its blocks | 4,568 | |
+  | Lowest over every turn of the licence page | 5,304 | |
+
+  About 2.3 to 2.6 KB less free at steady state than with the About page alone, near the code's
+  2 KB. The lowest moment is the licence page's first draw, while it wraps its longest paragraph:
+  about 4.5 KB free, 3.6 KB under the 8,192-byte floors (`RecorderSource.REBUILD_FREE`,
+  `RecorderIO.MIN_FREE`), which do not apply while the face waits under a view of the settings
+  (§15.2); if it updates again after `COVER_BOUND`, a rebuild waits and a page write is skipped below
+  them, as designed. Drawing a turn keeps nothing (the same free before and after); `onHide` gives
+  everything back. The probe's face kept updating under the probe (in use it waits), so these are
+  on the low side.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
   no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
