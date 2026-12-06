@@ -8,8 +8,8 @@ import Toybox.Lang;
 
 // The development build's on-watch menu, what getSettingsView() returns: the face's settings
 // menu (SettingsMenu, #18, #57), whose Premium rows are locked and marked Premium (#82) while
-// the switch says Lite, and after its Clear history the build's own rows: the edition switch
-// and the measurements page. The line's sample of #43 is gone (owner, 2026-12-04, #15: the
+// the switch says Lite, and after its last row, About (#66), the build's own rows: the edition
+// switch and the measurements page. The line's sample of #43 is gone (owner, 2026-12-04, #15: the
 // memory it took).
 module DevMenu {
 
@@ -137,7 +137,8 @@ module DevMenu {
 }
 
 
-// The face's menu with the build's own rows after it, each a MenuItem with its value under it.
+// The face's menu, About last (#66), with the build's own rows after it, each a MenuItem with its
+// value under it.
 class DevMenuView extends SettingsMenuView {
 
     function initialize() {

@@ -96,6 +96,16 @@ by `· Premium` (`Last 24 h · Premium`) and does nothing when selected. A face 
 Connect IQ phone app; a sideloaded face has them on the watch only. The system lays the rows out in its own fonts and shortens what does not fit: the names, and the
 values that may be cut with `· Premium` after them, are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2 and §15.3.
 
+The menu's last row, in both editions, is **About**, with `Credits` under it (#66). It is no setting:
+select opens a page of text, the version installed on the watch and the build (the commit it was made
+from), then the typeface's credit: *Font* Saira Semi Condensed, its copyright line as the licence
+gives it, that the face draws it as Heartrate Semi Condensed, a modified version, and *Licence* SIL
+Open Font License 1.1, `openfontlicense.org`. Grey labels stand over white values, the notes in a
+lighter grey, in a column wrapped to the round screen between clear bands at the top and the bottom.
+The page is taller than the screen: up and down (and a swipe) scroll it a line at a time, and a small
+grey arrow above or below says there is more. Back returns to the menu. The phone app has no such
+entry ([`design/DESIGN.md`](../design/DESIGN.md) §15.4).
+
 ## The browser simulator
 
 The interactive browser mock is [`design/heartrate-time-simulator.html`](../design/heartrate-time-simulator.html):

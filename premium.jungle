@@ -21,3 +21,10 @@ base.excludeAnnotations = $(base.excludeAnnotations);lite;dev
 # Not premium/resources: that name is kept for garmin-font-scaler's configuration of the
 # Premium fonts, which must stay off every resource path.
 base.resourcePath = $(base.resourcePath);premium/resources-base
+
+# The build stamp the About page shows (DESIGN.md §15.4, #66): the version and the commit make
+# writes before every build, after premium/resources-base so that they replace the fallbacks in
+# resources/strings. Gitignored, and absent until make first builds this edition; monkeyc skips a
+# resource path that does not exist, so a build that does not go through make shows the
+# fallbacks, Unknown, or the stamp the last make build left. See STAMP in the Makefile.
+base.resourcePath = $(base.resourcePath);premium/resources-stamp

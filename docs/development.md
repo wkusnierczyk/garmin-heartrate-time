@@ -37,7 +37,16 @@ make graphics   # the store and README images, captured in a container (needs Do
 make preview    # the same frames at full size, on a contact sheet
 make beta       # the development build's bundle for its store beta, under the beta's own id
 make help       # every target and variable
+make clean      # remove the build output and the build stamps
 ```
+
+**The build stamp** (#66). Every target that compiles (`build`, `test`, `export`, `beta`) first writes
+the edition's manifest's version and the commit (seven hex digits, `-dirty` after them for a tree with
+uncommitted changes) into `<edition>/resources-stamp/strings/stamp.xml`, which the edition's jungle
+puts after its own resources, so that the settings menu's *About* page shows what is on the watch
+(`design/DESIGN.md` §15.4). The directories are gitignored, and `make clean` removes them. A build
+outside a git checkout fails; one that does not go through `make` shows `Unknown`, or the stamp the
+last `make` build left. CI's export checks that `make export` wrote a fresh stamp with a clean commit.
 
 `make run` and `make test` use a Connect IQ simulator that is already running, whoever started it,
 and start one (`make sim`, `tools/sim.sh`) only when none runs; one that is starting is waited for.
@@ -83,7 +92,7 @@ id, the version and the builds in it, one for each part number.
 The development build is the face with three additions, none of which is in a store build
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
-- the face's settings menu with two rows of its own after *Clear history*: the **Edition** switch
+- the face's settings menu with two rows of its own after its last, *About*: the **Edition** switch
   (*Premium edition* in the phone app, for the store beta),
   which makes the build behave as Lite or as Premium (as Lite, Premium's rows are marked
   `· Premium`, as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under

@@ -56,14 +56,15 @@ def jungle_paths(edition):
     """The edition's resource directories, as its build reads them: monkey.jungle, then the
     edition's jungle, each base.resourcePath line expanding $(base.resourcePath) to the value so
     far, from monkeyc's default, resources. Settings files merge in this order. (The families'
-    resources-<family> directories hold fonts alone, and are left out.)"""
+    resources-<family> directories hold fonts alone, and are left out; so is <edition>/resources-stamp,
+    the About page's build stamp, which make writes before a build and which holds no setting, #66.)"""
     value = 'resources'
     for j in ('monkey.jungle', f'{edition}.jungle'):
         for line in read(j).splitlines():
             m = re.match(r'\s*base\.resourcePath\s*=\s*(.*?)\s*$', line)
             if m:
                 value = m.group(1).replace('$(base.resourcePath)', value)
-    return [d for d in value.split(';') if d]
+    return [d for d in value.split(';') if d and not d.endswith('/resources-stamp')]
 
 
 PATHS = {e: jungle_paths(e) for e in EDITIONS}

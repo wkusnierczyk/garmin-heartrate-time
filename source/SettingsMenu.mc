@@ -7,15 +7,18 @@ import Toybox.Lang;
 
 // The face's settings on the watch (DESIGN.md §15.2, §15.3; #18, #57, #82), what getSettingsView()
 // returns in every edition: the watch's own menu, a WatchUi.Menu2, with one row per setting, the
-// fifteen of §15.1 in that order (MenuRows), the name and under it the value the face draws by.
-// Select steps a list, flips a switch, and on Clear history asks first. The phone and the watch
-// read and write the same properties.
+// fifteen of §15.1 in that order (MenuRows), the name and under it the value the face draws by,
+// and last About (§15.4, #66), which is no setting. Select steps a list, flips a switch, on Clear
+// history asks first, and on About opens its page. The phone and the watch read and write the same
+// properties.
 //
 // The system draws the menu: its title, its rows' texts in the watch's fonts, the focus and the
 // scrolling. Every row is a plain MenuItem, the name as its label:
 //   - a list or a switch: its value (a switch's On or Off) as the sub-label, as the menu was
 //     before #18;
 //   - Clear history: no sub-label; it opens a confirmation;
+//   - About, the last: Credits as its sub-label; it opens the About page (About.mc), which loads
+//     its texts only while it is open;
 //   - in Lite, a setting Lite fixes (locked): Lite's value then " · Premium" as the sub-label
 //     (Last 24 h · Premium), from the string LockedValue, or Locked's Premium alone for a row
 //     with no value; select does nothing. A Menu2 cannot dim a row, so it is not dimmed (owner,
@@ -26,7 +29,7 @@ import Toybox.Lang;
 // The face's own drawn menu (a CustomMenu, #18) drew its rows small inside the system's larger
 // rows, under the system's focus highlight (#57); the owner chose the standard menu.
 //
-// The development build's menu (DevMenu) is this one with its own rows after Clear history.
+// The development build's menu (DevMenu) is this one with its own rows after About.
 module SettingsMenu {
 
     // The menu now open, or just built, so that a change shows at once; null once it is hidden.
@@ -95,10 +98,14 @@ module SettingsMenu {
         }
     }
 
-    // The page select on a row opens, or null for a row that select steps or flips, and for a
-    // locked one. Apart from onSelect so that a test can check the routing: a watch face's tests
-    // may not push a view.
+    // The page select on a row opens: About's, or Clear history's confirmation; null for a row
+    // that select steps or flips, and for a locked one. Apart from onSelect so that a test can
+    // check the routing: a watch face's tests may not push a view.
     function pageFor(key as String) as [WatchUi.Views, WatchUi.InputDelegates] or Null {
+        if (key.equals(About.ID)) {
+            var view = new AboutView();
+            return [view, new AboutDelegate(view)];
+        }
         if (MenuRows.kindOf(key) != MenuRows.ACTION || MenuRows.locked(key, Edition.isPremium())) {
             return null;
         }
@@ -110,11 +117,11 @@ module SettingsMenu {
     // in Lite a write of a Premium property would fail on its own, the property being undeclared.
     var tried as String? = null;
 
-    // Select on a list or a switch: writes its next value and tells the face. A locked row, and
-    // the action, write nothing. Returns whether anything was written.
+    // Select on a list or a switch: writes its next value and tells the face. A locked row, the
+    // action and About write nothing. Returns whether anything was written.
     function step(key as String) as Boolean {
         var kind = MenuRows.kindOf(key);
-        if (kind == MenuRows.ACTION || MenuRows.locked(key, Edition.isPremium())) {
+        if (kind == MenuRows.ACTION || key.equals(About.ID) || MenuRows.locked(key, Edition.isPremium())) {
             return false;
         }
         tried = key;
@@ -162,6 +169,10 @@ class SettingsMenuView extends WatchUi.Menu2 {
         for (var i = 0; i < keys.size(); i++) {
             addItem(SettingsMenu.itemFor(keys[i], drawn, premium));
         }
+        // About last (#66), its sub-label saying that it leads to a page rather than holding a
+        // value; the development build's own rows follow it.
+        addItem(new WatchUi.MenuItem(Application.loadResource(Rez.Strings.AboutTitle) as String,
+            Application.loadResource(Rez.Strings.AboutSubLabel) as String, About.ID, null));
     }
 
     // The face's rows, the first fifteen, as the settings are now.

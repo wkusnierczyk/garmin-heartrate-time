@@ -116,7 +116,10 @@ def markers():
         code = '\n'.join(re.sub(r'//.*', '', line) for line in open(path).read().splitlines())
         found.update(re.findall(r'^\s*const\s+\w+\s*=\s*"([^"\\]+)"\s*;', code, re.M))
         found.update(s for s in re.findall(r'"([^"\\]*)"', code) if len(s) >= MIN_LENGTH)
-    resources = sorted(glob.glob('dev/**/*.xml', recursive=True))
+    # Not the build stamp (#66), which make writes into dev/resources-stamp before a development
+    # build: its version and commit are every edition's, on their About pages.
+    resources = sorted(p for p in glob.glob('dev/**/*.xml', recursive=True)
+                       if not p.startswith('dev/resources-stamp/'))
     for path in resources:
         text = re.sub(r'<!--.*?-->', '', open(path).read(), flags=re.S)
         found.update(re.findall(r'<string\s+id="[^"]*"\s*>([^<]+)</string>', text))
