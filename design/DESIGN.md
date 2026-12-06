@@ -1221,9 +1221,27 @@ for word and names the licence with its address; the licence's full text is not 
   development build 82,223 to 86,108), about 3.9 KB less free at every moment, the settings'
   included. What only the tests read (the stamp's strings by name, the scroll offset) is in the
   tests, not in `About`.
-  The page's own memory while it is open is **[measure]**: the simulator did not answer when this
-  was built (#66), so neither the menu's nor the page's peak was measured, nor the development
-  build's measurements page over the new menu.
+  Measured in the simulator (`epix2pro47mm`, 2026-12-06) on the development build as Lite at
+  `cb5510a`, the worst case (its code is about 27 KB more than Lite's), with a probe build that
+  opens the settings from the face's update; free bytes at the face's 4th and 8th updates, with the
+  plot drawn while its data was still filling:
+
+  | Moment | Free | Cost |
+  |---|--:|--:|
+  | Steady, between updates | 13,184 / 12,928 | |
+  | The menu open | 10,896 / 10,704 | 2,288 / 2,224 |
+  | The menu and About, after its first draw | 9,000 / 8,952 | 1,896 / 1,752 |
+  | The menu, About popped | 10,568 / 10,520 | |
+  | The menu and the measurements page, its lowest screen (15) | 9,208 | |
+
+  Drawing the page allocates nothing that stays (the same free before and after). The lowest, the
+  menu and About, leaves about 760 bytes above the 8,192-byte floors (`RecorderSource.REBUILD_FREE`,
+  `RecorderIO.MIN_FREE`), which do not apply while a view of the settings covers the face: the face
+  then waits (§15.2), unless it is trusted to be shown again after `COVER_BOUND`. At steady state
+  the face keeps about 4.7 KB above them; #81 measured about 15.9 KB there before the page, so about
+  3 KB went, near the code's 3.9 KB (the simulator's state was not the same). The measurements page
+  here had little data: its worst screen on the watch, 9 with eight service runs (#81: 2,192 bytes),
+  is estimated at about 7 KB free over the menu, not measured.
 - **As built (#66)**: `source/About.mc` (the page's blocks, the drawing, the
   view and its delegate) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
   scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
