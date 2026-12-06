@@ -48,8 +48,8 @@ class AodGeometryDump {
             digits += " " + m.digits[d];
         }
         System.println("AOD measures " + m.em + " " + m.cap + " " + m.cell + " " + m.colon + " " + m.dash + " " + m.am
-            + " " + m.pm + " " + m.bpm + " " + m.gapLines + " " + m.gapLabels + " " + m.heartGap + " " + m.heartH + " "
-            + m.heartW + " " + m.digitRight + " " + m.leftA + " " + m.leftBP + " " + m.heartUnit.format("%.6f") + digits);
+            + " " + m.pm + " " + m.gapLines + " " + m.gapLabels + " " + m.heartGap + " " + m.heartH + " "
+            + m.heartW + " " + m.digitRight + " " + m.leftA + " " + m.leftP + " " + m.heartUnit.format("%.6f") + digits);
         var times = ["10:08", "9:52", "9:52", "12:59", "22:08", "09:52"] as Array<String>;
         var meridiems = ["AM", "AM", "PM", "PM", null, null] as Array<String?>;
         var rates = ["172", "172", "72", "--", "108", "--"] as Array<String>;

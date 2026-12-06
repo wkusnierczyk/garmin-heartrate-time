@@ -123,9 +123,9 @@ class RecordingFace extends Face {
 // a three-digit heart rate, a one- and a two-digit hour, in 12 and in 24 hours: the line (the
 // time's cells, the heart, the heart rate's cells) is centred on cx within a pixel; every
 // glyph is drawn centred and inside its cell, on the line's baseline; AM/PM ends at the
-// minutes' right edge, BPM at the heart rate's and the date at the minutes', on their own
-// baselines; AM/PM and BPM are in the line labels' font, the date in the date's. (Always-on draws
-// a block of its own: LowPowerTest.)
+// minutes' right edge and the date at the minutes' too, on their own baselines; AM/PM is in the
+// line labels' font, the date in the date's; nothing is drawn under the heart rate (no BPM, owner,
+// 2026-12-06, #91). (Always-on draws a block of its own, without BPM too: LowPowerTest.)
 (:test)
 class LineDrawnTest {
 
@@ -149,7 +149,7 @@ class LineDrawnTest {
         if (role == LineLayout.RATE) {
             return 1;
         }
-        if (role == LineLayout.MERIDIEM || role == LineLayout.BPM) {
+        if (role == LineLayout.MERIDIEM) {
             return 2;
         }
         return (role == LineLayout.DATE) ? 3 : 0;
@@ -252,27 +252,24 @@ class LineDrawnTest {
         var t = find(ops, LineLayout.TIME);
         var h = find(ops, LineLayout.HEART_RATE);
         var r = find(ops, LineLayout.RATE);
-        var b = find(ops, LineLayout.BPM);
         var d = find(ops, LineLayout.DATE);
         var m = find(ops, LineLayout.MERIDIEM);
-        if (t == null || h == null || r == null || b == null || d == null || (meridiem != null) != (m != null)) {
+        if (t == null || h == null || r == null || d == null || (meridiem != null) != (m != null)) {
             problems.add(what + ": the parts");
             return;
+        }
+        if (ops.size() != ((meridiem != null) ? 5 : 4)) {
+            problems.add(what + ": " + ops.size() + " parts: the time, the heart, the rate, AM or PM and the date only (no BPM, #91)");
         }
         var te = drawn(dc, face, t, f.lineBase, fonts, w, what, problems);
         var he = drawn(dc, face, h, f.lineBase, fonts, w, what, problems);
         var re = drawn(dc, face, r, f.lineBase, fonts, w, what, problems);
-        var be = drawn(dc, face, b, f.lineLabelBase, fonts, w, what, problems);
         var de = drawn(dc, face, d, f.dateBase, fonts, w, what, problems);
         var lo = (he[0] < te[0]) ? he[0] : te[0];
         var hi = (re[1] > he[1]) ? re[1] : he[1];
-        logger.debug(what + ": line " + lo + ".." + hi + " about cx " + f.cx + ", BPM " + be[0] + ".." + be[1]
-            + ", date " + de[0] + ".." + de[1]);
+        logger.debug(what + ": line " + lo + ".." + hi + " about cx " + f.cx + ", date " + de[0] + ".." + de[1]);
         if ((lo + hi - 2 * f.cx).abs() > 2) {
             problems.add(what + ": the line " + lo + ".." + hi + " is not centred on " + f.cx);
-        }
-        if (be[1] != re[1]) {
-            problems.add(what + ": BPM ends at " + be[1] + ", not at the rate's " + re[1]);
         }
         if (de[1] != te[1]) {
             problems.add(what + ": the date ends at " + de[1] + ", not at the minutes' " + te[1]);
@@ -297,8 +294,8 @@ class LineDrawnTest {
         Test.assertEqualMessage(em, LayoutTest.scalerSize(Layout.TIME_SIZE, s), "the time at the design's size here, as the scaler rounds it");
         Test.assertEqualMessage(Layout.em(Graphics.getFontAscent(fonts[1])), em, "the heart rate as large");
         var lem = Layout.em(Graphics.getFontAscent(fonts[2]));
-        Test.assertEqualMessage(lem, LayoutTest.scalerSize(Layout.LABEL_SIZE, s), "AM/PM and BPM in Saira Semi Condensed at the design's size");
-        Test.assertMessage((2 * lem - em).abs() <= 1, "AM/PM and BPM at half the line's em");
+        Test.assertEqualMessage(lem, LayoutTest.scalerSize(Layout.LABEL_SIZE, s), "AM/PM in Saira Semi Condensed at the design's size");
+        Test.assertMessage((2 * lem - em).abs() <= 1, "AM/PM at half the line's em");
         for (var layout = Layout.CENTRE; layout <= Layout.GAUGE; layout++) {
             var f = Layout.frame(settings.screenWidth, settings.screenHeight, layout, true);
             Test.assertMessage(f.lineLabelBase - Layout.cap(lem) > f.lineBase, "the labels under the line");

@@ -92,7 +92,7 @@ in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 <img src="store/premium/graphics/HeartrateTimePremium1.png" align="right" width="200" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the last 24 hours as bars in the centre, with the lowest, average and highest heart rate">
 
 * **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52 px
-  high on a 416 px screen. `AM` or `PM` under the time on a 12-hour watch, `BPM` under the heart rate.
+  high on a 416 px screen. `AM` or `PM` under the time on a 12-hour watch; no unit under the heart rate.
   Every digit has a cell of one width, so nothing shifts while the digits tick.
 * **The heart** takes the colour of the current heart rate in the colour set, Ember by default: from
   dim amber at 45 bpm to bright red at 175. With no reading (the watch off the wrist) the rate reads

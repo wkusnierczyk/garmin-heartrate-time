@@ -26,8 +26,8 @@ module DevLineFit {
 class DevLineTest {
 
     // The fit by hand at 416, with LineLayoutTest's measures: the widest line is "00:00" (or
-    // "10:00" PM), 120 + 14 + 39 + 5 + 78 = 256 wide, from 80 to 336, BPM under its right end
-    // and PM under the minutes, inside it. Its box runs from the digits' top, 121 - 36 = 85,
+    // "10:00" PM), 120 + 14 + 39 + 5 + 78 = 256 wide, from 80 to 336, PM under the minutes,
+    // inside it, and nothing under the heart rate (#91). Its box runs from the digits' top, 121 - 36 = 85,
     // to 4 under the labels' baseline, 149, in the centre layout: its farthest corner is
     // sqrt(128^2 + 123^2) = 177.5 from the centre, against the screen less 10, 198: 20 to
     // spare (ceil(-20.5)). In the gauge, 178 to 242: sqrt(128^2 + 34^2) = 132.4 against the
@@ -79,7 +79,7 @@ class DevLineTest {
         var w = Face.measure(dc, time, figures, labels, values);
         logger.debug("em " + Layout.em(Graphics.getFontAscent(time)) + ", cap " + w.cap + ", time cell " + w.timeCell
             + ", colon " + w.timeColon + ", figure cell " + w.figureCell + ", dash " + w.figureDash + ", AM/PM " + w.meridiem
-            + ", BPM " + w.bpm + ", gaps " + w.gapHeart + " " + w.gapRate + ", heart box " + w.heartBox);
+            + ", gaps " + w.gapHeart + " " + w.gapRate + ", heart box " + w.heartBox);
         var round = settings.screenShape == System.SCREEN_SHAPE_ROUND;
         var hours = [true, false] as Array<Boolean>;
         for (var h = 0; h < 2; h++) {

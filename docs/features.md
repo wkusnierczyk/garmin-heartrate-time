@@ -7,8 +7,8 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
 ## What it shows
 
 - **The line**: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52
-  px high on a 416 px screen (chosen on the wrist, #43). Under the heart rate, `BPM`, at
-  half size and right-aligned to it. Every text on the face, the labels included, is Saira Semi
+  px high on a 416 px screen (chosen on the wrist, #43). Nothing stands under the heart rate: the
+  `BPM` that did went as visual noise (#91). Every text on the face, the labels included, is Saira Semi
   Condensed (#52; [Fonts](fonts.md)). The time follows the watch's own 12 or 24 hour setting; on a
   12-hour watch `AM` or `PM` stands under it, at half size, right-aligned to the minutes. Every digit
   has a cell of one width, so nothing moves while the digits tick. The line is centred on what it
@@ -74,8 +74,8 @@ behavioural reference is the [browser simulator](../design/heartrate-time-simula
   timeline, drawn as the gauge, or the distribution, drawn in the centre. In Premium the timeline's
   layout is a setting, *Layout*; the distribution is always in the centre.
 - **Always-on** (AMOLED): the time over the heart rate, both large (90 px on the epix Pro's 416 px
-  screen) and right-aligned to one edge, a heart before the heart rate, and after them, in one column
-  at half their size, `AM` or `PM` (on a 12-hour watch) and `BPM`. All of it is light grey, the same
+  screen) and right-aligned to one edge, a heart before the heart rate, and after the time, at half
+  its size, `AM` or `PM` (on a 12-hour watch); no `BPM` after the heart rate (#91). All of it is light grey, the same
   in every layout, with nothing of the plot, and seen through a checkerboard that swaps every minute,
   so that no pixel stays lit two minutes running. The block stands still: it is centred on the
   screen in its widest form for the hour's number of digits and the heart rate's (three digits, or

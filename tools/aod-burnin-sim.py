@@ -12,8 +12,9 @@ It is a reconstruction, not the check of record: that is the Connect IQ simulato
 and the wrist (DESIGN.md §20, item 16).
 
 The scene (the owner's pick, 2026-12-04, #67) is the same in every layout and both editions:
-the time over the heart rate, AM or PM and BPM after them, a heart before the heart rate, in
-#A8A8A8, centred on the screen, under the checkerboard. LowPowerTest checks that the face draws
+the time over the heart rate, AM or PM after the time, a heart before the heart rate, in
+#A8A8A8, centred on the screen, under the checkerboard; no BPM after the heart rate since #91
+(owner, 2026-12-06). LowPowerTest checks that the face draws
 the same block in every layout, so one simulation covers them all.
 
 What it is drawn from:
@@ -36,7 +37,8 @@ What it is drawn from:
 The mask is tiled as Face.maskAt tiles it (Scene.checkerOrigin), from checker.png itself.
 A calibration run without the mask must show pixels lit all day, or the check proves nothing.
 
-Needs Python 3 with numpy and Pillow (pip install numpy pillow). A few seconds a scene.
+Needs Python 3 with numpy and Pillow (pip install numpy pillow). A few seconds a scene, about a
+minute for the offsets.
 
     python3 tools/aod-burnin-sim.py            # every scene
     python3 tools/aod-burnin-sim.py --quick    # the plausible day in 12 hours only
@@ -73,11 +75,11 @@ def read_geometry(path):
             g['fig_asc'], g['fig_h'], g['lab_asc'], g['lab_h'] = map(int, f[2:6])
         elif f[1] == 'measures':
             v = f[2:]
-            keys = ['em', 'cap', 'cell', 'colon', 'dash', 'am', 'pm', 'bpm', 'gapLines', 'gapLabels', 'heartGap',
-                    'heartH', 'heartW', 'digitRight', 'leftA', 'leftBP']
+            keys = ['em', 'cap', 'cell', 'colon', 'dash', 'am', 'pm', 'gapLines', 'gapLabels', 'heartGap',
+                    'heartH', 'heartW', 'digitRight', 'leftA', 'leftP']
             g['m'] = {k: int(x) for k, x in zip(keys, v)}
-            g['m']['heartUnit'] = float(v[16])
-            g['m']['digits'] = list(map(int, v[17:27]))
+            g['m']['heartUnit'] = float(v[15])
+            g['m']['digits'] = list(map(int, v[16:26]))
         elif f[1] == 'case':
             case = {'time': f[2], 'meridiem': None if f[3] == '-' else f[3], 'rate': f[4],
                     'box': tuple(map(int, f[5:9])), 'texts': [], 'heart': None}
@@ -169,19 +171,21 @@ def figures_widest(twelve, one_digit_hour, three_digit_rate):
     return max(time, rate)
 
 
-def labels_right(twelve):
-    r = M['bpm'] - M['leftBP']
-    return max(r, M['am'] - M['leftA'], M['pm'] - M['leftBP']) if twelve else r
+def labels_right():
+    return max(M['am'] - M['leftA'], M['pm'] - M['leftP'])
+
+
+def widest(twelve, one_digit_hour, three_digit_rate):
+    figures = figures_widest(twelve, one_digit_hour, three_digit_rate)
+    return figures - M['digitRight'] + M['gapLabels'] + labels_right() if twelve else figures
 
 
 def ops(cx, cy, time, meridiem, rate):
     """AlwaysOn.ops: [(kind, role, text, x, base)], placed by the widest form of the clock mode and,
     in 12 hours, of the hour's number of digits, and of the heart rate's class; Monkey C's integer
     division truncates, and every value it divides here is positive."""
-    twelve = meridiem is not None
-    figures = figures_widest(twelve, len(time) == 4, len(rate) == 3)
-    width = figures - M['digitRight'] + M['gapLabels'] + labels_right(twelve)
-    right = cx - width // 2 + figures
+    form = (meridiem is not None, len(time) == 4, len(rate) == 3)
+    right = cx - widest(*form) // 2 + figures_widest(*form)
     column = right - M['digitRight'] + M['gapLabels']
     time_w, rate_w = text_width(time, M['colon']), text_width(rate, M['dash'])
     base = cy - (2 * M['cap'] + M['gapLines']) // 2 + M['cap']
@@ -189,11 +193,10 @@ def ops(cx, cy, time, meridiem, rate):
     rate_x = right - rate_w
     out = [('cells', 'time', time, right - time_w, base)]
     if meridiem is not None:
-        out.append(('text', 'meridiem', meridiem, column - (M['leftA'] if meridiem == 'AM' else M['leftBP']), base))
+        out.append(('text', 'meridiem', meridiem, column - (M['leftA'] if meridiem == 'AM' else M['leftP']), base))
     out.append(('heart', 'heart', '', rate_x + lead(rate) - M['heartGap'] - M['heartW'] // 2,
                 rate_base - M['cap'] // 2 + M['heartH'] // 2))
     out.append(('cells', 'rate', rate, rate_x, rate_base))
-    out.append(('text', 'bpm', 'BPM', column - M['leftBP'], rate_base))
     return out
 
 
@@ -209,7 +212,7 @@ def box(the_ops):
             xs += [x + lead(text), x + text_width(text, M['colon'] if role == 'time' else M['dash'])]
             asc, h = GEO['fig_asc'], GEO['fig_h']
         else:
-            xs += [x, x + {'bpm': M['bpm'], 'AM': M['am'], 'PM': M['pm']}['bpm' if role == 'bpm' else text]]
+            xs += [x, x + {'AM': M['am'], 'PM': M['pm']}[text]]
             asc, h = GEO['lab_asc'], GEO['lab_h']
         ys += [base - asc, base - asc + h]
     return (min(xs) - PAD, min(ys) - PAD, max(xs) - min(xs) + 2 * PAD, max(ys) - min(ys) + 2 * PAD)
@@ -373,20 +376,29 @@ def ink_offset(time, meridiem, rate):
     return (xs[0] + xs[-1] + 1) / 2.0 - W / 2.0
 
 
+# Heart rates with every first and last digit, which set the ink's ends (#91: on a 24-hour watch
+# nothing follows the figures, so the last digits' ink is the block's right end).
+OFFSET_RATES = ['--'] + [str(r) for r in list(range(10, 100)) + list(range(100, 110)) + list(range(200, 210))
+                         + list(range(250, 255))]
+
+
 def offsets(is24):
     """The block stands still and is centred on its widest form: how far off the centre its ink
-    is, by the hour's number of digits and the heart rate's (no reading, two, three), the furthest
-    over a day's times; and over a plausible day."""
+    is, by the hour's number of digits and the heart rate's (no reading, two, three), from the
+    furthest left to the furthest right over every minute of a day and every heart rate's first
+    and last digit; and over a plausible day."""
     worst = {}
     for minute in range(1440):
         time, meridiem = clock(minute, is24)
-        for rate in ('--', '72', '100', '172', '208'):
+        for rate in OFFSET_RATES:
             key = (len(time) - 3, 'no reading' if rate == '--' else f"{len(rate)} digits")
             off = ink_offset(time, meridiem, rate)
-            if key not in worst or abs(off) > abs(worst[key][0]):
-                worst[key] = (off, f"{time}{' ' + meridiem if meridiem else ''}, {rate}")
-    for (hour, rate), (off, case) in sorted(worst.items()):
-        print(f"{'24' if is24 else '12'} h, {hour}-digit hour, heart rate {rate}: at most {off:+.1f} px ({case})")
+            case = f"{time}{' ' + meridiem if meridiem else ''}, {rate}"
+            lo, hi = worst.get(key, ((off, case), (off, case)))
+            worst[key] = (min(lo, (off, case)), max(hi, (off, case)))
+    for (hour, rate), ((lo, lcase), (hi, hcase)) in sorted(worst.items()):
+        print(f"{'24' if is24 else '12'} h, {hour}-digit hour, heart rate {rate}: {lo:+.1f} px ({lcase}) "
+              f"to {hi:+.1f} px ({hcase})")
     day = [abs(ink_offset(*clock(m, is24), str(hr_day(m)))) for m in range(0, 1440, 7)]
     over = sum(o > 10 for o in day) / len(day)
     print(f"{'24' if is24 else '12'} h, a plausible day: {min(day):.1f} to {max(day):.1f} px off, "
