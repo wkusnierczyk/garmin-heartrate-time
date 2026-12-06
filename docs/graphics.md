@@ -17,7 +17,10 @@ frames are also the inputs of the image model's hero (below).
 |:--|:--|:--|
 | 1 | the timeline as the gauge | the timeline in the centre, with the date and low / avg / high |
 | 2 | the distribution in the centre, 10 bpm bands | the distribution by zones |
-| 3 | always-on, the gauge | always-on, the centre |
+| 3 | always-on (the same in every layout) | always-on (the same in every layout) |
+
+Since #67 always-on draws the same block, the time over the heart rate, in every layout and both
+editions, so the two editions' third images are the same picture.
 
 Each edition's directory holds `<App>Capture.png`, the first frame's raw 416 x 416 screen;
 `<App>1.png` to `<App>3.png`, watch renders 200 px wide, for the store gallery and the README; and
@@ -95,6 +98,14 @@ the five full-size frames below, with the prompt in [`tools/hero-prompt.txt`](..
 so that they read as real watches at different angles, and adopted by the owner. Gemini's 2912 x 1440
 was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the 2880 x
 1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-03-gemini.png`).
+
+That hero predates #67, #75 and #91, so it no longer shows what the face draws: `BPM` under the heart
+rate, the gauge's two bottom lines (`10:15 AM to 10:15 AM` over `40 to 170`), and the former always-on
+(the time and the plot's line), which the model also drew under a grey mesh the face never had. The prompt has since been brought up to the
+current frames (#21): no `BPM`, the gauge's one bottom line, and always-on as the time over the heart
+rate, larger, in grey through the checkerboard. The hero is to be recomposed from the current
+frames with that prompt before the production listing; until then the published files stay as they
+are.
 
 It shows Lite's and Premium's screens, and serves both editions for now: Premium's copies,
 `store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`, are
