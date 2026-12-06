@@ -1242,7 +1242,8 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   Measured in the simulator (`epix2pro47mm`, 2026-12-06) on the development build as Lite at
   `cb5510a`, the worst case (its code is about 27 KB more than Lite's), with a probe build that
   opens the settings from the face's update; free bytes at the face's 4th and 8th updates, with the
-  plot drawn while its data was still filling:
+  plot drawn while its data was still filling. **These are #90's figures, before the licence page:
+  the code it added takes about 2 KB from every moment below; the current figures are §15.5's.**
 
   | Moment | Free | Cost |
   |---|--:|--:|
@@ -1252,17 +1253,17 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   | The menu, About popped | 10,568 / 10,520 | |
   | The menu and the measurements page, its lowest screen (15) | 9,208 | |
 
-  Drawing the page allocates nothing that stays (the same free before and after). The lowest, the
-  menu and About, leaves about 760 bytes above the 8,192-byte floors (`RecorderSource.REBUILD_FREE`,
+  Drawing the page allocates nothing that stays (the same free before and after). Before the
+  licence page, the lowest, the menu and About, left about 760 bytes above the 8,192-byte floors (`RecorderSource.REBUILD_FREE`,
   `RecorderIO.MIN_FREE`), which do not apply while a view of the settings covers the face: the face
   then waits (§15.2), unless it is trusted to be shown again after `COVER_BOUND`. At steady state
-  the face keeps about 4.7 KB above them; #81 measured about 15.9 KB there before the page, so about
+  the face kept about 4.7 KB above them (since the licence page, less: §15.5); #81 measured about 15.9 KB there before the page, so about
   3 KB went, near the code's 3.9 KB (the simulator's state was not the same). The measurements page
   here had little data: its worst screen on the watch, 9 with eight service runs (#81: 2,192 bytes),
   is estimated at about 7 KB free over the menu, not measured.
-- **As built (#66)**: `source/About.mc` (the page's blocks, the drawing, the
-  view and its delegate, shared with the licence page since §15.5) and `source/utils/TextColumn.mc` (the window, the column, the wrap and the
-  scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
+- **As built (#66)**: `source/About.mc` (the page's blocks, the drawing, the view and its
+  delegate, shared with the licence page since §15.5) and `source/utils/TextColumn.mc` (the window,
+  the column, the wrap and the scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
   and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
   and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts and on every family
   with those fonts scaled to it, no larger for the screen than the epix's, each with the stamp's
@@ -1340,7 +1341,7 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
 - **Turning a page.** *Up* and *down* (`onPreviousPage`, `onNextPage`, and the swipes) move the text
   by `(floor(window / line) - 1) × line`, a line at least, clamped at both ends: the last line in view
   stays in view. On the epix Pro (Gen 2) 47 mm that is 248 px of a 292 px window, 8 lines. The
-  arrows are the About page's (`About.arrows`).
+  arrows are the About page's, drawn by the same `About.draw`.
 - **The scroll bar**, while the text scrolls: on a round screen an arc along the right edge, 60°
   centred on 3 o'clock, at half the screen less `max(3, 0.012 × S)` from the centre, `S` the
   screen's shorter side, `max(2, round(0.008 × S))` wide. The track is `0x333333`, or on a 64-colour
@@ -1359,34 +1360,61 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   cost, since all code is in the face's memory all the time: the licence page is the About page's
   view, delegate, layout and drawing, given the licence's blocks (`AboutView` with `licence`), which
   the About page now shares, keeping no text either. `--build-stats` (release, `epix2pro47mm`):
-  the foreground 1,531 bytes more code and 441 more data in every edition (Lite and Premium 59,166 to
-  61,138 bytes; the development build 86,108 to 88,080), about 2 KB less free at every moment; the
+  the foreground 1,553 bytes more code and 441 more data in every edition than `dev-0.1.0` with the
+  About page (Lite and Premium 58,944 to 60,938 bytes; the development build 85,886 to 87,880),
+  about 2 KB less free at every moment; the
   background 18 bytes more; the `.prg` 6.5 KB larger, the text being in it. A licence page of its own
   beside the About page's (its own layout, drawing, view and delegate) cost 3,650 bytes, which is
   why the two share one.
-  Measured in the simulator (`epix2pro47mm`, 2026-12-06) as §15.4's figures were, on the development
-  build as Lite, with a probe build that opens the settings from the face's update (the menu and the
-  About page at the 4th update, the licence page at the 5th, then every turn of it), the plot drawn
-  while its data was still filling:
+  Measured in the simulator (`epix2pro47mm`, 2026-12-06) as §15.4's figures were, with probe builds
+  of the development build that print the free memory at each of the face's updates, after the plot's
+  update; each run on a freshly started simulator.
 
-  | Moment | Free | §15.4 (#90) |
+  *The settings and the licence page, as Lite* (the menu and the About page at the 4th update, the
+  licence page at the 5th, then every turn of it; the plot drawn while its data was still filling).
+  This probe's own code takes about 1.1 KB more than the next one's, so the face alone would have
+  about that much more at every moment; the differences between moments hold:
+
+  | Moment | Free | Below steady |
   |---|--:|--:|
-  | Steady, between updates | 10,632 | 13,184 / 12,928 |
-  | The menu open | 8,296 | 10,896 / 10,704 |
-  | The menu and About, after its first draw (lowest while it was laid out) | 6,936 (6,616) | 9,000 / 8,952 |
-  | The menu, About hidden under the licence page | 7,528 | |
-  | The licence page counted (1,040 held) | 6,496 | |
-  | Lowest while the licence page counts its blocks | 4,568 | |
-  | Lowest over every turn of the licence page | 5,304 | |
+  | Steady, at an update | 10,352 | |
+  | The menu open | 8,016 | 2,336 |
+  | The menu and About, after its first draw (lowest while it was laid out) | 6,656 (6,336) | 3,696 |
+  | The menu, About hidden under the licence page | 7,248 | 3,104 |
+  | The licence page counted (1,040 held) | 6,216 | 4,136 |
+  | Lowest while the licence page counts its blocks | 4,288 | 6,064 |
+  | Lowest over every turn of the licence page | 5,024 | 5,328 |
 
-  About 2.3 to 2.6 KB less free at steady state than with the About page alone, near the code's
-  2 KB. The lowest moment is the licence page's first draw, while it wraps its longest paragraph:
-  about 4.5 KB free, 3.6 KB under the 8,192-byte floors (`RecorderSource.REBUILD_FREE`,
-  `RecorderIO.MIN_FREE`), which do not apply while the face waits under a view of the settings
-  (§15.2); if it updates again after `COVER_BOUND`, a rebuild waits and a page write is skipped below
-  them, as designed. Drawing a turn keeps nothing (the same free before and after); `onHide` gives
-  everything back. The probe's face kept updating under the probe (in use it waits), so these are
-  on the low side.
+  The lowest moment is the licence page's first draw, while `TextColumn.wrap` breaks up its longest
+  paragraph (591 characters): the string, the rest of it as it is cut, and the lines. Not reading a
+  long block's characters to tell its kind (`Licence.HEADING_MAX`), and letting a block's text and
+  lines go before the next is loaded, did not move it (6,064 below steady before and after: it is
+  inside the wrap). The floors (`RecorderSource.REBUILD_FREE`, `RecorderIO.MIN_FREE`, 8,192) do not
+  apply while the face waits under a view of the settings (§15.2); if it updates again after
+  `COVER_BOUND`, a rebuild waits and a page write is skipped below them. Drawing a turn keeps nothing
+  (the same free before and after); `onHide` gives everything back.
+
+  *A Week rebuild, as Premium* (the edition switch and the period set by the probe, no settings
+  open), against `dev-0.1.0` with the same probe, before this PR. The page's code takes the same
+  2,488 bytes from every moment:
+
+  | Moment | Before | With the licence page |
+  |---|--:|--:|
+  | Steady, Last 24 h, the plot drawn with data | 11,536 | 9,048 |
+  | During the Week rebuild (33 updates, the plot held) | 7,616 | 5,128 |
+  | Steady, Week, after it | 11,416 | 8,928 |
+
+  The rebuild started at once both times (no wait for memory). **During a Day or Week rebuild in
+  the development build, the face's own page writes are skipped**: the free memory at its updates is
+  under `RecorderIO.MIN_FREE` for the rebuild's 34 updates (it already was before this PR, 576 bytes
+  under; now 3,064 under). A skipped write is counted (`skipped`, screen 14), its lease let go, and
+  the background service keeps recording meanwhile (§16.4), and nothing crashes;
+  the face's recording resumes after the rebuild, at 736 bytes above the floor (Week, Premium). The
+  Week rebuild was measured; §16.7 gives a Day rebuild's dip as similar. The simulator had a few
+  hours of history, so the plot's data, and the steady figures, are lighter than on a worn watch.
+  Lite and Premium store builds carry about 27 KB less code (`--build-stats`: 60,938 against
+  87,880), so the same moments leave them about 27 KB more and the floors are not in reach; their
+  figures were not measured here.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
   no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
@@ -1901,7 +1929,10 @@ about 3 to 4 KB below the steady state for *Day* and *Week*. So a rebuild **star
 8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the source's
 own plot data is let go (the plot keeps what it drew until the new data is there); short of it, it waits, an update at a time, the plot empty meanwhile, and the face
 never stops and starts again over a saved period it cannot yet afford. A rebuild under way is let go
-when the settings view is about to be made (§15.2), and starts again at the face's next update.
+when the settings view is about to be made (§15.2), and starts again at the face's next update. Once
+started, nothing checks the floor again for its steps; in the development build the face's own page
+writes, which do check it, are then skipped for the rebuild's updates while the service records
+(measured for a Premium *Week* rebuild, §15.5).
 
 A rebuild takes several updates, and the store must not change under it. Three rules see to that:
 
