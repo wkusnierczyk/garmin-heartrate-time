@@ -246,8 +246,8 @@ make check      # the consistency checks, which need no SDK
 make help       # every target and variable
 ```
 
-One source tree builds three apps: Lite, Premium, and the **development build**, the default while the
-face is in development, which adds a switch between Lite and Premium and a page of measurements, and
+One source tree builds three apps: Lite, Premium, and the **development build**, the default for
+`make`, which adds a switch between Lite and Premium and a page of measurements, and
 is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
 are in [Development](docs/development.md); the development build's store beta in
 [The store beta](docs/beta.md); the store and README images, the hero, the store covers and the

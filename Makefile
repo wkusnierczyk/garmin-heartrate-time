@@ -28,9 +28,10 @@ DEVICE   ?= epix2pro47mm
 # source tree builds all three. The edition picks the jungle list, the manifest -- and so
 # the application id -- and the output name, so the builds never overwrite each other.
 #
-# dev is the default while the face is in development: it is the build the owner
-# sideloads. Before the first release the default becomes lite, so that a slip builds the
-# free edition and Premium stays opt-in.
+# dev is the default: it is the build the owner sideloads and wears (owner, 2026-12-06,
+# #22, which kept it past the first release). A slip cannot reach the store with it: a
+# bare make export is refused while dev is the default, and the release workflow names
+# each edition.
 #
 # The edition jungle comes LAST in the list, always: it appends its exclusions to
 # base.excludeAnnotations, and a jungle layered after it that replaced the list would
