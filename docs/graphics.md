@@ -25,7 +25,8 @@ The curve is Lite's too (the *Timeline theme* setting), so Lite's gallery shows 
 every layout and both editions, so Lite's fourth image and Premium's third are the same picture.
 
 Each edition's directory holds `<App>Capture.png`, the first frame's raw 416 x 416 screen;
-`<App>1.png` and on (four for Lite, three for Premium), watch renders 200 px wide, for the store gallery and the README; and
+`<App>1.png` and on (four for Lite, three for Premium), watch renders 200 px wide, for the store
+gallery and the README; and
 `<App>Hero-draft.png`, 1440 x 720, with its 900 x 450 `<App>Hero-draft-small.png`, which are not
 committed (`.gitignore`): they change on every run, and kept beside the published hero they could be uploaded in its place. `<App>` is
 `HeartrateTime` for Lite and `HeartrateTimePremium` for Premium. `<App>Cover.png`, the store cover,
@@ -98,9 +99,9 @@ The published hero, `store/lite/graphics/HeartrateTimeHero.png`, with its 900 x 
 `HeartrateTimeHero-small.png` for the README, was composed by an image model (Gemini, 2026-12-06,
 #21) from the five full-size frames below, with the prompt in
 [`tools/hero-prompt.txt`](../tools/hero-prompt.txt), so that they read as real watches at different
-angles, and adopted by the owner. The layout is the first attempt's of that day, which the owner
+angles, and adopted by the owner. Its layout is that of the day's first attempt, which the owner
 liked (the screens facing the viewer, none turned outwards), given to the model as a sixth image, a
-layout reference, from which it takes only the arrangement, the angles and the light. Gemini's 2912 x
+layout reference, from which it takes only the arrangement, the sizes, the angles and the light. Gemini's 2912 x
 1440 was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the
 2880 x 1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-06-gemini.png`).
 
@@ -111,7 +112,9 @@ edit that fixes one such slip tends to bring another, or to recompose the whole 
 
 It shows Lite's and Premium's screens, and serves both editions for now: Premium's copies,
 `store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`, are
-the same image. A Lite-only hero is to follow.
+the same image. So Lite's listing also shows Premium's timeline in the centre, with the date, which
+Lite cannot show. A Lite-only hero is to follow (#98): Lite's four frames (inputs 1 to 4), with the
+prompt's count made four and image 5 and its checks taken out, and the same layout reference.
 
 Its inputs, in this order, are `make preview`'s first five frames:
 

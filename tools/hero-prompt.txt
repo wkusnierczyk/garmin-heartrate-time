@@ -6,8 +6,8 @@ drawing new ones.
 INPUTS
 Five images. Each is a front-on render of the same watch model, differing only in
 what its screen shows. Treat each as a separate physical watch.
-A sixth image, when attached, is a LAYOUT REFERENCE: an earlier hero of the same five
-watches. Take from it only the arrangement, the sizes, the angles and the lighting,
+A sixth image, when attached, is a LAYOUT REFERENCE: an earlier hero of five watches
+of this model. Take from it only the arrangement, the sizes, the angles and the lighting,
 never its screens, which are out of date. Place the inputs in its five positions:
 image 1 at its back left, image 3 at its front left, image 4 in its centre, image 2
 at its back right, image 5 at its front right.
