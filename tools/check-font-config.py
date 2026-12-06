@@ -349,9 +349,18 @@ if os.path.exists(_strings) and os.path.exists(LICENCES[0]):
     ok(len(_found) == len(_want) and not _bad,
        f"the licence page's strings must be {LICENCES[0]}'s {len(_want)} blocks, word for word"
        + (f" (differ: {_bad[:3]})" if _bad else ""))
-    # Licence.ids() names them through a local for Rez.Strings (r.Licence01): any .LicenceNN there.
-    _loaded = re.findall(r'\.(Licence\d+)\b', read('source/Licence.mc'))
+    # Licence.ids() names them through a local for Rez.Strings (r.Licence01): every .LicenceNN in
+    # the code, comments left out, so that an id commented out counts as gone.
+    _code = re.sub(r'/\*.*?\*/|//[^\n]*', '', read('source/Licence.mc'), flags=re.S)
+    _loaded = re.findall(r'\.(Licence\d+)\b', _code)
     ok(_loaded == _ids, "Licence.ids() must load every licence block, in order")
+    # Licence.kindOf takes a text longer than HEADING_MAX for a paragraph without looking at its
+    # characters, so every heading must be no longer.
+    _max = re.search(r'const HEADING_MAX = (\d+);', _code)
+    _heads = [b for b in _want if re.fullmatch(r'[A-Z &]+', b)]
+    ok(_max is not None and _heads and all(len(b) <= int(_max.group(1)) for b in _heads),
+       "every heading of the licence must be no longer than Licence.HEADING_MAX"
+       + (f" ({max(len(b) for b in _heads)} > {_max.group(1)})" if _max and _heads and max(len(b) for b in _heads) > int(_max.group(1)) else ""))
 else:
     ok(False, f"{_strings} and {LICENCES[0]} must exist")
 

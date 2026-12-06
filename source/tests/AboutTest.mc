@@ -326,6 +326,38 @@ class AboutTest {
         return true;
     }
 
+    // Back from the licence page returns to the About page where it was: hidden under the licence,
+    // the page lets its counts go but keeps its offset, and counted again on the same screen it
+    // stands where it stood and scrolls on from there. The licence page keeps its place the same way.
+    (:test)
+    static function thePageKeepsItsPlaceWhileHidden(logger as Test.Logger) as Boolean {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return false;
+        }
+        var settings = System.getDeviceSettings();
+        var pages = [new AboutView(false), new AboutView(true)] as Array<AboutView>;
+        for (var p = 0; p < pages.size(); p++) {
+            var view = pages[p];
+            var what = view.licence ? "the licence page" : "the About page";
+            var layout = view.layOut(dc, settings.screenWidth, settings.screenHeight);
+            view.scroll(1);
+            view.scroll(1);
+            var at = view.offset;
+            Test.assertMessage(at == 2 * layout.step && at < layout.maxScroll(), what + ": two steps down, short of the end");
+            view.onHide();
+            Test.assertMessage(!view.scroll(1), what + ": hidden, it holds no layout");
+            Test.assertEqualMessage(view.offset, at, what + ": hidden, it keeps its offset");
+            var again = view.layOut(dc, settings.screenWidth, settings.screenHeight);
+            Test.assertMessage(again != layout, what + ": counted again");
+            Test.assertEqualMessage(view.offset, at, what + ": shown again, where it was");
+            Test.assertMessage(view.scroll(1), what + ": and it scrolls on");
+            Test.assertEqualMessage(view.offset, at + again.step, what + ": from there");
+            view.onHide();
+        }
+        return true;
+    }
+
     // The page's last line, after a gap, says that select opens the licence's full text: white, in
     // FONT_XTINY, the last line drawn at the end of the page; and select opens the licence page (as
     // far as a test reaches: what onSelect pushes, About.licence), which the face waits under too.

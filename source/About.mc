@@ -104,6 +104,8 @@ module About {
             for (var j = 0; j < lines.size(); j++) {
                 dc.drawText(cx, y + j * h, fontOf(kind), lines[j], Graphics.TEXT_JUSTIFY_CENTER);
             }
+            // Let go before the next block is wrapped, not when the next lines replace these.
+            lines = null;
         }
         dc.clearClip();
         var shown = TextColumn.clamp(scroll, most);
@@ -200,6 +202,8 @@ class AboutLayout {
                 _font = About.fontOf(kind);
                 _dc = dc;
                 n = TextColumn.wrap(text, column, method(:widthOf) as Method(text as String) as Number).size();
+                // Let go before the next block is loaded, not when its text replaces this one.
+                text = null;
             }
             kinds.add(kind);
             counts.add(n);

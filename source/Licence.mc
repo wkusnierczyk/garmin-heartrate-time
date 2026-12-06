@@ -25,6 +25,9 @@ module Licence {
     const THUMB = 0.08;
     const TRACK_COLOUR = 0x333333;
     const TRACK_COLOUR_MIP = 0x555555;
+    // No heading is longer: PERMISSION & CONDITIONS, the longest, is 23 characters
+    // (tools/check-font-config.py holds every heading to it).
+    const HEADING_MAX = 32;
 
     // The licence's blocks, in the file's order. tools/check-font-config.py holds the strings equal
     // to resources/fonts/OFL-SairaSemiCondensed.txt, and this list to licence.xml's ids.
@@ -37,10 +40,15 @@ module Licence {
 
     // A block's kind, in the About page's terms, from its text: the licence's title (SIL OPEN FONT
     // LICENSE Version 1.1 ...) is a title, white; a heading (PREAMBLE, PERMISSION & CONDITIONS),
-    // capitals, spaces and & alone, is a label, grey; anything else is a note, light grey.
+    // capitals, spaces and & alone, is a label, grey; anything else is a note, light grey. A text
+    // longer than any heading is a note at once, without an array of its characters beside it
+    // (the disclaimer's would be 591), at the page's lowest moment.
     function kindOf(text as String) as Number {
         if (text.find("SIL OPEN FONT LICENSE") == 0) {
             return About.TITLE;
+        }
+        if (text.length() > HEADING_MAX) {
+            return About.NOTE;
         }
         var chars = text.toCharArray();
         for (var i = 0; i < chars.size(); i++) {
