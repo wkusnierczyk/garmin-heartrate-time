@@ -11,9 +11,10 @@ import Toybox.Lang;
 //
 // The line itself is the time, the heart and the heart rate, centred on cx on what is drawn:
 // the time with as many hour digits as it has, the heart and the heart rate's digits as
-// drawn. Under it, on a baseline of their own, AM or PM (on a 12-hour watch) is right-aligned
-// to the minutes' right edge and BPM to the heart rate's; above it the date is right-aligned
-// to the minutes' too. The labels take no width of the line.
+// drawn. Under it, on a baseline of its own, AM or PM (on a 12-hour watch) is right-aligned
+// to the minutes' right edge; above it the date is right-aligned to the minutes' too. AM or PM
+// takes no width of the line. Nothing stands under the heart rate (owner, 2026-12-06, #91: the
+// BPM that stood there went as visual noise, here and in always-on).
 //
 // Every digit has a cell of one width, the widest of the ten digits in its font, and is
 // drawn centred in it; a colon or a dash takes its own width. So the line's width follows
@@ -33,7 +34,7 @@ module LineLayout {
     // What an operation draws.
     enum {
         CELLS,      // a text in cells, from x on (the time, the heart rate)
-        TEXT,       // a text, justified at x (AM/PM, BPM, the date)
+        TEXT,       // a text, justified at x (AM/PM, the date)
         HEART       // the heart, centred on x, its tip on the baseline
     }
 
@@ -44,7 +45,6 @@ module LineLayout {
         RATE,       // the figures'
         HEART_RATE, // the heart: no font
         MERIDIEM,   // the line's labels' font
-        BPM,        // the line's labels' font
         DATE,       // the date's font
         VALUE       // low / avg / high's values (#48, Stats): the values' font, in cells
     }
@@ -56,7 +56,6 @@ module LineLayout {
         var figureCell as Number = 0;       // the same for the heart rate's font
         var figureDash as Number = 0;
         var meridiem as Number = 0;         // the width of "AM" or "PM", the wider, in the labels' font
-        var bpm as Number = 0;              // the width of "BPM" there
         var gapHeart as Number = 0;
         var gapRate as Number = 0;
         var heartBox as Number = 0;
@@ -144,7 +143,7 @@ module LineLayout {
 
     // The line, awake: time is "H:MM" or "HH:MM"; meridiem "AM" or "PM", or null on a 24-hour
     // watch; rate the heart rate as drawn, digits or "--". base is the line's baseline and
-    // labelBase that of AM/PM and BPM under it (Layout.Frame's lineBase, lineLabelBase).
+    // labelBase that of AM/PM under it (Layout.Frame's lineBase, lineLabelBase).
     function awake(
         cx as Number, base as Number, labelBase as Number,
         time as String, meridiem as String?, rate as String, w as Widths
@@ -153,12 +152,10 @@ module LineLayout {
         var right = left + textWidth(time, w.timeCell, w.timeColon);
         var heartLeft = right + w.gapHeart;
         var rateX = heartLeft + w.heartBox + w.gapRate;
-        var rateRight = rateX + textWidth(rate, w.figureCell, w.figureDash);
         var ops = [
             new Op(CELLS, TIME, time, left, base, Graphics.TEXT_JUSTIFY_LEFT),
             new Op(HEART, HEART_RATE, "", heartLeft + w.heartBox / 2, base, Graphics.TEXT_JUSTIFY_CENTER),
-            new Op(CELLS, RATE, rate, rateX, base, Graphics.TEXT_JUSTIFY_LEFT),
-            new Op(TEXT, BPM, "BPM", rateRight, labelBase, Graphics.TEXT_JUSTIFY_RIGHT)
+            new Op(CELLS, RATE, rate, rateX, base, Graphics.TEXT_JUSTIFY_LEFT)
         ] as Array<Op>;
         if (meridiem != null) {
             ops.add(new Op(TEXT, MERIDIEM, meridiem, right, labelBase, Graphics.TEXT_JUSTIFY_RIGHT));
@@ -189,7 +186,7 @@ module LineLayout {
                 a = op.x - w.heartBox / 2;
                 b = a + w.heartBox;
             } else {
-                var width = (op.role == BPM) ? w.bpm : w.meridiem;
+                var width = w.meridiem;
                 a = (op.justify == Graphics.TEXT_JUSTIFY_RIGHT) ? op.x - width : op.x;
                 b = a + width;
             }

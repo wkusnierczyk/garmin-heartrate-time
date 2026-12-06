@@ -4,7 +4,7 @@ import Toybox.Lang;
 
 
 // The fit of the line the owner settled on (Saira Semi Condensed, the time at 52 px at 416, AM/PM
-// and BPM under it, #43): whether the widest line the watch's 12- or 24-hour setting can draw stays
+// under it, #43; no BPM under the heart rate since #91): whether the widest line the watch's 12- or 24-hour setting can draw stays
 // inside its room in both layouts. No overrun is acceptable (owner, 2026-12-03). The Line sample
 // that drew that widest line on the face is gone (owner, 2026-12-04, #15: the memory it took), and
 // so, since the line fits both layouts on the watch (2026-12-04, 8 px to spare in each), is the
@@ -18,12 +18,14 @@ module DevLine {
     // The room (the mock's fit, DESIGN.md §6.2): in the centre layout the round screen less
     // MARGIN of s (10 px at 416), in the gauge layout the inside of the gauge (GR - GD). The
     // line's box runs from its digits' top (the cap height above the baseline) to PAD of s
-    // (4 px) under the labels' baseline, from its leftmost to its rightmost part.
+    // (4 px) under the labels' baseline, from its leftmost to its rightmost part. A 24-hour
+    // line has nothing under it since BPM went (#91), and is held to the same box as a
+    // 12-hour one, with PM under it: never less than what it draws, and as wide.
     const MARGIN = 0.024;
     const PAD = 0.010;
 
     // The widest line in 12 or 24 hours, as the face draws it: a two-digit hour and a
-    // three-digit heart rate, AM or PM under the time in 12 hours, BPM under the rate. Its
+    // three-digit heart rate, AM or PM under the time in 12 hours. Its
     // width follows the 12- or 24-hour setting alone, so the verdict does not change with the
     // time or the heart rate.
     function widest(f as Layout.Frame, is24Hour as Boolean, w as LineLayout.Widths) as Array<LineLayout.Op> {

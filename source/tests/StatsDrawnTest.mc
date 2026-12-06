@@ -20,7 +20,7 @@ import Toybox.Lang;
 // the lowest, the average, the highest) white, or green, yellow and red when coloured; on MIP the
 // palette's. Every digit centred in its cell, in the values' font, #DFE5E1 (#FFFFFF on MIP), on
 // the baseline, inside its cell when measured. And the widest group a screen can show (three
-// three-digit values) fits: inside the gauge's inside, clear of AM/PM and BPM above it, in the
+// three-digit values) fits: inside the gauge's inside, clear of the labels' row (AM/PM) above it, in the
 // gauge layout; on the screen and clear of the plot's labels above it, in the centre layout.
 (:test)
 class StatsDrawnTest {
@@ -196,7 +196,7 @@ class StatsDrawnTest {
     }
 
     // The widest group (three three-digit values, as wide as any) on this screen: inside the
-    // gauge's inside (GR - GD) and under AM/PM and BPM in the gauge layout; on the screen and under
+    // gauge's inside (GR - GD) and under the labels' row (AM/PM) in the gauge layout; on the screen and under
     // the plot's end labels and band limits in the centre layout; from the symbols' tops, or the
     // digits' if taller, to the baseline; in the gauge layout on its own baseline (Stats.gaugeBase,
     // raised for it, #75). tools/check-font-config.py measures the same by ink on every family.

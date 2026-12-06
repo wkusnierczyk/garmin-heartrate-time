@@ -16,7 +16,7 @@ fonts.sha256, and, where the SDK's device definitions are present, the families 
 products in manifest.xml to exactly the targets. Pure Python, no SDK, no font tools.
 
 Every text is Saira Semi Condensed (owner, 2026-12-03, #43, #52): the time and the heart rate,
-and, Medium, AM/PM and BPM at half the line's size, the date, the plots' small texts, and the
+and, Medium, AM/PM at half the line's size, the date, the plots' small texts, and the
 gauge's bottom line and low / avg / high's values (#75). Saira's ascender
 and the digits' cap height, which the heart's height follows, are read from its TTF and held to
 Layout.ASCENDER and Layout.CAP; the cap height is measured in every bitmap of the time and the
@@ -48,12 +48,12 @@ import zlib
 FONT_RE = re.compile(r'<font\s+id="(\w+)"\s+filename="([^"]+)"')
 # The glyphs each font holds (DESIGN.md §6.7). Time is the time's digits and colon, weight 600;
 # Figures the heart rate and the dashes of a missing one, weight 500 (no colon: the owner removed
-# the seconds, #43); LineLabels AM, PM and BPM under the line, weight 500; Labels the date, weight
-# 500. The heart is a polygon (source/utils/Heart.mc), not a glyph.
+# the seconds, #43); LineLabels AM and PM under the line, weight 500 (no BPM under the heart rate
+# since #91, owner, 2026-12-06, and so no B); Labels the date, weight 500. The heart is a polygon (source/utils/Heart.mc), not a glyph.
 CHARSETS = {
     'Time': '0123456789:',
     'Figures': '0123456789-',
-    'LineLabels': 'ABMP',
+    'LineLabels': 'AMP',
     'Labels': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ',
     # The plot's axis (#16): the end labels' weekdays, months and times, the scale's values, the
     # distribution's durations and zone names (#17), and the empty-history text.
@@ -63,9 +63,10 @@ CHARSETS = {
     # avg / high's values, drawn in the same font: no more than that.
     'BottomLine': '0123456789 \u2013adehkorsuwy',
     # Always-on (#67, owner's pick 2026-12-04): the time and the heart rate, the dashes of a
-    # missing one included, weight 600; AM, PM and BPM after them, weight 600.
+    # missing one included, weight 600; AM and PM after the time, weight 600 (no BPM after the
+    # heart rate since #91, owner, 2026-12-06, and so no B).
     'AlwaysOnFigures': '0123456789:-',
-    'AlwaysOnLabels': 'ABMP',
+    'AlwaysOnLabels': 'AMP',
 }
 # The typeface of each font, and the design's size for it: the constant in Layout.mc that is its
 # fraction of s = min(W, H). The time and the heart rate are Saira Semi Condensed (owner,
@@ -467,7 +468,7 @@ face = read('source/Face.mc')
 font_of = {'timeFont': 'Time', 'figureFont': 'Figures', 'labelFont': 'LineLabels',
            'aodFigures': 'AlwaysOnFigures', 'aodLabels': 'AlwaysOnLabels'}
 measured = re.findall(r'getTextWidthInPixels\("([^"]*)",\s*(\w+)\)', face)
-ok(len(measured) >= 10 and all(v in font_of for _, v in measured)
+ok(len(measured) >= 8 and all(v in font_of for _, v in measured)
    and {'aodFigures', 'aodLabels'} <= {v for _, v in measured},
    f"Face.mc's getTextWidthInPixels literals must each name one of {sorted(font_of)} ({measured})")
 for text, var in measured:
@@ -481,13 +482,15 @@ aod_ids = re.findall(r'Rez\.Fonts\.(\w+)', re.search(r'function alwaysOnFontIds\
 ok(aod_ids == ['AlwaysOnFigures', 'AlwaysOnLabels'],
    f"Face.alwaysOnFontIds must load AlwaysOnFigures and AlwaysOnLabels, in order ({aod_ids})")
 fontfor = dict(re.findall(r'case LineLayout\.(\w+): return (\d);', face))
-ok(fontfor == {'RATE': '1', 'MERIDIEM': '2', 'BPM': '2', 'DATE': '3', 'VALUE': '4'},
-   f"Face.fontFor must draw the rate in Figures, AM/PM and BPM in LineLabels, the date in Labels, "
+ok(fontfor == {'RATE': '1', 'MERIDIEM': '2', 'DATE': '3', 'VALUE': '4'},
+   f"Face.fontFor must draw the rate in Figures, AM/PM in LineLabels, the date in Labels, "
    f"low / avg / high's values in BottomLine ({fontfor})")
 drawn = {
     'Labels': re.findall(r'"([A-Z]{3})"', read('source/utils/DateText.mc')),
+    # AM and PM; and anything else the awake line writes in it (LineLayout's own texts), so
+    # that a text put back there needs its glyphs back (BPM went in #91).
     'LineLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
-                  re.findall(r'"(BPM)"', read('source/utils/LineLayout.mc')),
+                  re.findall(r'"([A-Z]+)"', re.sub(r'//[^\n]*', '', read('source/utils/LineLayout.mc'))),
     'Figures': re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
     # The gauge's bottom line (#75): every string literal of BottomLine (the interval's short and
     # long names, the en dash) and the bounds' digits; and low / avg / high's whole numbers of
@@ -496,10 +499,10 @@ drawn = {
                    if not s.startswith('%')] + ['0123456789'] +
                   (['0123456789'] if '.format("%d")' in read('source/utils/Stats.mc') else ['?']),
     # Always-on (#67): the time's digits and colon, the heart rate's digits and HeartRate.NONE;
-    # AM, PM and BPM.
+    # AM and PM, and anything else AlwaysOn writes (its own texts; BPM went in #91).
     'AlwaysOnFigures': ['0123456789:'] + re.findall(r'const NONE = "([^"]*)"', read('source/utils/HeartRate.mc')),
     'AlwaysOnLabels': re.findall(r'"([A-Z]{2})"', read('source/utils/TimeText.mc')) +
-                      re.findall(r'"(BPM)"', read('source/utils/AlwaysOn.mc')),
+                      re.findall(r'"([A-Z]+)"', re.sub(r'//[^\n]*', '', read('source/utils/AlwaysOn.mc'))),
     # The plot's axis (#16): the end labels' weekdays, months, times and AM or PM, the scale's
     # values, and the empty-history text.
     'Axis': re.findall(r'"([A-Z]{2,3})"', read('source/utils/DateText.mc')) +
@@ -512,13 +515,13 @@ drawn = {
              for t in re.findall(r'"([^"]+)"', read(p)) if not t.startswith('%')],
 }
 ok(len(drawn['Labels']) == 7 + 12, f"the weekdays and the months must be found in the source ({len(drawn['Labels'])} texts)")
-ok(sorted(set(drawn['LineLabels'])) == ['AM', 'BPM', 'PM'], f"AM, PM and BPM must be found in the source ({drawn['LineLabels']})")
+ok(sorted(set(drawn['LineLabels'])) == ['AM', 'PM'], f"AM and PM, and nothing else, must be found in the source ({drawn['LineLabels']})")
 ok(len(drawn['Figures']) == 1, "HeartRate.NONE must be found in the source")
-ok(sorted(set(drawn['AlwaysOnLabels'])) == ['AM', 'BPM', 'PM'] and len(drawn['AlwaysOnFigures']) == 2,
-   f"always-on's AM, PM, BPM and HeartRate.NONE must be found in the source ({drawn['AlwaysOnLabels']})")
-for fid in ('AlwaysOnFigures', 'AlwaysOnLabels'):
+ok(sorted(set(drawn['AlwaysOnLabels'])) == ['AM', 'PM'] and len(drawn['AlwaysOnFigures']) == 2,
+   f"always-on's AM and PM, and nothing else, and HeartRate.NONE must be found in the source ({drawn['AlwaysOnLabels']})")
+for fid in ('LineLabels', 'AlwaysOnFigures', 'AlwaysOnLabels'):
     _drawn_chars = {c for t in drawn[fid] for c in t}
-    ok(set(CHARSETS[fid]) == _drawn_chars, f"{fid} must hold no glyph always-on never draws"
+    ok(set(CHARSETS[fid]) == _drawn_chars, f"{fid} must hold no glyph {'the line' if fid == 'LineLabels' else 'always-on'} never draws"
        + ("" if set(CHARSETS[fid]) == _drawn_chars else f" (extra {sorted(set(CHARSETS[fid]) - _drawn_chars)})"))
 ok({'1', 'h', 'd', '24', 'w', '1 hour', '1 day', '24 hours', '1 week', '\u2013'} <= set(drawn['BottomLine']),
    f"the interval's short and long names and the en dash must be found in BottomLine.mc ({drawn['BottomLine']})")
@@ -535,7 +538,7 @@ for fid, texts in drawn.items():
     ok(not missing, f"{fid} must hold every character the face draws in it" + (f" (missing {missing})" if missing else ""))
 
 # ---------------------------------------------------------------------- design
-# DESIGN.md §6.1: the time and the heart rate are 0.125 of s = min(W, H), AM/PM and BPM half
+# DESIGN.md §6.1: the time and the heart rate are 0.125 of s = min(W, H), AM/PM half
 # that, the date 0.053. The scaler's factor from a square reference is min(W, H) / 416 too, and
 # it rounds half to even, as Python's round does: so each size it derives must be the design's
 # fraction of s rounded so. (Geometry.len rounds half up, a pixel more at 260 for the time and at
@@ -638,7 +641,6 @@ def fit_of(w, h, shape):
     fcell = max(f[2][c] for c in '0123456789')
     colon = t[2][':']
     meridiem = max(lab[2]['A'], lab[2]['P']) + lab[2]['M']
-    bpm = lab[2]['B'] + lab[2]['P'] + lab[2]['M']
     s_ = min(w, h)
     cx, cy = w // 2, h // 2
     rows = []
@@ -652,7 +654,7 @@ def fit_of(w, h, shape):
             line = tw + gap_heart + heart_box + gap_rate + 3 * fcell
             left = cx - line // 2
             right = left + line
-            xs = [left, right, right - bpm]          # BPM under the rate's right end
+            xs = [left, right]                       # nothing under the rate (#91)
             if not is24:
                 xs.append(left + tw - meridiem)      # PM under the minutes
             lo, hi = min(xs), max(xs)
@@ -692,18 +694,18 @@ ok(fit416 is not None and fit416 == want416,
 
 # ------------------------------------------------------------------ always-on
 # The always-on block (#67), from each target's bitmaps with the face's own arithmetic
-# (AlwaysOn: the figures in cells, right-aligned; the heart before the heart rate; the labels'
-# ink in one column GAP_LABELS after the ink of the widest last digit; the block placed once per
-# clock mode, centred on its widest form). First, the ink margins AlwaysOn takes as constants,
-# since the face has no ink at run time: how far short of its cell's end the furthest-reaching
-# digit's ink stops (DIGIT_RIGHT, of the figures' em), and A's and B's and P's left bearings
-# (LEFT_A, LEFT_BP, of the labels' em), each within a pixel of every bitmap's (ink: alpha of half
+# (AlwaysOn: the figures in cells, right-aligned; the heart before the heart rate; on a 12-hour
+# watch AM's or PM's ink GAP_LABELS after the ink of the widest last digit, and nothing after the
+# heart rate since #91; the block placed once per clock mode, centred on its widest form). First,
+# the ink margins AlwaysOn takes as constants, since the face has no ink at run time: how far
+# short of its cell's end the furthest-reaching digit's ink stops (DIGIT_RIGHT, of the figures'
+# em), and A's and P's left bearings (LEFT_A, LEFT_P, of the labels' em), each within a pixel of every bitmap's (ink: alpha of half
 # or more). Then the widest block: its corners must stay on the screen, inside the round screen,
 # inside the width and height on a rectangle. Printed: the block, its least room to the edge.
 print("\nALWAYS-ON (the ink margins, px, bitmap/AlwaysOn; the widest block and its corners' least room to the edge)")
 aodsrc = read('source/utils/AlwaysOn.mc')
 A = {n: const(aodsrc, n) for n in ('GAP_LINES', 'GAP_LABELS', 'HEART_HEIGHT', 'HEART_GAP', 'DIGIT_RIGHT', 'LEFT_A',
-                                   'LEFT_BP')}
+                                   'LEFT_P')}
 hw_m = re.search(r'const HALF_WIDTH = ([\d.]+);', read('source/utils/Heart.mc'))
 ok(None not in A.values() and hw_m is not None and HEART_H is not None,
    "AlwaysOn's gaps, heart and ink margins, and Heart's HEIGHT and HALF_WIDTH, must be read")
@@ -744,14 +746,13 @@ if None not in A.values() and hw_m is not None and HEART_H is not None:
             return cell // 2 - digits[c] // 2
         # The ink's margins, in the bitmaps and as AlwaysOn has them.
         reach = max(lead_of(c) + fink[c][1] + 1 for c in digits)
-        got = (cell - reach, link['A'][0], link['B'][0], link['P'][0])
-        want = (half_up(A['DIGIT_RIGHT'] * em), half_up(A['LEFT_A'] * lem), half_up(A['LEFT_BP'] * lem),
-                half_up(A['LEFT_BP'] * lem))
+        got = (cell - reach, link['A'][0], link['P'][0])
+        want = (half_up(A['DIGIT_RIGHT'] * em), half_up(A['LEFT_A'] * lem), half_up(A['LEFT_P'] * lem))
         if any(abs(g - v) > 1 for g, v in zip(got, want)):
             aod_ink.append(f"{shape}-{w}x{h} {got} for {want}")
         heart_h = half_up(A['HEART_HEIGHT'] * em)
         heart_w = 2 * math.ceil(HALF_W * heart_h / HEART_H)
-        right_in, left_a, left_bp = want[0], want[1], want[2]
+        right_in, left_a, left_p = want
         rows = []
         for twelve in (True, False):
             # The widest block of the clock mode: on a 12-hour watch a two-digit hour's, which a
@@ -759,11 +760,9 @@ if None not in A.values() and hw_m is not None and HEART_H is not None:
             first = lead_of('1') if twelve else min(lead_of('0'), lead_of('1'), lead_of('2'))
             figures = max(4 * cell + fig[2][':'] - first,
                           3 * cell - min(lead_of('1'), lead_of('2')) + half_up(A['HEART_GAP'] * em) + heart_w)
-            bpm = lab[2]['B'] + lab[2]['P'] + lab[2]['M']
-            labels = bpm - left_bp
-            if twelve:
-                labels = max(labels, lab[2]['A'] + lab[2]['M'] - left_a, lab[2]['P'] + lab[2]['M'] - left_bp)
-            bw = figures - right_in + half_up(A['GAP_LABELS'] * lem) + labels
+            # AM or PM after the time on a 12-hour watch; nothing after the figures on a 24-hour one.
+            labels = max(lab[2]['A'] + lab[2]['M'] - left_a, lab[2]['P'] + lab[2]['M'] - left_p)
+            bw = figures - right_in + half_up(A['GAP_LABELS'] * lem) + labels if twelve else figures
             bh = 2 * cap + half_up(A['GAP_LINES'] * em)
             if shape == 'round':
                 room = math.floor(min(w, h) / 2 - math.hypot(bw / 2, bh / 2))
@@ -773,9 +772,9 @@ if None not in A.values() and hw_m is not None and HEART_H is not None:
             if room < 0:
                 aod_over.append(f"{shape}-{w}x{h} {'12' if twelve else '24'}h by {-room} px")
         print(f"        {shape + '-' + str(w) + 'x' + str(h):22} figures {em:>3}, labels {lem:>2}: "
-              f"ink margins {got[0]}/{want[0]} {got[1]}/{want[1]} {got[2]}/{want[2]} {got[3]}/{want[3]}; "
+              f"ink margins {got[0]}/{want[0]} {got[1]}/{want[1]} {got[2]}/{want[2]}; "
               f"12h {rows[0][0]} x {rows[0][1]}, {rows[0][2]} px to spare; 24h {rows[1][0]} x {rows[1][1]}, {rows[1][2]}")
-ok(not aod_ink, "AlwaysOn's ink margins (DIGIT_RIGHT, LEFT_A, LEFT_BP) must be every family's bitmaps' within a pixel"
+ok(not aod_ink, "AlwaysOn's ink margins (DIGIT_RIGHT, LEFT_A, LEFT_P) must be every family's bitmaps' within a pixel"
    + (f" (they are not: {aod_ink})" if aod_ink else ""))
 ok(not aod_over, "the widest always-on block must stay on the screen on every family"
    + (f" (it does not on {aod_over})" if aod_over else ""))
@@ -1061,7 +1060,7 @@ ok(not dist_over, "the distribution's labels must be a pixel apart and on the sc
 # the gauge layout, where the highest bars at the sweep's two ends can reach, and against the
 # round screen (or the rectangle's sides) in the centre layout. Above and below, by the symbol's
 # top or the digits' ink, whichever is higher, down to the baseline (digits and bars reach nothing
-# below it): under AM/PM and BPM (their baseline) and over the bottom line (its ink's top) in the
+# below it): under the labels' row, AM/PM's (its baseline) and over the bottom line (its ink's top) in the
 # gauge layout; under the plot's end labels and band limits (their baseline) in the centre layout.
 # The gauge layout's row is raised 6 px at 416 (owner, 2026-12-04, #75, mock round 5), and further
 # where a screen needs it (Stats.gaugeBase: the lowest baseline where the widest group's box is

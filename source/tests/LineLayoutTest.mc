@@ -6,7 +6,7 @@ import Toybox.Lang;
 
 // The line's arithmetic with made-up font measures, so that every figure below can be
 // worked out by hand: a time cell of 27, its colon 12; a figure cell of 26, a dash 15; "PM"
-// 30 wide and "BPM" 44; and the gaps and the heart of the settled line's 52 px time (#43),
+// 30 wide; and the gaps and the heart of the settled line's 52 px time (#43),
 // 14 and 5 px and a heart box of 39. LineDrawnTest measures the same operations in the real
 // fonts.
 (:test)
@@ -19,7 +19,6 @@ class LineLayoutTest {
         w.figureCell = 26;
         w.figureDash = 15;
         w.meridiem = 30;
-        w.bpm = 44;
         return w;
     }
 
@@ -116,20 +115,19 @@ class LineLayoutTest {
 
     // The settled line by hand, "09:52", 72 bpm, 24 hours: the time 4 x 27 + 12 = 120, the
     // heart's gap 14, its box 39, the rate's gap 5, the rate 52: 230 wide, from 93 to 323.
-    // BPM is right-aligned to the rate's right edge on the labels' baseline; there is no
-    // AM/PM. In 12 hours "9:52" PM: 203 wide, from 107; PM right-aligned to the minutes.
+    // Nothing under it: no AM/PM in 24 hours, and no BPM under the rate (#91). In 12 hours
+    // "9:52" PM: 203 wide, from 107; PM right-aligned to the minutes, alone under the line.
     (:test)
     static function theLineByHand(logger as Test.Logger) as Boolean {
         var w = widths();
         var ops = LineLayout.awake(208, 121, 145, "09:52", null, "72", w);
-        Test.assertEqual(ops.size(), 4);
+        Test.assertEqualMessage(ops.size(), 3, "the time, the heart and the rate: no BPM (#91)");
         var time = find(ops, LineLayout.TIME);
         var heart = find(ops, LineLayout.HEART_RATE);
         var rate = find(ops, LineLayout.RATE);
-        var bpm = find(ops, LineLayout.BPM);
         Test.assertMessage(find(ops, LineLayout.MERIDIEM) == null, "no AM/PM in 24 hours");
-        if (time == null || heart == null || rate == null || bpm == null) {
-            Test.assertMessage(false, "the time, the heart, the rate and BPM");
+        if (time == null || heart == null || rate == null) {
+            Test.assertMessage(false, "the time, the heart and the rate");
             return false;
         }
         Test.assertEqual(LineLayout.lineWidth("09:52", "72", w), 230);
@@ -139,14 +137,11 @@ class LineLayoutTest {
         Test.assertEqualMessage(heart.x, 93 + 120 + 14 + 19, "the heart's centre, in its box");
         Test.assertEqual(heart.kind, LineLayout.HEART);
         Test.assertEqual(rate.x, 93 + 120 + 14 + 39 + 5);
-        Test.assertEqual(bpm.x, 323);
-        Test.assertEqual(bpm.base, 145);
-        Test.assertEqual(bpm.justify, Graphics.TEXT_JUSTIFY_RIGHT);
-        Test.assertEqual(bpm.text, "BPM");
         Test.assertEqual(LineLayout.extent(ops, w)[0], 93);
         Test.assertEqual(LineLayout.extent(ops, w)[1], 323);
 
         var twelve = LineLayout.awake(208, 121, 145, "9:52", "PM", "72", w);
+        Test.assertEqualMessage(twelve.size(), 4, "the time, the heart, the rate and PM: no BPM (#91)");
         var t12 = find(twelve, LineLayout.TIME);
         var pm = find(twelve, LineLayout.MERIDIEM);
         if (t12 == null || pm == null) {
@@ -181,8 +176,7 @@ class LineLayoutTest {
                 var ops = LineLayout.awake(208, 121, 145, times[t], meridiems[t], rates[r], w);
                 var time = find(ops, LineLayout.TIME);
                 var rate = find(ops, LineLayout.RATE);
-                var bpm = find(ops, LineLayout.BPM);
-                if (time == null || rate == null || bpm == null) {
+                if (time == null || rate == null || ops.size() != ((meridiems[t] != null) ? 4 : 3)) {
                     Test.assertMessage(false, "the parts of the line");
                     return false;
                 }
@@ -190,7 +184,6 @@ class LineLayoutTest {
                 var what = times[t] + " " + rates[r];
                 Test.assertMessage((time.x + right - 416).abs() <= 1, what + ": centred on cx");
                 Test.assertEqualMessage(right - time.x, LineLayout.lineWidth(times[t], rates[r], w), what + ": its width");
-                Test.assertEqualMessage(bpm.x, right, what + ": BPM ends at the rate's right edge");
             }
         }
         var two = find(LineLayout.awake(208, 121, 145, "09:52", null, "99", w), LineLayout.TIME);

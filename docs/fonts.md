@@ -70,7 +70,8 @@ the watch's fonts, so it has none here (#57):
 - **`Time`**, Saira Semi Condensed SemiBold: the time's digits and colon.
 - **`Figures`**, Saira Semi Condensed Medium, at the time's size: the heart rate, and the dashes of a
   missing one.
-- **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM`, `PM` and `BPM`.
+- **`LineLabels`**, Saira Semi Condensed Medium, at half the time's size: `AM` and `PM` (its glyphs
+  `AMP`: the `B` went with the `BPM` under the heart rate, #91).
 - **`Labels`**, Saira Semi Condensed Medium: the date.
 - **`Axis`**, Saira Semi Condensed Medium, 21 px at 416: the plots' scale, the timeline's times at
   its ends, the distribution's band limits and zone names, and the empty-history text.
@@ -80,8 +81,8 @@ the watch's fonts, so it has none here (#57):
   bottom lines.
 - **`AlwaysOnFigures`**, Saira Semi Condensed SemiBold, 90 px at 416: always-on's time and heart
   rate, and the dashes of a missing one (#67).
-- **`AlwaysOnLabels`**, Saira Semi Condensed SemiBold, 45 px at 416: always-on's `AM`, `PM` and
-  `BPM`.
+- **`AlwaysOnLabels`**, Saira Semi Condensed SemiBold, 45 px at 416: always-on's `AM` and `PM`
+  (`AMP`; no `BPM` since #91).
 
 The heart in the line is as tall as the digits, in a box of its own width: their cap height, which
 `make check-fonts` measures in every bitmap of the time, the figures and always-on's figures. It also

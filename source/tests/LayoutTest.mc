@@ -26,7 +26,7 @@ class LayoutTest {
     }
 
     // The settled line (owner, 2026-12-03, #43), as its mock places it: the line's baseline
-    // 85 + its cap height, AM/PM and BPM 24 under it, the date 10 above the digits' top, the
+    // 85 + its cap height, the labels' row (AM/PM) 24 under it, the date 10 above the digits' top, the
     // plot 22 under the labels with its bottom where it was.
     (:test)
     static function thePlotInTheCentreAt416(logger as Test.Logger) as Boolean {
@@ -96,7 +96,7 @@ class LayoutTest {
     }
 
     // Every screen family of the production fonts: the elements stay in their order, inside
-    // the square; the date's top stays above the digits', AM/PM and BPM above the plot or
+    // the square; the date's top stays above the digits', the labels' row (AM/PM) above the plot or
     // low / avg / high; and in the gauge layout the line's block (the digits' top to the
     // labels' baseline) stays centred on cy within 2 px, as the mock centres it.
     (:test)
