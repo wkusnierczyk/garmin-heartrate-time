@@ -96,6 +96,14 @@ so that they read as real watches at different angles, and adopted by the owner.
 was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the 2880 x
 1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-03-gemini.png`).
 
+That hero predates #67, #75 and #91, so it no longer shows what the face draws: `BPM` under the heart
+rate, the gauge's two bottom lines (`10:15 AM to 10:15 AM` over `40 to 170`), and the former always-on
+(the time and the plot's line, under a grey mesh). The prompt has since been brought up to the
+current frames (#21): no `BPM`, the gauge's one bottom line, and always-on as the time over the heart
+rate, larger, in grey through the checkerboard. The hero is to be recomposed from the current
+frames with that prompt before the production listing; until then the published files stay as they
+are.
+
 It shows Lite's and Premium's screens, and serves both editions for now: Premium's copies,
 `store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`, are
 the same image. A Lite-only hero, from Lite's three frames (inputs 1 to 3, with the prompt's count and
