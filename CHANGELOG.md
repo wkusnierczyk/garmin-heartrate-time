@@ -31,7 +31,7 @@ Connect IQ 5 or later and 15 round 64-colour MIP watches of 260 px or more. (#4,
   not, and erases what is older than 24 hours. Nothing leaves the watch. *Record history* stops the
   recording and *Clear history* erases it. (#1, #2, #3, #5, #15)
 * Two plots of the last 24 hours, one at a time: the timeline as a gauge round the bezel, as bars or a
-  curve, open at the bottom, with the period and the scale under it (`24h ♥ 40–170`); or the
+  curve, open at the bottom, with the period and the scale under it; or the
   distribution in the centre, the time spent in each band, the bands 10 bpm wide from 40 bpm to the
   maximum heart rate, or the heart-rate zones. (#16, #17, #52, #75)
 * With either plot, the lowest, average and highest heart rate of the last 24 hours. (#48)

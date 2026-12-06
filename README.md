@@ -8,7 +8,7 @@ hours or the week.
 
 ![Heartrate Time on five watches: the timeline as a gauge, the distribution, always-on, the timeline in the centre and the distribution by zones](store/lite/graphics/HeartrateTimeHero-small.png)
 
-The first release is Lite 0.1.0, the free edition, uploaded to the Connect IQ store (see
+The first release is Lite 0.1.0, the free edition, for the Connect IQ store (see
 [Installation](#installation)); Premium is to follow. What changes between releases is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -83,8 +83,8 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | The gauge's interval names | short: `24h`, its only period | short or long: `1h`, `1 hour`; `24h`, `24 hours` |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked Premium
-([Settings](#settings)). Lite is released, from 0.1.0; Premium is not yet. The decisions behind the editions are
-in [`docs/considerations.md`](docs/considerations.md), *The editions*.
+([Settings](#settings)). Lite's first release is 0.1.0; Premium is not released yet. The decisions
+behind the editions are in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
 
@@ -181,8 +181,8 @@ by arithmetic and in CI, not yet seen on the wrist. The reasoning is in
 
 ## Installation
 
-Heartrate Time Lite 0.1.0 is uploaded to the Connect IQ store and waits for the store's review; its
-link follows here once it is published. Until then, or for the development build at any time,
+Heartrate Time Lite 0.1.0 is released for the Connect IQ store; its link follows here once the store
+publishes it. Until then, or for the development build at any time,
 **sideload** from a checkout, with the watch connected by USB:
 `make sideload` ([Development](docs/development.md)), which also creates the development build's
 device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
