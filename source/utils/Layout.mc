@@ -48,8 +48,7 @@ module Layout {
     const GAUGE_BOTTOM = 0.8894;
     const BOTTOM_SIZE = 0.06731;
 
-    // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM and BPM
-    // (26) and the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
+    // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM (26) and the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
     // garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
     // where a size falls on a half pixel (the time at 260, the labels at 360) the font is a
     // pixel under what Geometry.len gives: the line takes its em from its font (em), never
@@ -57,14 +56,15 @@ module Layout {
     const TIME_SIZE = 0.125;
     const LABEL_SIZE = 0.0625;
     const DATE_SIZE = 0.053;
-    // §14.2: always-on's figures, 90 at 416, and AM/PM and BPM there, 45 (the owner's pick,
+    // §14.2: always-on's figures, 90 at 416, and AM/PM there, 45 (the owner's pick,
     // 2026-12-04, #67), to five places so that they round as the scaler rounds 90 x s / 416 and
     // 45 x s / 416 on every screen (tools/check-font-config.py). The block takes its em from its
     // fonts, never from these.
     const ALWAYS_ON_SIZE = 0.21635;
     const ALWAYS_ON_LABEL_SIZE = 0.10817;
-    // §6.2: how far under the line's baseline AM/PM and BPM stand (24 at 416, the mock's
-    // half size x 0.75 + 4).
+    // §6.2: how far under the line's baseline AM/PM stands (24 at 416, the mock's half size x
+    // 0.75 + 4). BPM stood there too under the heart rate until #91 (owner, 2026-12-06); the
+    // labels' row keeps its place, so nothing else moved with it.
     const LABEL_DROP = 0.058;
     // §6.7: the plots' small texts, 21, 1.5 times the former 14 (owner, 2026-12-03, #52), 21/416
     // to five places, so that it rounds as garmin-font-scaler rounds 21 x s / 416 on every screen
@@ -97,7 +97,7 @@ module Layout {
         // Baselines.
         var dateBase as Number = 0;
         var lineBase as Number = 0;
-        var lineLabelBase as Number = 0;    // AM/PM and BPM, under the line (§6.2)
+        var lineLabelBase as Number = 0;    // AM/PM, under the line (§6.2)
         var statsBase as Number = 0;    // low / avg / high (#16, #17)
 
         // The plot's rectangle, in the centre layout (#16, #17).

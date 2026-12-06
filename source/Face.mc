@@ -6,7 +6,7 @@ using Toybox.WatchUi;
 import Toybox.Lang;
 
 
-// The face: the date and the line "time, heart, heart rate", AM/PM and BPM under it
+// The face: the date and the line "time, heart, heart rate", AM/PM under it
 // (DESIGN.md §5, §6; owner, 2026-12-03, #43), and the plot, the timeline (§8) or the
 // distribution (§9), with the lowest, average and highest heart rate of the period (§11, #48),
 // through Plot; in always-on the time over the heart rate, large, in grey under the
@@ -67,7 +67,7 @@ class Face extends WatchUi.WatchFace {
     private var _axisFont as Graphics.FontType?;
     private var _widths as LineLayout.Widths?;
     // Always-on's two fonts (alwaysOnFontIds), loaded when always-on is first drawn, and what was
-    // measured in them; both kept (the two cost the face's memory 1,544 B in the simulator,
+    // measured in them; both kept (the two cost the face's memory 1,608 B in the simulator,
     // DESIGN.md §14.2).
     private var _aodFonts as [Graphics.FontType, Graphics.FontType]?;
     private var _aod as AlwaysOn.Measures?;
@@ -124,7 +124,7 @@ class Face extends WatchUi.WatchFace {
     }
 
     // The fonts the face loads, in this order: the time's (Saira Semi Condensed SemiBold, 52
-    // at 416), the heart rate's (Medium, 52), AM/PM and BPM's (Medium, 26) and the date's
+    // at 416), the heart rate's (Medium, 52), AM/PM's (Medium, 26) and the date's
     // (Medium, 22); and low / avg / high's values (#48), in the gauge's bottom line's font
     // (BottomLine, Medium 28; #75), the same font object as the plot's (prepare). fontFor says
     // which an operation is drawn in.
@@ -142,7 +142,7 @@ class Face extends WatchUi.WatchFace {
     }
 
     // Always-on's fonts (§14.2, #67), in this order: the time's and the heart rate's (Saira Semi
-    // Condensed SemiBold, 90 at 416) and AM/PM and BPM's (SemiBold, 45).
+    // Condensed SemiBold, 90 at 416) and AM/PM's (SemiBold, 45).
     static function alwaysOnFontIds() as [ResourceId, ResourceId] {
         return [Rez.Fonts.AlwaysOnFigures, Rez.Fonts.AlwaysOnLabels];
     }
@@ -153,7 +153,6 @@ class Face extends WatchUi.WatchFace {
         switch (role) {
             case LineLayout.RATE: return 1;
             case LineLayout.MERIDIEM: return 2;
-            case LineLayout.BPM: return 2;
             case LineLayout.DATE: return 3;
             case LineLayout.VALUE: return 4;
         }
@@ -318,7 +317,7 @@ class Face extends WatchUi.WatchFace {
 
     // What the line's layout needs of its fonts: the time's em and cap height from its
     // ascent (Layout.em, Layout.cap), which the gaps and the heart follow, and the widths of
-    // the cells, the colon, the dash, AM/PM and BPM; and the cell of low / avg / high's values.
+    // the cells, the colon, the dash and AM/PM; and the cell of low / avg / high's values.
     static function measure(
         dc as Graphics.Dc, timeFont as Graphics.FontType, figureFont as Graphics.FontType, labelFont as Graphics.FontType,
         valueFont as Graphics.FontType
@@ -332,7 +331,6 @@ class Face extends WatchUi.WatchFace {
         var am = dc.getTextWidthInPixels("AM", labelFont);
         var pm = dc.getTextWidthInPixels("PM", labelFont);
         w.meridiem = (am > pm) ? am : pm;
-        w.bpm = dc.getTextWidthInPixels("BPM", labelFont);
         w.valueCell = widestDigit(dc, valueFont);
         return w;
     }
@@ -381,7 +379,7 @@ class Face extends WatchUi.WatchFace {
     }
 
     // Draws LineLayout's operations, each where place puts it (§6): the time white, the heart in
-    // the colour of the heart rate, the heart rate white or "--" grey, AM/PM, BPM and the date
+    // the colour of the heart rate, the heart rate white or "--" grey, AM/PM and the date
     // dim. Every text goes through drawTextAt and the heart through fillPolygonAt, which
     // LineDrawnTest's recording face overrides to see exactly what is drawn.
     function drawOps(
@@ -527,8 +525,8 @@ class Face extends WatchUi.WatchFace {
     }
 
     // The always-on scene (§14.2; the owner's pick, 2026-12-04, #67), safe for an AMOLED
-    // screen, the same in every layout: the time over the heart rate, large, AM or PM and BPM
-    // after them, a heart before the heart rate, all filled in the always-on grey and centred on
+    // screen, the same in every layout: the time over the heart rate, large, AM or PM after the
+    // time, a heart before the heart rate, all filled in the always-on grey and centred on
     // the screen (AlwaysOn), and over them the checkerboard that swaps its black and clear pixels
     // every minute, through maskAt, over exactly the block's box padded by MASK_PAD. Half the
     // drawn pixels are lit, and none two minutes running, where the protector allows three. No
@@ -558,7 +556,7 @@ class Face extends WatchUi.WatchFace {
 
     // What the always-on block needs of its fonts (AlwaysOn.Measures): the figures' em and the
     // labels' (Layout.em), every digit's width and the widest, the colon's and the dash's, and
-    // AM's, PM's and BPM's.
+    // AM's and PM's.
     static function measureAlwaysOn(dc as Graphics.Dc, aodFigures as Graphics.FontType, aodLabels as Graphics.FontType)
         as AlwaysOn.Measures {
         var m = AlwaysOn.measures(Layout.em(Graphics.getFontAscent(aodFigures)), Layout.em(Graphics.getFontAscent(aodLabels)));
@@ -574,12 +572,11 @@ class Face extends WatchUi.WatchFace {
         m.dash = dc.getTextWidthInPixels("-", aodFigures);
         m.am = dc.getTextWidthInPixels("AM", aodLabels);
         m.pm = dc.getTextWidthInPixels("PM", aodLabels);
-        m.bpm = dc.getTextWidthInPixels("BPM", aodLabels);
         return m;
     }
 
     // Draws AlwaysOn's operations, all in the always-on grey: the figures in cells, as the line's
-    // are (drawCells), AM/PM and BPM through drawTextAt, the heart through fillPolygonAt, which
+    // are (drawCells), AM/PM through drawTextAt, the heart through fillPolygonAt, which
     // LowPowerTest's recording face overrides to see exactly what is drawn. fonts are always-on's,
     // in alwaysOnFontIds' order.
     function drawAlwaysOn(dc as Graphics.Dc, ops as Array<LineLayout.Op>, m as AlwaysOn.Measures,

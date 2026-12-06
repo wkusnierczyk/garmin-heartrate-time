@@ -302,7 +302,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
   // width, 1.64 hs. No seconds: the owner removed them (#43).
   // The line as the owner settled it (2026-12-03, #43): Saira Semi Condensed, the time at 52 px, the line itself only
   // the time, the heart and the heart rate, centred on what is drawn; AM/PM under the time, right-aligned to the minutes'
-  // right edge, and BPM under the heart rate, right-aligned to its right edge, at half size on a baseline of their own.
+  // right edge, at half size on a baseline of its own; nothing under the heart rate (owner, 2026-12-06, #91: no BPM).
   // The date (drawDate) is right-aligned to the minutes' right edge too. The digits never move: the line moves by half
   // a cell when the heart rate goes between two and three digits, or the hour between one and two.
   var LINEFACE = '"Saira Semi Condensed", "Arial Narrow", sans-serif', LINEPX = 52, TIMERIGHT = null;
@@ -322,16 +322,16 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     mono(hv, x, base, px, v === v ? '#ffffff' : '#777777', 500); x += wh;
     DIG = BASEDIG;
     if (ap) txt(ap, tx + wm, lb, hp, DIM, 'right');
-    txt('BPM', x, lb, hp, DIM, 'right');
     DIG = keep;
   }
   // Always-on (the owner's pick, 2026-12-04, #67, mock round 2): the time over the heart rate, both SemiBold at 90 px,
-  // right-aligned to one edge, in the face's cells; AM/PM (12-hour only) and BPM SemiBold at 45 px on their figure's
-  // baseline, their ink in one column 13 px after the ink of the widest last digit; a heart before the heart rate; all
-  // filled in grey. The block is centred on its widest form for the hour's number of digits and the heart rate's
+  // right-aligned to one edge, in the face's cells; AM/PM (12-hour only) SemiBold at 45 px on the time's baseline, its
+  // ink 13 px after the ink of the widest last digit; no BPM after the heart rate (owner, 2026-12-06, #91); a heart
+  // before the heart rate; all filled in grey. The block is centred on its widest form for the hour's number of digits and the heart rate's
   // class (three digits, or fewer and "--"), so it moves only at 9:59 to 10:00, 12:59 to 1:00 and when the heart rate
-  // crosses 99 and 100 (owner, 2026-12-04). As the face's AlwaysOn.ops, with its ink margins (4 px short of the cell's end, A 1 px and B, P 3 px
-  // in); no plot, no date, nothing else.
+  // crosses 99 and 100 (owner, 2026-12-04): across, to the figures' right edge, or to AM's or PM's end. As the face's
+  // AlwaysOn.ops, with its ink margins (4 px short of the cell's end, A 1 px and P 3 px in); no plot, no date, nothing
+  // else.
   var AODPX = 90, AODLPX = 45;
   function drawAlwaysOn(cx, cy) {
     var now = Math.floor(state.now), main = clock(now), v = val(now), hv = v === v ? String(v) : '--';
@@ -339,7 +339,7 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
     var keep = DIG; DIG = LINEFACE;
     var cell = dw(AODPX, 600), cap = Math.round(AODPX * 0.688), gl = Math.round(AODPX * 0.22), gx = Math.round(AODLPX * 0.28);
     var hh = Math.round(AODPX * 0.4836), hs = hh / 1.5328125, hw = 2 * Math.ceil(0.8173828125 * hs), hg = Math.round(AODPX * 0.17);
-    var dr = Math.round(AODPX * 0.045), la = Math.round(AODLPX * 0.022), lbp = Math.round(AODLPX * 0.072);
+    var dr = Math.round(AODPX * 0.045), la = Math.round(AODLPX * 0.022), lp = Math.round(AODLPX * 0.072);
     font(AODPX, 600);
     function leadOf(d) { return cell / 2 - ctx.measureText(String(d)).width / 2; }
     function lead(t) { return /[0-9]/.test(t[0]) ? leadOf(t[0]) : 0; }
@@ -351,16 +351,14 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
       (hv.length === 3 ? 3 * cell - Math.min(leadOf(1), leadOf(2)) : 2 * cell - minLead) + hg + hw);
     var tw = monoW(main, AODPX, 600), rw = monoW(hv, AODPX, 600);
     font(AODLPX, 600);
-    var lw = ctx.measureText('BPM').width - lbp;
-    if (twelve) lw = Math.max(lw, ctx.measureText('AM').width - la, ctx.measureText('PM').width - lbp);
-    var right = cx - (fw - dr + gx + lw) / 2 + fw, column = right - dr + gx;
+    var bw = twelve ? fw - dr + gx + Math.max(ctx.measureText('AM').width - la, ctx.measureText('PM').width - lp) : fw;
+    var right = cx - bw / 2 + fw, column = right - dr + gx;
     var b1 = cy - (2 * cap + gl) / 2 + cap, b2 = b1 + gl + cap;
     mono(main, right - tw, b1, AODPX, css(GREY), 600);
     mono(hv, right - rw, b2, AODPX, css(GREY), 600);
     heart(right - rw + lead(hv) - hg - hw / 2, b2 - cap / 2 + hh / 2 - 0.8 * hs, hs, css(GREY));
     DIG = BASEDIG;
-    if (ap) txt(ap, column - (ap === 'AM' ? la : lbp), b1, AODLPX, css(GREY), 'left', 600);
-    txt('BPM', column - lbp, b2, AODLPX, css(GREY), 'left', 600);
+    if (ap) txt(ap, column - (ap === 'AM' ? la : lp), b1, AODLPX, css(GREY), 'left', 600);
     DIG = keep;
   }
   function drawDate(cx, y, px) {

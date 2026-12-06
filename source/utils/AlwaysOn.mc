@@ -6,9 +6,10 @@ import Toybox.Lang;
 
 // The always-on block (DESIGN.md §14.2; the owner's pick, mock round 2, 2026-12-04, #67): the
 // time over the heart rate, both figures in the always-on figures' font (Saira Semi Condensed
-// SemiBold, 90 at 416), right-aligned to one edge; AM or PM (12-hour only) and BPM in the
-// always-on labels' font (SemiBold, 45) on their figure's baseline, in one column a small gap
-// after that edge; a heart before the heart rate; the whole block centred on the screen. Strings
+// SemiBold, 90 at 416), right-aligned to one edge; AM or PM (12-hour only) in the always-on
+// labels' font (SemiBold, 45) on the time's baseline, a small gap after that edge; a heart before
+// the heart rate; the whole block centred on the screen. No BPM after the heart rate (owner,
+// 2026-12-06, #91: it went from the awake line and from here as visual noise). Strings
 // and measures in, what to draw out, with no screen: the face draws exactly these operations
 // (Face.drawAlwaysOn), and LowPowerTest draws them through the face in the real fonts.
 //
@@ -19,15 +20,16 @@ import Toybox.Lang;
 // 24-hour one always two) and the heart rate's class (three digits, or fewer and "--"), so that it
 // can move only at 9:59 to 10:00 and 12:59 to 1:00 and when the heart rate crosses 99 and 100, and
 // a shorter form stands off the exact centre by a few pixels at most (DESIGN.md §14.2). Across, the widest form runs from its first glyph's own box
-// (not its cell: a 1 is narrower than its cell) to BPM's end; down, from the time's digits' top
-// (their cap height above the baseline) to the heart rate's baseline.
+// (not its cell: a 1 is narrower than its cell) to the figures' right edge, or on a 12-hour watch
+// to AM's or PM's end; down, from the time's digits' top (their cap height above the baseline) to
+// the heart rate's baseline.
 //
-// The labels stand as the mock has them, by their ink (owner, 2026-12-04): their column starts
-// GAP_LABELS after the ink of the widest last digit (the one reaching furthest right in its cell,
-// DIGIT_RIGHT short of the cell's end), and each label is drawn its first letter's left bearing
-// (LEFT_A, LEFT_BP) further left, so that the inks of AM or PM and BPM start in one column. The
-// bitmaps give no ink at run time: these are fractions of the em, which tools/check-font-config.py
-// holds to every family's bitmaps within a pixel.
+// AM or PM stands as the mock has it, by its ink (owner, 2026-12-04): its ink starts GAP_LABELS
+// after the ink of the widest last digit (the one reaching furthest right in its cell,
+// DIGIT_RIGHT short of the cell's end), and it is drawn its first letter's left bearing (LEFT_A,
+// LEFT_P) further left, so that AM's ink and PM's start in one column. The bitmaps give no ink at
+// run time: these are fractions of the em, which tools/check-font-config.py holds to every
+// family's bitmaps within a pixel.
 //
 // Every length follows the fonts' em, read from their ascent (Layout.em), as the line's do, so
 // the block scales with the fonts on every screen.
@@ -45,11 +47,11 @@ module AlwaysOn {
     const HEART_GAP = 0.17;
     // Saira Semi Condensed SemiBold's ink, measured in the bitmaps (alpha of half or more): the
     // furthest any digit's ink reaches in its cell falls this short of the cell's end (a 4, 4 px
-    // at 90), in the figures' em; and the left bearings of A (1 px at 45) and of B and P (3 px),
-    // in the labels' em.
+    // at 90), in the figures' em; and the left bearings of A (1 px at 45) and of P (3 px), in
+    // the labels' em.
     const DIGIT_RIGHT = 0.045;
     const LEFT_A = 0.022;
-    const LEFT_BP = 0.072;
+    const LEFT_P = 0.072;
 
     // What the fonts give, measured once when they are loaded (Face.measureAlwaysOn), and the
     // lengths that follow from their em.
@@ -60,18 +62,17 @@ module AlwaysOn {
         var digits as Array<Number> = [] as Array<Number>;  // each digit's own width, 0 to 9
         var colon as Number = 0;
         var dash as Number = 0;
-        var am as Number = 0;               // AM's, PM's and BPM's widths, in the labels' font
+        var am as Number = 0;               // AM's and PM's widths, in the labels' font
         var pm as Number = 0;
-        var bpm as Number = 0;
         var gapLines as Number = 0;
         var gapLabels as Number = 0;
         var heartGap as Number = 0;
         var heartH as Number = 0;           // the heart's height, its tip to its lobes' top
         var heartUnit as Float = 0.0;       // Heart's hs for that height
         var heartW as Number = 0;           // the heart's width, its polygon's rounded up to even
-        var digitRight as Number = 0;       // DIGIT_RIGHT, LEFT_A and LEFT_BP in pixels
+        var digitRight as Number = 0;       // DIGIT_RIGHT, LEFT_A and LEFT_P in pixels
         var leftA as Number = 0;
-        var leftBP as Number = 0;
+        var leftP as Number = 0;
 
         function initialize() {
         }
@@ -91,7 +92,7 @@ module AlwaysOn {
         m.heartW = 2 * Math.ceil(Heart.HALF_WIDTH * m.heartUnit).toNumber();
         m.digitRight = Geometry.len(DIGIT_RIGHT, em);
         m.leftA = Geometry.len(LEFT_A, labelEm);
-        m.leftBP = Geometry.len(LEFT_BP, labelEm);
+        m.leftP = Geometry.len(LEFT_P, labelEm);
         return m;
     }
 
@@ -131,28 +132,31 @@ module AlwaysOn {
         return (time > rate) ? time : rate;
     }
 
-    // How far the labels' drawn boxes reach right of their column (where their ink starts): BPM,
-    // or on a 12-hour watch AM or PM if either reached further.
-    function labelsRight(twelve as Boolean, m as Measures) as Number {
-        var r = m.bpm - m.leftBP;
-        if (twelve) {
-            r = maximum(r, maximum(m.am - m.leftA, m.pm - m.leftBP));
-        }
-        return r;
+    // How far AM's or PM's drawn box reaches right of the column its ink starts in, the further
+    // of the two.
+    function labelsRight(m as Measures) as Number {
+        return maximum(m.am - m.leftA, m.pm - m.leftP);
+    }
+
+    // The width of the widest form, which places the block: the figures, and on a 12-hour watch
+    // AM or PM after them, from the widest last digit's ink GAP_LABELS on.
+    function widest(twelve as Boolean, oneDigitHour as Boolean, threeDigitRate as Boolean, m as Measures) as Number {
+        var figures = figuresWidest(twelve, oneDigitHour, threeDigitRate, m);
+        return twelve ? figures - m.digitRight + m.gapLabels + labelsRight(m) : figures;
     }
 
     // The block centred on (cx, cy): time "H:MM" or "HH:MM"; meridiem "AM" or "PM", or null on
     // a 24-hour watch; rate the heart rate as drawn, digits or "--" (HeartRate.text). Placed by
     // its widest form for the hour's number of digits and the heart rate's class. In the order
-    // drawn: the time, AM or PM, the heart, the heart rate, BPM. The roles are LineLayout's: TIME
-    // and RATE in the figures' font, MERIDIEM and BPM in the labels'.
+    // drawn: the time, AM or PM, the heart, the heart rate. The roles are LineLayout's: TIME and
+    // RATE in the figures' font, MERIDIEM in the labels'.
     function ops(cx as Number, cy as Number, time as String, meridiem as String?, rate as String, m as Measures)
         as Array<LineLayout.Op> {
         var twelve = meridiem != null;
-        var figures = figuresWidest(twelve, time.length() == 4, rate.length() == 3, m);
-        var width = figures - m.digitRight + m.gapLabels + labelsRight(twelve, m);
-        var right = cx - width / 2 + figures;
-        var column = right - m.digitRight + m.gapLabels;
+        var oneDigitHour = time.length() == 4;
+        var threeDigitRate = rate.length() == 3;
+        var right = cx - widest(twelve, oneDigitHour, threeDigitRate, m) / 2
+            + figuresWidest(twelve, oneDigitHour, threeDigitRate, m);
         var timeW = LineLayout.textWidth(time, m.cell, m.colon);
         var rateW = LineLayout.textWidth(rate, m.cell, m.dash);
         var base = cy - (2 * m.cap + m.gapLines) / 2 + m.cap;
@@ -163,21 +167,21 @@ module AlwaysOn {
         var ops = [new LineLayout.Op(LineLayout.CELLS, LineLayout.TIME, time, right - timeW, base, Graphics.TEXT_JUSTIFY_LEFT)]
             as Array<LineLayout.Op>;
         if (meridiem != null) {
-            var left = meridiem.equals("AM") ? m.leftA : m.leftBP;
+            var column = right - m.digitRight + m.gapLabels;
+            var left = meridiem.equals("AM") ? m.leftA : m.leftP;
             ops.add(new LineLayout.Op(LineLayout.TEXT, LineLayout.MERIDIEM, meridiem, column - left, base,
                 Graphics.TEXT_JUSTIFY_LEFT));
         }
         ops.add(new LineLayout.Op(LineLayout.HEART, LineLayout.HEART_RATE, "", rateX + lead(rate, m) - m.heartGap - m.heartW / 2,
             heartTip, Graphics.TEXT_JUSTIFY_CENTER));
         ops.add(new LineLayout.Op(LineLayout.CELLS, LineLayout.RATE, rate, rateX, rateBase, Graphics.TEXT_JUSTIFY_LEFT));
-        ops.add(new LineLayout.Op(LineLayout.TEXT, LineLayout.BPM, "BPM", column - m.leftBP, rateBase, Graphics.TEXT_JUSTIFY_LEFT));
         return ops;
     }
 
     // The box the always-on mask covers (§14.2), [x, y, w, h]: exactly what ops draws, padded
     // by pad all round. Across, every operation as it is drawn: a text in cells from its first
-    // glyph's left (lead) to its cells' end, which BPM, after them, always outreaches; AM, PM and
-    // BPM their own widths; the heart its polygon's width about its middle. Down, every text's
+    // glyph's left (lead) to its cells' end; AM and PM their own widths; the heart its polygon's
+    // width about its middle. Down, every text's
     // font box (its baseline less the font's ascent, the font's height down from there) and the
     // heart from its lobes' top to its tip. figureFont and labelFont are the two fonts as
     // [ascent, height] (Graphics.getFontAscent, Dc.getFontHeight).
@@ -205,7 +209,7 @@ module AlwaysOn {
                     b = op.x + LineLayout.textWidth(op.text, m.cell, (op.role == LineLayout.TIME) ? m.colon : m.dash);
                 } else {
                     a = op.x;
-                    b = a + ((op.role == LineLayout.BPM) ? m.bpm : op.text.equals("AM") ? m.am : m.pm);
+                    b = a + (op.text.equals("AM") ? m.am : m.pm);
                 }
                 t = Layout.top(op.base, font[0]);
                 u = t + font[1];

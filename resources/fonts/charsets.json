@@ -8,7 +8,7 @@
         "fontId": "Figures"
     },
     {
-        "fontCharset": "ABMP",
+        "fontCharset": "AMP",
         "fontId": "LineLabels"
     },
     {
@@ -28,7 +28,7 @@
         "fontId": "AlwaysOnFigures"
     },
     {
-        "fontCharset": "ABMP",
+        "fontCharset": "AMP",
         "fontId": "AlwaysOnLabels"
     }
 ]
