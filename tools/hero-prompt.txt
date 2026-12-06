@@ -6,10 +6,15 @@ drawing new ones.
 INPUTS
 Five images. Each is a front-on render of the same watch model, differing only in
 what its screen shows. Treat each as a separate physical watch.
+A sixth image, when attached, is a LAYOUT REFERENCE: an earlier hero of the same five
+watches. Take from it only the arrangement, the sizes, the angles and the lighting,
+never its screens, which are out of date. Place the inputs in its five positions:
+image 1 at its back left, image 3 at its front left, image 4 in its centre, image 2
+at its back right, image 5 at its front right.
 The screens show a watch face called Heartrate Time: the time and the current heart
-rate on one line, and a plot of the heart rate over the last 24 hours, drawn as
-bars round the edge of the screen or as a bar chart in the middle; in always-on,
-only the time and the heart rate, larger and grey.
+rate on one line, and a plot of the heart rate over the last 24 hours, drawn round
+the edge of the screen (as bars, or as a curve) or as a bar chart in the middle; in
+always-on, only the time and the heart rate, larger and grey.
 
 OUTPUT
 A single image, exactly twice as wide as it is tall, at the largest resolution you
@@ -28,7 +33,7 @@ INVARIANTS — these outrank every layout rule below
      not reproduce it. Every text on a screen is one
      semi-condensed sans-serif typeface (Saira Semi Condensed), upright, never
      italic, never a digital seven-segment or rounded font.
-   - The line (images 1, 2, 4 and 5): the time 10:08 in large white digits, then a
+   - The line (images 1, 2, 3 and 5): the time 10:08 in large white digits, then a
      solid filled heart as tall as the digits, then the heart rate 72 in large white
      digits. The heart is a plain symmetric heart, two round lobes and a point at
      the bottom, filled with one flat dark gold colour, with no outline, no shine,
@@ -48,23 +53,35 @@ INVARIANTS — these outrank every layout rule below
      opening at the bottom, one short line of text, centred: 24h in white, a small
      dim grey heart, and 40–170 in white. Between the line and that bottom line, the
      three-item row described below.
-   - Image 2: the line near the top. Under it a bar chart: a row of narrow vertical
+   - Image 2: the same screen as image 1, the same day of heart rate, drawn as a
+     curve instead of bars: one thin continuous line, about as thin as the bars of
+     image 1, running round the same three quarters of the circle, open at the
+     bottom, nearer the centre where the heart rate is higher; dark gold along most
+     of its length, turning orange to red where it reaches furthest in (a bump at
+     the upper left and a larger one at the right). Between the line and the edge of
+     the screen, a very dark, faint fill of the same colours. Just left of 12
+     o'clock the line has one short break (the watch was off the wrist): keep it as
+     in the input. The same three small grey dots, the same line, the same row and
+     the same bottom line 24h, a small grey heart, 40–170, as image 1.
+   - Image 3: the line near the top. Under it a bar chart: a row of narrow vertical
      bars standing on a thin grey baseline: at the left, in dark gold and gold, a
      short bar, a tall one, a lower one, the tallest, then a lower one again; then
      short orange to red bars towards the right; a small duration at the
-     top left of the chart (a number and h) and 0 at its bottom left; small numbers
-     under the baseline (the band limits). Under the chart, the three-item row.
-   - Image 3 is the always-on state: an otherwise black screen with only two lines
+     top left of the chart (6.2h) and 0 at its bottom left; under the baseline the
+     band limits, exactly 40 70 100 130 160 190, evenly spaced. Under the chart, the
+     three-item row.
+   - Image 4 is the always-on state: an otherwise black screen with only two lines
      in the middle, larger than the awake line, in light grey: the time 10:08 with
      a small AM after it on the same baseline; under it a filled heart about two
-     thirds the height of the digits (not as tall as them), then the heart rate 72,
-     which ends under the time's last digit. The digits, the letters
+     thirds the height of the digits (not as tall as them), then the heart rate 72
+     in digits exactly as tall and as wide as those of 10:08 (never smaller), which
+     ends under the time's last digit. The digits, the letters
      and the heart, and nothing else, are drawn through a fine checkerboard (every
      other pixel black), so they look dim and grainy; the rest of the screen is
      plain black, with no mesh or texture. It has no BPM, no date, no bars, no line
      or ring round the bezel, no colour and no text other than 10:08, AM and 72; it
      must stay that way.
-   - Image 4: above the line, a small dim date, THU 3 DEC, ending above the
+   - Image 5: above the line, a small dim date, THU 3 DEC, ending above the
      minutes. Under the line a rectangle of many narrow vertical bars over time,
      dark gold to red as in image 1, two tall groups in orange and red, the larger
      at the right, on a thin grey baseline, with one short gap with no bars a little
@@ -76,14 +93,7 @@ INVARIANTS — these outrank every layout rule below
      three quarters of its length, the outer two above the inner ends of the two
      10:15 AM labels, not in the gap between the labels. Under the chart, the
      three-item row.
-   - Image 5: the date and the line as in image 4. Under the line a bar chart of six
-     equal-width bands labelled under the baseline <Z1, Z1, Z2, Z3, Z4, Z5: one tall
-     dark gold bar over <Z1; over Z1, Z2 and Z3 only thin, very low strips, orange
-     to red; over Z4 a hairline red strip; and nothing over Z5, as the input has
-     them. Keep that one bar tall and the others nearly
-     flat; do not even them out. A duration (a number and h) at the top left, 0 at the
-     bottom left. Under the chart, the three-item row.
-   - The three-item row (images 1, 2, 4 and 5): three small symbols, each of three
+   - The three-item row (images 1, 2, 3 and 5): three small symbols, each of three
      short horizontal bars stacked like a tiny ladder with one bar bright and two
      dim, each followed by a small number: the lowest, the average and the highest
      heart rate. Keep each number as in the input.
@@ -108,19 +118,21 @@ LAYOUT
 7. SIZE — the largest watch is at most 2x the linear size of the smallest. They read
    as the same object at different distances, not as different products.
 8. ROTATION — these are real three-dimensional watches photographed from different
-   angles, not flat pictures. Each watch is turned independently, within these limits:
-   - roll (spin in the picture plane, 12 o'clock leaving vertical): up to ±15°
-   - pitch (top tipping away from or toward the viewer): up to ±30°
-   - yaw (left or right edge turning away): up to ±35°
-   At ±15° a watch is clearly tilted but still read head-on; near the limits you see
-   down its side wall, and the case depth, lugs and crown come into view. At least
-   four of the five watches show visible case depth: the side wall of the case, the
-   lugs and the thickness of the strap. Draw a different combination for each watch;
-   do not give them all the same attitude, and do not leave any of them square to
-   the camera. Each screen is foreshortened with its watch, as glass seen at an angle.
+   angles, not flat pictures, but every screen faces the viewer: no watch turns away,
+   none faces outwards, towards the edge of the image. Each watch is turned gently,
+   within these limits:
+   - roll (spin in the picture plane, 12 o'clock leaving vertical): up to ±10°
+   - pitch (top tipping away from or toward the viewer): up to ±20°
+   - yaw (left or right edge turning away): up to ±20°, a watch on the left turned
+     slightly towards the centre, one on the right likewise, never away from it
+   Enough turn to see the side wall of the case, the lugs and the thickness of the
+   strap on most of the watches; the centre watch may face the camera almost square.
+   Do not give them all the same attitude. Each screen is foreshortened with its
+   watch, as glass seen at a slight angle, and stays easy to read.
 9. Every watch lies fully inside the canvas with at least 40 px clear of each edge.
    Straps may run off the edge; cases and screens may not.
 10. Fill the canvas evenly. No empty quadrant, no watches crowded into one band.
+    Do not put the two gauge watches (images 1 and 2) side by side.
 
 REALISM
 11. One light source for the whole image, from above and slightly left, soft and
@@ -136,38 +148,43 @@ BEFORE YOU RETURN THE IMAGE, CHECK
 - Count the watches. If the number is not five, remove the extras or add the missing
   one before returning. This has gone wrong before.
 - Read every line: the time is 10:08 and the heart rate 72 on every screen, with AM
-  under the time (after it on image 3) and nothing under or after the heart rate:
-  no BPM anywhere. The only other times are image 4's two 10:15 AM labels under its
+  under the time (after it on image 4) and nothing under or after the heart rate:
+  no BPM anywhere. The only other times are image 5's two 10:15 AM labels under its
   chart; keep them, as they are. If a screen gained a number, a word, a unit or an icon that is
   not in its input (BPM, a step count, a battery, calories, a second time, 120/80,
   a percent), remove it.
+- Read image 3's band limits: 40 70 100 130 160 190, nothing else. This has gone
+  wrong before (150 for 130).
 - Look at every heart: a plain filled heart, the same shape on every screen, with no
   ECG or pulse line drawn through it, beside it or anywhere on the screen. The heart
-  on the line is dark gold and as tall as the digits; the one in image 1's bottom
-  line is small and grey; the one on image 3 is grey, before 72, about two thirds
-  the height of its digits. If one became an
+  on the line is dark gold and as tall as the digits; the ones in the bottom lines
+  of images 1 and 2 are small and grey; the one on image 4 is grey, before 72, about
+  two thirds the height of its digits. If one became an
   outline, an icon or a heartbeat graph, redraw it.
-- The bars stay bars: the ring on image 1 is many thin separate bars over three
-  quarters of the circle, open at the bottom, never a smooth arc, a full circle or a
-  line chart; image 5 keeps its six labelled bands, one tall bar and the rest nearly
-  flat; images 2 and 4 keep the number and the heights of their bars as in the
-  input. If bars were merged, added or smoothed into a curve, restore them. The
-  short gap in the bars of images 1 and 4 stays a gap; do not fill it.
-- Image 1: three small grey dots just outside the ring, at 12 o'clock and about a
-  quarter to ten and a quarter past two; and one bottom line, 24h, a small grey
-  heart, 40–170, never two lines.
-- The always-on screen (image 3) has no BPM, no colour, no bars and no line round the
-  bezel: grey 10:08 with AM after it, and under it a grey heart and 72, only.
+- Image 1's ring is many thin separate bars over three quarters of the circle, open
+  at the bottom, never a smooth arc, a full circle or a line. Image 2's is one thin
+  line over the same three quarters, never bars, never a thick band. Images 3 and 5
+  keep the number and the heights of their bars as in the input. If bars were
+  merged, added or smoothed, restore them. The short gap in the plots of images 1,
+  2 and 5 stays a gap; do not fill it.
+- Images 1 and 2: three small grey dots just outside the plot, at 12 o'clock and
+  about a quarter to ten and a quarter past two; and one bottom line, 24h, a small
+  grey heart, 40–170, never two lines.
+- The always-on screen (image 4) has no BPM, no colour, no bars and no line round the
+  bezel: grey 10:08 with AM after it, and under it a grey heart and 72, only. The 72 is as
+  large as the 10:08, and drawn through the same checkerboard. This has gone wrong
+  before (a small, solid 72).
   Everything else on that screen is pure black: the checkerboard is inside the
   digits, the letters and the heart, never a mesh, a texture or a grey tint over the
   rest of the screen. If the screen is grey, textured or lit, make it black again.
-- On image 4, exactly three small grey dots just under the baseline, at a quarter,
+- On image 5, exactly three small grey dots just under the baseline, at a quarter,
   a half and three quarters of its length, the outer two above the inner ends of
   the two 10:15 AM labels: no more, and no other colour.
 - Each watch matches one input, each screen faithful to it, its colours kept.
 - Every watch shows real depth; none is a flat front-on picture.
 - No screen partly hidden. No watch hidden by more than 25%.
-- Largest/smallest ratio within 2x. Rotations within the stated limits.
+- Largest/smallest ratio within 2x. Rotations within the stated limits: every
+  screen faces the viewer, none turned outwards or tipped far away.
 - All watches inside the canvas with the stated margin. No empty quadrant.
 - One consistent light. No added text or objects.
 
