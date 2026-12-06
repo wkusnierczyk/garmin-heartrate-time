@@ -108,8 +108,9 @@ entry ([`design/DESIGN.md`](../design/DESIGN.md) §15.4).
 
 The About page's last line, in white, is *Select: full text*: select (or a tap on a touch screen) opens
 the font's licence, the SIL Open Font License 1.1, in full, as a page of its own. Its text is the
-licence file's word for word, from the copyright line on, its headings in grey, its title in white and
-the rest in the lighter grey, in the same column. Up and down (and a swipe) turn a page: the window
+licence file's word for word, from the copyright line on, its headings in grey (white on a MIP
+screen such as the fēnix 7's), its title in white and the rest in the lighter grey, in the same
+column. Up and down (and a swipe) turn a page: the window
 less one line, so the last line in view stays in view. The arrows say there is more, and a scroll bar,
 an arc along the right edge, says where you are in the text. Back returns to the About page, where
 it was. With the About page, the build itself carries the font's copyright notice and its licence, as

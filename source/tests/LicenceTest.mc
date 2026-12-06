@@ -47,6 +47,13 @@ class LicenceTest {
         Test.assertEqual(About.colourOf(About.LABEL, false), 0xAAAAAA);
         Test.assertEqual(About.colourOf(About.NOTE, false), 0xD0D0D0);
         Test.assertEqual(About.colourOf(About.NOTE, true), 0xAAAAAA);
+        // The owner, 2026-12-06: on MIP the licence's headings are white, as its title; the About
+        // page's labels stay grey, and on AMOLED the headings too.
+        Test.assertEqual(About.pageColourOf(About.LABEL, true, true), 0xFFFFFF);
+        Test.assertEqual(About.pageColourOf(About.LABEL, false, true), 0xAAAAAA);
+        Test.assertEqual(About.pageColourOf(About.LABEL, true, false), 0xAAAAAA);
+        Test.assertEqual(About.pageColourOf(About.NOTE, true, true), 0xAAAAAA);
+        Test.assertEqual(About.pageColourOf(About.TITLE, true, true), 0xFFFFFF);
         return true;
     }
 
@@ -172,6 +179,27 @@ class LicenceTest {
             Test.assertMessage(page.colours[i] == 0xAAAAAA || page.colours[i] == 0xFFFFFF, "on MIP, palette colours only");
         }
         checkBar(page, layout, most, true);
+
+        // Scrolled to the last heading: white on MIP (the owner, 2026-12-06), grey on AMOLED; the
+        // paragraph under it the text's grey on either.
+        var at = TextColumn.clamp(layout.ys[21], most);
+        var mips = [true, false] as Array<Boolean>;
+        for (var m = 0; m < mips.size(); m++) {
+            page = new AboutRecorder(dc);
+            About.draw(page as Graphics.Dc, layout, at, mips[m]);
+            var heading = -1;
+            for (var i = 0; i < page.texts.size() && heading < 0; i++) {
+                if (page.texts[i].equals("DISCLAIMER")) {
+                    heading = i;
+                }
+            }
+            Test.assertMessage(heading >= 0 && heading + 1 < page.texts.size(), "the last heading and its paragraph are drawn");
+            if (heading >= 0 && heading + 1 < page.texts.size()) {
+                Test.assertEqualMessage(page.colours[heading], mips[m] ? 0xFFFFFF : 0xAAAAAA,
+                    mips[m] ? "on MIP, a heading is white" : "on AMOLED, a heading is grey");
+                Test.assertEqualMessage(page.colours[heading + 1], mips[m] ? 0xAAAAAA : 0xD0D0D0, "its paragraph, the text's grey");
+            }
+        }
         return true;
     }
 

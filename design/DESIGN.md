@@ -1330,9 +1330,11 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   left out. It is 23 blocks, one string resource each, `Licence01` to `Licence23` in
   `resources/strings/licence.xml`, shared by every edition: a paragraph's all-capital first line
   (`PREAMBLE`, `DEFINITIONS`, `PERMISSION & CONDITIONS`, `TERMINATION`, `DISCLAIMER`) is a block of its
-  own, a heading, grey (`0xAAAAAA`); the title line, `SIL OPEN FONT LICENSE Version 1.1 - 26 February
-  2007`, is white; the rest is a note's light grey (`0xD0D0D0`, `0xAAAAAA` on MIP). The kind is read
-  from the text (`Licence.kindOf`). A gap of 0.45 of `FONT_XTINY`'s height goes between blocks, not
+  own, a heading, grey (`0xAAAAAA`), and white on a 64-colour MIP screen, where the text's grey is
+  the headings' (owner, 2026-12-06: so that they stand out; `About.pageColourOf`); the title line,
+  `SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007`, is white; the rest is a note's light grey
+  (`0xD0D0D0`, `0xAAAAAA` on MIP). The About page's labels stay grey on MIP. The kind is read from
+  the text (`Licence.kindOf`). A gap of 0.45 of `FONT_XTINY`'s height goes between blocks, not
   between a heading and its paragraph. Every line is `FONT_XTINY`. `make check-fonts`
   (`tools/check-font-config.py`) fails unless the strings, in order, are the file's blocks so made,
   and unless `Licence.ids()` loads them all in order.
@@ -1360,15 +1362,16 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   cost, since all code is in the face's memory all the time: the licence page is the About page's
   view, delegate, layout and drawing, given the licence's blocks (`AboutView` with `licence`), which
   the About page now shares, keeping no text either. `--build-stats` (release, `epix2pro47mm`):
-  the foreground 1,553 bytes more code and 441 more data in every edition than `dev-0.1.0` with the
-  About page (Lite and Premium 58,944 to 60,938 bytes; the development build 85,886 to 87,880),
+  the foreground 1,607 bytes more code and 450 more data in every edition than `dev-0.1.0` with the
+  About page (Lite and Premium 58,944 to 61,001 bytes; the development build 85,886 to 87,943),
   about 2 KB less free at every moment; the
   background 18 bytes more; the `.prg` 6.5 KB larger, the text being in it. A licence page of its own
   beside the About page's (its own layout, drawing, view and delegate) cost 3,650 bytes, which is
   why the two share one.
   Measured in the simulator (`epix2pro47mm`, 2026-12-06) as §15.4's figures were, with probe builds
   of the development build that print the free memory at each of the face's updates, after the plot's
-  update; each run on a freshly started simulator.
+  update; each run on a freshly started simulator, at `24680b2` (the white headings on MIP came
+  after, 63 bytes more).
 
   *The settings and the licence page, as Lite* (the menu and the About page at the 4th update, the
   licence page at the 5th, then every turn of it; the plot drawn while its data was still filling).
@@ -1412,8 +1415,8 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   the face's recording resumes after the rebuild, at 736 bytes above the floor (Week, Premium). The
   Week rebuild was measured; §16.7 gives a Day rebuild's dip as similar. The simulator had a few
   hours of history, so the plot's data, and the steady figures, are lighter than on a worn watch.
-  Lite and Premium store builds carry about 27 KB less code (`--build-stats`: 60,938 against
-  87,880), so the same moments leave them about 27 KB more and the floors are not in reach; their
+  Lite and Premium store builds carry about 27 KB less code (`--build-stats`: 61,001 against
+  87,943), so the same moments leave them about 27 KB more and the floors are not in reach; their
   figures were not measured here.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,

@@ -77,6 +77,13 @@ module About {
         return LABEL_COLOUR;
     }
 
+    // A block's colour on the page: colourOf's, but on the licence page on a 64-colour MIP screen a
+    // heading is white, like the title, since the text's grey is the labels' grey there (owner,
+    // 2026-12-06, #66). On AMOLED, and on the About page, colourOf's.
+    function pageColourOf(kind as Number, mip as Boolean, licence as Boolean) as Number {
+        return (licence && mip && kind == LABEL) ? VALUE_COLOUR : colourOf(kind, mip);
+    }
+
     // Draws the page laid out as layout, scrolled by scroll: the blocks that reach into the window,
     // loaded and wrapped for this draw alone, their lines centred and clipped to it; a grey triangle
     // above the window while there is more above, and below it while there is more below; on the
@@ -100,7 +107,7 @@ module About {
                 continue;
             }
             var lines = layout.linesOf(dc, i);
-            dc.setColor(colourOf(kind, mip), Graphics.COLOR_TRANSPARENT);
+            dc.setColor(pageColourOf(kind, mip, layout.licence), Graphics.COLOR_TRANSPARENT);
             for (var j = 0; j < lines.size(); j++) {
                 dc.drawText(cx, y + j * h, fontOf(kind), lines[j], Graphics.TEXT_JUSTIFY_CENTER);
             }
