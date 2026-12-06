@@ -125,7 +125,7 @@ class RecordingFace extends Face {
 // glyph is drawn centred and inside its cell, on the line's baseline; AM/PM ends at the
 // minutes' right edge and the date at the minutes' too, on their own baselines; AM/PM is in the
 // line labels' font, the date in the date's; nothing is drawn under the heart rate (no BPM, owner,
-// 2026-12-06, #91). (Always-on draws a block of its own, its BPM included: LowPowerTest.)
+// 2026-12-06, #91). (Always-on draws a block of its own, without BPM too: LowPowerTest.)
 (:test)
 class LineDrawnTest {
 

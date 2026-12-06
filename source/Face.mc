@@ -67,8 +67,9 @@ class Face extends WatchUi.WatchFace {
     private var _axisFont as Graphics.FontType?;
     private var _widths as LineLayout.Widths?;
     // Always-on's two fonts (alwaysOnFontIds), loaded when always-on is first drawn, and what was
-    // measured in them; both kept (the two cost the face's memory 1,608 B in the simulator,
-    // DESIGN.md §14.2).
+    // measured in them; both kept (the two cost the face's memory 1,544 B in the simulator on
+    // 2026-12-04 and 1,608 B on 2026-12-06: its run-to-run difference, since the fonts shrank in
+    // between, #91; DESIGN.md §14.2).
     private var _aodFonts as [Graphics.FontType, Graphics.FontType]?;
     private var _aod as AlwaysOn.Measures?;
 

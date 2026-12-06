@@ -435,7 +435,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
   needed.
 - The simulator draws the empty-history text at the axis's size, 21 px, as the face does.
 - Always-on draws in two fonts of its own (#67, the owner's pick): `AlwaysOnFigures`, SemiBold 90
-  (`0123456789:-`), and `AlwaysOnLabels`, SemiBold 45 (`ABMP`), filled in grey: there is no outline
+  (`0123456789:-`), and `AlwaysOnLabels`, SemiBold 45 (`AMP`), filled in grey: there is no outline
   font (§14.2).
 - The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
   development build only) is over; its fonts are gone, and Barlow Condensed with them (#52). So is
@@ -935,16 +935,17 @@ from the top of the time's font box to the bottom of the heart rate's, padded by
 228 px at 416; 337 × 228 with `BPM`, before #91). The heart rate is
 read once per absolute minute (`Face.onUpdate` keeps the minute it was read in). The two fonts
 are loaded when always-on is first drawn and kept; a loaded font costs the face's memory a few
-hundred bytes each (§6.7); the two together took 1,608 B in the Connect IQ simulator on
-2026-12-06, after #91 (1,544 B on 2026-12-04; `tools/aod-geometry-dump.mc`). What the tests check: `SceneTest` that the tiled bitmap, from the origin
+hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simulator on
+2026-12-04 and 1,608 B on 2026-12-06 (`tools/aod-geometry-dump.mc`): the simulator's difference from
+run to run, since the fonts got smaller in between (#91 dropped their `B`, and their atlases shrank). What the tests check: `SceneTest` that the tiled bitmap, from the origin
 `Scene.checkerOrigin` gives, leaves lit exactly the pixels of the rule, pixel by pixel over four
 consecutive minutes, so that none is lit two minutes running; `AlwaysOnTest` the block's
 arithmetic against figures worked out by hand from the real fonts' measures at 416; and
 `LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then `onUpdate` on a 416
-buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for eleven times
-and heart rates, the widest forms, a heart leftmost and no reading among them) and checks that it
-draws the time, AM or PM and the heart rate in the always-on grey and fonts, and no `BPM`, one heart and
-nothing of the plot; that every text and every point of the heart lies inside the one box it passes
+buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for twelve times
+and heart rates (eight in 12 hours, four in 24), the widest forms, a heart leftmost and no reading among them) and checks that it
+draws the time, AM or PM and the heart rate in the always-on grey and fonts, exactly one heart, and
+neither `BPM` nor anything of the plot; that every text and every point of the heart lies inside the one box it passes
 to `Face.maskAt`, the one call that masks, and that nothing is drawn after it; that the box is
 exactly the union of what was drawn, padded; that the widest forms are centred, every form centred
 down, and AM's or PM's ink GAP_LABELS after the widest last digit's; that the block

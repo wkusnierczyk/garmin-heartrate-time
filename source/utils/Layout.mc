@@ -48,7 +48,8 @@ module Layout {
     const GAUGE_BOTTOM = 0.8894;
     const BOTTOM_SIZE = 0.06731;
 
-    // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM (26) and the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
+    // §6.1: the time's and the heart rate's size (52 at 416), the half size of AM/PM (26) and
+    // the date's (22), all in Saira Semi Condensed (owner, 2026-12-03, #43, #52).
     // garmin-font-scaler makes the fonts at these sizes but rounds half to even, so
     // where a size falls on a half pixel (the time at 260, the labels at 360) the font is a
     // pixel under what Geometry.len gives: the line takes its em from its font (em), never
