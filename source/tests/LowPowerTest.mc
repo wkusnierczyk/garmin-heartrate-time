@@ -59,9 +59,9 @@ class LowPowerFace extends RecordingFace {
 }
 
 
-// §14.2 (#67): in always-on the face draws the time over the heart rate, AM or PM and BPM after
-// them and a heart before the heart rate, all in the always-on grey and the always-on fonts, the
-// same block in every layout and for every plot, standing still for a given number of the hour's
+// §14.2 (#67): in always-on the face draws the time over the heart rate, AM or PM after the time
+// (no BPM after the heart rate since #91) and a heart before the heart rate, all in the always-on
+// grey and the always-on fonts, the same block in every layout and for every plot, standing still for a given number of the hour's
 // digits and heart rate class and centred on that widest form; nothing of the plot; and then masks exactly the block's box, padded by
 // Face.MASK_PAD, once, with nothing drawn after it. So every pixel it lights lies under the
 // checkerboard, and none is lit two minutes running.
@@ -85,9 +85,9 @@ class LowPowerTest {
 
     // On a 416 buffer, in both layouts and for both plots, with low/avg/high on and off, in both
     // clock modes, the widest form of each class among them (10:08 and 172, 12:59 and no reading,
-    // 1:00 and 208, 8:08 and 72, 9:52 and 72 within a pixel; 08:08 and 172, 09:52 and no reading),
-    // a narrow time under a wide heart rate with the heart leftmost (9:52 and 172), no reading
-    // (--), and PM.
+    // 1:00 and 208, 8:08 and 72, each in AM, whose box reaches 3 px further than PM's; 08:08 and
+    // 172, 09:52 and no reading), a narrow time under a wide heart rate with the heart leftmost
+    // (9:52 and 172), no reading (--), and PM, a pixel and a half left of the centre.
     (:test)
     static function inAlwaysOnTheBlockAloneUnderTheMask(logger as Test.Logger) as Boolean {
         // A MIP product has no always-on scene: asleep, it draws the whole face (§14.3), which
@@ -110,9 +110,9 @@ class LowPowerTest {
         var ems = [LayoutTest.scalerSize(Layout.ALWAYS_ON_SIZE, s), LayoutTest.scalerSize(Layout.ALWAYS_ON_LABEL_SIZE, s)]
             as [Number, Number];
         // [time, AM or PM, heart rate, whether it is a widest form]
-        var twelve = [["10:08", "AM", 172, true], ["9:52", "AM", 172, false], ["9:52", "PM", 72, true],
-                      ["12:59", "PM", null, true], ["1:00", "PM", null, false], ["1:00", "AM", 208, true],
-                      ["8:08", "PM", 72, true]] as Array<Array>;
+        var twelve = [["10:08", "AM", 172, true], ["9:52", "AM", 172, false], ["9:52", "PM", 72, false],
+                      ["12:59", "AM", null, true], ["12:59", "PM", null, false], ["1:00", "PM", null, false],
+                      ["1:00", "AM", 208, true], ["8:08", "AM", 72, true]] as Array<Array>;
         var twentyFour = [["08:08", "", 172, true], ["09:52", "", null, true], ["22:08", "", 108, false],
                           ["20:08", "", 72, false]] as Array<Array>;
         var plots = [Settings.PLOT_TIMELINE, Settings.PLOT_TIMELINE, Settings.PLOT_DISTRIBUTION] as Array<Number>;
@@ -172,7 +172,7 @@ class LowPowerTest {
     // there wherever the widest form changes with it (every such hour; a class change under a
     // one-digit hour). Every minute of a day in both clock modes, through AlwaysOn.ops in the real
     // fonts' measures, the heart rate changing every minute (--, 58, 72, 99, 100, 172, 208, 254, so
-    // within its class most minutes): where the figures end and where the labels' column starts.
+    // within its class most minutes): where the figures end, which AM's or PM's column follows.
     (:test)
     static function theBlockMovesOnlyWithTheDigitsCounts(logger as Test.Logger) as Boolean {
         var dc = LineDrawnTest.measuringDc();
@@ -197,8 +197,7 @@ class LowPowerTest {
                 var rate = rates[minute % rates.size()];
                 var ops = AlwaysOn.ops(208, 208, time, is24 ? null : TimeText.meridiem(h), rate, m);
                 var timeOp = ops[0];
-                var bpmOp = ops[ops.size() - 1];
-                var at = (timeOp.x + LineLayout.textWidth(time, m.cell, m.colon)) + "/" + (bpmOp.x + m.leftBP);
+                var at = (timeOp.x + LineLayout.textWidth(time, m.cell, m.colon)).toString();
                 if (minute > 0) {
                     var moved = !at.equals(last);
                     var hourChange = time.length() != lastTime.length();
@@ -225,7 +224,7 @@ class LowPowerTest {
     }
 
     // The checks of one face's always-on update; returns what it drew as one text, and where its
-    // figures end and its labels' ink starts.
+    // figures end and AM's or PM's ink starts (-1 on a 24-hour watch).
     static function check(
         dc as Graphics.Dc, face as LowPowerFace, sample as [String, String, Number?], is24 as Boolean, widest as Boolean,
         m as AlwaysOn.Measures, ems as [Number, Number], what as String, problems as Array<String>
@@ -245,7 +244,7 @@ class LowPowerTest {
             problems.add(what + ": " + face.hearts.size() + " hearts");
             return ["", ""];
         }
-        var want = sample[0] + (is24 ? "" : sample[1]) + HeartRate.text(sample[2]) + "BPM";
+        var want = sample[0] + (is24 ? "" : sample[1]) + HeartRate.text(sample[2]);
         var got = "";
         var out = "";
         // The union of what was drawn: every text's box (its width in its font by its
@@ -278,7 +277,7 @@ class LowPowerTest {
             }
             if (label) {
                 // Where its ink starts: past its first letter's left bearing.
-                inkX.add(t.x + (t.text.equals("AM") ? m.leftA : m.leftBP));
+                inkX.add(t.x + (t.text.equals("AM") ? m.leftA : m.leftP));
             } else if (t.justify != Graphics.TEXT_JUSTIFY_CENTER) {
                 problems.add(what + ": '" + t.text + "' not centred in its cell");
             }
@@ -316,16 +315,15 @@ class LowPowerTest {
             problems.add(what + ": masked " + mask.toString() + ", not the block " + block.toString());
         }
         // The widest form centred across on what is drawn; every form centred down on the time's
-        // digits' top and the heart rate's baseline; AM/PM's and BPM's ink in one column, which
-        // starts GAP_LABELS after the widest last digit's ink.
+        // digits' top and the heart rate's baseline; AM's or PM's ink GAP_LABELS after the widest
+        // last digit's ink.
         if (widest && (lo + hi - 2 * (dc.getWidth() / 2)).abs() > 1) {
             problems.add(what + ": the widest form drawn from " + lo + " to " + hi + ", not centred");
         }
         if (figureBase.size() != 2 || (figureBase[0] - m.cap + figureBase[1] - 2 * (dc.getHeight() / 2)).abs() > 1) {
             problems.add(what + ": the baselines " + figureBase.toString() + " not centred with the cap height " + m.cap);
         }
-        if (inkX.size() != (is24 ? 1 : 2) || (inkX.size() == 2 && inkX[0] != inkX[1])
-            || inkX[0] != timeRight - m.digitRight + m.gapLabels) {
+        if (inkX.size() != (is24 ? 0 : 1) || (inkX.size() == 1 && inkX[0] != timeRight - m.digitRight + m.gapLabels)) {
             problems.add(what + ": the labels' ink at " + inkX.toString() + ", the figures ending at " + timeRight);
         }
         return [out, timeRight + "/" + ((inkX.size() > 0) ? inkX[inkX.size() - 1] : -1)];

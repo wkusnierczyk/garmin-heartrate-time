@@ -61,7 +61,8 @@ still to run).
    - **Measurements**: opens the page.
 
    The line is the one the owner settled on (2026-12-03, #43): Saira Semi Condensed, the time at
-   52 px, `AM`/`PM` under the time and `BPM` under the heart rate, the date above. Its widest case
+   52 px, `AM`/`PM` under the time and `BPM` under the heart rate (gone since 2026-12-06, #91), the
+   date above. Its widest case
    fits both layouts on the watch with 8 px to spare (2026-12-04, the device log's `line gauge
    416x416: 24h 288 -8 12h 288 -8`), so the face's check of it, the label `· wide` and those log
    lines are gone (#78); the unit tests and `make check-fonts` still check the fit. The *Line sample* row

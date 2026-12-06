@@ -185,7 +185,7 @@ which `design/devices.md` asks for before the list is fixed: §20.
 | Element | What | Section |
 |---|---|---|
 | Date | Weekday, day and month, above the line. Premium, a setting. | §6.5 |
-| The line | Time, heart, current heart rate; `AM`/`PM` and `BPM` under it. | §6 |
+| The line | Time, heart, current heart rate; `AM`/`PM` under the time. | §6 |
 | The plot | Timeline or distribution, over the selected period. | §7 to §9 |
 | Lowest, average, highest | Three symbols with a value each, under the line or the plot. | §11 |
 | Range arc | An optional arc in the centre layout. Premium. | §12 |
@@ -200,7 +200,7 @@ Premium's default; in Lite, the layout of the distribution.
 |---|---|---|
 | Date baseline | y 0.180 | 75 |
 | Line baseline | y 0.291 | 121 |
-| `AM`/`PM` and `BPM` baseline | line + 0.058 | 145 |
+| `AM`/`PM` baseline (the labels' row) | line + 0.058 | 145 |
 | Plot rectangle, left edge | x 0.149 | 62 |
 | Plot rectangle, top | y 0.401 | 167 |
 | Plot rectangle, width | 0.712 | 296 |
@@ -228,7 +228,7 @@ timeline; in Premium, a setting, for the timeline only.
 | Gauge depth `GD` (how far the highest value reaches inwards) | 0.106 | 44 |
 | Date baseline | y 0.399 | 166 |
 | Line baseline | y 0.514 | 214 |
-| `AM`/`PM` and `BPM` baseline | line + 0.058 | 238 |
+| `AM`/`PM` baseline (the labels' row) | line + 0.058 | 238 |
 | Low/avg/high baseline (owner, 2026-12-04, #75: 6 px above the 278 of #48; higher where a screen needs it, below) | y 0.6538 | 272 |
 | "recording starts now" baseline, when the history is empty | y 0.769 | 320 |
 | The bottom line, `{interval} ♥ {lo}–{hi}`, baseline (owner, 2026-12-04, #75) | y 0.8894 | 370 |
@@ -252,13 +252,20 @@ right, newest) are plain. Higher heart rates reach further towards the centre. D
 ## 6. The line: time and heart rate
 
 The line is the time, the heart and the current heart rate: `time  ♥ heart rate`. Under it, at half
-size, `AM` or `PM` stands under the time and `BPM` under the heart rate; above it, the date.
+size, `AM` or `PM` stands under the time on a 12-hour watch; above it, the date. Nothing stands under
+the heart rate.
+
+**No `BPM`** (owner, 2026-12-06, #91): "it's obvious, and the text only adds visual noise." The
+`BPM` that stood under the heart rate, right-aligned to it, went in every layout, edition and
+setting, and with it the `B` of the line labels' font (§6.7). The labels' row takes no width of the
+line and keeps its baseline, so nothing else moved: the time, the heart, the heart rate, `AM`/`PM`,
+the date, the plot and low/avg/high stand where they stood. Always-on's `BPM` went too (§14.2).
 
 **Settled by the owner on 2026-12-03 (#43)**, from the mock of the line (`linestyle` "Under the line",
 `bpmalign` "Right-aligned", typeface Saira Semi Condensed, time size 52) after two trials on the
 wrist: **Saira Semi Condensed, the time at 52 px at 416; `AM`/`PM` under the time, right-aligned to
-the minutes' right edge; `BPM` under the heart rate, right-aligned to its right edge; the date above
-the time, right-aligned to the minutes' right edge.** The labels moved under the line to make room
+the minutes' right edge; `BPM` under the heart rate, right-aligned to its right edge (gone since #91,
+above); the date above the time, right-aligned to the minutes' right edge.** The labels moved under the line to make room
 for the larger time: no overrun of the screen or the gauge is acceptable (owner, 2026-12-03), and the
 widest line now fits both on every screen family (§6.2).
 
@@ -274,10 +281,9 @@ the room kept for them on MIP.
 | Heart | as tall as the digits' cap height, 0.688 of the time's em (36 px): half-width unit hs = cap height / 1.5328 (23.5) | | the colour of the current heart rate (§10), `#555555` when there is none |
 | Heart rate | 0.125 (52) | Saira Semi Condensed 500 | white; `--` in `#777777` when there is none |
 | `AM`, `PM`, under the time | 0.0625 (26), half the time's | Saira Semi Condensed 500 | dim |
-| `BPM`, under the heart rate | 0.0625 (26) | Saira Semi Condensed 500 | dim |
 | Date, above the time (Premium) | 0.053 (22) | Saira Semi Condensed 500 | dim |
 
-The time, the heart and the heart rate stand on one baseline; `AM`/`PM` and `BPM` on a second, 0.058
+The time, the heart and the heart rate stand on one baseline; `AM`/`PM` on a second, 0.058
 of s (24 px at 416) under it, which is the mock's half size × 0.75 + 4. **The time is this size in
 every setting and both layouts.**
 
@@ -304,8 +310,7 @@ of the line. **Its width depends on how many digits the hour and the heart rate 
 digits are shown** (owner, mock 4): digits never move as they tick.
 
 - **`AM` or `PM`** (12-hour watch only) ends at the minutes' right edge, on the labels' baseline.
-- **`BPM`** ends at the heart rate's right edge, on the same baseline. With `--` it is wider than the
-  dashes and reaches left under the heart.
+- Nothing stands under the heart rate (#91, above).
 - **The date** (Premium) ends at the minutes' right edge too, on its own baseline (§5); it follows the
   line when the line moves.
 - The whole line moves by half a cell when the heart rate passes between 99 and 100, or the hour
@@ -327,7 +332,9 @@ rightmost part, and from the digits' top to 0.010 of s (4 px) under the labels' 
 farthest corner must stay inside the room: in the centre layout the round screen less 0.024 of s (10
 px), in the gauge layout the inside of the gauge (`GR − GD`); on a rectangular screen the centre
 layout has the screen's width less the margin. The widest line is a two-digit hour and a three-digit
-heart rate; `AM`/`PM` stands under the time, so 12 and 24 hours are equally wide. From the bitmaps of
+heart rate; `AM`/`PM` stands under the time, so 12 and 24 hours are equally wide. A 24-hour line,
+with nothing under it since #91, is held to the 12-hour line's box, down to the labels' row: never
+less than it draws. From the bitmaps of
 every family the production fonts target (`tools/check-font-config.py`, which fails on any overrun;
 the unit test `DevLineTest` measures 416 on the simulator and agrees), the widest line and what it
 has to spare, in pixels:
@@ -394,7 +401,7 @@ zero, the month's three letters, upper case, in English. Saira Semi Condensed, s
 
 Every text is **Saira Semi Condensed** (owner, 2026-12-03, #43; for the labels, on the wrist after
 the trial of #52, 2026-12-03): the time weight 600 and the heart rate 500; every label, everything
-that is not their digits, weight 500: `AM`/`PM`, `BPM`, the date, the gauge's bottom line, the
+that is not their digits, weight 500: `AM`/`PM`, the date, the gauge's bottom line, the
 axis's labels and values, the end labels, the band limits and zone names, the empty-history text and
 low/avg/high's values. It is under the SIL Open Font License, with
 the licence beside the TTFs in `resources/fonts/`. The bitmaps made from them are a Modified Version
@@ -406,13 +413,13 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
 |---|---|--:|---|
 | Time, weight 600 | Saira Semi Condensed | 52 | `0123456789:` |
 | Figures, weight 500 | Saira Semi Condensed | 52 | `0123456789-` |
-| LineLabels, weight 500 | Saira Semi Condensed | 26 | `ABMP`: `AM`, `PM`, `BPM` |
+| LineLabels, weight 500 | Saira Semi Condensed | 26 | `AMP`: `AM`, `PM` (no `B` since `BPM` went, #91) |
 | Labels, weight 500 | Saira Semi Condensed | 22 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ` (the date; the heart is a polygon, §6.6) |
 | Axis, weight 500 | Saira Semi Condensed | 21 | `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 :.<` and `hm`, and the lower-case letters of the two empty-history texts, `recording starts now` and `recording is off`: `acdefginorstw` |
 | (Axis small) | — | — | Not needed: the range arc's ends are the bottom line's (§12, #75), and the 13 px of the gauge's ruler went with the ruler (#16). |
 | BottomLine, weight 500 | Saira Semi Condensed | 28 | the gauge's bottom line (§8.2, #75): the interval's short and long names, the bounds and their en dash, `0123456789 –adehkorsuwy`; and low/avg/high's values (§11), digits only |
 | AlwaysOnFigures, weight 600 | Saira Semi Condensed | 90 | always-on's time and heart rate (§14.2, #67): `0123456789:-` |
-| AlwaysOnLabels, weight 600 | Saira Semi Condensed | 45 | always-on's `AM`, `PM` and `BPM`: `ABMP` |
+| AlwaysOnLabels, weight 600 | Saira Semi Condensed | 45 | always-on's `AM` and `PM`: `AMP` (no `B` since `BPM` went, #91) |
 
 - The scaler names a bitmap by face and size alone, so two font ids of one weight and size with
   different glyph sets overwrite each other without a word: one id per weight and size, with the
@@ -428,7 +435,7 @@ from the 416 px reference, as in the sibling faces (`playbook/reference/fonts.md
   needed.
 - The simulator draws the empty-history text at the axis's size, 21 px, as the face does.
 - Always-on draws in two fonts of its own (#67, the owner's pick): `AlwaysOnFigures`, SemiBold 90
-  (`0123456789:-`), and `AlwaysOnLabels`, SemiBold 45 (`ABMP`), filled in grey: there is no outline
+  (`0123456789:-`), and `AlwaysOnLabels`, SemiBold 45 (`AMP`), filled in grey: there is no outline
   font (§14.2).
 - The trial of #43 (Saira Semi Condensed at 48 and 50 px, Barlow Semi Condensed at 52, in the
   development build only) is over; its fonts are gone, and Barlow Condensed with them (#52). So is
@@ -776,7 +783,7 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
 - Every rectangle and digit goes through the face (`Face.colourAt`, `fillRectangleAt`, `place` and
   `drawTextAt`, as the line's digits), which `StatsDrawnTest` records.
 - `tools/check-font-config.py` holds the widest group, three three-digit values, to every family's
-  bitmaps: inside the gauge's inside (`GR − GD`) and clear of `AM`/`PM` and `BPM` above and of the
+  bitmaps: inside the gauge's inside (`GR − GD`) and clear of the labels' row (`AM`/`PM`) above and of the
   bottom line below in the gauge layout; on the screen and clear of the plot's end labels and band
   limits above in the centre layout, its room measured **by ink**: the bars' pixels and every
   digit's inked pixels in every cell. At 28 px (#75), at 416 it is 283 px wide (cells of 17 px).
@@ -876,10 +883,10 @@ heart rate alone, larger, in every layout, without the plot's line):
 | Part | Rule |
 |---|---|
 | Figures | The time over the heart rate, both in Saira Semi Condensed **SemiBold at 90 px** (at 416; `AlwaysOnFigures`), **filled** in `#A8A8A8`, **right-aligned to one edge**. The digits keep the face's fixed cells (§6.3). The heart rate is the current value, read once a minute, at the first always-on update of each absolute minute, so that the scene is a function of the minute alone (§14.1, §6.6): live, as measured on the epix Pro (Gen 2) on 2026-12-04 (screen 6 of the measurements page): 1,124 low-power reads gave a value and 6 none; they stood closer to the history's next sample than to any earlier one, and within 1.2 bpm on average of the value read seconds later, awake. Without a reading it is `--`, as awake. |
-| Suffixes | `AM` or `PM` (12-hour only) after the time and `BPM` after the heart rate, SemiBold at **45 px** (`AlwaysOnLabels`), filled in `#A8A8A8`, each on its figure's baseline, placed by their ink as the mock places them (owner, 2026-12-04): their inks start in **one column**, 0.28 of their em (13 px) after the ink of the widest last digit. The face has no ink at run time, so `AlwaysOn` takes the ink's margins as constants: the furthest-reaching digit's ink stops 0.045 of the figures' em (4 px) short of its cell, and A's ink starts 0.022 of the labels' em (1 px) into its glyph, B's and P's 0.072 (3 px). `tools/check-font-config.py` holds the three to every family's bitmaps within a pixel. |
+| Suffix | `AM` or `PM` (12-hour only) after the time, SemiBold at **45 px** (`AlwaysOnLabels`), filled in `#A8A8A8`, on the time's baseline, placed by its ink as the mock places it (owner, 2026-12-04): its ink starts 0.28 of its em (13 px) after the ink of the widest last digit, in one column for `AM` and `PM`. The face has no ink at run time, so `AlwaysOn` takes the ink's margins as constants: the furthest-reaching digit's ink stops 0.045 of the figures' em (4 px) short of its cell, and A's ink starts 0.022 of the labels' em (1 px) into its glyph, P's 0.072 (3 px). `tools/check-font-config.py` holds the three to every family's bitmaps within a pixel. **No `BPM` after the heart rate** (owner, 2026-12-06, #91, as awake, §6): it stood there in the same column until then. |
 | Heart | Before the heart rate, filled in `#A8A8A8`: the face's heart (§6.6), 0.4836 of the figures' em high (44 px), its middle at half the digits' height, 0.17 of the em (15 px) left of the heart rate's first glyph. |
 | Lines | The time's baseline and the heart rate's digits' top 0.22 of the em (20 px) apart. |
-| Place | The block **stands still but for its digits' count** (owner, 2026-12-04): it is **centred on the screen both ways on its widest form for the hour's number of digits and the heart rate's class**: one or two hour digits (on a 24-hour watch always two), and a heart rate of three digits or of fewer (two digits, one, and `--` are one class). So it **moves only at 9:59 → 10:00 and 12:59 → 1:00, and when the heart rate crosses 99 and 100**; where the time is the wider line (a two-digit hour), the heart rate's class leaves it in place. Across, the widest form runs from its first glyph's own left edge (a 1 is narrower than its cell) to `BPM`'s end; down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. The widest time has a 1 first on a 12-hour watch under a two-digit hour, any digit under a one-digit hour, and a 0, 1 or 2 first on a 24-hour watch; the widest heart rate is three digits with a 1 or 2 first, or two with any. A shorter form of its class keeps the figures' right edge and the labels' column, so its ink sits a little right of the exact centre (`tools/aod-burnin-sim.py`, every minute of a day with heart rates of every width): **on a 24-hour watch 1.5 to 5 px; on a 12-hour watch none under a two-digit hour, and under a one-digit hour at most 3 px with three digits and 5 px with two digits or `--`**. Down, every form is centred. |
+| Place | The block **stands still but for its digits' count** (owner, 2026-12-04): it is **centred on the screen both ways on its widest form for the hour's number of digits and the heart rate's class**: one or two hour digits (on a 24-hour watch always two), and a heart rate of three digits or of fewer (two digits, one, and `--` are one class). So it **moves only at 9:59 → 10:00 and 12:59 → 1:00, and when the heart rate crosses 99 and 100**; where the time is the wider line (a two-digit hour), the heart rate's class leaves it in place. Across, the widest form runs from its first glyph's own left edge (a 1 is narrower than its cell) to the figures' right edge, or on a 12-hour watch to the end of `AM`, whose box reaches 3 px further than `PM`'s (#91: until then to `BPM`'s end); down, from the time's digits' top (their cap height, 62 px) to the heart rate's baseline. The widest time has a 1 first on a 12-hour watch under a two-digit hour, any digit under a one-digit hour, and a 0, 1 or 2 first on a 24-hour watch; the widest heart rate is three digits with a 1 or 2 first, or two with any. A shorter form of its class keeps the figures' right edge and the suffix's column, so its ink sits a little off the exact centre; and since #91 the ink's right end follows the last digits on a 24-hour watch, where nothing stands after them: a 1, whose ink stops well short of its cell, can end both lines (00:01 with 11 bpm). Over every minute of a day and every heart rate's first and last digit (`tools/aod-burnin-sim.py`, 2026-12-06), the ink stands **on a 24-hour watch from 7 px left of the centre (a 1 last on both lines) to 4 px right (19:59); on a 12-hour watch from 1.5 px left to the centre under a two-digit hour (PM's box is 3 px shorter than AM's, which places it), and under a one-digit hour from 2.5 px left to 3 px right with three digits and from 0.5 px left to 5 px right with two digits or `--`**. With `BPM`, before #91, the script's own sample (heart rates of 72, 100, 172, 208 and `--`) gave 1.5 to 5 px right on a 24-hour watch; on a 12-hour one none under a two-digit hour, and at most 3 px right with three digits and 5 px with two or `--` under a one-digit hour. Down, every form is centred. |
 | Layouts | The same block in every layout, the gauge included, and in both editions. |
 | Hidden | Everything else: the plot (its line, baseline and base arc), the date, low/avg/high, every tick, mark and label, the gauge's bottom lines, the range arc, the empty-history text (§22). |
 | **Mask** | After the block is drawn, every other pixel is blacked out as a checkerboard fixed to the screen: **a pixel (x, y) stays lit only where x + y + minute is even**, minute being the absolute minute. The other half the next minute. |
@@ -890,8 +897,9 @@ made by `garmin-font-scaler` at 90 × s / 416 and 45 × s / 416 (`Layout.ALWAYS_
 `ALWAYS_ON_LABEL_SIZE`, 56 and 28 at 260, 101 and 50 at 466; `docs/fonts.md`), the face reads each
 em back from its font's ascent (`Layout.em`), and the cap height, the gaps and the heart are
 fractions of those ems (`AlwaysOn.measures`). `tools/check-font-config.py` works out the widest
-block on every family from its bitmaps and holds its corners to the screen: 15 px to spare at 260,
-22 at 416, 27 at 466.
+block on every family from its bitmaps and holds its corners to the screen: on a 12-hour watch 27 px
+to spare at 260, 42 at 416, 49 at 466; on a 24-hour one 44, 68 and 78 (15, 22 and 27 either way
+with `BPM`, before #91).
 
 **Why a mask and not a shift, and why the time is filled.** The mock the owner approved moved the
 scene by 3 px a minute round a square and drew the time as an outline. Its own check, run for this
@@ -922,23 +930,25 @@ pixels left lit are those of the rule (the clip starts at box.x, so the extra co
 
 **As built** (#67, §22): the block is `AlwaysOn.ops` (pure, `source/utils/AlwaysOn.mc`) drawn by
 `Face.drawAlwaysOn`, and the one box masked is `AlwaysOn.box`: exactly what the block draws, from
-its first glyph's left edge (or the heart's) to `BPM`'s end and from the top of the time's font
-box to the bottom of the heart rate's, padded by 2 px (at most 337 × 228 px at 416). The heart rate is
+its first glyph's left edge (or the heart's) to the figures' right edge or `AM`'s or `PM`'s end, and
+from the top of the time's font box to the bottom of the heart rate's, padded by 2 px (at most 303 ×
+228 px at 416; 337 × 228 with `BPM`, before #91). The heart rate is
 read once per absolute minute (`Face.onUpdate` keeps the minute it was read in). The two fonts
 are loaded when always-on is first drawn and kept; a loaded font costs the face's memory a few
-hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simulator
-(`tools/aod-geometry-dump.mc`). What the tests check: `SceneTest` that the tiled bitmap, from the origin
+hundred bytes each (§6.7); the two together took 1,544 B in the Connect IQ simulator on
+2026-12-04 and 1,608 B on 2026-12-06 (`tools/aod-geometry-dump.mc`): the simulator's difference from
+run to run, since the fonts got smaller in between (#91 dropped their `B`, and their atlases shrank). What the tests check: `SceneTest` that the tiled bitmap, from the origin
 `Scene.checkerOrigin` gives, leaves lit exactly the pixels of the rule, pixel by pixel over four
 consecutive minutes, so that none is lit two minutes running; `AlwaysOnTest` the block's
 arithmetic against figures worked out by hand from the real fonts' measures at 416; and
 `LowPowerTest` drives the face itself into always-on (`onEnterSleep`, then `onUpdate` on a 416
-buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for eleven times
-and heart rates, the widest forms, a heart leftmost and no reading among them) and checks that it
-draws the time, AM or PM, the heart rate and `BPM` in the always-on grey and fonts, one heart and
-nothing of the plot; that every text and every point of the heart lies inside the one box it passes
+buffer, in both layouts, for both plots, low/avg/high on and off, in both clock modes, for twelve times
+and heart rates (eight in 12 hours, four in 24), the widest forms, a heart leftmost and no reading among them) and checks that it
+draws the time, AM or PM and the heart rate in the always-on grey and fonts, exactly one heart, and
+neither `BPM` nor anything of the plot; that every text and every point of the heart lies inside the one box it passes
 to `Face.maskAt`, the one call that masks, and that nothing is drawn after it; that the box is
 exactly the union of what was drawn, padded; that the widest forms are centred, every form centred
-down, and the labels' ink in one column GAP_LABELS after the widest last digit's; that the block
+down, and AM's or PM's ink GAP_LABELS after the widest last digit's; that the block
 stands still for a given number of hour digits and heart rate class; and that every layout draws the
 same block. Without the mask, or with the block drawn after it, it fails. It also walks every minute
 of a day in both clock modes, the heart rate changing every minute through both classes, and checks
@@ -947,7 +957,8 @@ wherever the widest form changes with them; with the hour alone anchoring it, it
 the masked box is lit one minute at most, by construction; a pixel outside it would be the only way
 to fail the 3-minute limit.
 
-**The face-geometry simulation** (#19, #67, 2026-12-04, `epix2pro47mm`; `tools/aod-burnin-sim.py`):
+**The face-geometry simulation** (#19, #67, 2026-12-04, `epix2pro47mm`; `tools/aod-burnin-sim.py`;
+rerun on 2026-12-06 for the block without `BPM`, #91, from a fresh dump):
 a reconstruction, not the check of record. Every minute of a day from 10:42, in 12 and 24 hours, is
 drawn from the face's own bitmap fonts at 416 and its `checker.png`, with the block worked out by a
 port of `AlwaysOn.ops` and `AlwaysOn.box` from the measures the face takes of its fonts
@@ -964,16 +975,18 @@ rows hold for all of them:
 
 | Clock, heart rate | Lit, lowest to highest | Luminance | Longest any pixel stayed lit | Drawn outside the mask |
 |---|--:|--:|--:|--:|
-| 12 hours, a plausible day | 3.6 to 5.4 % | 3.2 % | 1 min | 0 |
-| 12 hours, 208 bpm all day | 4.6 to 6.0 % | 3.6 % | 1 min | 0 |
-| 12 hours, no reading (`--`) all day | 2.9 to 4.3 % | 2.5 % | 1 min | 0 |
-| 24 hours, a plausible day | 3.5 to 5.4 % | 3.2 % | 1 min | 0 |
-| 24 hours, 208 bpm all day | 4.6 to 6.0 % | 3.6 % | 1 min | 0 |
-| 24 hours, no reading (`--`) all day | 2.8 to 4.2 % | 2.5 % | 1 min | 0 |
+| 12 hours, a plausible day | 3.0 to 4.8 % | 2.9 % | 1 min | 0 |
+| 12 hours, 208 bpm all day | 4.0 to 5.4 % | 3.2 % | 1 min | 0 |
+| 12 hours, no reading (`--`) all day | 2.3 to 3.7 % | 2.2 % | 1 min | 0 |
+| 24 hours, a plausible day | 2.9 to 4.8 % | 2.9 % | 1 min | 0 |
+| 24 hours, 208 bpm all day | 4.0 to 5.4 % | 3.2 % | 1 min | 0 |
+| 24 hours, no reading (`--`) all day | 2.2 to 3.6 % | 2.2 % | 1 min | 0 |
 
-The same plausible day without the mask lights up to 10.8 % and keeps pixels lit the whole day, so the
-check sees what it is for.
-**Every case is inside both limits with room**: at most 6.0 % of the pixels, no pixel lit two minutes
+With `BPM`, until #91, the same rows read 3.6 to 5.4, 4.6 to 6.0 and 2.9 to 4.3 % in 12 hours and
+3.5 to 5.4, 4.6 to 6.0 and 2.8 to 4.2 % in 24 hours, the luminance 3.2, 3.6 and 2.5 %: `BPM` lit
+about 0.6 % of the screen. The same plausible day without the mask lights up to 9.7 % (10.8 % with
+`BPM`) and keeps pixels lit the whole day, so the check sees what it is for.
+**Every case is inside both limits with room**: at most 5.4 % of the pixels, no pixel lit two minutes
 running. The rows of the plot's always-on line are gone with the line: **Premium's timeline in the
 centre, which reached 13.4 % by pixel count in its worst case (buckets swinging between 45 and 185
 bpm), no longer exists in always-on**, and with it the only case over the 10 % this section designs
@@ -2194,7 +2207,7 @@ Not the development build's:
 | | Question | How |
 |---|---|---|
 | 16 | Always-on against the burn-in protector, with the face's real fonts and the checker bitmap. | The Connect IQ simulator's *File > View Screen Heat Map* over its 24 hours, on one device per AMOLED resolution; then on the wrist, always-on on, wrist down for 10 minutes at rest: it must not blank (`devices.md` §8.1). The scene is the same for every plot and layout since #67. |
-| 17 | Whether the masked always-on scene reads well. | **The owner's eye**: at arm's length, indoors and in daylight, are the grey time and heart rate (90 px, #67) read at a glance through the checkerboard, and the heart and `BPM` with them? If not: a lighter grey. |
+| 17 | Whether the masked always-on scene reads well. | **The owner's eye**: at arm's length, indoors and in daylight, are the grey time and heart rate (90 px, #67) read at a glance through the checkerboard, and the heart and `AM`/`PM` with them? If not: a lighter grey. |
 | 18 | The MIP look: Ember's four steps against black indoors and in daylight, the 21 px labels at 260 px (13 px there), a 3 px curve. | `devices.md` §8.6: the simulator on `fenix7`, then a MIP watch. |
 | 19 | The layout at 260, 454 and 320 × 360. | The simulator, extended to those sizes, then the Connect IQ simulator. |
 | 20 | The installation prompt's text, and whether accepting it is required. | A beta upload, not a sideload (`user-data.md`, check 1). |
@@ -2245,11 +2258,11 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 |---|---|
 | Always-on through a checkerboard that swaps every minute, in place of the 3 px shift, which left pixels lit all day by the mock's own check. | **Seen and accepted, 2026-12-02.** |
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
-| Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2); the block anchored on its widest form and the suffixes placed by their ink decided by the owner the same day. The simulator draws it as built (`drawAlwaysOn`); the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the pick's record. |
+| Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2); the block anchored on its widest form and the suffixes placed by their ink decided by the owner the same day; `BPM` removed by the owner, 2026-12-06 (#91), so the suffix is `AM`/`PM` alone. The simulator draws it as built (`drawAlwaysOn`); the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the pick's record. |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
 | A menu of fifteen rows (fourteen until *Interval names*, #75) with *Record history* and *Clear history*; Lite's fixed settings marked Premium. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); plain rows whose value reads ` · Premium` in place of the star on 2026-12-05 (#82); the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
-| The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. |
+| The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. `BPM` removed by the owner, 2026-12-06 (#91), awake and in always-on. |
 
 | | Where | The record (`docs/considerations.md`) | The simulator | This document |
 |---|---|---|---|---|

@@ -30,7 +30,7 @@ INVARIANTS — these outrank every layout rule below
      a plain symmetric heart, two round lobes and a point at the bottom, filled with
      one flat amber colour, with no outline, no shine, no pulse or ECG line through
      it. Under the line, in small dim grey capitals: AM under the time's minutes,
-     BPM under the heart rate. Nothing else is on that line.
+     and nothing under the heart rate. Nothing else is on that line.
    - Image 1: the line in the middle of the screen. Round the inside of the bezel, a
      ring of many thin radial bars covering three quarters of the circle, open at
      the bottom: each bar starts at the edge and reaches inwards by its value, dim
@@ -119,7 +119,7 @@ BEFORE YOU RETURN THE IMAGE, CHECK
 - Count the watches. If the number is not five, remove the extras or add the missing
   one before returning. This has gone wrong before.
 - Read every line: the time is 10:08 and the heart rate 72 on every screen that has
-  one, with AM under the time and BPM under the heart rate. If a screen gained a
+  one, with AM under the time and nothing under the heart rate. If a screen gained a
   number, a word, a unit or an icon that is not in its input (a step count, a
   battery, calories, a second time, 120/80, a percent), remove it.
 - Look at every heart: a plain filled heart, the same shape on every screen, as tall
