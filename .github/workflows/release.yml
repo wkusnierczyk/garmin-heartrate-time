@@ -5,12 +5,14 @@
 # push becomes a draft GitHub release with the signed store bundle of each released
 # edition attached. The only place the real developer key is involved at all.
 #
-# The released editions are the ones tools/release-notes.py lists, which today is
-# Lite alone, from manifest.xml: Premium is not worked on until Lite is out and has
-# no store listing, so a release carries no Premium bundle. Premium's first release
-# adds its entry there (MANIFESTS, APPS, NAMES) and its store/premium/ texts, and
-# nothing here changes: the bundle job is a matrix over that list. The development
-# build (EDITION=dev) is never exported: make export refuses it.
+# The released editions are the ones tools/release-notes.py lists (MANIFESTS, APPS,
+# NAMES): Lite, from manifest.xml, and Premium, from manifest-premium.xml, which
+# joined for its first store release (#99). Every release carries a bundle of each,
+# HeartrateTime-<version>.iq and HeartrateTimePremium-<version>.iq, each at its own
+# manifest's version: the bundle job is a matrix over that list, so both are built,
+# signed and checked the same way. The development build (EDITION=dev) is never
+# exported: it has no entry there, make export refuses it, and the draft release job
+# refuses any bundle the list does not name.
 #
 # A tag is a code release of the repository, and each edition's manifest carries its
 # version. The release whose tag equals a manifest's version gives that edition a new
@@ -110,8 +112,10 @@ jobs:
     name: signed bundle (${{ matrix.edition }} ${{ matrix.version }})
     needs: version
     runs-on: ubuntu-latest
-    # One entry today (Lite). A matrix, so that Premium's first release is one more
-    # entry in tools/release-notes.py rather than a new job.
+    # One entry per released edition (Lite and Premium), from tools/release-notes.py:
+    # each edition's bundle goes through the same steps, with the same key and the
+    # same checks. fail-fast stays on: a release with one bundle missing is no
+    # release, and the draft release job needs every one.
     strategy:
       matrix:
         include: ${{ fromJSON(needs.version.outputs.bundles) }}
@@ -243,6 +247,22 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+
+      # Exactly the bundles the version check listed, one per released edition at its
+      # manifest's version, and nothing else: a missing edition, a bundle under
+      # another version, or anything of the development build (HeartrateTimeDev-*)
+      # stops the release before it is created. The glob below would attach all of
+      # them without a word.
+      - name: Check the bundles are the released editions'
+        env:
+          BUNDLES: ${{ needs.version.outputs.bundles }}
+        run: |
+          expected=$(printf '%s' "$BUNDLES" | jq -r '.[] | "\(.app)-\(.version).iq"' | sort)
+          found=$(cd artifacts && { ls -1 -- *.iq 2>/dev/null || true; } | sort)
+          echo "Expected:"; echo "$expected"; echo "Found:"; echo "$found"
+          test -n "$expected" && test "$expected" = "$found" || {
+            echo "::error::the bundles found are not exactly the ones expected, one per released edition"
+            exit 1; }
 
       # Refuse rather than clobber: upload --clobber would overwrite a release
       # that may already be published. Deleting an unwanted draft is one click,
