@@ -16,8 +16,9 @@ reasoning behind it is in
   background service while it is not. After installing, the record starts with the last six hours
   the watch holds.
 - **What is read but not stored:** your maximum heart rate and heart-rate zones, from your Garmin
-  profile, which set the bands of the distribution plot. The face reads them when it starts, when
-  its settings change and once an hour, and keeps them in memory only.
+  profile, which set the bands of the distribution plot and, in Premium, the *Zones* colours. The
+  face reads them when it starts, when its settings change and once an hour, and keeps them in
+  memory only.
 - **Where it stays:** in the face's own storage on your watch. The face has no internet access, no
   phone app and no analytics. Its developer never receives your data, and neither does anyone else
   through the face. Its settings, like every face's, are also kept by the Connect IQ app on your phone.
