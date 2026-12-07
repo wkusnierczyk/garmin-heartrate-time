@@ -13,7 +13,7 @@ project.manifest = manifest.xml
 base.excludeAnnotations = $(base.excludeAnnotations);premium;dev
 
 # Lite's own resources: its phone settings screen, which lists Lite's five settings alone
-# (DESIGN.md §15.3). Premium's lists all fourteen in their order, so the two cannot be one
+# (DESIGN.md §15.3). Premium's lists all thirteen in their order, so the two cannot be one
 # file in resources/ that Premium's extends: settings files merge in the order of the paths.
 base.resourcePath = $(base.resourcePath);lite/resources-base
 

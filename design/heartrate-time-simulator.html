@@ -550,9 +550,10 @@ canvas { display: block; width: 100%; height: 100%; border-radius: 50%; backgrou
 
   // ---- the settings menu sketch ----------------------------------------------
   // One row per face setting, in the order and with the names of the switches, then the two rows about the
-  // recordings. The watch's 12 or 24 hour format is the watch's own setting, so it has no row.
-  var MENU = [];
-  GROUPS.slice(0, 3).forEach(function (g) { g[1].forEach(function (r) { MENU.push([r[0], r[0] === 'plot' ? 'Plot' : r[1]]); }); });   // the watch names the plot's row as the phone does
+  // recordings. The watch's 12 or 24 hour format is the watch's own setting, so it has no row. The range arc's
+  // two switches stay for its design (#56) but have no row until it is drawn (owner, 2026-12-07, #100).
+  var MENU = [], NO_ROW = { gauge: 1, range: 1 };
+  GROUPS.slice(0, 3).forEach(function (g) { g[1].forEach(function (r) { if (!NO_ROW[r[0]]) MENU.push([r[0], r[0] === 'plot' ? 'Plot' : r[1]]); }); });   // the watch names the plot's row as the phone does
   MENU.push(['record', 'Record history'], ['clear', 'Clear history']);
   // The watch's own menu (a Menu2, #57; owner, 2026-12-03), sketched as the epix Pro (Gen 2) 47 mm draws its
   // menus: a header of 130 px with the title, rows of 109 px (the device's system_size__menu_item), the name large

@@ -64,7 +64,7 @@ Decided by the owner, 2026-12-02. Lite is built and released first.
 | Lowest, average, highest | Always shown, uncoloured. | Shown or hidden; coloured or not. |
 | Colours | Ember. | Ember, zones, Ice, Mono. |
 | Date | Off. | A setting. |
-| Range arc | No. | A setting. Deferred to #56: Premium's first release, 0.1.1, ships without the arc, and without its two settings, which would change nothing (owner, 2026-12-07, #100). |
+| Range arc | No. | Not yet: deferred to #56. Premium's first release, 0.1.1, ships without the arc, and without its two settings, which would change nothing (owner, 2026-12-07, #100); #56 brings it back as a setting. |
 
 Lite keeps the whole settings menu, with the options it does not offer marked as Premium: the row
 is a plain row like the others, and its value reads `Last 24 h · Premium` (owner, 2026-12-05, #82).

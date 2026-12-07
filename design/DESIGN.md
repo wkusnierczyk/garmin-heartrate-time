@@ -1037,6 +1037,8 @@ without the arc, so its two settings went (owner, 2026-12-07, #100). #56 brings 
 `colours`, as they were: `rangeArc`, *Range arc*, boolean, on or off, off by default; `rangeArcEnds`,
 *Range arc ends*, number, 0 40 to 190, 1 50 to 170, 2 Adaptive, 0 by default; both Premium, Lite off
 and 0. `rangeArc` has no effect while the plot is the gauge, and `rangeArcEnds` only with it on.
+The simulator keeps the two switches, for #56, but its sketch of the watch's menu has no rows for
+them.
 
 Dependencies:
 
