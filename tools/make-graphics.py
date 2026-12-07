@@ -22,7 +22,7 @@ face's own code in the real simulator, so the captures are deterministic.
 
   store/lite/graphics/
     HeartrateTimeCapture.png              the first frame's raw screen, nothing composited
-    HeartrateTime1.png .. 3.png           watch renders at 200px, for the store gallery and
+    HeartrateTime1.png .. 4.png           watch renders at 200px, for the store gallery and
                                           the README
     HeartrateTimeHero-draft.png           Lite's frames scattered across 1440x720
     HeartrateTimeHero-draft-small.png     the same composition at 900x450
@@ -146,13 +146,15 @@ class Shot(NamedTuple):
 
 
 # The gallery of each edition, in the order the files are numbered (#21). Lite: the timeline as
-# the gauge, the distribution in the centre (10 bpm bands), always-on. Premium: the timeline in
+# the gauge, as bars and as the curve (owner, 2026-12-06), the distribution in the centre (10 bpm
+# bands), always-on. Premium: the timeline in
 # the centre with the date and low / avg / high, the distribution by zones, always-on, all in
 # Ember, the default colours: in the Zones colours a heart rate under zone 1 (72 is, for the
 # simulator's profile) turns the heart grey, which reads as no reading. The first five, in this
 # order, are the inputs of tools/hero-prompt.txt.
 SHOTS = (
     Shot("Lite, the timeline as the gauge", "lite", {"plot": "0"}),
+    Shot("Lite, the timeline as the gauge, curve", "lite", {"plot": "0", "theme": "1"}),
     Shot("Lite, the distribution, 10 bpm", "lite", {"plot": "1", "bands": "0"}),
     Shot("Lite, always-on", "lite", {"plot": "0"}, always_on=True),
     Shot(
