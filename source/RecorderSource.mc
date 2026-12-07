@@ -30,10 +30,12 @@ class RecorderSource extends PlotSource {
     static const MOST_BEHIND = 150;
     // The free memory a rebuild starts with at least (startScan): the store's own floor for a write.
     static const REBUILD_FREE = 8192;
-    // A rescan (#104) at start, and when the face is shown again after this many minutes or more
-    // since the last: long enough for an activity, whose minutes the system fills in when it is
-    // saved; not at every glance at a widget, since it walks all 360 samples.
+    // A rescan (#104) at start; when the face is shown again this many minutes or more after the
+    // last: long enough for an activity, whose minutes the system fills in when it is saved, not at
+    // every glance at a widget, since it walks all 360 samples; and at least once an hour on screen,
+    // for minutes the system fills in after the face is back (when is not measured).
     static const RESCAN_AFTER = 10;
+    static const RESCAN_EVERY = 60;
 
     var rec as Recorder;
     var store as RecordStore;
@@ -136,7 +138,9 @@ class RecorderSource extends PlotSource {
             _forced = false;
             var sw = switches();
             var started = System.getTimer();
-            rec.rescan = _rescan && (_rescanAt < 0 || now - _rescanAt >= RESCAN_AFTER);
+            var since = now - _rescanAt;
+            // Due at start, after the clock was set back, every hour, and when shown again.
+            rec.rescan = _rescanAt < 0 || since < 0 || since >= RESCAN_EVERY || (_rescan && since >= RESCAN_AFTER);
             var out = rec.record(now, nowSec, _fresh, sw);
             runMs = System.getTimer() - started;
             if (sw.wrote) {
@@ -160,20 +164,12 @@ class RecorderSource extends PlotSource {
                 rec.release();
                 _retainDue = true;
                 stopped = true;
+                rescanned(now);
             } else {
                 ran = true;
                 _fresh = false;
-                if (rec.rescan) {
-                    _rescanAt = now;
-                }
+                rescanned(now);
                 _rescan = false;
-                if (rec.filled > 0) {
-                    // Minutes filled behind the plot data ("t" raised): not drawn from again, built
-                    // again from the next update (#104).
-                    _work = null;
-                    _snap = null;
-                    _scan = null;
-                }
                 runs++;
                 lastRun = nowSec;
                 _retainDue = true;
@@ -206,6 +202,21 @@ class RecorderSource extends PlotSource {
         rec.pageP = null;
         rec.pageQ = null;
         return changed ? DONE : (rebuilding() ? WORKING : IDLE);
+    }
+
+    // A rescan that read something, written or not, is not due again before RESCAN_AFTER or
+    // RESCAN_EVERY: a run stopped by the free memory is not a 360-sample walk at every update.
+    private function rescanned(now as Number) as Void {
+        if (rec.rescan && rec.walked > 0) {
+            _rescanAt = now;
+            _rescan = false;
+        }
+    }
+
+    // Nothing left to do at the next update but what is due by the minute: no rebuild, and no upkeep
+    // held over from a run that took its update. For the tests' settle().
+    function settled() as Boolean {
+        return !rebuilding() && !_pending && !_changed;
     }
 
     function plotData(window as Period.Window) as PlotData? {
@@ -242,6 +253,16 @@ class RecorderSource extends PlotSource {
             return startScan(now, window, cursor, t, reader, heavy);
         }
         var work = _work;
+        // The minutes this face's rescan filled behind the plot data: added in place, and the data
+        // takes the "t" raised for them (#104), unless anything else moved "t".
+        var filledIn = false;
+        var fills = rec.fills;
+        rec.fills = null;
+        if (work != null && fills != null && rec.filled > 0 && !rec.unsafe && rec.raisedFrom == work.t
+                && rec.t == t) {
+            filledIn = work.fill(fills, rec.fillFrom, reader);
+            work.t = t;
+        }
         if (work == null || work.t != t) {
             return startScan(now, window, cursor, t, reader, heavy);
         }
@@ -259,7 +280,7 @@ class RecorderSource extends PlotSource {
         lastAdded = work.add(cursor, reader);
         built = lastAdded;
         var snap = _snap;
-        if (moved || lastAdded > 0 || (snap != null && snap.off != _off)) {
+        if (moved || filledIn || lastAdded > 0 || (snap != null && snap.off != _off)) {
             _snap = null;
             return true;
         }

@@ -690,6 +690,23 @@ class RecorderTest {
         return holds(store, plan, NOW - 100, NOW - 40);
     }
 
+    // #104 review, 5: a rescan that fills nothing raises nothing.
+    (:test)
+    static function aRescanWithNothingToFillLeavesT(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        var t = rec.erasures();
+        hist.now = NOW + 5;
+        rec.rescan = true;
+        rec.record(NOW + 5, (NOW + 5) * 60, false, on());
+        Test.assertEqualMessage(rec.filled, 0, "nothing to fill");
+        Test.assertEqualMessage(rec.erasures(), t, "t as it was");
+        return true;
+    }
+
     static function countNulls(from as Number, to as Number) as Number {
         var n = 0;
         for (var m = from; m < to; m++) {

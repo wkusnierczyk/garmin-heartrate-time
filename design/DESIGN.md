@@ -1473,7 +1473,7 @@ UTC minutes since the epoch, so a change of time zone or of daylight saving move
 | `"p0"` … `"p4"` (Lite), `"p0"` … `"p28"` (Premium) | A **page**: a `ByteArray` of 372 bytes. | 372 B each |
 | `"k"` | The **keep floor**: no minute before it is kept, and so none is copied either. A `Number`, set by *Clear history* (§17.2) to the minute after the one it happens in; absent until then. | a few bytes |
 | `"c"` | The **copy floor**: no minute before it is copied from the system's history, though what is stored stays. A `Number`, set when *Record history* is found on again (§17.3), to the minute after. | a few bytes |
-| `"t"` | The **erasure count**: a `Number` raised by one, and written, **before** anything is erased from the pages (§16.5). Whatever was worked out from the pages carries the count it was worked out under, and is only good while the two agree (§16.7). | a few bytes |
+| `"t"` | The **erasure count**: a `Number` raised by one, and written, **before** anything is erased from the pages (§16.5), and before a rescan fills a minute behind the cursor (§16.4, #104). Whatever was worked out from the pages carries the count it was worked out under, and is only good while the two agree (§16.7). | a few bytes |
 | `"o"` | **Off since**: the minute at which a run first found *Record history* off. Absent while recording is on. | a few bytes |
 | `"q"` | 1 when a *Clear history* asked for through the property has been carried out and the property may still read as set (§17.4). | a few bytes |
 | `"d"` | 1 once a read has found more than one entry a minute in the system's history: every read then asks for 360 (§16.4, step 4). | a few bytes |
@@ -1674,11 +1674,16 @@ cursor were now − 360 (or `copyFrom`, if later): count 360, every valid sample
 minute placed into a byte still 0. R7 holds, so nothing stored changes, not even a minute the
 history no longer has a value for; nothing before `copyFrom` is filled, so neither a clearing nor a time with
 Record history off is undone. Steps 6 and 7 are as for any run. The service rescans at every run;
-the face at its start, and when shown again 10 minutes or more after its last rescan (an activity is
-longer; a glance at a widget is not, and a rescan walks 360 samples). A rescan that fills a minute
-before the cursor the run started from **raises `"t"` before it writes**, as an erasure does: every
-plot data counted from those minutes, the face's or a face's alive while the service rescans, is
-built again (§16.7).
+the face at its start, when shown again 10 minutes or more after its last rescan (an activity is
+longer; a glance at a widget is not, and a rescan walks 360 samples), at least every hour on screen
+(when the system fills an activity in, relative to its save, is not measured), and at once after
+the clock was set back. A rescan that read samples is not due again before those times even if its
+write was refused, so that a face short of memory does not walk 360 samples at every run. A rescan
+that fills a minute before the cursor the run started from **raises `"t"` before it writes**, as an
+erasure does (§16.5). The face's own rescan hands the minutes it filled (a bit each, 45 bytes) to
+its plot data, which adds them in place and takes the new `"t"`, so the plot is not blanked for a
+rebuild; a plot data that cannot (a rebuild under way, or anything else moved `"t"`) and a face's
+alive while the service rescans are built again (§16.7).
 
 **6. Advance**, only if the walk reached the cursor and N is later than the cursor. N − 1 is the
 newest sample's minute, so the test is on N − 1, not on N:
@@ -1742,7 +1747,8 @@ the page's check detects a write that stopped part-way, at the price above. A le
 by *Clear history* and by the switch.
 
 **What it costs.** A normal run reads about 7 samples and writes one 372-byte value and a lease. A
-run after six hours away reads 360 and writes two. A walk of the history costs **170 to 190
+run after six hours away reads 360 and writes two, and so does a rescan (#104): every service run,
+the face's start, its return after 10 minutes or more, and once an hour on screen. A walk of the history costs **170 to 190
 instructions a sample, about 65,000 for 360 samples: 27 % of the 240,000 a call may run on the epix
 Pro and every product but one, and 55 % of `fr255`'s 120,000** (measured in the Connect IQ simulator for the development build (PR #33), not on a watch; the
 development build's loop does more per sample than the recorder's will, so the recorder's own
@@ -1795,7 +1801,8 @@ the erasure hold (a floor) or that disowns what was worked out from the bytes (`
 ignores and that the next trim or sweep removes; it never leaves a result that still counts bytes
 which are gone, nor erased bytes that can come back. The cases: the trim and the sweep (`"t"`),
 a damaged page (`"t"`), the clock set back (`"t"`), a layout change (`"t"`, and `"v"` last),
-*Clear history* (`"t"`, then `"k"`: §17.2), *Record history* (`"o"`, `"c"`: nothing erased).
+*Clear history* (`"t"`, then `"k"`: §17.2), *Record history* (`"o"`, `"c"`: nothing erased); and,
+though it erases nothing, a rescan's fill behind the cursor (`"t"`, §16.4).
 
 What each event does:
 
@@ -1939,8 +1946,9 @@ only ever read or widened **for the page it names**:
 **Rebuild**: scan the minutes of the window, oldest first, `SCAN_MINUTES` per `onUpdate()`, in any
 display mode. It happens when there is no usable `"m"`: the first start after installing or after
 a layout change, a period chosen in the menu (Premium), an absence in which the service erased
-something or that lasted more than two and a half hours, a damaged page, a jump of the clock or of
-local midnight. *Clear history* does not need one: the plot data is simply empty.
+or filled something or that lasted more than two and a half hours, a damaged page, a jump of the
+clock or of local midnight. The face's own rescan does not need one: it adds what it filled in
+place (§16.4). *Clear history* does not need one: the plot data is simply empty.
 
 **Memory (#78).** A rebuild holds its sums and counts between its updates besides the plot data:
 measured in the simulator for the development build, the least free memory between updates fell by
