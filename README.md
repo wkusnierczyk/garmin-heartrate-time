@@ -79,7 +79,6 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | Lowest, average, highest | always shown | shown or hidden, coloured or not |
 | Colours | Ember | Ember, Zones, Ice, Mono |
 | Date | no | a setting |
-| Range arc | no | a setting, not drawn yet (#56) |
 | The gauge's interval names | short: `24h`, its only period | short or long: `1h`, `1 hour`; `24h`, `24 hours` |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked Premium
@@ -134,8 +133,6 @@ as on the watch; a sideloaded face has none there.
 | Layout | Plot in the centre, Plot as a gauge | Plot in the centre | follows the plot |
 | Interval names | Short (`1h`, `1d`, `24h`, `1w`), Long (`1 hour`, `1 day`, `24 hours`, `1 week`) | Short | short |
 | Colours | Ember, Zones, Ice, Mono | Ember | Ember |
-| Range arc | On, Off | Off | off |
-| Range arc ends | 40 to 190, 50 to 170, Adaptive | 40 to 190 | 40 to 190 |
 | Date | On, Off | On | off |
 | Record history | On, Off | On | yes |
 | Clear history | asks *Clear history?* on the watch; a switch in the phone app | | yes |
@@ -155,8 +152,6 @@ as on the watch; a sideloaded face has none there.
   recording at once and for good: nothing from before it is drawn or copied again, the watch's own
   six hours included, and the plot reads `recording starts now`; the stored pages themselves are
   deleted at the face's next run.
-* **Not working yet**: the range arc and its ends (#56). Its settings are stored, and take effect when
-  it lands.
 * **About**, the menu's last row (*Credits* under it), is no setting: it opens a page with the version
   installed on the watch, the build (the commit it was made from) and the credit of the typeface: its
   copyright notice, and the licence's name and where to read it. Up and down, or a swipe, scroll it a line at a time; back returns

@@ -1,7 +1,7 @@
 <settings xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="http://developer.garmin.com/downloads/connect-iq/resources.xsd">
 
-    <!-- Premium's settings on the phone (DESIGN.md §15.1, #18): all fifteen, in §15.1's
+    <!-- Premium's settings on the phone (DESIGN.md §15.1, #18): all thirteen, in §15.1's
          order, with the names and the values of the watch's menu (SettingsMenu, MenuRows).
          Clear history is a switch here: whichever process first finds it set clears the
          history and sets it back (§17.2), once the recorder (#15) exists. -->
@@ -61,16 +61,6 @@
             <listEntry value="1">@Strings.ValueZones</listEntry>
             <listEntry value="2">@Strings.ColoursIce</listEntry>
             <listEntry value="3">@Strings.ColoursMono</listEntry>
-        </settingConfig>
-    </setting>
-    <setting propertyKey="@Properties.rangeArc" title="@Strings.SettingRangeArc">
-        <settingConfig type="boolean"/>
-    </setting>
-    <setting propertyKey="@Properties.rangeArcEnds" title="@Strings.SettingRangeArcEnds">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.ArcEnds40</listEntry>
-            <listEntry value="1">@Strings.ArcEnds50</listEntry>
-            <listEntry value="2">@Strings.ValueAdaptive</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.showDate" title="@Strings.SettingShowDate">

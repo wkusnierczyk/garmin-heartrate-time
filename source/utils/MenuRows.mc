@@ -19,20 +19,19 @@ module MenuRows {
     }
 
     // The rows, each by the property it stands for, in §15.1's order (the simulator's
-    // switches'). The same fifteen in every edition: Lite shows Premium's locked.
+    // switches'). The same thirteen in every edition: Lite shows Premium's locked.
     function keys() as Array<String> {
         return [Settings.PLOT, Settings.PERIOD, Settings.THEME, Settings.BANDS, Settings.DIST_RANGE,
             Settings.SHOW_STATS, Settings.STAT_COLOURS, Settings.LAYOUT, Settings.INTERVAL_NAMES, Settings.COLOURS,
-            Settings.RANGE_ARC, Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE, Settings.RECORD_HISTORY,
-            Settings.CLEAR_HISTORY] as Array<String>;
+            Settings.SHOW_DATE, Settings.RECORD_HISTORY, Settings.CLEAR_HISTORY] as Array<String>;
     }
 
     function kindOf(key as String) as Number {
         if (key.equals(Settings.CLEAR_HISTORY)) {
             return ACTION;
         }
-        if (key.equals(Settings.SHOW_STATS) || key.equals(Settings.STAT_COLOURS) || key.equals(Settings.RANGE_ARC)
-            || key.equals(Settings.SHOW_DATE) || key.equals(Settings.RECORD_HISTORY)) {
+        if (key.equals(Settings.SHOW_STATS) || key.equals(Settings.STAT_COLOURS) || key.equals(Settings.SHOW_DATE)
+            || key.equals(Settings.RECORD_HISTORY)) {
             return SWITCH;
         }
         return LIST;
@@ -42,9 +41,6 @@ module MenuRows {
     function count(key as String) as Number {
         if (key.equals(Settings.PERIOD) || key.equals(Settings.COLOURS)) {
             return 4;
-        }
-        if (key.equals(Settings.RANGE_ARC_ENDS)) {
-            return 3;
         }
         return (kindOf(key) == ACTION) ? 0 : 2;
     }
@@ -87,9 +83,6 @@ module MenuRows {
         if (key.equals(Settings.COLOURS)) {
             return s.colours;
         }
-        if (key.equals(Settings.RANGE_ARC_ENDS)) {
-            return s.rangeArcEnds;
-        }
         if (key.equals(Settings.CLEAR_HISTORY)) {
             return -1;
         }
@@ -102,9 +95,6 @@ module MenuRows {
         }
         if (key.equals(Settings.STAT_COLOURS)) {
             return s.statColours;
-        }
-        if (key.equals(Settings.RANGE_ARC)) {
-            return s.rangeArc;
         }
         if (key.equals(Settings.SHOW_DATE)) {
             return s.showDate;
@@ -152,12 +142,6 @@ module MenuRows {
         if (key.equals(Settings.COLOURS)) {
             return Rez.Strings.SettingColours;
         }
-        if (key.equals(Settings.RANGE_ARC)) {
-            return Rez.Strings.SettingRangeArc;
-        }
-        if (key.equals(Settings.RANGE_ARC_ENDS)) {
-            return Rez.Strings.SettingRangeArcEnds;
-        }
         if (key.equals(Settings.SHOW_DATE)) {
             return Rez.Strings.SettingShowDate;
         }
@@ -195,9 +179,6 @@ module MenuRows {
         if (key.equals(Settings.COLOURS)) {
             return [Rez.Strings.ColoursEmber, Rez.Strings.ValueZones, Rez.Strings.ColoursIce, Rez.Strings.ColoursMono]
                 as Array<ResourceId>;
-        }
-        if (key.equals(Settings.RANGE_ARC_ENDS)) {
-            return [Rez.Strings.ArcEnds40, Rez.Strings.ArcEnds50, Rez.Strings.ValueAdaptive] as Array<ResourceId>;
         }
         if (key.equals(Settings.CLEAR_HISTORY)) {
             return [] as Array<ResourceId>;
