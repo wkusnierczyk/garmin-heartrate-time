@@ -176,24 +176,33 @@ map and the wrist (`design/DESIGN.md` §20, item 16).
 ## Releases
 
 A `v*` tag is a release of the repository: one tag, one draft GitHub release, one `CHANGELOG.md`
-section. Each edition's version is the one in its manifest. Lite is the only edition the release tooling knows so far;
-Premium joins [`tools/release-notes.py`](../tools/release-notes.py) (`MANIFESTS`, `APPS`, `NAMES`) with
-its first release, and the development build never does.
+section. Each edition's version is the one in its manifest, `manifest.xml` for Lite and
+`manifest-premium.xml` for Premium. Both editions are released (Premium since its first store release,
+#99: its entry in [`tools/release-notes.py`](../tools/release-notes.py), `MANIFESTS`, `APPS`, `NAMES`):
+every release carries a bundle of each, `HeartrateTime-<version>.iq` and
+`HeartrateTimePremium-<version>.iq`, each at its own manifest's version. The owner decides which
+editions get a new version, both, one or neither (a release of the tooling alone); one that does not
+is carried over at its earlier version. The development build is never released.
 
 Every release goes through a release branch `dev-<version>`. Its last PR, `[DOCS] Release as X.Y.Z`,
-sets the manifest's version and adds the `CHANGELOG.md` section, headed `## X.Y.Z -- YYYY-MM-DD` (two
-hyphens, and the date the tag is pushed), and the store's *What's New*,
-`store/lite/whats-new-<version>.txt`. Before tagging, check that the tag will be accepted:
+sets the version of each edition that gets one and adds the `CHANGELOG.md` section, headed
+`## X.Y.Z -- YYYY-MM-DD` (two hyphens, and the date the tag is pushed), and the store's *What's New*
+of each of those editions, `store/lite/whats-new-<version>.txt`, `store/premium/whats-new-<version>.txt`.
+Before tagging, check that the tag will be accepted:
 
 ```sh
 make check-release VERSION=X.Y.Z
 ```
 
-It refuses, naming everything that is missing, unless `manifest.xml` is not ahead of `X.Y.Z`,
-`CHANGELOG.md` has a dated, non-empty section for it, and `store/lite/` has a non-empty
-`description.txt` and, when `X.Y.Z` is the manifest's version, `whats-new-X.Y.Z.txt`; otherwise it
-prints the release's notes. `make check` tests those refusals (`make test-release`). Then, once `main`
-has been fast-forwarded to the release branch:
+It refuses, naming everything that is missing, unless neither manifest is ahead of `X.Y.Z`,
+`CHANGELOG.md` has a dated, non-empty section for it, and each of `store/lite/` and `store/premium/` has
+a non-empty `description.txt` and, when `X.Y.Z` is that edition's manifest's version,
+`whats-new-X.Y.Z.txt`. A *What's New* for `X.Y.Z` in an edition whose manifest is not at it is refused
+too, as a forgotten bump. Otherwise it prints the release's notes, which end with both bundles, each
+marked a new version or carried over. `make check` tests those refusals, in made-up trees, for each
+edition and for releases where one edition moves alone (`make test-release`); it does not run
+`check-release` on the repository itself. Then, once `main` has been fast-forwarded to the release
+branch:
 
 ```sh
 git switch main && git pull --ff-only
@@ -211,12 +220,13 @@ The push runs [`.github/workflows/release.yml`](../.github/workflows/release.yml
 | Job | What it does |
 | :-- | :-- |
 | `version check` | refuses a tag that is not on `main`, then runs the check above, with no SDK, and writes the notes |
-| `signed bundle` | `make export` for each released edition in the CI image, signed with the developer key; the bundle's name is checked against the manifest's version, and the bundle is searched for anything of the development build |
-| `draft release` | a **draft** release for the tag, with that `CHANGELOG.md` section as its notes and the bundle attached |
+| `signed bundle` | `make export` for each released edition, Lite and Premium, in the CI image, signed with the developer key; each bundle's name is checked against its manifest's version, its build stamp against the version and the tagged commit, and the bundle is searched for anything of the development build |
+| `draft release` | checks that the bundles are exactly the released editions', one each at its manifest's version, then a **draft** release for the tag, with that `CHANGELOG.md` section as its notes and both bundles attached |
 
-Nothing is uploaded to the store: publishing the draft and uploading the bundle are done by hand. The
-store publishes on upload, and its version field is free text, so type the manifest's version exactly
-and paste the *What's New*. The store texts in `store/` are plain text, since the store renders no
+Nothing is uploaded to the store: publishing the draft and uploading the bundles are done by hand,
+each edition's to its own listing, and only an edition with a new version is uploaded. The store
+publishes on upload, and its version field is free text, so type that edition's manifest's version
+exactly and paste its *What's New*. The store texts in `store/` are plain text, since the store renders no
 Markdown. The form's "Does your app collect user data?" is answered yes, with the privacy page on
 `main` as the privacy-policy URL,
 <https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/privacy.md> (owner, 2026-12-05,
