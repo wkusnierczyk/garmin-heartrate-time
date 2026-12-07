@@ -14,4 +14,33 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-heartrate-time/issues), where the reasoning behind
 each change is recorded in full.
 
-Nothing is released yet.
+## 0.1.0 -- 2026-12-07
+
+The first release of Heartrate Time, the free Lite edition, for 69 watches: 54 AMOLED watches on
+Connect IQ 5 or later and 15 round 64-colour MIP watches of 260 px or more. (#4, #42)
+
+### Added
+
+* The line: the time, a heart and the current heart rate, in Saira Semi Condensed, the time 52 px high
+  on a 416 px screen, `AM` or `PM` under the time on a 12-hour watch. Every digit keeps one cell's
+  width, so nothing shifts as the digits change. (#13, #14, #43, #91)
+* The heart takes the colour of the heart rate, from dim amber at rest to red at a high heart rate; off
+  the wrist the rate reads `--` and the heart turns grey. (#14)
+* The face keeps its own record of the heart rate, one value a minute, copied from the watch's
+  six-hour history while the face is shown and every two hours by a background service while it is
+  not, and erases what is older than 24 hours. Nothing leaves the watch. *Record history* stops the
+  recording and *Clear history* erases it. (#1, #2, #3, #5, #15)
+* Two plots of the last 24 hours, one at a time: the timeline as a gauge round the bezel, as bars or a
+  curve, open at the bottom, with the period and the scale under it; or the
+  distribution in the centre, the time spent in each band, the bands 10 bpm wide from 40 bpm to the
+  maximum heart rate, or the heart-rate zones. (#16, #17, #52, #75)
+* With either plot, the lowest, average and highest heart rate of the last 24 hours. (#48)
+* Always-on (AMOLED): only the time over the heart rate, larger, in grey, through a checkerboard that
+  swaps every minute, so that no pixel stays lit two minutes running. On MIP watches the whole face
+  stays on, redrawn once a minute with the wrist down. (#19, #67, #91)
+* Settings on the watch and in the Connect IQ app: the plot, the timeline's theme, the distribution's
+  bands, *Record history* and *Clear history*. The watch's menu also lists Premium's settings, marked
+  Premium. (#18, #57, #82)
+* An About page, the settings menu's last row, with the version, the build and the typeface's credit;
+  select opens the font licence's full text. (#66)
+* A launcher icon at each watch's own size, and the store cover: a heart of Ember bars. (#20)

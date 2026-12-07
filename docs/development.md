@@ -65,10 +65,11 @@ picks one:
 | `premium` | Heartrate Time Premium | `HeartrateTimePremium.prg` | the paid edition |
 | `dev` | Heartrate Time Dev | `HeartrateTimeDev.prg` | the development build, with a switch between Lite and Premium; no store listing, only a store beta (`make beta`) |
 
-**`dev` is the default while the face is in development**: `make build` and `make sideload` build
-the development build, and `make build EDITION=lite` or `EDITION=premium` a store edition. Each
-edition has its own unit tests: `make test EDITION=lite`, and so on, one at a time. The default
-becomes `lite` before the first release.
+**`dev` is the default**: `make build` and `make sideload` build the development build, and
+`make build EDITION=lite` or `EDITION=premium` a store edition. Each edition has its own unit tests:
+`make test EDITION=lite`, and so on, one at a time. The default stayed `dev` past the first release
+(#22): it is the build the developer wears, and a slip cannot reach the store with it, since a bare
+`make export` is refused and the release workflow names each edition.
 
 ## The store bundle
 

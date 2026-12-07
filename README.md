@@ -8,8 +8,8 @@ hours or the week.
 
 ![Heartrate Time on five watches: the timeline as a gauge in bars and as a curve, the distribution, always-on, and Premium's timeline in the centre, with the date](store/lite/graphics/HeartrateTimeHero-small.png)
 
-Not released yet: Heartrate Time is in development, towards its first release, Lite 0.1.0. Until then
-it is built from this repository and sideloaded (see [Installation](#installation)). What changes between releases will be in
+Heartrate Time, the free Lite edition, is in the [Connect IQ store](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) from 0.1.0, its first
+release (see [Installation](#installation)); Premium is to follow. What changes between releases is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
 > **Note**  
@@ -83,8 +83,8 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | The gauge's interval names | short: `24h`, its only period | short or long: `1h`, `1 hour`; `24h`, `24 hours` |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked Premium
-([Settings](#settings)). Neither edition is released yet. The decisions behind the editions are
-in [`docs/considerations.md`](docs/considerations.md), *The editions*.
+([Settings](#settings)). Lite's first release is 0.1.0; Premium is not released yet. The decisions
+behind the editions are in [`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
 
@@ -181,8 +181,11 @@ by arithmetic and in CI, not yet seen on the wrist. The reasoning is in
 
 ## Installation
 
-Heartrate Time is not in the Connect IQ store yet; its listing comes with the release (#21, #22).
-Until then, **sideload** the development build from a checkout, with the watch connected by USB:
+Install Heartrate Time from the
+[Connect IQ store](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3), for example
+through the Connect IQ app on the phone. The store publishes a version only after its review, which
+takes some days. To try a build from a checkout, or the development build, **sideload** it, with the
+watch connected by USB:
 `make sideload` ([Development](docs/development.md)), which also creates the development build's
 device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
 has its settings on the watch only.
@@ -243,8 +246,8 @@ make check      # the consistency checks, which need no SDK
 make help       # every target and variable
 ```
 
-One source tree builds three apps: Lite, Premium, and the **development build**, the default while the
-face is in development, which adds a switch between Lite and Premium and a page of measurements, and
+One source tree builds three apps: Lite, Premium, and the **development build**, the default for
+`make`, which adds a switch between Lite and Premium and a page of measurements, and
 is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
 are in [Development](docs/development.md); the development build's store beta in
 [The store beta](docs/beta.md); the store and README images, the hero, the store covers and the
