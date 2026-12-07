@@ -16,14 +16,17 @@ frames are also the inputs of the image model's hero (below).
 | Image | Lite | Premium |
 |:--|:--|:--|
 | 1 | the timeline as the gauge | the timeline in the centre, with the date and low / avg / high |
-| 2 | the distribution in the centre, 10 bpm bands | the distribution by zones |
-| 3 | always-on (the same in every layout) | always-on (the same in every layout) |
+| 2 | the timeline as the gauge, as the curve | the distribution by zones |
+| 3 | the distribution in the centre, 10 bpm bands | always-on (the same in every layout) |
+| 4 | always-on (the same in every layout) | |
 
-Since #67 always-on draws the same block, the time over the heart rate, in every layout and both
-editions, so the two editions' third images are the same picture.
+The curve is Lite's too (the *Timeline theme* setting), so Lite's gallery shows the gauge both ways
+(owner, 2026-12-06, #21). Since #67 always-on draws the same block, the time over the heart rate, in
+every layout and both editions, so Lite's fourth image and Premium's third are the same picture.
 
 Each edition's directory holds `<App>Capture.png`, the first frame's raw 416 x 416 screen;
-`<App>1.png` to `<App>3.png`, watch renders 200 px wide, for the store gallery and the README; and
+`<App>1.png` and on (four for Lite, three for Premium), watch renders 200 px wide, for the store
+gallery and the README; and
 `<App>Hero-draft.png`, 1440 x 720, with its 900 x 450 `<App>Hero-draft-small.png`, which are not
 committed (`.gitignore`): they change on every run, and kept beside the published hero they could be uploaded in its place. `<App>` is
 `HeartrateTime` for Lite and `HeartrateTimePremium` for Premium. `<App>Cover.png`, the store cover,
@@ -93,32 +96,36 @@ The store's hero is exactly 1440 x 720. `make graphics` writes only a draft, the
 flat on white, and never `<App>Hero.png` or `<App>Hero-small.png`, the names a published hero takes.
 
 The published hero, `store/lite/graphics/HeartrateTimeHero.png`, with its 900 x 450
-`HeartrateTimeHero-small.png` for the README, was composed by an image model (Gemini, 2026-12-03) from
-the five full-size frames below, with the prompt in [`tools/hero-prompt.txt`](../tools/hero-prompt.txt),
-so that they read as real watches at different angles, and adopted by the owner. Gemini's 2912 x 1440
-was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the 2880 x
-1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-03-gemini.png`).
+`HeartrateTimeHero-small.png` for the README, was composed by an image model (Gemini, 2026-12-06,
+#21) from the five full-size frames below, with the prompt in
+[`tools/hero-prompt.txt`](../tools/hero-prompt.txt), so that they read as real watches at different
+angles, and adopted by the owner. Its layout is that of the day's first attempt, which the owner
+liked (the screens facing the viewer, none turned outwards), given to the model as a sixth image, a
+layout reference, from which it takes only the arrangement, the sizes, the angles and the light. Gemini's 2912 x
+1440 was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the
+2880 x 1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-06-gemini.png`).
 
-That hero predates #67, #75 and #91, so it no longer shows what the face draws: `BPM` under the heart
-rate, the gauge's two bottom lines (`10:15 AM to 10:15 AM` over `40 to 170`), and the former always-on
-(the time and the plot's line), which the model also drew under a grey mesh the face never had. The prompt has since been brought up to the
-current frames (#21): no `BPM`, the gauge's one bottom line, and always-on as the time over the heart
-rate, larger, in grey through the checkerboard. The hero is to be recomposed from the current
-frames with that prompt before the production listing; until then the published files stay as they
-are.
+The model does not copy every small text exactly, and the owner accepted the hero with two slips
+(2026-12-06): on the distribution the last band limit reads `180` where the face draws `190`, and
+on the Premium timeline five small dots stand under the baseline where the face draws three. A model
+edit that fixes one such slip tends to bring another, or to recompose the whole image.
 
 It shows Lite's and Premium's screens, and serves both editions for now: Premium's copies,
 `store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`, are
-the same image. A Lite-only hero, from Lite's three frames (inputs 1 to 3, with the prompt's count and
-its two Premium screens taken out), is to follow.
+the same image. So Lite's listing also shows Premium's timeline in the centre, with the date, which
+Lite cannot show. A Lite-only hero is to follow (#98): Lite's four frames (inputs 1 to 4), with the
+prompt's count made four and image 5 and its checks taken out, and the same layout reference.
 
 Its inputs, in this order, are `make preview`'s first five frames:
 
 1. `frame-01-lite-the-timeline-as-the-gauge.png`
-2. `frame-02-lite-the-distribution-10-bpm.png`
-3. `frame-03-lite-always-on.png`
-4. `frame-04-premium-the-timeline-in-the-centre-date-low-avg-high.png`
-5. `frame-05-premium-the-distribution-by-zones.png`
+2. `frame-02-lite-the-timeline-as-the-gauge-curve.png`
+3. `frame-03-lite-the-distribution-10-bpm.png`
+4. `frame-04-lite-always-on.png`
+5. `frame-05-premium-the-timeline-in-the-centre-date-low-avg-high.png`
+
+and, sixth, the layout reference, the day's first attempt (kept outside the repository,
+`.dev/hero-inputs/2026-12-06-curve/layout-reference.jpeg`).
 
 Compose it again whenever what the five frames show changes: `make graphics` does not, and nothing
 reports the hero stale.
