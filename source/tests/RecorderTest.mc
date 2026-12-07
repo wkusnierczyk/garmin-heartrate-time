@@ -618,7 +618,7 @@ class RecorderTest {
     // #104: the system fills minutes in after the cursor has passed them (an activity's, when it is
     // saved). A run from the cursor never sees them; a rescan reads the six hours again and fills
     // every minute still 0, and nothing stored changes: not a minute set before, nor one the history
-    // has since lost.
+    // no longer has a value for.
     (:test)
     static function aRescanFillsWhatTheHistoryFilledInLater(logger as Test.Logger) as Boolean {
         var plan = lite();
@@ -629,8 +629,8 @@ class RecorderTest {
         var rec = new Recorder(plan, store, hist, false);
         rec.record(NOW, NOW * 60, true, on());
         Test.assertEqualMessage(store.minute(plan, NOW - 50), 0, "the hole: nothing stored");
-        // Later the history has those minutes, and has lost others it had (08:44 to 11:10 on the
-        // watch, 2026-12-07).
+        // Later the history has those minutes; and, should it ever no longer have a value for
+        // minutes already stored, they keep what was stored.
         hist.holeFrom = NOW - 300;
         hist.holeTo = NOW - 200;
         hist.now = NOW + 5;
@@ -644,7 +644,7 @@ class RecorderTest {
         Test.assertEqualMessage(rec.filled, 60 - countNulls(NOW - 100, NOW - 40), "the hole's minutes filled");
         Test.assertEqualMessage(rec.cursor, NOW + 7, "the cursor as a plain run leaves it");
         Test.assertMessage(holds(store, plan, NOW - 199, NOW + 7), "every minute the history holds is stored");
-        // The minutes the history lost keep what was stored when it had them.
+        // Minutes the history no longer has a value for keep what was stored.
         return holds(store, plan, NOW - 300, NOW - 200);
     }
 

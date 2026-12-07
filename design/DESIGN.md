@@ -1666,13 +1666,13 @@ the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `g
 written only by a rescan, below.
 
 **The rescan (#104).** The system's history is not final either: on the owner's epix Pro (Gen 2),
-2026-12-07, minutes the face had read with values were later without one (08:44 to 11:10, the watch
-worn), and the minutes of three recorded activities, which the cursor had passed with nothing in
-them, were filled in later, most likely when each activity was saved. A run from the cursor never
+2026-12-07, the minutes of three recorded activities, which the cursor had passed with nothing in
+them, were filled in later, most likely when each activity was saved (a dump of the history at
+13:49 held them, one a minute; the record had them blank; a rescan filled them on the watch). A run from the cursor never
 sees such minutes again, so the activities stayed blank in the record. A **rescan** reads as if the
 cursor were now − 360 (or `copyFrom`, if later): count 360, every valid sample at or after that
 minute placed into a byte still 0. R7 holds, so nothing stored changes, not even a minute the
-history has since lost; nothing before `copyFrom` is filled, so neither a clearing nor a time with
+history no longer has a value for; nothing before `copyFrom` is filled, so neither a clearing nor a time with
 Record history off is undone. Steps 6 and 7 are as for any run. The service rescans at every run;
 the face at its start, and when shown again 10 minutes or more after its last rescan (an activity is
 longer; a glance at a widget is not, and a rescan walks 360 samples). A rescan that fills a minute
