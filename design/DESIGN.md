@@ -2162,9 +2162,9 @@ that note's recommended option C.
 
 Nothing leaves the watch, in any edition: no network, no companion app, no analytics. The full
 statement is [`docs/privacy.md`](../docs/privacy.md), *Your data*, which the README links and which
-is given as the listing's privacy-policy URL; the store description (`store/lite/description.txt`)
-opens with its short form, before the features (#21). The wording is `design/user-data.md`'s, with
-these corrections from this design:
+is given as the listing's privacy-policy URL; each edition's store description
+(`store/lite/description.txt`, `store/premium/description.txt`) opens with its short form, before
+the features (#21). The wording is `design/user-data.md`'s, with these corrections from this design:
 
 | The statement says | What keeps it true |
 |---|---|
