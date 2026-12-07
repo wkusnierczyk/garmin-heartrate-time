@@ -1,6 +1,6 @@
 # Heartrate Time. Design
 
-Status: Lite 0.1.0, written from the mock the owner approved on 2026-12-02 and its later revisions (§22); three parts provisional (§21); nothing measured on a watch yet (§20)  
+Status: Lite and Premium 0.1.1, written from the mock the owner approved on 2026-12-02 and its later revisions (§22); three parts provisional (§21); nothing measured on a watch yet (§20)  
 Version: 0.2  
 Date: 2026-12-03  
 Owner: Wacek  
@@ -1198,7 +1198,7 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
 | Kind | Text |
 |---|---|
 | label | `Version` |
-| value | the edition's manifest's version, `0.1.0` |
+| value | the edition's manifest's version, `0.1.1` |
 | label | `Build` |
 | value | the commit, seven hex digits, `-dirty` after them for uncommitted work |
 | gap | |

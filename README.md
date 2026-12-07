@@ -8,9 +8,10 @@ hours or the week.
 
 ![Heartrate Time on five watches: the timeline as a gauge in bars and as a curve, the distribution, always-on, and Premium's timeline in the centre, with the date](store/lite/graphics/HeartrateTimeHero-small.png)
 
-Heartrate Time, the free Lite edition, is in the [Connect IQ store](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) from 0.1.0, its first
-release (see [Installation](#installation)); Premium is to follow. What changes between releases is in
-[`CHANGELOG.md`](CHANGELOG.md).
+Heartrate Time comes in two editions from 0.1.1, their first store release: the free
+[Lite](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) and the paid
+[Premium](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64), both in the Connect IQ
+store (see [Installation](#installation)). What changes between releases is in [`CHANGELOG.md`](CHANGELOG.md).
 
 > **Note**  
 > Heartrate Time is part of a [collection of unconventional Garmin watch faces](https://github.com/wkusnierczyk/garmin-watch-faces), where it is tracked as [`wkusnierczyk/garmin-watch-faces#47`](https://github.com/wkusnierczyk/garmin-watch-faces/issues/47). It has been developed for fun, as a proof of concept, and as a learning experience.
@@ -82,8 +83,9 @@ Heartrate Time comes in two editions, built from one source tree as two store ap
 | The gauge's interval names | short: `24h`, its only period | short or long: `1h`, `1 hour`; `24h`, `24 hours` |
 
 Lite keeps Premium's whole settings menu, with the options it does not offer marked Premium
-([Settings](#settings)). Lite's first release is 0.1.0; Premium is not released yet. The decisions
-behind the editions are in [`docs/considerations.md`](docs/considerations.md), *The editions*.
+([Settings](#settings)). Both editions' first release is 0.1.1 (0.1.0 was tagged, never
+published). The decisions behind the editions are in
+[`docs/considerations.md`](docs/considerations.md), *The editions*.
 
 ## Features
 
@@ -178,8 +180,10 @@ by arithmetic and in CI, not yet seen on the wrist. The reasoning is in
 
 Install Heartrate Time from the
 [Connect IQ store](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3), for example
-through the Connect IQ app on the phone. The store publishes a version only after its review, which
-takes some days. To try a build from a checkout, or the development build, **sideload** it, with the
+through the Connect IQ app on the phone. Heartrate Time Premium is a
+[separate app](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64) in the store; it
+installs alongside Lite and takes nothing over from it. The store publishes a
+version only after its review, which takes some days. To try a build from a checkout, or the development build, **sideload** it, with the
 watch connected by USB:
 `make sideload` ([Development](docs/development.md)), which also creates the development build's
 device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
