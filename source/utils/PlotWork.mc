@@ -28,7 +28,8 @@ class PageReader {
 //
 // Invariant: the counts and the means reflect exactly the stored bytes of the minutes from `from`
 // up to, not including, `upto`, as long as `t` equals the store's erasure count. A minute before the
-// cursor is never written (§16.4, step 5), so nothing is added behind its back; nothing is erased
+// cursor is written only by a rescan, which raises "t" first (§16.4, #104): the face's own rescan
+// hands its fills to fill() and the data takes the new "t"; any other is rebuilt. Nothing is erased
 // without "t" raised first (§16.5), which the face checks before every step. `from` is the window's
 // start, or later: the keep floor at the time the data was built, below which nothing is counted.
 //
@@ -119,6 +120,45 @@ class PlotWork {
             data.means[k] = bucketMean(k, reader);
         }
         return hi - lo;
+    }
+
+    // #104: the minutes a rescan filled behind the cursor (a bit each from `lo`), each from 0 to a
+    // heart rate: those before `upto` are counted and their buckets' means worked out again; add()
+    // counts the others when it reaches them. Returns whether anything changed.
+    function fill(fills as ByteArray, lo as Number, reader as PageReader) as Boolean {
+        var w = data.window;
+        var end = w.start + w.span();
+        var hi = (upto < end) ? upto : end;
+        var first = -1;
+        var last = -1;
+        var n = fills.size() * 8;
+        for (var i = 0; i < n; i++) {
+            if ((fills[i >> 3] & (1 << (i & 7))) == 0) {
+                continue;
+            }
+            var m = lo + i;
+            if (m < from || m >= hi) {
+                continue;
+            }
+            if (first < 0) {
+                own();
+            }
+            var v = reader.minute(m);
+            if (v > 0 && v < 255) {
+                data.counts[v] += 1;
+            }
+            var k = w.bucketOf(m);
+            if (first < 0 || k < first) {
+                first = k;
+            }
+            if (k > last) {
+                last = k;
+            }
+        }
+        for (var k = first; first >= 0 && k <= last; k++) {
+            data.means[k] = bucketMean(k, reader);
+        }
+        return first >= 0;
     }
 
     // The mean of bucket k over the minutes it counts, from the pages; 0 for none.

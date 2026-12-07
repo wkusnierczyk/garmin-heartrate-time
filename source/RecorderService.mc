@@ -34,6 +34,9 @@ class RecorderService extends System.ServiceDelegate {
                         moment as Number) as Recorder {
         var rec = new Recorder(plan, store, history, true);
         var now = moment / 60;
+        // Every two hours, the whole six hours again (#104): minutes the system filled in since,
+        // behind the cursor, are copied too.
+        rec.rescan = true;
         rec.record(now, moment, true, switches);
         if (rec.turn) {
             // Retention whether or not the copy could be written: its deletions need no free
