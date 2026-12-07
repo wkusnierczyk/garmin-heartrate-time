@@ -45,7 +45,8 @@ an app include them, mentioning an About box with a link as good practice. The o
 description as the place for the credit (2026-12-04, #66): its last paragraph, in
 `store/lite/description.txt`, gives the copyright statement with the reserved name, says that the
 bitmaps are a modified version under the same licence, and links the licence's full text. Premium's
-description, written with Premium's first release, ends with the same paragraph. **The build carries
+description, `store/premium/description.txt`, written with Premium's first release (#89), ends
+with the same paragraph. **The build carries
 the credit too** (owner, 2026-12-05, #66): the settings menu's last row, *About*, opens a page that,
 under the version and the build, gives *Font* Saira Semi Condensed, the licence's copyright line word
 for word, "Drawn here as Heartrate Semi Condensed, a modified version.", and *Licence* SIL Open Font
