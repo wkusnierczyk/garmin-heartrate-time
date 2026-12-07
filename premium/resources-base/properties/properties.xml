@@ -26,11 +26,6 @@
          1 hour. -->
     <property id="intervalNames" type="number">0</property>
 
-    <!-- The range arc (§12), off by default, and its ends: 0 40 to 190, the default, 1 50 to
-         170, 2 adaptive. Nothing draws it yet. -->
-    <property id="rangeArc" type="boolean">false</property>
-    <property id="rangeArcEnds" type="number">0</property>
-
     <!-- The date above the line, on by default (the owner removed the seconds, #43). -->
     <property id="showDate" type="boolean">true</property>
 

@@ -103,7 +103,7 @@ a separate store app.
 | Lowest, average, highest | Always shown, uncoloured. | Shown or hidden; coloured or not. |
 | Colours | Ember. | Ember, zones, Ice, Mono. |
 | Date | Off. | A setting. |
-| Range arc | No. | A setting. |
+| Range arc | No. | Later (#56): not drawn yet, so no setting until it is (owner, 2026-12-07, #100). |
 | The gauge's interval names (#75) | Short: `1h`, `1d`, `24h`, `1w`. | A setting: short or long (`1 hour`, `1 day`, `24 hours`, `1 week`). |
 
 Neither edition has seconds: the owner removed them, to keep the line one line at a size that reads
@@ -121,7 +121,6 @@ derive(settings, premium):
   if not premium:
     o.period = LAST_24H; o.colours = EMBER; o.showDate = false
     o.showStats = true;  o.statColours = false; o.distRange = FIXED
-    o.rangeArc = false;  o.rangeArcEnds = 0
     o.layout = (o.plot == TIMELINE) ? GAUGE : CENTRE
     o.intervalNames = SHORT
   if o.plot == DISTRIBUTION: o.layout = CENTRE        the gauge is for the timeline only
@@ -188,7 +187,7 @@ which `design/devices.md` asks for before the list is fixed: §20.
 | The line | Time, heart, current heart rate; `AM`/`PM` under the time. | §6 |
 | The plot | Timeline or distribution, over the selected period. | §7 to §9 |
 | Lowest, average, highest | Three symbols with a value each, under the line or the plot. | §11 |
-| Range arc | An optional arc in the centre layout. Premium. | §12 |
+| Range arc | An optional arc in the centre layout. Premium, later (#56). | §12 |
 
 Two layouts. The background is black in both, on every display type.
 
@@ -798,6 +797,13 @@ the highest. In Lite always shown, white symbols; in Premium a setting shows or 
 
 ## 12. The range arc
 
+**Deferred to #56 (owner, 2026-12-07, #100).** Premium's first release, 0.1.1, ships without the
+range arc, and without its two settings, *Range arc* and *Range arc ends*: nothing draws the arc, so
+they would change nothing ("since we do not ship the arc now, the menu makes no sense, delete"). They
+were taken out of the properties, the phone's settings and the watch's menu, Lite's included, where
+they were rows marked Premium (§15.1 to §15.3). This section is the arc's design for #56, which brings
+them back as described here and in §15.1.
+
 Premium, a setting, default off; only in the centre layout. An arc of radius 0.476 (198) over the
 sweep of §4, from a low to a high heart rate.
 
@@ -1019,14 +1025,20 @@ Each is a Connect IQ property with a phone setting and an entry in the on-watch 
 | `layout` | Layout | number | 0 Plot in the centre, 1 Plot as a gauge | 0 | Premium. Lite: follows `plot` |
 | `intervalNames` | Interval names | number | 0 Short, 1 Long | 0 | Premium. Lite: 0. Long applies from 280 px only (§8.2) |
 | `colours` | Colours | number | 0 Ember, 1 Zones, 2 Ice, 3 Mono | 0 | Premium. Lite: 0 |
-| `rangeArc` | Range arc | boolean | on, off | off | Premium. Lite: off |
-| `rangeArcEnds` | Range arc ends | number | 0 40 to 190, 1 50 to 170, 2 Adaptive | 0 | Premium. Lite: 0 |
 | `showDate` | Date | boolean | on, off | on | Premium. Lite: off |
 | `recordHistory` | Record history | boolean | on, off: §17.3 | on | Lite, Premium |
 | `clearHistory` | Clear history | boolean | an action: §17.2 | off | Lite, Premium |
 | `devPremium` | Edition | boolean | off Lite, on Premium | off | development build only (§19) |
 
 There is no `showSeconds`: the owner removed the seconds (2026-12-02, #43; §6).
+
+Nor, until the range arc is drawn (§12, #56), are there `rangeArc` and `rangeArcEnds`: Premium ships
+without the arc, so its two settings went (owner, 2026-12-07, #100). #56 brings them back after
+`colours`, as they were: `rangeArc`, *Range arc*, boolean, on or off, off by default; `rangeArcEnds`,
+*Range arc ends*, number, 0 40 to 190, 1 50 to 170, 2 Adaptive, 0 by default; both Premium, Lite off
+and 0. `rangeArc` has no effect while the plot is the gauge, and `rangeArcEnds` only with it on.
+The simulator keeps the two switches, for #56, but its sketch of the watch's menu has no rows for
+them.
 
 Dependencies:
 
@@ -1037,8 +1049,7 @@ Dependencies:
 - `intervalNames` names the period in the gauge's bottom line (§8.2, owner, 2026-12-04, #75): short,
   `1h`, `1d`, `24h`, `1w`, or long, `1 hour`, `1 day`, `24 hours`, `1 week`; it has an effect in the
   gauge layout only, and from 280 px only: smaller screens draw the short names (§8.2, #42).
-- `rangeArc` has no effect while the plot is the gauge; `rangeArcEnds` only with it on;
-  `statColours` only with `showStats` on.
+- `statColours` only with `showStats` on.
 - 12 or 24 hours is the watch's own setting (§6.4) and has no entry.
 
 `tools/check-settings.py` (`make check`) holds every build's properties, the phone's screens and the
@@ -1052,7 +1063,7 @@ selected period (§16.7) and redraws the plot (§16.8).
 ### 15.2 On the watch
 
 Every setting is changeable on the watch, in every edition (family rule): `getSettingsView()` returns
-the watch's own menu, a `WatchUi.Menu2`, with one row per setting, the fifteen of §15.1 in that
+the watch's own menu, a `WatchUi.Menu2`, with one row per setting, the thirteen of §15.1 in that
 order, the name as the label and the current value under it, and last a row that is no setting,
 *About* (§15.4). *Select* steps a list to its next value
 and toggles a boolean; the phone and the watch read and write the same properties.
@@ -1092,8 +1103,8 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   `40 to max HR · Premium` is 335 px. *Layout*'s `Plot in the centre · Premium` (389) and `Plot as a
   gauge · Premium` (363) exceed 343 px by the simulator's figures, yet on the watch the owner found
   only *Distribution range* too long (2026-12-05); they are not renamed. The rest fit, the widest
-  `40 to 190 · Premium` (280). The other products' widths, worked out from their device definitions,
-  are in §15.3. How the watch shortens a value is **[measure]** (§20, row 14).
+  `Last 24 h · Premium` (277; `40 to 190 · Premium`, 280, went with the range arc's rows, #100). The
+  other products' widths, worked out from their device definitions, are in §15.3. How the watch shortens a value is **[measure]** (§20, row 14).
 - The values' names are the phone's: one string per value in `resources/strings/strings.xml`, shared
   by `settings.xml` and the menu (`MenuRows.labelsOf`); *Distribution range*'s read `40 to max HR`
   and `Adaptive` (`Fixed, 40 to max HR` until 2026-12-05, #82), and a switch reads `On` or `Off`.
@@ -1106,13 +1117,13 @@ and toggles a boolean; the phone and the watch read and write the same propertie
   their properties, rows and phone switches, and the confirmation, but the face records nothing yet:
   what they switch and erase comes with the recorder (#15), which takes `SettingsMenu.clearHistory()`
   over and acknowledges a clearing asked for on the phone (§17.4). Until then the phone's *Clear
-  history* stays as it was set. The range arc (§12) is not drawn yet either (#56): its two rows only
-  store their values. The menu is let go whenever it is hidden (back, the system, or a view over it)
+  history* stays as it was set. The range arc (§12) is not drawn yet either (#56), so it has no rows
+  (#100). The menu is let go whenever it is hidden (back, the system, or a view over it)
   and taken back when it is shown again.
 
 ### 15.3 Lite: the Premium settings marked
 
-Lite shows the same fifteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
+Lite shows the same thirteen rows. A setting Lite fixes is **locked** (owner, 2026-12-02; `LOCKED` in
 the simulator):
 
 - its row is a **plain `MenuItem`**, like every other row: left-aligned, at the system's normal size
@@ -1124,8 +1135,8 @@ the simulator):
   `MenuItem.html`]**, and the owner accepted that (2026-12-03, #57).
 
 Locked in Lite: `period`, `distRange`, `showStats`, `statColours`, `layout`, `intervalNames` (#75),
-`colours`, `rangeArc`, `rangeArcEnds`, `showDate`. Open in Lite: `plot`, `theme`, `bands`, `recordHistory`,
-`clearHistory`.
+`colours`, `showDate` (and `rangeArc` and `rangeArcEnds` once #56 brings them back; #100). Open in
+Lite: `plot`, `theme`, `bands`, `recordHistory`, `clearHistory`.
 
 **The star, and why it went (owner, 2026-12-05, #82).** From 2026-12-03 a locked row was an
 `IconMenuItem` whose icon was an amber star at the row's right, with no text (replacing the tag
@@ -1150,8 +1161,8 @@ strings. Now `40 to max HR · Premium` is 335 px on the epix (8 to spare) and 24
 whose row is 231; `Adaptive · Premium` is 273 and 197, and Lite never shows it. *Layout*'s `Plot in
 the centre · Premium` (389) and `Plot as a gauge · Premium` (363) exceed the epix's 343 px by these
 figures, but the owner saw only *Distribution range* too long on the watch; on the fēnix 7X they are
-282 and 265. `40 to 190 · Premium` (280 on the epix, 207 on the fēnix 7X) and the rest fit. Worked out
-for the 69 products from their device definitions (the bitmap fonts' glyph advances, which give the
+282 and 265. The rest fit (`40 to 190 · Premium`, 280 on the epix and 207 on the fēnix 7X, went
+with the range arc's rows, #100). Worked out for the 69 products from their device definitions (the bitmap fonts' glyph advances, which give the
 epix's simulator figures exactly; the TrueType fonts estimated at their stated size and density, at
 the default font scale): `40 to max HR · Premium` overruns on 30 (60 before the change), 10 of them
 by the bitmap fonts (the approach S50, fēnix 7 Pro and 7X Pro with and without Wi-Fi, fēnix 7X,
@@ -1310,7 +1321,7 @@ is on the watch only (§22). Lite declares only its own five properties;
 Premium's `properties.xml` adds the rest (a Premium table joins Lite's, proved in Matrix Time).
 Settings files merge in the order of the resource path (seen in the compiled `*-settings.json`,
 SDK 9.3.0), so Lite's screen is a file of its own, `lite/resources-base/settings/settings.xml`, on
-Lite's resource path alone, and Premium's lists all fifteen in §15.1's order.
+Lite's resource path alone, and Premium's lists all thirteen in §15.1's order.
 
 ### 15.5 The licence's full text
 
@@ -2512,7 +2523,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | The always-on time filled in grey, not outlined. | **Asked for by the owner, 2026-12-02.** |
 | Always-on without the plot's line: the time over the heart rate, 90 px, the suffixes 45 px in one column, a heart, `#A8A8A8`, centred, in every layout (#67). | **Picked by the owner from a mock, 2026-12-04** (round 2); the block anchored on its widest form and the suffixes placed by their ink decided by the owner the same day; `BPM` removed by the owner, 2026-12-06 (#91), so the suffix is `AM`/`PM` alone. The simulator draws it as built (`drawAlwaysOn`); the mock (`.dev/always-on-mock-round2.html`, its `draw()`) is the pick's record. |
 | The watch's own 12 or 24 hours, in place of a setting. | Not yet seen. |
-| A menu of fifteen rows (fourteen until *Interval names*, #75) with *Record history* and *Clear history*; Lite's fixed settings marked Premium. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); plain rows whose value reads ` · Premium` in place of the star on 2026-12-05 (#82); the row *Record history* is not yet confirmed (§21). |
+| A menu of thirteen rows (fourteen until *Interval names*, #75, then fifteen until the range arc's two went, #100) with *Record history* and *Clear history*; Lite's fixed settings marked Premium. | The dimming was decided on 2026-12-02, the star in place of the tag on 2026-12-03; the watch's own menu, with no dimming, on 2026-12-03 (#57); plain rows whose value reads ` · Premium` in place of the star on 2026-12-05 (#82); the row *Record history* is not yet confirmed (§21). |
 | The fixed range's upper end rounded up to the next 10; a lone bucket drawn in the gauge's curve. | Not yet seen. |
 | The line (#43): Saira Semi Condensed, the time at 52 px; `AM`/`PM` under the time and `BPM` under the heart rate, both right-aligned; the date above, right-aligned to the minutes; the vertical arrangement of both layouts (§5, §6). | **Decided by the owner, 2026-12-03,** from the mock of the line. `BPM` removed by the owner, 2026-12-06 (#91), awake and in always-on. |
 

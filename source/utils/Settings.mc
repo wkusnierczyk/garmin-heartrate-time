@@ -6,9 +6,10 @@ import Toybox.Lang;
 // else reads its result. The simulator's derive() is the reference.
 //
 // Every setting of §15.1 is a property (#18): the phone's settings screen and the watch's menu
-// (SettingsMenu) write them, and read() reads them all. Low / avg / high (#48), the range arc
-// and its ends (§12, not built yet) and the recorder's Record history (#15) are read here before
-// anything draws or records by them, so that derive() is whole and Lite's rules are in one place.
+// (SettingsMenu) write them, and read() reads them all. Low / avg / high (#48) and the recorder's
+// Record history (#15) were read here before anything drew or recorded by them, so that derive()
+// is whole and Lite's rules are in one place. The range arc (§12) has no settings until it is
+// drawn (#56): its two, Range arc and Range arc ends, were taken out (#100).
 // Clear history is an action, not a state: it is not read here (SettingsMenu, §17.2).
 class Settings {
 
@@ -25,8 +26,6 @@ class Settings {
     static const LAYOUT = "layout";
     static const INTERVAL_NAMES = "intervalNames";
     static const COLOURS = "colours";
-    static const RANGE_ARC = "rangeArc";
-    static const RANGE_ARC_ENDS = "rangeArcEnds";
     static const SHOW_DATE = "showDate";
     static const RECORD_HISTORY = "recordHistory";
     static const CLEAR_HISTORY = "clearHistory";
@@ -56,8 +55,6 @@ class Settings {
     var layout as Number = Layout.CENTRE;
     var intervalNames as Number = NAMES_SHORT;
     var colours as Number = Colours.EMBER;
-    var rangeArc as Boolean = false;
-    var rangeArcEnds as Number = 0;
     var showDate as Boolean = true;
     var recordHistory as Boolean = true;
 
@@ -80,17 +77,14 @@ class Settings {
         s.colours = PropertyUtils.getChoice(COLOURS, s.colours, 4);
         s.showStats = PropertyUtils.getBoolean(SHOW_STATS, s.showStats);
         s.statColours = PropertyUtils.getBoolean(STAT_COLOURS, s.statColours);
-        s.rangeArc = PropertyUtils.getBoolean(RANGE_ARC, s.rangeArc);
-        s.rangeArcEnds = PropertyUtils.getChoice(RANGE_ARC_ENDS, s.rangeArcEnds, 3);
         s.recordHistory = PropertyUtils.getBoolean(RECORD_HISTORY, s.recordHistory);
         return s;
     }
 
     // What is drawn: a copy of the stored settings with what the edition fixes. Lite has
     // the last 24 hours, Ember, no date, low / avg / high always shown and uncoloured, the
-    // fixed distribution range, no range arc and the interval's short names, and its layout
-    // follows its plot: the
-    // timeline as the gauge, the distribution in the centre. In any edition the gauge is for
+    // fixed distribution range and the interval's short names, and its layout follows its plot:
+    // the timeline as the gauge, the distribution in the centre. In any edition the gauge is for
     // the timeline only. Record history is open in both editions.
     static function derive(stored as Settings, premium as Boolean) as Settings {
         var o = new Settings();
@@ -104,8 +98,6 @@ class Settings {
         o.layout = stored.layout;
         o.intervalNames = stored.intervalNames;
         o.colours = stored.colours;
-        o.rangeArc = stored.rangeArc;
-        o.rangeArcEnds = stored.rangeArcEnds;
         o.showDate = stored.showDate;
         o.recordHistory = stored.recordHistory;
         if (!premium) {
@@ -115,8 +107,6 @@ class Settings {
             o.showStats = true;
             o.statColours = false;
             o.distRange = Distribution.FIXED;
-            o.rangeArc = false;
-            o.rangeArcEnds = 0;
             o.layout = (o.plot == PLOT_TIMELINE) ? Layout.GAUGE : Layout.CENTRE;
             o.intervalNames = NAMES_SHORT;
         }
