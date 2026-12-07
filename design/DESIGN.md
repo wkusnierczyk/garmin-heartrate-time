@@ -1662,8 +1662,23 @@ the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `g
 
 **5. Place.** For each valid sample whose minute is at or after the cursor and at or after
 `copyFrom`, in the page it belongs to (P or P − 1; an absent page starts as 360 zeros with `from`
-= 0 and `upto` = 0): **if the minute's byte is 0, set it** (R7). **A minute before the cursor is
-never written**: what lies before the cursor is final, which §16.7 relies on.
+= 0 and `upto` = 0): **if the minute's byte is 0, set it** (R7). A minute before the cursor is
+written only by a rescan, below.
+
+**The rescan (#104).** The system's history is not final either: on the owner's epix Pro (Gen 2),
+2026-12-07, minutes the face had read with values were later without one (08:44 to 11:10, the watch
+worn), and the minutes of three recorded activities, which the cursor had passed with nothing in
+them, were filled in later, most likely when each activity was saved. A run from the cursor never
+sees such minutes again, so the activities stayed blank in the record. A **rescan** reads as if the
+cursor were now − 360 (or `copyFrom`, if later): count 360, every valid sample at or after that
+minute placed into a byte still 0. R7 holds, so nothing stored changes, not even a minute the
+history has since lost; nothing before `copyFrom` is filled, so neither a clearing nor a time with
+Record history off is undone. Steps 6 and 7 are as for any run. The service rescans at every run;
+the face at its start, and when shown again 10 minutes or more after its last rescan (an activity is
+longer; a glance at a widget is not, and a rescan walks 360 samples). A rescan that fills a minute
+before the cursor the run started from **raises `"t"` before it writes**, as an erasure does: every
+plot data counted from those minutes, the face's or a face's alive while the service rescans, is
+built again (§16.7).
 
 **6. Advance**, only if the walk reached the cursor and N is later than the cursor. N − 1 is the
 newest sample's minute, so the test is on N − 1, not on N:
@@ -1831,7 +1846,8 @@ bands of §9, for any scheme and range, by summing counts. So changing *Distribu
 
 **Invariant**: the plot data reflects exactly the stored bytes of the minutes from its window's
 start up to, not including, its `upto`, **as long as its erasure count equals `"t"`**. A minute
-before the cursor is never written (§16.4, step 5), so nothing is added behind its back; and
+before the cursor is written only by a rescan, which raises `"t"` first (§16.4, step 5), so nothing
+is added behind its back unseen; and
 nothing is erased without `"t"` being raised first (§16.5), so nothing is taken away behind its
 back either. The plot data counts bytes that the slide must later take off again: if someone else
 has erased them meanwhile, they can no longer be read, and the counts could never be put right.
@@ -1942,7 +1958,8 @@ A rebuild takes several updates, and the store must not change under it. Three r
 1. **It fixes what it builds when it starts**: the window's start W0, the cursor C0 and the erasure
    count T0, all as they are at its first step. It counts only the minutes from W0 up to, not
    including, C0, whatever a page holds beyond: what the recorder adds meanwhile lies at or after
-   C0 (a minute before the cursor is never written) and is added at the end.
+   C0 (a minute before the cursor is written only by a rescan, which raises `"t"`, and the rebuild
+   starts again) and is added at the end.
 2. **While it runs, the face holds its own retention back.** Its runs still record (§16.4, steps 0
    to 7), but step 8, the trim and the sweep, waits until the rebuild is complete. So the face
    itself erases nothing the rebuild has counted or has yet to count.
@@ -2507,7 +2524,7 @@ The owner approved the mock in its sixth round (2026-12-02). Since then:
 | 7 | R4: Lite keeps 24 hours, not a week; the history is lost on a move to Premium. |
 | 8 | R5: one recorder and one schedule for the whole store. The face and the service take turns by the note's leases; the service gives way to a face lease younger than 10 minutes (the note has 35, for its 30-minute schedule). |
 | 9 | R6: retention erases at every run, exactly at page boundaries too, and a sweep clears the store after an absence; the face cannot erase while another face is selected, and the statement must say so (§17.1). |
-| 10 | R7: a minute is written once, and never before the cursor. |
+| 10 | R7: a minute is written once, and before the cursor only by a rescan, which raises `"t"` first (#104). |
 | 11 | R8: the hour plot is drawn from the store, with a run a minute while it is selected; `design/recording.md` reads it from the system. |
 | 12 | R9: one sample is one minute; if the history holds more entries than minutes, the read is repeated with the cap of 360. |
 | 13 | R10: every watch is read as a 6-hour one, and the ten 48-hour watches stay listed (§21.1). |

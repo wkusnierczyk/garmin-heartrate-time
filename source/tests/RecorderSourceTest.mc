@@ -498,6 +498,49 @@ class RecorderSourceTest {
         return true;
     }
 
+    // #104: the face rescans at start and when shown again after RESCAN_AFTER minutes or more, not at
+    // every glance; minutes filled behind the plot data rebuild it, and it then agrees with the store.
+    (:test)
+    static function theFaceRescansAfterAnActivity(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        s.hist.holeFrom = NOW - 100;
+        s.hist.holeTo = NOW - 40;
+        settle(s, NOW, 20);
+        Test.assertEqualMessage(s.fake.minute(s.rec.plan, NOW - 50), 0, "the hole at start");
+        var before = s.rebuilds;
+        // A glance at a widget: shown again two minutes later, the history unchanged.
+        s.force();
+        settle(s, NOW + 2, 20);
+        Test.assertEqualMessage(s.rec.rescan, false, "no rescan within RESCAN_AFTER");
+        // An activity: away for 40 minutes; on save the system fills the hole in.
+        s.hist.holeTo = 0;
+        s.force();
+        settle(s, NOW + 42, 20);
+        Test.assertEqualMessage(s.rec.rescan, true, "a rescan on the return");
+        Test.assertEqualMessage(s.fake.minute(s.rec.plan, NOW - 50), RecorderTest.want(NOW - 50), "the hole filled");
+        Test.assertMessage(s.rebuilds > before, "the plot data built again");
+        return agrees(s, NOW + 42, "after the rescan");
+    }
+
+    // #104: the service's rescan fills minutes behind the cursor of a face that is alive; "t" raised
+    // first, so the face's plot data is built again, and agrees with the store, not short of them.
+    (:test)
+    static function theServicesRescanRebuildsTheFace(logger as Test.Logger) as Boolean {
+        var s = new TestSource(NOW);
+        s.hist.holeFrom = NOW - 100;
+        s.hist.holeTo = NOW - 40;
+        settle(s, NOW, 20);
+        var before = s.rebuilds;
+        var t = s.rec.erasures();
+        s.hist.holeTo = 0;
+        s.hide();
+        RecorderTest.serviceRun(s.rec.plan, s.fake, s.hist, NOW + 20, s.sw);
+        Test.assertEqualMessage(s.rec.erasures(), t + 1, "the service raised t before filling");
+        s.storageChanged();
+        settle(s, NOW + 21, 20);
+        Test.assertMessage(s.rebuilds > before, "the face built its plot data again");
+        return agrees(s, NOW + 21, "after the service's rescan");
+    }
 }
 
 

@@ -152,6 +152,12 @@ class Recorder {
     var raisedFrom as Number = -1;
     var t as Number = 0;
     var swept as Boolean = false;
+    // Set by the caller before record(): read the whole six hours again, not only from the cursor,
+    // and fill every minute still 0 (#104). The system fills its history in after the fact (an
+    // activity's minutes appear when it is saved), behind a cursor that has passed them. `filled`:
+    // the minutes the last run placed before the cursor it started from.
+    var rescan as Boolean = false;
+    var filled as Number = 0;
     // The run's two newest pages as stored after it, P (at) and P - 1, for the face's plot data;
     // null when absent, when a write was not made, or once retention has touched them.
     var at as Number = 0;
@@ -232,6 +238,7 @@ class Recorder {
         asked = 0;
         walked = 0;
         placed = 0;
+        filled = 0;
         pageP = null;
         pageQ = null;
         at = now / Page.MINUTES;
@@ -405,9 +412,12 @@ class Recorder {
     }
 
     // Steps 4 to 7: the read, newest first, from the cursor; the placing, a minute only if its byte
-    // is 0 (R7) and never before the cursor; the advance; the write, the older page first.
+    // is 0 (R7) and never before the cursor; the advance; the write, the older page first. A rescan
+    // reads from six hours back (or the copy floor) instead, and places behind the cursor too: only
+    // into bytes still 0, so nothing stored changes (#104).
     private function read(now as Number, copy as Number) as Number {
-        var count = now - cursor + 2;
+        var lo = rescan ? bound(null, now, copy) : cursor;
+        var count = now - lo + 2;
         if (count > MOST) {
             count = MOST;
         }
@@ -455,7 +465,7 @@ class Recorder {
                     // From after a clock correction: not placed, not counted as reaching anything.
                     continue;
                 }
-                if (m < c) {
+                if (m < lo) {
                     reached = true;
                     break;
                 }
@@ -482,6 +492,9 @@ class Recorder {
                     if (b[off] == 0) {
                         b[off] = v;
                         placed++;
+                        if (m < c) {
+                            filled++;
+                        }
                         dirtyP = true;
                     }
                 } else {
@@ -494,6 +507,9 @@ class Recorder {
                     if (b[off] == 0) {
                         b[off] = v;
                         placed++;
+                        if (m < c) {
+                            filled++;
+                        }
                         dirtyQ = true;
                     }
                 }
@@ -549,6 +565,16 @@ class Recorder {
         samples = null;
         // Step 7: the older page first, so that a run stopped between the two leaves the cursor
         // where page P - 1 put it, and the next run reads the same minutes again.
+        if (filled > 0) {
+            // Minutes written behind the cursor: what lies before it is no longer final, and every
+            // plot data counted from it is rebuilt. Mark first, as for an erasure (#104).
+            if (!raise()) {
+                pageQ = null;
+                pageP = null;
+                return outcome;
+            }
+            unsafe = true;
+        }
         if ((dirtyQ && _staleQ) || (dirtyP && _staleP)) {
             // The slot held another page: writing over it erases that page's minutes. Mark first.
             if (!raise()) {

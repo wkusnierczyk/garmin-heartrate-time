@@ -125,6 +125,10 @@ class FakeHistory extends History {
     // Minutes later than now in the history (a clock set back).
     var ahead as Number = 0;
     var offset as Number = 0;
+    // Minutes the history holds no reading for, from holeFrom up to, not including, holeTo (#104:
+    // the system fills an activity's minutes in later).
+    var holeFrom as Number = 0;
+    var holeTo as Number = 0;
     // The last iterator handed out, weakly: a test sees whether the recorder still holds it.
     var lastSamples as WeakReference? = null;
 
@@ -148,7 +152,7 @@ class FakeHistory extends History {
         var samples = [] as Array<[Number?, Number?]>;
         for (var m = now + ahead; m > now - depth && samples.size() < count; m--) {
             for (var j = 0; j < per && samples.size() < count; j++) {
-                var v = value(m + offset);
+                var v = (m >= holeFrom && m < holeTo) ? null : value(m + offset);
                 samples.add([m * 60 + 5 + j * 20, v] as [Number?, Number?]);
             }
         }

@@ -30,6 +30,10 @@ class RecorderSource extends PlotSource {
     static const MOST_BEHIND = 150;
     // The free memory a rebuild starts with at least (startScan): the store's own floor for a write.
     static const REBUILD_FREE = 8192;
+    // A rescan (#104) at start, and when the face is shown again after this many minutes or more
+    // since the last: long enough for an activity, whose minutes the system fills in when it is
+    // saved; not at every glance at a widget, since it walks all 360 samples.
+    static const RESCAN_AFTER = 10;
 
     var rec as Recorder;
     var store as RecordStore;
@@ -84,6 +88,9 @@ class RecorderSource extends PlotSource {
     // Record history as the last run found it, and Clear history as the face last saw it.
     private var _off as Boolean = false;
     private var _clearSeen as Boolean = false;
+    // A rescan is due (#104), and the minute of the last one, or -1.
+    private var _rescan as Boolean = true;
+    private var _rescanAt as Number = -1;
 
     function initialize(store as RecordStore, history as History) {
         PlotSource.initialize();
@@ -109,6 +116,7 @@ class RecorderSource extends PlotSource {
 
     function force() as Void {
         _forced = true;
+        _rescan = true;
     }
 
     // The plot data is being rebuilt, or not yet built: nothing of it is drawn (§16.7, §13).
@@ -128,6 +136,7 @@ class RecorderSource extends PlotSource {
             _forced = false;
             var sw = switches();
             var started = System.getTimer();
+            rec.rescan = _rescan && (_rescanAt < 0 || now - _rescanAt >= RESCAN_AFTER);
             var out = rec.record(now, nowSec, _fresh, sw);
             runMs = System.getTimer() - started;
             if (sw.wrote) {
@@ -154,6 +163,17 @@ class RecorderSource extends PlotSource {
             } else {
                 ran = true;
                 _fresh = false;
+                if (rec.rescan) {
+                    _rescanAt = now;
+                }
+                _rescan = false;
+                if (rec.filled > 0) {
+                    // Minutes filled behind the plot data ("t" raised): not drawn from again, built
+                    // again from the next update (#104).
+                    _work = null;
+                    _snap = null;
+                    _scan = null;
+                }
                 runs++;
                 lastRun = nowSec;
                 _retainDue = true;
