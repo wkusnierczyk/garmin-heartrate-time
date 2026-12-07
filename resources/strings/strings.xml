@@ -20,8 +20,6 @@
     <string id="SettingLayout">Layout</string>
     <string id="SettingIntervalNames">Interval names</string>
     <string id="SettingColours">Colours</string>
-    <string id="SettingRangeArc">Range arc</string>
-    <string id="SettingRangeArcEnds">Range arc ends</string>
     <string id="SettingShowDate">Date</string>
     <string id="SettingRecordHistory">Record history</string>
     <string id="SettingClearHistory">Clear history</string>
@@ -43,8 +41,6 @@
     <string id="ColoursEmber">Ember</string>
     <string id="ColoursIce">Ice</string>
     <string id="ColoursMono">Mono</string>
-    <string id="ArcEnds40">40 to 190</string>
-    <string id="ArcEnds50">50 to 170</string>
     <string id="ValueZones">Zones</string>
     <string id="ValueAdaptive">Adaptive</string>
     <string id="ValueOff">Off</string>

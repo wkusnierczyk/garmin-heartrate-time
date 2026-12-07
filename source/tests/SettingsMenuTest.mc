@@ -50,19 +50,19 @@ class SettingsMenuTest {
     // §15.1's order, spelt out.
     static function designOrder() as Array<String> {
         return ["plot", "period", "theme", "bands", "distRange", "showStats", "statColours", "layout", "intervalNames",
-            "colours", "rangeArc", "rangeArcEnds", "showDate", "recordHistory", "clearHistory"] as Array<String>;
+            "colours", "showDate", "recordHistory", "clearHistory"] as Array<String>;
     }
 
     static function designLocked() as Array<String> {
-        return ["period", "distRange", "showStats", "statColours", "layout", "intervalNames", "colours", "rangeArc",
-            "rangeArcEnds", "showDate"] as Array<String>;
+        return ["period", "distRange", "showStats", "statColours", "layout", "intervalNames", "colours", "showDate"]
+            as Array<String>;
     }
 
     (:test)
     static function theRowsAreTheDesignsInItsOrder(logger as Test.Logger) as Boolean {
         var keys = MenuRows.keys();
         var want = designOrder();
-        Test.assertEqualMessage(keys.size(), want.size(), "fifteen rows");
+        Test.assertEqualMessage(keys.size(), want.size(), "thirteen rows");
         for (var i = 0; i < want.size(); i++) {
             Test.assertMessage(want[i].equals(keys[i]), "row " + i + " is " + want[i]);
         }
@@ -104,7 +104,6 @@ class SettingsMenuTest {
         Test.assertEqual(Application.loadResource(MenuRows.nameOf(Settings.SHOW_STATS)) as String, "Low/avg/high");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.PERIOD)[2]) as String, "Last 24 h");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.COLOURS)[1]) as String, "Zones");
-        Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.RANGE_ARC_ENDS)[2]) as String, "Adaptive");
         // Distribution range's values (owner, 2026-12-05, #82): "Fixed, " dropped, to fit with " · Premium".
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.DIST_RANGE)[0]) as String, "40 to max HR");
         Test.assertEqual(Application.loadResource(MenuRows.labelsOf(Settings.DIST_RANGE)[1]) as String, "Adaptive");
@@ -154,8 +153,8 @@ class SettingsMenuTest {
         Test.assertEqualMessage(MenuRows.next(Settings.PLOT, s), 0, "and back");
         s.period = 3;
         Test.assertEqualMessage(MenuRows.next(Settings.PERIOD, s), 0, "the week to the hour");
-        s.rangeArcEnds = 1;
-        Test.assertEqualMessage(MenuRows.next(Settings.RANGE_ARC_ENDS, s), 2, "50 to 170 to adaptive");
+        s.colours = Colours.MONO;
+        Test.assertEqualMessage(MenuRows.next(Settings.COLOURS, s), Colours.EMBER, "Mono, the last, to Ember");
         Test.assertEqualMessage(MenuRows.next(Settings.INTERVAL_NAMES, s), 1, "the short names, the default, to the long");
         s.intervalNames = Settings.NAMES_LONG;
         Test.assertEqualMessage(MenuRows.next(Settings.INTERVAL_NAMES, s), 0, "and back");
@@ -255,7 +254,7 @@ class SettingsMenuTest {
         return true;
     }
 
-    // The menu this build shows: the fifteen rows in order, of the kinds its edition gives them,
+    // The menu this build shows: the thirteen rows in order, of the kinds its edition gives them,
     // then About (#66, AboutTest).
     (:test)
     static function theMenuHasTheRowsOfThisEdition(logger as Test.Logger) as Boolean {

@@ -21,8 +21,6 @@ class SettingsTest {
         s.layout = Layout.CENTRE;
         s.intervalNames = Settings.NAMES_LONG;
         s.colours = Colours.ICE;
-        s.rangeArc = true;
-        s.rangeArcEnds = 2;
         s.showDate = true;
         return s;
     }
@@ -36,7 +34,7 @@ class SettingsTest {
         Test.assertEqual(s.colours, Colours.EMBER);
         Test.assertMessage(s.showDate, "the date is on by default");
         Test.assertMessage(!s.showStats, "low / avg / high is hidden by default");
-        Test.assertMessage(!s.statColours && !s.rangeArc && s.rangeArcEnds == 0, "uncoloured, no range arc, 40 to 190");
+        Test.assertMessage(!s.statColours, "uncoloured");
         Test.assertEqual(s.theme, 0);
         Test.assertEqual(s.bands, Distribution.BPM_10);
         Test.assertEqual(s.distRange, Distribution.FIXED);
@@ -53,10 +51,9 @@ class SettingsTest {
         Test.assertEqual(o.bands, 1);
         Test.assertEqual(o.distRange, 1);
         Test.assertEqual(o.colours, Colours.ICE);
-        Test.assertEqual(o.rangeArcEnds, 2);
         Test.assertEqual(o.layout, Layout.CENTRE);
         Test.assertEqualMessage(o.intervalNames, Settings.NAMES_LONG, "the interval's long names, as stored");
-        Test.assertMessage(o.showDate && o.statColours && o.rangeArc && !o.showStats,
+        Test.assertMessage(o.showDate && o.statColours && !o.showStats,
             "every switch as stored");
         return true;
     }
@@ -68,8 +65,6 @@ class SettingsTest {
         Test.assertMessage(!o.showDate, "Lite has no date");
         Test.assertMessage(o.showStats, "Lite always shows low / avg / high");
         Test.assertMessage(!o.statColours, "uncoloured");
-        Test.assertMessage(!o.rangeArc, "Lite has no range arc");
-        Test.assertEqual(o.rangeArcEnds, 0);
         Test.assertEqual(o.period, Settings.PERIOD_LAST_24H);
         Test.assertEqual(o.colours, Colours.EMBER);
         Test.assertEqual(o.distRange, Distribution.FIXED);
@@ -167,7 +162,7 @@ class DeclaredSettings {
 
     static function premiums() as Array<String> {
         return [Settings.PERIOD, Settings.DIST_RANGE, Settings.SHOW_STATS, Settings.STAT_COLOURS, Settings.LAYOUT,
-            Settings.INTERVAL_NAMES, Settings.COLOURS, Settings.RANGE_ARC, Settings.RANGE_ARC_ENDS, Settings.SHOW_DATE]
+            Settings.INTERVAL_NAMES, Settings.COLOURS, Settings.SHOW_DATE]
             as Array<String>;
     }
 
