@@ -14,7 +14,7 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-heartrate-time/issues), where the reasoning behind
 each change is recorded in full.
 
-## 0.1.1 -- 2026-12-08
+## 0.1.1 -- 2026-12-07
 
 The first store release of both editions, for the same 69 watches: Lite 0.1.1, free, and Premium
 0.1.1, the paid edition. 0.1.0 was tagged but never published: a day on the wrist found the record
