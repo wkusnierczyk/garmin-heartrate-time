@@ -56,6 +56,20 @@ CHANGELOG = '''# Changelog
 '''
 
 
+def editions():
+    """The script's own MANIFESTS, APPS and NAMES, loaded in a separate interpreter
+    in the repository's root, as the workflow runs it."""
+    result = subprocess.run(
+        [sys.executable, '-c',
+         'import importlib.util, json, sys\n'
+         'spec = importlib.util.spec_from_file_location("notes", sys.argv[1])\n'
+         'notes = importlib.util.module_from_spec(spec)\n'
+         'spec.loader.exec_module(notes)\n'
+         'print(json.dumps([notes.MANIFESTS, notes.APPS, notes.NAMES]))', SCRIPT],
+        cwd=ROOT, capture_output=True, text=True, check=True)
+    return json.loads(result.stdout)
+
+
 class ReleaseNotes(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
@@ -314,15 +328,7 @@ class ReleaseNotes(unittest.TestCase):
     def test_the_editions_are_this_repository_s(self):
         # Against the real tree: every edition the script releases has its manifest, the
         # Makefile's app name for it, and is never the development build.
-        result = subprocess.run(
-            [sys.executable, '-c',
-             'import importlib.util, json, sys\n'
-             'spec = importlib.util.spec_from_file_location("notes", sys.argv[1])\n'
-             'notes = importlib.util.module_from_spec(spec)\n'
-             'spec.loader.exec_module(notes)\n'
-             'print(json.dumps([notes.MANIFESTS, notes.APPS, notes.NAMES]))', SCRIPT],
-            cwd=ROOT, capture_output=True, text=True, check=True)
-        manifests, apps, names = json.loads(result.stdout)
+        manifests, apps, names = editions()
         # Both store editions, Lite first (#99); never the development build.
         self.assertEqual(list(manifests), ['lite', 'premium'])
         self.assertEqual(set(manifests), set(apps))
@@ -336,20 +342,11 @@ class ReleaseNotes(unittest.TestCase):
             self.assertIn(f'ifeq ($(EDITION),{edition})\n  MANIFEST := {manifest}\n'
                           f'  APP := {apps[edition]}\n', makefile)
 
-
     def test_the_workflow_carries_every_bundle(self):
         # release.yml uploads and attaches the bundles by a glob: every released
         # edition's bundle name must match each glob, or a bundle would be built,
         # signed and left behind.
-        result = subprocess.run(
-            [sys.executable, '-c',
-             'import importlib.util, json, sys\n'
-             'spec = importlib.util.spec_from_file_location("notes", sys.argv[1])\n'
-             'notes = importlib.util.module_from_spec(spec)\n'
-             'spec.loader.exec_module(notes)\n'
-             'print(json.dumps(notes.APPS))', SCRIPT],
-            cwd=ROOT, capture_output=True, text=True, check=True)
-        apps = json.loads(result.stdout)
+        _, apps, _ = editions()
         with open(os.path.join(ROOT, '.github', 'workflows', 'release.yml'),
                   encoding='utf-8') as handle:
             workflow = handle.read()

@@ -254,6 +254,7 @@ jobs:
       # stops the release before it is created. The glob below would attach all of
       # them without a word.
       - name: Check the bundles are the released editions'
+        shell: bash
         env:
           BUNDLES: ${{ needs.version.outputs.bundles }}
         run: |
