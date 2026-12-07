@@ -615,4 +615,106 @@ class RecorderTest {
         return true;
     }
 
+    // #104: the system fills minutes in after the cursor has passed them (an activity's, when it is
+    // saved). A run from the cursor never sees them; a rescan reads the six hours again and fills
+    // every minute still 0, and nothing stored changes: not a minute set before, nor one the history
+    // no longer has a value for.
+    (:test)
+    static function aRescanFillsWhatTheHistoryFilledInLater(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        hist.holeFrom = NOW - 100;
+        hist.holeTo = NOW - 40;
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        Test.assertEqualMessage(store.minute(plan, NOW - 50), 0, "the hole: nothing stored");
+        // Later the history has those minutes; and, should it ever no longer have a value for
+        // minutes already stored, they keep what was stored.
+        hist.holeFrom = NOW - 300;
+        hist.holeTo = NOW - 200;
+        hist.now = NOW + 5;
+        rec.record(NOW + 5, (NOW + 5) * 60, false, on());
+        Test.assertEqualMessage(store.minute(plan, NOW - 50), 0, "from the cursor: still nothing");
+        Test.assertEqualMessage(rec.filled, 0, "nothing filled without a rescan");
+        hist.now = NOW + 6;
+        rec.rescan = true;
+        Test.assertEqual(rec.record(NOW + 6, (NOW + 6) * 60, false, on()), Recorder.RAN);
+        Test.assertEqualMessage(hist.opened, 360, "a rescan asks for the six hours");
+        Test.assertEqualMessage(rec.filled, 60 - countNulls(NOW - 100, NOW - 40), "the hole's minutes filled");
+        Test.assertEqualMessage(rec.cursor, NOW + 7, "the cursor as a plain run leaves it");
+        Test.assertMessage(holds(store, plan, NOW - 199, NOW + 7), "every minute the history holds is stored");
+        // Minutes the history no longer has a value for keep what was stored.
+        return holds(store, plan, NOW - 300, NOW - 200);
+    }
+
+    // A rescan never sets a minute already set, and never one before the copy floor (Record history
+    // was off, or the history was cleared, §17).
+    (:test)
+    static function aRescanKeepsTheStoredAndTheCopyFloor(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        hist.holeFrom = NOW - 100;
+        hist.holeTo = NOW - 40;
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        var b = store.get(Recorder.slotKey(plan.slot(P))) as ByteArray;
+        b[Page.HEAD + 282 - 45] = 99;
+        store.put(Recorder.slotKey(plan.slot(P)), b);
+        store.put(Recorder.COPY_FLOOR, NOW - 70);
+        hist.holeTo = 0;
+        rec.rescan = true;
+        rec.record(NOW, NOW * 60, false, on());
+        Test.assertEqualMessage(store.minute(plan, NOW - 45), 99, "set before: kept");
+        Test.assertEqualMessage(store.minute(plan, NOW - 80), 0, "before the copy floor: not filled");
+        Test.assertEqualMessage(store.minute(plan, NOW - 60), want(NOW - 60), "after it: filled");
+        return true;
+    }
+
+    // The service rescans at every run: what the history filled in reaches the record within two
+    // hours, the face or no face.
+    (:test)
+    static function theServiceRescans(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        hist.holeFrom = NOW - 100;
+        hist.holeTo = NOW - 40;
+        serviceRun(plan, store, hist, NOW, on());
+        Test.assertEqualMessage(store.minute(plan, NOW - 50), 0, "the hole");
+        hist.holeTo = 0;
+        var rec = serviceRun(plan, store, hist, NOW + 120, on());
+        Test.assertEqualMessage(hist.opened, 360, "the six hours");
+        Test.assertMessage(rec.filled > 0, "filled behind the cursor");
+        return holds(store, plan, NOW - 100, NOW - 40);
+    }
+
+    // #104 review, 5: a rescan that fills nothing raises nothing.
+    (:test)
+    static function aRescanWithNothingToFillLeavesT(logger as Test.Logger) as Boolean {
+        var plan = lite();
+        var store = new FakeStore();
+        var hist = new FakeHistory(NOW);
+        var rec = new Recorder(plan, store, hist, false);
+        rec.record(NOW, NOW * 60, true, on());
+        var t = rec.erasures();
+        hist.now = NOW + 5;
+        rec.rescan = true;
+        rec.record(NOW + 5, (NOW + 5) * 60, false, on());
+        Test.assertEqualMessage(rec.filled, 0, "nothing to fill");
+        Test.assertEqualMessage(rec.erasures(), t, "t as it was");
+        return true;
+    }
+
+    static function countNulls(from as Number, to as Number) as Number {
+        var n = 0;
+        for (var m = from; m < to; m++) {
+            if (want(m) == 0) {
+                n++;
+            }
+        }
+        return n;
+    }
+
 }
