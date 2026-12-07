@@ -4,12 +4,11 @@
 Copied from Climber Time's (wkusnierczyk/garmin-climber-time#6), itself from
 Matrix Time's (wkusnierczyk/garmin-matrix-time#110,
 wkusnierczyk/garmin-matrix-time#223, wkusnierczyk/garmin-matrix-time#240), for
-#12. It knows the editions that are released, which today is Lite alone, from
-manifest.xml: Premium is not worked on until Lite is out, has no store listing
-and no store texts, and a bundle of it on a release would be a file nobody may
-upload. When Premium is first released it becomes one more entry in MANIFESTS,
-APPS and NAMES, with its store/premium/ texts. The development build
-(manifest-dev.xml) is never released and never gets an entry.
+#12. It knows the editions that are released: Lite, from manifest.xml, since
+0.1.0, and Premium, from manifest-premium.xml, since its first store release
+(#99), each with its store/<edition>/ texts. Every release carries a bundle of
+both, each at its own manifest's version (playbook, release.md, Versioning). The
+development build (manifest-dev.xml) is never released and never gets an entry.
 
 A tag push is the whole trigger for the release workflow (see
 .github/workflows/release.yml), and a tag is just a name someone typed. Nothing
@@ -21,8 +20,8 @@ again. It is worth failing a minute into a release rather than after it.
 Four things have to agree before anything is built:
 
   - the tag, which must be "v" followed by the version and nothing else;
-  - the manifest of each released edition, manifest.xml for Lite, carrying that
-    edition's version;
+  - the manifest of each released edition, manifest.xml for Lite and
+    manifest-premium.xml for Premium, carrying that edition's version;
   - CHANGELOG.md, which must already carry a section for that version;
   - the store's texts in store/<edition>/: a What's New,
     whats-new-<version>.txt, when the edition has a new version at the tag, and
@@ -77,13 +76,13 @@ import re
 import sys
 
 # Released edition to manifest, in the order the editions are reported: EDITION and
-# MANIFEST in the Makefile. Lite alone today; Premium's first release adds
-# 'premium': 'manifest-premium.xml' here, and its entry to the two below. Never dev.
-MANIFESTS = {'lite': 'manifest.xml'}
+# MANIFEST in the Makefile. Premium joined Lite for its first store release (#99).
+# Never dev: the development build has no store listing.
+MANIFESTS = {'lite': 'manifest.xml', 'premium': 'manifest-premium.xml'}
 # Edition to the name its bundle starts with: APP in the Makefile, which names the
 # bundle <app>-<version>.iq.
-APPS = {'lite': 'HeartrateTime'}
-NAMES = {'lite': 'Lite'}
+APPS = {'lite': 'HeartrateTime', 'premium': 'HeartrateTimePremium'}
+NAMES = {'lite': 'Lite', 'premium': 'Premium'}
 CHANGELOG = 'CHANGELOG.md'
 # The store's texts, one directory per edition.
 STORE = 'store'

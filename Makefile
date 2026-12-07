@@ -623,11 +623,13 @@ check-capture:
 	done
 
 # What release.yml checks before it builds anything, run here before the tag exists: the
-# released editions' manifests are not ahead of VERSION, CHANGELOG.md has a dated,
-# non-empty section "## VERSION -- YYYY-MM-DD", and store/<edition>/ has the description
-# and, for an edition whose manifest is at VERSION, its What's New. On success it prints
-# the notes the draft release would get. Pure Python, no SDK. It does not check that the
-# tag would be on main: the workflow does, when there is a tag.
+# released editions' manifests (manifest.xml for Lite, manifest-premium.xml for Premium,
+# #99) are not ahead of VERSION, CHANGELOG.md has a dated, non-empty section
+# "## VERSION -- YYYY-MM-DD", and store/lite/ and store/premium/ each have the description
+# and, for an edition whose manifest is at VERSION, its What's New; an edition whose
+# manifest stays behind needs none, so one edition may move alone. On success it prints
+# the notes the draft release would get, naming both bundles. Pure Python, no SDK. It does
+# not check that the tag would be on main: the workflow does, when there is a tag.
 ## Check that VERSION (x.y.z, no v) can be tagged: the manifests, CHANGELOG.md and the store texts [VERSION]
 check-release:
 	@test -n "$(VERSION)" || { echo "Name the release:  make check-release VERSION=x.y.z"; exit 1; }
