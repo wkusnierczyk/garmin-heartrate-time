@@ -38,8 +38,9 @@ import Toybox.Lang;
 // the measurements page ran out. So what is answered is no longer collected (the storage probes,
 // design/recording.md M2 and M3; the comparison of the two history calls and a walk's memory and
 // iterator figures, check B), what only the page shows is read by the page for the screen shown
-// (DevScreen), the summaries keep only what screen 13 shows of them, and check E's window and the
-// interval histogram exist only while a walk lasts. Every counter keeps its place, so that a
+// (DevScreen), and check E's window and the interval histogram exist only while a walk lasts. Since
+// #95 check A (screen 1) and the summaries' short lines (screen 13) are gone; the log keeps each
+// summary whole. Every counter keeps its place, so that a
 // sideload over an earlier build loads the day's counters.
 class DevStats {
 
@@ -79,16 +80,8 @@ class DevStats {
         COUNTERS
     }
 
-    // Check A, DevKeys.CHECK_A: for each call, CALL_SIZE numbers.
-    enum { CALL_CURRENT, CALL_SENSOR, CALL_MONITOR, CALLS }
-    enum {
-        CALL_CODE,      // the last DevCalls code
-        CALL_VALUE,     // times the call worked and gave a value
-        CALL_NO_VALUE,  // times it worked and gave none
-        CALL_FAILED,    // times it did not work
-        CALL_TIME,      // when it was last made
-        CALL_SIZE
-    }
+    // Check A, the three calls' codes and counts (screen 1), is gone (#95, the memory it took):
+    // answered on 2026-12-04; each summary's code is in its history slot (screens 2 and 3).
 
     // The watchdog step's figures, DevKeys.PROBES. The storage probes that stood before them are
     // gone (#78): a ByteArray of a page stores and reads back, about 18 ms a write and 14 ms a
@@ -103,10 +96,7 @@ class DevStats {
     // Check E's comparison against a wake: a wake this many seconds after a low-power read.
     const WAKE_WITHIN = 10;
     const MAX_WATCHDOG_WALKS = 64;
-    const LINES_KEPT = 8;
-    // What screen 13 shows of a summary, and all that is kept of it: the call, the time, the
-    // samples, the oldest one's age and the invalid ones. The log has the whole line.
-    const LINE_HEAD = 19;
+    // Screen 13, the last summaries in short, is gone (#95): the log has each summary whole.
     // Failing writes one save makes before it leaves the rest for the next: a store that
     // stays full must not make every onEnterSleep() a run of failing writes. The counters
     // are tried whatever happened, so a save makes at most one more.
@@ -118,7 +108,8 @@ class DevStats {
     const STEPS_SUMMARY = 7;
 
     // What has changed since the last save, beyond the counters and the minutes.
-    enum { DIRTY_CALLS = 1, DIRTY_HISTORY = 2, DIRTY_LINES = 4, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32, DIRTY_READS = 64, DIRTY_ALL = 127 }
+    // 1 and 4 were check A's calls and the summaries' lines (#95).
+    enum { DIRTY_HISTORY = 2, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32, DIRTY_READS = 64, DIRTY_ALL = 127 }
 
     // DevStats.match: LowReads' totals, its last pairs, then the comparison against a
     // wake (pairs, the sum of their absolute differences, and the last pair: the low-power
@@ -126,13 +117,12 @@ class DevStats {
     enum { WAKE_N, WAKE_SUM, WAKE_LOW, WAKE_HIGH, WAKE_SECONDS, WAKE_SIZE }
 
     var counters as Array<Number>;
-    var calls as Array<Number>;
     var minutes as MinuteCounts;
     var history as Array<Number>;
-    var lines as Array<String>;
     var match as Array<Number>;
     var starts as Array<Number>;
     var probes as Array<Number>;
+    // The last failure noted, for the fault's line in the log; not stored, not on a screen (#95).
     var error as String = "";
 
     private var _reads as LowReads;
@@ -150,10 +140,8 @@ class DevStats {
 
     function initialize() {
         counters = zeros(COUNTERS);
-        calls = zeros(CALLS * CALL_SIZE);
         minutes = new MinuteCounts();
         history = zeros(Hist.SLOTS * Hist.SIZE);
-        lines = [] as Array<String>;
         _reads = new LowReads();
         match = zeros(matchSize());
         starts = [] as Array<Number>;
@@ -387,9 +375,9 @@ class DevStats {
     // A round of summaries is queued, so the screens fill again at once.
     function reset() as Void {
         var keys = [
-            DevKeys.CHECK_A, DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP, DevKeys.SUMMARY_LINES,
+            DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP,
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
-            DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
+            DevKeys.STARTS, DevKeys.PROBES, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
             DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
@@ -412,10 +400,8 @@ class DevStats {
             counters[STARTS] = 1;
             starts.add(started);
         }
-        calls = zeros(CALLS * CALL_SIZE);
         minutes.clear();
         history = zeros(Hist.SLOTS * Hist.SIZE);
-        lines = [] as Array<String>;
         _reads = new LowReads();
         match = zeros(matchSize());
         probes = zeros(PROBES);
@@ -480,7 +466,6 @@ class DevStats {
     // Public for the tests, which cannot wait a minute.
     function everyMinute(now as Number, low as Boolean) as Void {
         var rate = DevCalls.current();
-        tally(CALL_CURRENT, DevCalls.codeOf(rate), now);
         if (low) {
             lowRead(now, rate);
         }
@@ -506,28 +491,6 @@ class DevStats {
         } else {
             counters[LOW_NULL] += 1;
         }
-    }
-
-    private function tally(call as Number, code as Number, now as Number) as Void {
-        var at = call * CALL_SIZE;
-        // Every call changes a count and its time, the same outcome as the last included:
-        // flagged every time, or a save between two changes of outcome would skip them.
-        _dirty |= DIRTY_CALLS;
-        if (calls[at + CALL_CODE] != code && code == DevCalls.EXCEPTION) {
-            var text = DevCalls.lastError;
-            if (text != null) {
-                error = text;
-            }
-        }
-        calls[at + CALL_CODE] = code;
-        if (code == DevCalls.OK_VALUE) {
-            calls[at + CALL_VALUE] += 1;
-        } else if (code == DevCalls.OK_NO_VALUE) {
-            calls[at + CALL_NO_VALUE] += 1;
-        } else {
-            calls[at + CALL_FAILED] += 1;
-        }
-        calls[at + CALL_TIME] = now;
     }
 
     private function used() as Number {
@@ -662,7 +625,7 @@ class DevStats {
     private function summariseSensor(now as Number) as Void {
         var walk = sensorWalk();
         var code = walkSensor(walk, MAX_WALK, Hist.SENSOR, true);
-        finish(Hist.SENSOR, CALL_SENSOR, walk, code, now, "S");
+        finish(Hist.SENSOR, walk, code, now, "S");
         if (DevCalls.worked(code)) {
             pairReads(walk, now);
         }
@@ -739,7 +702,7 @@ class DevStats {
             note("A", e);
         }
         history[Hist.MONITOR * Hist.SIZE + Hist.MS] = System.getTimer() - started;
-        finish(Hist.MONITOR, CALL_MONITOR, walk, code, now, "A");
+        finish(Hist.MONITOR, walk, code, now, "A");
     }
 
     // SensorHistory.getHeartRateHistory, oldest first, walked into `walk` in this one
@@ -779,20 +742,14 @@ class DevStats {
     }
 
     private function finish(
-        slot as Number, call as Number, walk as HistoryWalk, code as Number, now as Number, tag as String
+        slot as Number, walk as HistoryWalk, code as Number, now as Number, tag as String
     ) as Void {
         var at = slot * Hist.SIZE;
         history[at + Hist.TIME] = now;
         history[at + Hist.CODE] = code;
         walk.into(history, slot);
-        tally(call, code, now);
-        var line = DevText.summaryLine(history, slot, tag);
-        if (lines.size() >= LINES_KEPT) {
-            lines = lines.slice(1, null);
-        }
-        lines.add(DevText.head(line, LINE_HEAD));
-        _dirty |= DIRTY_HISTORY | DIRTY_LINES | DIRTY_CALLS;
-        System.println("HRT " + line);
+        _dirty |= DIRTY_HISTORY;
+        System.println("HRT " + DevText.summaryLine(history, slot, tag));
     }
 
     // ---- Storage ----
@@ -828,15 +785,8 @@ class DevStats {
         write(0, DevKeys.MINUTES_ALL, minutes.all);
         write(0, DevKeys.MINUTES_ASLEEP, minutes.asleep);
         write(0, DevKeys.FACE_BEAT, now);
-        if ((dirty & DIRTY_CALLS) != 0) {
-            write(DIRTY_CALLS, DevKeys.CHECK_A, calls);
-            write(DIRTY_CALLS, DevKeys.ERROR, error);
-        }
         if ((dirty & DIRTY_HISTORY) != 0) {
             write(DIRTY_HISTORY, DevKeys.HISTORY, history);
-        }
-        if ((dirty & DIRTY_LINES) != 0) {
-            write(DIRTY_LINES, DevKeys.SUMMARY_LINES, lines);
         }
         if ((dirty & DIRTY_MATCH) != 0) {
             write(DIRTY_MATCH, DevKeys.MATCH, match);
@@ -912,7 +862,6 @@ class DevStats {
     function load() as Void {
         _loaded = true;
         counters = loadNumbers(DevKeys.COUNTERS, COUNTERS);
-        calls = loadNumbers(DevKeys.CHECK_A, CALLS * CALL_SIZE);
         minutes.all = loadNumbers(DevKeys.MINUTES_ALL, 24);
         minutes.asleep = loadNumbers(DevKeys.MINUTES_ASLEEP, 24);
         minutes.lastHour = counters[LAST_HOUR];
@@ -924,21 +873,6 @@ class DevStats {
         starts = loadNumbers(DevKeys.STARTS, -1);
         if (starts.size() > STARTS_KEPT) {
             starts = [] as Array<Number>;
-        }
-        error = loadString(DevKeys.ERROR);
-        lines = [] as Array<String>;
-        try {
-            var stored = Storage.getValue(DevKeys.SUMMARY_LINES);
-            if (stored instanceof Lang.Array && stored.size() <= LINES_KEPT) {
-                for (var i = 0; i < stored.size(); i++) {
-                    var line = stored[i];
-                    if (line instanceof Lang.String) {
-                        lines.add(DevText.head(line, LINE_HEAD));
-                    }
-                }
-            }
-        } catch (e) {
-            note("get xh", e);
         }
         // The watchdog bracket is written by the step itself, which a trip ends: what is
         // in storage is the truth, not what the probes array last held.
@@ -998,7 +932,6 @@ class DevStats {
     private function note(what as String, e as Lang.Exception) as Void {
         var message = e.getErrorMessage();
         error = what + ": " + ((message != null) ? message : "?");
-        _dirty |= DIRTY_CALLS;
     }
 
     private function fault(e as Lang.Exception) as Void {

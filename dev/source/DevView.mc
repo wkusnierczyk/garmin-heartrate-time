@@ -28,11 +28,8 @@ class DevView extends Face {
             Dev.get().onCoveredUpdate(_asleep, mode);
             return;
         }
-        var started = System.getTimer();
         drawFace(dc);
-        var updateMs = System.getTimer() - started;
-        var minute = Time.now().value() / 60;
-        DevPlot.log(plot(), drawnSettings(), updateMs, minute);
+        // The plot's line per update in the log (DevPlot) is gone (#95, the memory it took).
         DevRec.log();
         var frame = frame();
         if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {

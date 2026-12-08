@@ -10,10 +10,10 @@ import Toybox.Lang;
 (:background)
 module DevKeys {
 
-    const CHECK_A = "xa";       // the face's three heart-rate calls: codes and counts
+    // Gone (#95): xa, check A's calls; xh, screen 13's summaries; xm, screen 1's last error.
+    // A watch that ran an earlier build keeps them in storage, unread.
     const MINUTES_ALL = "xu";   // distinct minutes with an onUpdate, per clock hour
     const MINUTES_ASLEEP = "xl";  // the same between onEnterSleep and onExitSleep
-    const SUMMARY_LINES = "xh"; // the last eight history summaries, as Strings
     const SERVICE_RUNS = "xb";  // the service's last eight runs, RUN_SIZE numbers each
     const COUNTERS = "xc";      // everything counted, as numbers
     const WATCHDOG = "xw";      // check F's bracket: the count being attempted, the last passed
@@ -22,7 +22,6 @@ module DevKeys {
     const MATCH = "xe";         // check E: totals and the last pairs
     const STARTS = "xr";        // when the face last started, newest last
     const PROBES = "xp";        // the watchdog step's figures
-    const ERROR = "xm";         // the face's last error text
     const FACE_BEAT = "xf";     // when the face last stored, for the service to read
     const SERVICE_BEAT = "xg";  // [run number, time] of the service's last run, for the face
     const SERVICE_ERROR = "xk"; // the service's last error text

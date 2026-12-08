@@ -189,7 +189,7 @@ module DevActions {
             stats.reset();
             return DevPages.SAVES;
         }
-        return DevPages.CALLS;
+        return DevPages.SENSOR;
     }
 
 }

@@ -2440,12 +2440,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   Switching to Lite changes what is drawn and offered, not what is kept, so that flipping the switch
   does not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
   Its service runs the recorder first and then measures.
-- **The measurements page**: fifteen screens of plain text. **Up and down, or a swipe, turn the
+- **The measurements page**: thirteen screens of plain text, numbered 2 to 12, 14 and 15 of fifteen
+  (screens 1 and 13 went with #95, for the memory; the plot's line per update in the log, `DevPlot`,
+  went too). **Up and down, or a swipe, turn the
   screens; *select* opens the steps that run only on demand.**
 
   | # | Screen | Shows |
   |--:|---|---|
-  | 1 | Calls | The current value, `SensorHistory` and `ActivityMonitor` in the face: how each call last ended, and how often it gave a value, worked but gave none, or failed. |
+  | 1 | *(gone, #95)* | Check A, answered on 2026-12-04: how each call last ended and how often it gave a value. |
   | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
   | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
   | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
@@ -2454,7 +2456,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
   | 11 | Watchdog | The watchdog bracket. |
   | 12 | Depth, waits | The history's depth read without a walk; the updates the face waited through under the settings, by what decided. |
-  | 13 | Summaries | The last eight summaries, one line each. |
+  | 13 | *(gone, #95)* | The last eight summaries' short lines; the log has each whole. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
 
