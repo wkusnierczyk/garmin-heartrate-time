@@ -13,7 +13,7 @@ Connect IQ store in two editions: the free
 their first store release (see [Installation](#installation)). What changes between releases is in
 [`CHANGELOG.md`](CHANGELOG.md).
 
-![Heartrate Time on five watches: the timeline as a gauge in bars and as a curve, the distribution, always-on, and Premium's timeline in the centre, with the date](store/lite/graphics/HeartrateTimeHero-small.png)
+![Heartrate Time Lite on four watches: the last 24 hours as a gauge round the bezel in bars, the distribution in 10 bpm bands, always-on, and the gauge as a curve](store/lite/graphics/HeartrateTimeHero-small.png)
 
 > **Note**  
 > Heartrate Time is part of a [collection of unconventional Garmin watch faces](https://github.com/wkusnierczyk/garmin-watch-faces), where it is tracked as [`wkusnierczyk/garmin-watch-faces#47`](https://github.com/wkusnierczyk/garmin-watch-faces/issues/47). It has been developed for fun, as a proof of concept, and as a learning experience.
