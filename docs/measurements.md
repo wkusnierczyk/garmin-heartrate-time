@@ -9,39 +9,10 @@ procedure for one day of wear on the epix Pro (Gen 2) 47 mm, and what to read of
 The development build is an app of its own, *Heartrate Time Dev*, with no store listing. Neither the
 page nor the switch below is in the Lite or the Premium build (`make check-store`).
 
-## Sideloaded, or from the store beta
+## Onto the watch
 
-The same build reaches the watch two ways:
-
-- **Sideloaded**, `make sideload`: no settings in the Connect IQ phone app, only on the watch;
-  `make sideload` also creates the device log (*The device log*, below).
-- **From the store beta**, *Heartrate Time Dev (beta)*: `make beta` builds the bundle,
-  `export/HeartrateTimeDev-<version>-beta.iq`, under the beta's own application id. Installed from
-  the store, its settings are expected to show in the phone app too: the Connect IQ app, the watch,
-  *My Watch Faces*, *Heartrate Time Dev*, *Settings* (the menu names vary between versions of the
-  app; confirm at the first install).
-
-**The beta was uploaded on 2026-12-03 and is in store review**, which a beta goes through as a
-release does; until it is approved, sideload. Everything below about the phone is as expected, to be
-confirmed at the first install. The steps: in the Connect IQ developer dashboard, upload the bundle as
-a new app marked as a **beta app**, named *Heartrate Time Dev (beta)*, with a cover. Type a version
-string not used before for that app: the store requires only that, and reads no version from the
-bundle. Our convention is to type exactly `manifest-dev.xml`'s `version`, which `make beta` prints and
-writes beside the bundle (`export/HeartrateTimeDev-<version>-beta.txt`, with the commit), so that
-before each later upload `manifest-dev.xml`'s version is raised first, through a small PR into
-`dev-0.1.0`, and `make beta` is run from that commit. Then, on the phone, in the Connect IQ app signed
-in with the developer account, install *Heartrate Time Dev (beta)* on the watch, and select it as the
-watch face. [The store beta](beta.md) has the details. **Please report
-what the dashboard and the phone app actually show**, so that these steps can be corrected. **Delete
-the beta app when it has served.**
-
-**The two are two apps on the watch**: the beta has its own id, so installing it does not replace a
-sideloaded development build. Both are expected to be listed as *Heartrate Time Dev* among the faces,
-the app's own name (confirm at the first install). Remove the sideloaded one (or leave it unselected)
-so that the face worn is the one meant. **Their measurements are separate**: each app has its own
-storage, so the figures of the one run before do not carry over, and a day of measurements is run on
-one of them throughout. The steps below are the same for both; for the beta, *Install* in step 1 is
-the store install rather than `make sideload`.
+The build reaches the watch by `make sideload`, which also creates the device log (*The device log*,
+below). A sideloaded face has no settings in the Connect IQ phone app, only on the watch.
 
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
@@ -154,11 +125,6 @@ as it is`), so a sideload never empties the log of a day under way. Should it fa
 installed all the same and `make sideload` says so: create the empty file by hand with an MTP client.
 The store editions keep no log, and `make sideload EDITION=lite` or `premium` creates none.
 
-**For the store beta**, the log is not created by anything: an app installed from the store is in
-`GARMIN/Apps` under a name the store gives it, not `HeartrateTimeDev.PRG`, and its log file is
-expected to take that name (`<that name>.TXT`); unverified, not tried with the beta yet. Create it by
-hand, empty, in `GARMIN/Apps/LOGS`.
-
 It holds about 5 KB before it rotates into `.BAK`. Connecting the cable stops the face, so photograph
 the page first.
 
@@ -167,14 +133,12 @@ the page first.
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
 the screens named; when in doubt, photograph all fifteen.
 
-1. **Install and check.** `make sideload` (or install the store beta, above, and create its device
-   log by hand: *The device log*), and select *Heartrate Time Dev* as the watch face. `make sideload`
-   ends by naming the device log it created or found; if it did neither, create the log by hand
-   before the day starts. Note the
-   watch's software version and Connect IQ version (*Settings › System › About*). Open the menu, flip
-   **Edition** to *Premium*, back out: the face says `DEV Premium`. Flip it back. Open the page, run
-   **Reset everything**, note the time, and stay on the page for five seconds: the reset takes a
-   summary at once.
+1. **Install and check.** `make sideload`, and select *Heartrate Time Dev* as the watch face.
+   `make sideload` ends by naming the device log it created or found; if it did neither, create the
+   log by hand before the day starts. Note the watch's software version and Connect IQ version
+   (*Settings › System › About*). Open the menu, flip **Edition** to *Premium*, back out: the face says
+   `DEV Premium`. Flip it back. Open the page, run **Reset everything**, note the time, and stay on the
+   page for five seconds: the reset takes a summary at once.
    Send: a photograph of the face, and of screens 1, 2, 10 (`reg 1` or `reg 2`) and 12.
 2. **Baseline.** Wear it for at least **seven hours** without restarting the watch, with the face
    as the watch face.
@@ -270,8 +234,8 @@ free than the watch):
 
 - Anything about the always-on scene, the fonts or the layout: those are the face's own, and are
   checked with it (`design/DESIGN.md`, section 20, questions 16 to 19).
-- The installation prompt and the store's forms: they need the store beta, not a sideload; they are
-  the owner's to look at on the first beta install (`design/user-data.md`, procedure 1).
+- The installation prompt and the store's forms: they need a store install, not a sideload; they are
+  the owner's to look at on the first store install (`design/user-data.md`, procedure 1).
 - Whether a write can be torn by a power cut (M12), the smallest free memory a write needs (M4), the
   stored size of a value on the file system (M2) and what an uninstall or a store update leaves: each
   needs its own procedure.

@@ -191,11 +191,9 @@ watch connected by USB:
 device log on the watch ([The device log](docs/measurements.md#the-device-log)). A sideloaded face
 has its settings on the watch only.
 
-The development build is the face with a switch between Lite and Premium (*Edition* on the watch,
-*Premium edition* in the phone app) and a page of measurements;
-[`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear with it. Its store
-beta, *Heartrate Time Dev (beta)*, is the developer's own, for seeing the settings in the phone app,
-and was uploaded on 2026-12-03 and is in store review: [The store beta](docs/beta.md).
+The development build is the face with a switch between Lite and Premium (*Edition* on the watch) and a
+page of measurements; [`docs/measurements.md`](docs/measurements.md) is the procedure for a day of wear
+with it.
 
 ## Fonts
 
@@ -248,10 +246,9 @@ make help       # every target and variable
 ```
 
 One source tree builds three apps: Lite, Premium, and the **development build**, the default for
-`make`, which adds a switch between Lite and Premium and a page of measurements, and
-is never in a store build. What the builds need, the editions, the store bundle, CI and the releases
-are in [Development](docs/development.md); the development build's store beta in
-[The store beta](docs/beta.md); the store and README images, the hero, the store covers and the
+`make`, which adds a switch between Lite and Premium and a page of measurements, and is never in a
+store build. What the builds need, the editions, the store bundle, CI and the releases are in
+[Development](docs/development.md); the store and README images, the hero, the store covers and the
 launcher icon in [Graphics](docs/graphics.md).
 
 ## Licence
@@ -271,7 +268,6 @@ Condensed's, by The Saira Project Authors ([The bitmaps' name](docs/fonts.md#the
 * [Fonts](docs/fonts.md): the typeface, its licence, and every font's size on every screen.
 * [Development](docs/development.md): build, editions, the store bundle, the development build, CI,
   devices and releases.
-* [The store beta](docs/beta.md): the development build in the store, and the developer's steps.
 * [Measuring on the watch](docs/measurements.md): the day of wear with the development build.
 * [Considerations and decisions](docs/considerations.md): what was considered, decided and still open.
 * [Design](design/DESIGN.md), with its behavioural reference, the
