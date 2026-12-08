@@ -6,14 +6,13 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time, the current heart rate, and a plot of the heart rate over the last hour, the day, the last 24
 hours or the week.
 
-The face's site: [wkusnierczyk.github.io/garmin-heartrate-time](https://wkusnierczyk.github.io/garmin-heartrate-time/).
+See it on [its site](https://wkusnierczyk.github.io/garmin-heartrate-time/), and get it from the
+Connect IQ store in two editions: the free
+[Lite](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) and the paid
+[Premium](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64), both from 0.1.1 (see
+[Installation](#installation)). What changes between releases is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ![Heartrate Time on five watches: the timeline as a gauge in bars and as a curve, the distribution, always-on, and Premium's timeline in the centre, with the date](store/lite/graphics/HeartrateTimeHero-small.png)
-
-Heartrate Time comes in two editions from 0.1.1, their first store release: the free
-[Lite](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) and the paid
-[Premium](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64), both in the Connect IQ
-store (see [Installation](#installation)). What changes between releases is in [`CHANGELOG.md`](CHANGELOG.md).
 
 > **Note**  
 > Heartrate Time is part of a [collection of unconventional Garmin watch faces](https://github.com/wkusnierczyk/garmin-watch-faces), where it is tracked as [`wkusnierczyk/garmin-watch-faces#47`](https://github.com/wkusnierczyk/garmin-watch-faces/issues/47). It has been developed for fun, as a proof of concept, and as a learning experience.
