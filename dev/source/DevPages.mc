@@ -95,9 +95,10 @@ module DevText {
 // conversions and screen 7's free memory now, so that a test can read every screen and check it.
 module DevPages {
 
+    // Screen 1 is the update times awake since #79 (check A's until #95), and 16 those in always-on.
     enum {
-        SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, DEPTH,
-        SHAPE, RECORDER, STORE,
+        AWAKE_TIMES, SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, DEPTH,
+        SHAPE, RECORDER, STORE, LOW_TIMES,
         COUNT
     }
 
@@ -110,7 +111,8 @@ module DevPages {
         return [Rez.JsonData.DevScreen1, Rez.JsonData.DevScreen2, Rez.JsonData.DevScreen3, Rez.JsonData.DevScreen4,
             Rez.JsonData.DevScreen5, Rez.JsonData.DevScreen6, Rez.JsonData.DevScreen7, Rez.JsonData.DevScreen8,
             Rez.JsonData.DevScreen9, Rez.JsonData.DevScreen10, Rez.JsonData.DevScreen11, Rez.JsonData.DevScreen12,
-            Rez.JsonData.DevScreen13, Rez.JsonData.DevScreen14][page] as ResourceId;
+            Rez.JsonData.DevScreen13, Rez.JsonData.DevScreen14, Rez.JsonData.DevScreen15, Rez.JsonData.DevScreen16][page]
+            as ResourceId;
     }
 
     // What a screen's lines are made of (tools/dev-screens.py, which checks these against its own and
@@ -129,8 +131,9 @@ module DevPages {
     enum { G_POSITIVE, G_EMPTY }
     const GUARD = 98;
 
-    // The screen's title, numbered as tools/dev-screens.py writes it (screen 1 is gone since #95, 13 is
-    // the history's shape since #107, and every screen keeps its number out of 15), then each of its
+    // The screen's title, numbered as tools/dev-screens.py writes it (screen 1 is the update times since
+    // #79, 13 the history's shape since #107, 16 is new with #79, and every screen keeps its number, out
+    // of 16 since #79), then each of its
     // lines that has its figures. No line is longer than about 20 characters with a day's figures: the
     // smallest font is wide on some products (a Venu Sq 2 has room for 22).
     function lines(page as Number, s as DevStats, screen as DevScreen) as Array<String> {

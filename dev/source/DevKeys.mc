@@ -32,6 +32,9 @@ module DevKeys {
     // and the shape of the history at the face's last start or return (HistoryShape), for screen 13.
     const FACE_FILLS = "xy";
     const SHAPE = "xv";
+    // #79: the time per update, the recorder's runs, the rebuilds and the battery (DevPerf), for
+    // screens 1 and 16.
+    const PERF = "xt";
 
     // The service's temporal event: every 2 hours (design/DESIGN.md, R11).
     const SERVICE_PERIOD = 7200;

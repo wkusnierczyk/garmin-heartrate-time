@@ -11,13 +11,30 @@ import Toybox.Lang;
 // the switch took: under everything the face draws, in either layout. The always-on scene
 // is the face's own, untouched. A callback the face gains later is inherited; one the
 // collectors should hear of is overridden here.
+//
+// Each update is timed (#79, DevPerf): all of drawFace, and its parts through the face's own calls,
+// overridden here to time them and do nothing else: the line (drawOps), low / avg / high (drawStats),
+// and the recorder with the plot data (TimedPlot.update); the plot's own time is Plot.lastMs. In
+// always-on the update less the recorder is the scene.
 class DevView extends Face {
 
     // The face keeps its own flag, privately; this is the same one, for the collectors.
     private var _asleep as Boolean = false;
+    // The plot, timed (#79); and this update's parts in milliseconds, -1 for none.
+    private var _timed as TimedPlot? = null;
+    private var _line as Number = -1;
+    private var _stats as Number = -1;
 
     function initialize() {
         Face.initialize();
+        // The face's plot again, on the same source, timed: the face made it with the source its
+        // recorder runs on (Now.plotSource), and has drawn nothing with it yet.
+        var source = Recording.source;
+        if (source != null) {
+            var timed = new TimedPlot(source, new GregorianClock());
+            _plot = timed;
+            _timed = timed;
+        }
     }
 
     function onUpdate(dc as Graphics.Dc) as Void {
@@ -28,11 +45,21 @@ class DevView extends Face {
             Dev.get().onCoveredUpdate(_asleep, mode);
             return;
         }
+        var plot = plot();
+        var drawn = plot.serial;
+        _line = -1;
+        _stats = -1;
+        var started = System.getTimer();
         drawFace(dc);
-        // The plot's line per update in the log (DevPlot) is gone (#95, the memory it took).
+        var total = System.getTimer() - started;
+        var awake = Scene.choose(mode, _asleep) == Scene.WOKEN;
+        var timed = _timed;
+        Dev.get().timed(awake, total, _line, (plot.serial != drawn) ? plot.lastMs : -1,
+            plot.lastAction == Plot.REDRAW || plot.lastAction == Plot.DIRECT, _stats,
+            (timed != null) ? timed.updateMs : 0);
         DevRec.log();
         var frame = frame();
-        if (frame != null && Scene.choose(mode, _asleep) == Scene.WOKEN) {
+        if (frame != null && awake) {
             dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.drawText(frame.cx, DevMenu.faceLabelTop(frame, dc.getFontHeight(Graphics.FONT_XTINY)), Graphics.FONT_XTINY,
                 DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium()),
@@ -40,6 +67,21 @@ class DevView extends Face {
         }
         var source = Recording.source;
         Dev.get().onUpdate(_asleep, mode, source != null && source.walked > RecorderSource.SHARE);
+    }
+
+    // The parts of an update, timed (#79): each calls the face's own and keeps the time it took.
+    function drawOps(dc as Graphics.Dc, ops as Array<LineLayout.Op>, widths as LineLayout.Widths,
+                     fonts as Array<Graphics.FontType>, bpm as Number?) as Void {
+        var started = System.getTimer();
+        Face.drawOps(dc, ops, widths, fonts, bpm);
+        _line = System.getTimer() - started;
+    }
+
+    function drawStats(dc as Graphics.Dc, frame as Layout.Frame, data as PlotData, coloured as Boolean,
+                       mip as Boolean) as Void {
+        var started = System.getTimer();
+        Face.drawStats(dc, frame, data, coloured, mip);
+        _stats = System.getTimer() - started;
     }
 
     // What decided a wait, counted for screen 12.
@@ -72,6 +114,27 @@ class DevView extends Face {
         _asleep = false;
         Face.onExitSleep();
         Dev.get().onExitSleep();
+    }
+
+}
+
+
+// The face's plot, its input timed (#79): the recorder's step and the plot data worked out again
+// (Plot.update), in every scene, the display off included. The drawing is timed by Plot itself
+// (lastMs), as it was for the plot's log line until #95.
+class TimedPlot extends Plot {
+
+    var updateMs as Number = 0;
+
+    function initialize(source as PlotSource, clock as Period.Clock) {
+        Plot.initialize(source, clock);
+    }
+
+    function update(settings as Settings, now as Number, offset as Number) as Boolean {
+        var started = System.getTimer();
+        var heavy = Plot.update(settings, now, offset);
+        updateMs = System.getTimer() - started;
+        return heavy;
     }
 
 }

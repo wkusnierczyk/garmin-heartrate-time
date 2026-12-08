@@ -80,10 +80,12 @@ class App extends Application.AppBase {
         return [ SettingsMenu.build(), new SettingsMenuDelegate() ];
     }
 
+    // The development build's collectors let go of the update times too (#79, DevStats.yieldPerf).
     (:dev :typecheck(disableBackgroundCheck))
     function getSettingsView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] or Null {
         _settings = true;
         Recording.yieldMemory();
+        Dev.get().yieldPerf();
         return [ DevMenu.build(), new DevMenuDelegate() ];
     }
 

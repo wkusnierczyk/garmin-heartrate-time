@@ -94,6 +94,14 @@ class DevStatsTest {
         s.probes[DevStats.WATCHDOG_SAMPLES] = 360;
         s.probes[DevStats.WATCHDOG_TIME] = now;
         s.error = "set xc: Out Of Memory Error, and then some more text";
+        // Screens 1 and 16 (#79): days without a reset, the widest each figure gets: every percentile in
+        // the bucket below the last (191), the largest at 9,999 ms, the sums in thousands of seconds.
+        for (var h = 0; h < DevPerf.HISTS; h++) {
+            var at = h * DevPerf.SIZE;
+            s.perf[at + DevPerf.BUCKETS - 2] = 99999;
+            s.perf[at + DevPerf.MAX] = 9999;
+            s.perf[at + DevPerf.SUM] = 9999000;
+        }
         return s;
     }
 
@@ -179,15 +187,15 @@ class DevStatsTest {
         for (var i = 0; i < modes.size(); i++) {
             c[modes[i]] = i + 1;
         }
-        expect(DevPages.DISPLAY, s, ["5/15 Display", "upd 12345 a 678", "hi 1 lo 2", "off 3 oth 4 no 5", "awake not hi 6",
+        expect(DevPages.DISPLAY, s, ["5/16 Display", "upd 12345 a 678", "hi 1 lo 2", "off 3 oth 4 no 5", "awake not hi 6",
             "sleep 7 @--:--", "wake 8 @--:--", "show 9 @--:--", "hide 10 @--:--"] as Array<String>);
-        expect(DevPages.SENSOR, s, ["2/15 History SH", "not run", "n0 nw0 inv0", "old - new -", "med 0 max 0", "min 0 g0 s0",
+        expect(DevPages.SENSOR, s, ["2/16 History SH", "not run", "n0 nw0 inv0", "old - new -", "med 0 max 0", "min 0 g0 s0",
             "0-0", "0ms @--:--"] as Array<String>);
         s.history[Hist.MONITOR * Hist.SIZE + Hist.TIME] = 100000;
         s.history[Hist.MONITOR * Hist.SIZE + Hist.OLDEST] = 100000 - 359 * 60;
         s.history[Hist.MONITOR * Hist.SIZE + Hist.NEWEST] = 100000 - 52;
         Test.assertEqualMessage(lines(DevPages.MONITOR, s)[3], "old 359m new 52s", "the ages from the summary's time");
-        expect(DevPages.LOW_POWER, s, ["6/15 Low-power HR", "v0 n0 @--:--", "-2 0 d- =0", "-1 0 d- =0", " 0 0 d- =0",
+        expect(DevPages.LOW_POWER, s, ["6/16 Low-power HR", "v0 n0 @--:--", "-2 0 d- =0", "-1 0 d- =0", " 0 0 d- =0",
             "+1 0 d- =0", "wk 0 d- 0/0"] as Array<String>);
         s.match[LowReads.ZERO] = 4;
         s.match[LowReads.ZERO + 1] = 19;
@@ -203,11 +211,11 @@ class DevStatsTest {
         Test.assertMessage(starts[6].find("pg f ") == 0, "the free memory now, last: " + starts[6]);
         var none = new DevScreen(DevPages.SERVICE, s);
         none.numbers = [] as Array<Number>;
-        same(DevPages.lines(DevPages.SERVICE, s, none), ["9/15 Service, last", "no run yet", "reg 0 @--:--"] as Array<String>);
-        expect(DevPages.DEPTH, s, ["12/15 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0",
+        same(DevPages.lines(DevPages.SERVICE, s, none), ["9/16 Service, last", "no run yet", "reg 0 @--:--"] as Array<String>);
+        expect(DevPages.DEPTH, s, ["12/16 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0",
             "wait stale 0"]
             as Array<String>);
-        expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never", "faults 0 @--:--", "no error"]
+        expect(DevPages.PROBES, s, ["11/16 Watchdog", "wd try 0 ok 0 n0", "wd @never", "faults 0 @--:--", "no error"]
             as Array<String>);
         // The faults and the last error, on screen 1 until #95: the error in its first 20 characters.
         s.error = "set xc: Out Of Memory Error";
@@ -223,7 +231,7 @@ class DevStatsTest {
         screen.numbers[DevKeys.RUN_SIZE + DevKeys.RUN_SENSOR_N] = 360;
         screen.numbers[DevKeys.RUN_SIZE + DevKeys.RUN_MONITOR_N] = 359;
         screen.text = "";
-        same(DevPages.lines(DevPages.RUNS, s, screen), ["10/15 Service runs", "reg 0 @--:-- n 0", "seen +0 max 0",
+        same(DevPages.lines(DevPages.RUNS, s, screen), ["10/16 Service runs", "reg 0 @--:-- n 0", "seen +0 max 0",
             "--:-- - 0/0", "--:-- -12 360/359"] as Array<String>);
         screen.text = "prop set: Background";
         Test.assertEqualMessage(DevPages.lines(DevPages.RUNS, s, screen)[5], "prop set: Background", "the service's error");
@@ -235,7 +243,7 @@ class DevStatsTest {
         screen.numbers[DevKeys.RUN_SENSOR_N] = 360;
         screen.numbers[DevKeys.RUN_FACE_AGE] = 132;
         screen.numbers[DevKeys.RUN_MS] = 310;
-        same(DevPages.lines(DevPages.SERVICE, s, screen), ["9/15 Service, last", "#18 @--:-- stage 9", "late +0 ev +0",
+        same(DevPages.lines(DevPages.SERVICE, s, screen), ["9/16 Service, last", "#18 @--:-- stage 9", "late +0 ev +0",
             "cur not run", "SH ok val n360", "AM not run n0", "u 0 f 0", "st 0 pr 0 310ms", "face key +132 old"]
             as Array<String>);
 
@@ -243,7 +251,7 @@ class DevStatsTest {
         screen = new DevScreen(DevPages.STORE, s);
         screen.numbers = [2, 0, 350, 359, 1, DevRec.NONE, 5, DevRec.NONE, -1, 2, 0, 1, 0] as Array<Number>;
         screen.more = [0, Recorder.RAN, 122, 122, 120, 1, 0, 0, 40000, 18, 300] as Array<Number>;
-        same(DevPages.lines(DevPages.STORE, s, screen), ["15/15 Store", "pg 2 " + (2 * Page.SIZE) + "B bad 0",
+        same(DevPages.lines(DevPages.STORE, s, screen), ["15/16 Store", "pg 2 " + (2 * Page.SIZE) + "B bad 0",
             "min 350 359-1m", "k - c 5m", "o - q- w2 d0 v1", "bg --:-- ran 300", "bg rd 122/122 pl 120",
             "bg wr 1 er 0 sk 0", "bg fr 40000 18ms"] as Array<String>);
 
@@ -252,29 +260,47 @@ class DevStatsTest {
         screen.words = [] as Array<String>;
         screen.numbers = [] as Array<Number>;
         screen.more = DevStats.zeros(DevRecService.SIZE);
-        same(DevPages.lines(DevPages.SHAPE, s, screen), ["13/15 Shape, fills", "no shape yet"] as Array<String>);
+        same(DevPages.lines(DevPages.SHAPE, s, screen), ["13/16 Shape, fills", "no shape yet"] as Array<String>);
         screen.words = ["12:00 n30s-", "128v90 ~140", "40v163 -3 31v137", "128v90 -1"] as Array<String>;
         screen.numbers = [0, 12, 75, 36, 0, 1, -1, -1] as Array<Number>;
         screen.more[DevRecService.TIME] = 1;
         screen.more[DevRecService.FILLED] = 3;
         screen.more[DevRecService.CURSOR] = -1;
         screen.more[DevRecService.ERASURE_COUNT] = 5;
-        same(DevPages.lines(DevPages.SHAPE, s, screen), ["13/15 Shape, fills", "12:00 n30s-", "128v90 ~140",
+        same(DevPages.lines(DevPages.SHAPE, s, screen), ["13/16 Shape, fills", "12:00 n30s-", "128v90 ~140",
             "40v163 -3 31v137", "128v90 -1", "F --:-- f1 ---m", "F --:-- f12 75-36m", "B " + DevText.clock(1) + " f3 c-1 t5"]
             as Array<String>);
+
+        // Screens 1 and 16 (#79): nothing timed yet; then a few updates of each kind.
+        s.perf = DevStats.zeros(DevPerf.LENGTH);
+        expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 0 c0 r0", "all 0/0/0 0s", "ln 0/0/0 0s", "cp 0/0/0 0s",
+            "rd 0/0/0 0s", "st 0/0/0 0s"] as Array<String>);
+        Test.assertEqualMessage(lines(DevPages.LOW_TIMES, s)[0], "16/16 Always-on ms", "the last screen");
+        for (var i = 0; i < 19; i++) {
+            s.timed(true, 40 + i, 10, 3, false, -1, 1);
+        }
+        s.timed(true, 400, 11, 130, true, 6, 250);
+        s.timed(false, 9, -1, -1, false, -1, 2);
+        DevPerf.add(s.perf, DevPerf.RUNS, 78);
+        s.counters[DevStats.RESET_TIME] = Time.now().value() - 90 * 60;
+        expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 20 c19 r1", "all 63/63/400 1s", "ln 11/11/11 0s",
+            "cp 3/3/3 0s", "rd 124/124/124 0s", "st 6/6/6 0s"] as Array<String>);
+        expect(DevPages.LOW_TIMES, s, ["16/16 Always-on ms", "n 1 in 90m", "all 9/9/9 0s", "sc 7/7/7 0s",
+            "rc 1/2/250 0s", "run 1 78/78/78"] as Array<String>);
         return true;
     }
 
-    // Screen 1 (check A) is gone (#95), and 13 is the history's shape since #107 (the summaries until
-    // #95): the others keep their numbers out of 15, in order, as the procedure names them.
+    // Screen 1 (check A until #95) is the awake update times and 16 those not awake since #79, 13 is the
+    // history's shape since #107 (the summaries until #95): every screen keeps its number, out of 16
+    // since #79, in order, as the procedure names them.
     (:test)
     static function theScreensKeepTheirNumbers(logger as Test.Logger) as Boolean {
         var s = new DevStats();
-        var want = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as Array<Number>;
-        Test.assertEqualMessage(DevPages.COUNT, want.size(), "fourteen screens");
+        var want = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16] as Array<Number>;
+        Test.assertEqualMessage(DevPages.COUNT, want.size(), "sixteen screens");
         for (var page = 0; page < DevPages.COUNT; page++) {
             var title = lines(page, s)[0];
-            Test.assertMessage(title.find(want[page] + "/15 ") == 0, "screen " + page + " is numbered " + want[page]
+            Test.assertMessage(title.find(want[page] + "/16 ") == 0, "screen " + page + " is numbered " + want[page]
                 + ": " + title);
         }
         return true;

@@ -10,8 +10,9 @@ memory the whole day; on the watch the face ran out of memory opening the page (
 data: one jsonData resource per screen, which the page loads for the screen shown and lets go when it
 is left (DevScreen), and a small interpreter, DevPages.lines.
 
-Each screen is its title, numbered as the page shows it (screen 1 is gone since #95; 13, gone then
-too, is the history's shape since #107; every screen keeps its number), and its lines, all Strings,
+Each screen is its title, numbered as the page shows it (screen 1, gone in #95, is the awake update
+times since #79; 13, gone then too, is the history's shape since #107; 16 is new with #79; every
+screen keeps its number), and its lines, all Strings,
 the fewest bytes the page holds while it is shown. A line is text with its figures between bars,
 `upd |12| a |13|`: a figure is fmt * 100000 + src * 1000 + index, written in a format (F below)
 from a source (S below): the collectors' arrays, what the screen read for itself, or a text. An index from 500 on counts from the end (999 the last). A line
@@ -82,6 +83,10 @@ LowReads = Space(**enums(read('dev/source/LowReads.mc')))
 _service_part, _face_part = read('dev/source/DevRecorder.mc').split('module DevRec {', 1)
 DevRecService = Space(**enums(_service_part))
 DevRec = Space(**enums(_face_part))
+DevPerf = Space(**enums(read('dev/source/DevPerf.mc')))
+# DevPerf's layouts follow on from the histograms by explicit numbers, which must match.
+assert DevPerf.MAX == DevPerf.BUCKETS and DevPerf.LENGTH == DevPerf.HISTS * DevPerf.SIZE
+assert DevPerf.RESET == DevPerf.HISTS * DevPerf.FIGS
 # LowReads' constants that are not enums.
 LowReads.PAIRS = int(re.search(r'const PAIRS = (\d+);', open('dev/source/LowReads.mc').read()).group(1))
 MATCH_WAKE = LowReads.TOTALS + LowReads.PAIRS * LowReads.PAIR_SIZE   # DevStats.matchWake()
@@ -333,14 +338,57 @@ def store():
     ]
 
 
-# Each screen with the number it has always had: screen 1 (the calls, check A) is gone (#95, the
-# memory it took), and the others keep their numbers out of 15, which the procedure and the notes of
-# the days of measurements use. Screen 13 (the summaries, gone in #95; the log keeps them whole) is
-# the history's shape and the runs that filled since #107.
-NUMBERED = 15
-SCREENS = [(2, history('History SH', 'SENSOR')), (3, history('History AM', 'MONITOR')), (4, minutes()),
+def times(label, hist):
+    """One part of an update (#79): median / 95th percentile / largest, in ms, and its seconds in all."""
+    at = getattr(DevPerf, hist) * DevPerf.FIGS
+
+    def f(field):
+        return fig('NUM', 'NUMBERS', at + getattr(DevPerf, field))
+    return [label, f('P50'), '/', f('P95'), '/', f('TOP'), ' ', f('SECONDS'), 's']
+
+
+def counted(hist):
+    return fig('NUM', 'NUMBERS', getattr(DevPerf, hist) * DevPerf.FIGS + DevPerf.N)
+
+
+def awake_times():
+    """The awake updates since the reset (#79): how many, how many copied the plot and how many drew it
+    again; then the whole update and each part."""
+    return 'Awake ms', [
+        ['n ', counted('AWAKE'), ' c', counted('COPY'), ' r', counted('REDRAW')],
+        times('all ', 'AWAKE'),
+        times('ln ', 'LINE'),
+        times('cp ', 'COPY'),
+        times('rd ', 'REDRAW'),
+        times('st ', 'STATS'),
+    ]
+
+
+def low_times():
+    """The updates not awake since the reset, and the minutes since it (#79); the whole update and the
+    scene (the update less the recorder); the recorder in every update, awake or not; the face's
+    recorder's runs."""
+    runs = DevPerf.RUNS * DevPerf.FIGS
+    return 'Always-on ms', [
+        ['n ', counted('LOW'), ' in ', fig('MIN_AGO', 'NUMBERS', DevPerf.RESET), fig('NUM', 'NUMBERS', DevPerf.NOW)],
+        times('all ', 'LOW'),
+        times('sc ', 'SCENE'),
+        times('rc ', 'REC'),
+        ['run ', counted('RUNS'), ' ', fig('NUM', 'NUMBERS', runs + DevPerf.P50), '/',
+         fig('NUM', 'NUMBERS', runs + DevPerf.P95), '/', fig('NUM', 'NUMBERS', runs + DevPerf.TOP)],
+    ]
+
+
+# Each screen with the number it has always had, which the procedure and the notes of the days of
+# measurements use: screen 1 (the calls, check A) went in #95 (the memory it took) and is the awake
+# update times since #79; screen 13 (the summaries, gone in #95; the log keeps them whole) is the
+# history's shape and the runs that filled since #107; 16 is new with #79, and the page counts out of
+# 16 since.
+NUMBERED = 16
+SCREENS = [(1, awake_times()), (2, history('History SH', 'SENSOR')), (3, history('History AM', 'MONITOR')), (4, minutes()),
            (5, display()), (6, low_power()), (7, starts()), (8, saves()), (9, service()), (10, runs()),
-           (11, watchdog()), (12, depth()), (13, shape()), (14, recorder()), (15, store())]
+           (11, watchdog()), (12, depth()), (13, shape()), (14, recorder()), (15, store()),
+           (16, low_times())]
 
 
 def readable(line):
@@ -392,7 +440,7 @@ def check_pages():
                     if x.strip()] if decl else []
         if declared != want:
             bad.append('DevPages declares %s, this writes %s' % (declared, want))
-    pages = re.search(r'enum\s*\{\s*(SENSOR,.*?),\s*COUNT\s*\}', src, re.S)
+    pages = re.search(r'enum\s*\{\s*(AWAKE_TIMES,.*?),\s*COUNT\s*\}', src, re.S)
     if pages is None or len(SCREENS) != len(re.findall(r'[A-Z_]+', pages.group(1))):
         bad.append('DevPages has another number of screens than the %d written here' % len(SCREENS))
     return bad

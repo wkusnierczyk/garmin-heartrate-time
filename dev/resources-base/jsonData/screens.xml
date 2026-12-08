@@ -2,6 +2,16 @@
      page's screens, one jsonData resource each, loaded for the screen shown (DevScreen). -->
 <resources>
 
+    <!-- 1 Awake ms
+         n {NUM NUMBERS[0]} c{NUM NUMBERS[10]} r{NUM NUMBERS[15]}
+         all {NUM NUMBERS[1]}/{NUM NUMBERS[2]}/{NUM NUMBERS[3]} {NUM NUMBERS[4]}s
+         ln {NUM NUMBERS[6]}/{NUM NUMBERS[7]}/{NUM NUMBERS[8]} {NUM NUMBERS[9]}s
+         cp {NUM NUMBERS[11]}/{NUM NUMBERS[12]}/{NUM NUMBERS[13]} {NUM NUMBERS[14]}s
+         rd {NUM NUMBERS[16]}/{NUM NUMBERS[17]}/{NUM NUMBERS[18]} {NUM NUMBERS[19]}s
+         st {NUM NUMBERS[21]}/{NUM NUMBERS[22]}/{NUM NUMBERS[23]} {NUM NUMBERS[24]}s
+    -->
+    <jsonData id="DevScreen1">["1/16 Awake ms","n |7000| c|7010| r|7015|","all |7001|/|7002|/|7003| |7004|s","ln |7006|/|7007|/|7008| |7009|s","cp |7011|/|7012|/|7013| |7014|s","rd |7016|/|7017|/|7018| |7019|s","st |7021|/|7022|/|7023| |7024|s"]</jsonData>
+
     <!-- 2 History SH
          {CODE HISTORY[1]}
          n{NUM HISTORY[2]} nw{NUM HISTORY[3]} inv{NUM HISTORY[4]}
@@ -11,7 +21,7 @@
          {NUM HISTORY[14]}-{NUM HISTORY[15]}
          {NUM HISTORY[17]}ms @{CLOCK HISTORY[0]}
     -->
-    <jsonData id="DevScreen1">["2/15 History SH","|301001|","n|1002| nw|1003| inv|1004|","old |501005||1000| new |601006||1000|","med |1007| max |1008|","min |1010| g|1011| s|1012|","|1014|-|1015|","|1017|ms @|101000|"]</jsonData>
+    <jsonData id="DevScreen2">["2/16 History SH","|301001|","n|1002| nw|1003| inv|1004|","old |501005||1000| new |601006||1000|","med |1007| max |1008|","min |1010| g|1011| s|1012|","|1014|-|1015|","|1017|ms @|101000|"]</jsonData>
 
     <!-- 3 History AM
          {CODE HISTORY[19]}
@@ -22,7 +32,7 @@
          {NUM HISTORY[32]}-{NUM HISTORY[33]}
          {NUM HISTORY[35]}ms @{CLOCK HISTORY[18]}
     -->
-    <jsonData id="DevScreen2">["3/15 History AM","|301019|","n|1020| nw|1021| inv|1022|","old |501023||1018| new |601024||1018|","med |1025| max |1026|","min |1028| g|1029| s|1030|","|1032|-|1033|","|1035|ms @|101018|"]</jsonData>
+    <jsonData id="DevScreen3">["3/16 History AM","|301019|","n|1020| nw|1021| inv|1022|","old |501023||1018| new |601024||1018|","med |1025| max |1026|","min |1028| g|1029| s|1030|","|1032|-|1033|","|1035|ms @|101018|"]</jsonData>
 
     <!-- 4 Minutes/hour
          00 {NUM ALL[0]}/{NUM ASLEEP[0]} {NUM ALL[1]}/{NUM ASLEEP[1]} {NUM ALL[2]}/{NUM ASLEEP[2]}
@@ -34,7 +44,7 @@
          18 {NUM ALL[18]}/{NUM ASLEEP[18]} {NUM ALL[19]}/{NUM ASLEEP[19]} {NUM ALL[20]}/{NUM ASLEEP[20]}
          21 {NUM ALL[21]}/{NUM ASLEEP[21]} {NUM ALL[22]}/{NUM ASLEEP[22]} {NUM ALL[23]}/{NUM ASLEEP[23]}
     -->
-    <jsonData id="DevScreen3">["4/15 Minutes/hour","00 |4000|/|5000| |4001|/|5001| |4002|/|5002|","03 |4003|/|5003| |4004|/|5004| |4005|/|5005|","06 |4006|/|5006| |4007|/|5007| |4008|/|5008|","09 |4009|/|5009| |4010|/|5010| |4011|/|5011|","12 |4012|/|5012| |4013|/|5013| |4014|/|5014|","15 |4015|/|5015| |4016|/|5016| |4017|/|5017|","18 |4018|/|5018| |4019|/|5019| |4020|/|5020|","21 |4021|/|5021| |4022|/|5022| |4023|/|5023|"]</jsonData>
+    <jsonData id="DevScreen4">["4/16 Minutes/hour","00 |4000|/|5000| |4001|/|5001| |4002|/|5002|","03 |4003|/|5003| |4004|/|5004| |4005|/|5005|","06 |4006|/|5006| |4007|/|5007| |4008|/|5008|","09 |4009|/|5009| |4010|/|5010| |4011|/|5011|","12 |4012|/|5012| |4013|/|5013| |4014|/|5014|","15 |4015|/|5015| |4016|/|5016| |4017|/|5017|","18 |4018|/|5018| |4019|/|5019| |4020|/|5020|","21 |4021|/|5021| |4022|/|5022| |4023|/|5023|"]</jsonData>
 
     <!-- 5 Display
          upd {NUM COUNTERS[12]} a {NUM COUNTERS[13]}
@@ -46,7 +56,7 @@
          show {NUM COUNTERS[4]} @{CLOCK COUNTERS[5]}
          hide {NUM COUNTERS[6]} @{CLOCK COUNTERS[7]}
     -->
-    <jsonData id="DevScreen4">["5/15 Display","upd |12| a |13|","hi |14| lo |15|","off |16| oth |17| no |18|","awake not hi |19|","sleep |8| @|100009|","wake |10| @|100011|","show |4| @|100005|","hide |6| @|100007|"]</jsonData>
+    <jsonData id="DevScreen5">["5/16 Display","upd |12| a |13|","hi |14| lo |15|","off |16| oth |17| no |18|","awake not hi |19|","sleep |8| @|100009|","wake |10| @|100011|","show |4| @|100005|","hide |6| @|100007|"]</jsonData>
 
     <!-- 6 Low-power HR
          v{NUM COUNTERS[37]} n{NUM COUNTERS[38]} @{CLOCK MATCH[40]}
@@ -58,7 +68,7 @@
          [G_POSITIVE {NUM MATCH[14]}] {NUM MATCH[15]} {NUM MATCH[16]}/{NUM MATCH[17]}/{NUM MATCH[18]}/{NUM MATCH[19]}
          [G_POSITIVE {NUM MATCH[21]}] {NUM MATCH[22]} {NUM MATCH[23]}/{NUM MATCH[24]}/{NUM MATCH[25]}/{NUM MATCH[26]}
     -->
-    <jsonData id="DevScreen5">["6/15 Low-power HR","v|37| n|38| @|102040|","-2 |2000| d|702001||2000| =|2002|","-1 |2003| d|702004||2003| =|2005|"," 0 |2006| d|702007||2006| =|2008|","+1 |2009| d|702010||2009| =|2011|","wk |2035| d|702036||2035| |2037|/|2038|","|9802014||2015| |2016|/|2017|/|2018|/|2019|","|9802021||2022| |2023|/|2024|/|2025|/|2026|"]</jsonData>
+    <jsonData id="DevScreen6">["6/16 Low-power HR","v|37| n|38| @|102040|","-2 |2000| d|702001||2000| =|2002|","-1 |2003| d|702004||2003| =|2005|"," 0 |2006| d|702007||2006| =|2008|","+1 |2009| d|702010||2009| =|2011|","wk |2035| d|702036||2035| |2037|/|2038|","|9802014||2015| |2016|/|2017|/|2018|/|2019|","|9802021||2022| |2023|/|2024|/|2025|/|2026|"]</jsonData>
 
     <!-- 7 Starts, mem
          start {NUM COUNTERS[1]} stop {NUM COUNTERS[2]}
@@ -70,7 +80,7 @@
          total {NUM COUNTERS[30]} @{CLOCK COUNTERS[33]}
          pg f {FREE COUNTERS[0]}
     -->
-    <jsonData id="DevScreen6">["7/15 Starts, mem","start |1| stop |2|","stop |200003|","start |206998|","start |206999|","u |28| mx |31|","f |29| mn |32|","total |30| @|100033|","pg f |1400000|"]</jsonData>
+    <jsonData id="DevScreen7">["7/16 Starts, mem","start |1| stop |2|","stop |200003|","start |206998|","start |206999|","u |28| mx |31|","f |29| mn |32|","total |30| @|100033|","pg f |1400000|"]</jsonData>
 
     <!-- 8 Saves
          saves {NUM COUNTERS[20]} fail {NUM COUNTERS[22]}
@@ -82,7 +92,7 @@
          bg data {NUM COUNTERS[41]} @{CLOCK COUNTERS[42]}
          reset {STAMP COUNTERS[0]}
     -->
-    <jsonData id="DevScreen7">["8/15 Saves","saves |20| fail |22|","took |23|ms max |24|","last |200021|","bad |25| skip |27|","bad @|200026|","changed |39| @|100040|","bg data |41| @|100042|","reset |200000|"]</jsonData>
+    <jsonData id="DevScreen8">["8/16 Saves","saves |20| fail |22|","took |23|ms max |24|","last |200021|","bad |25| skip |27|","bad @|200026|","changed |39| @|100040|","bg data |41| @|100042|","reset |200000|"]</jsonData>
 
     <!-- 9 Service, last
          [G_EMPTY {NUM NUMBERS[0]}] no run yet
@@ -96,7 +106,7 @@
          st {NUM NUMBERS[-4]} pr {NUM NUMBERS[-2]} {NUM NUMBERS[-1]}ms
          face key {LATE NUMBERS[-3]} old
     -->
-    <jsonData id="DevScreen8">["9/15 Service, last","|9907000|no run yet","|9907000|reg |47| @|100048|","#|7983| @|107984| stage |7985|","late |1107986| ev |1107987|","cur |307988|","SH |307989| n|7990|","AM |307991| n|7992|","u |7993| f |7994|","st |7996| pr |7998| |7999|ms","face key |1107997| old"]</jsonData>
+    <jsonData id="DevScreen9">["9/16 Service, last","|9907000|no run yet","|9907000|reg |47| @|100048|","#|7983| @|107984| stage |7985|","late |1107986| ev |1107987|","cur |307988|","SH |307989| n|7990|","AM |307991| n|7992|","u |7993| f |7994|","st |7996| pr |7998| |7999|ms","face key |1107997| old"]</jsonData>
 
     <!-- 10 Service runs
          reg {NUM COUNTERS[47]} @{CLOCK COUNTERS[48]} n {NUM COUNTERS[44]}
@@ -108,7 +118,7 @@
          {CLOCK NUMBERS[-16]} {LATE NUMBERS[-14]} {NUM NUMBERS[-10]}/{NUM NUMBERS[-8]}
          {TEXT SCREEN_TEXT[0]}
     -->
-    <jsonData id="DevScreen9">["10/15 Service runs","reg |47| @|100048| n |44|","seen |1100045| max |46|","|107916| |1107918| |7922|/|7924|","|107933| |1107935| |7939|/|7941|","|107950| |1107952| |7956|/|7958|","|107967| |1107969| |7973|/|7975|","|107984| |1107986| |7990|/|7992|","|1209000|"]</jsonData>
+    <jsonData id="DevScreen10">["10/16 Service runs","reg |47| @|100048| n |44|","seen |1100045| max |46|","|107916| |1107918| |7922|/|7924|","|107933| |1107935| |7939|/|7941|","|107950| |1107952| |7956|/|7958|","|107967| |1107969| |7973|/|7975|","|107984| |1107986| |7990|/|7992|","|1209000|"]</jsonData>
 
     <!-- 11 Watchdog
          wd try {NUM PROBES[0]} ok {NUM PROBES[1]} n{NUM PROBES[2]}
@@ -117,7 +127,7 @@
          {TEXT ERROR[0]}
          [G_EMPTY {TEXT ERROR[0]}] no error
     -->
-    <jsonData id="DevScreen10">["11/15 Watchdog","wd try |3000| ok |3001| n|3002|","wd @|203003|","faults |57| @|100058|","|1210000|","|9910000|no error"]</jsonData>
+    <jsonData id="DevScreen11">["11/16 Watchdog","wd try |3000| ok |3001| n|3002|","wd @|203003|","faults |57| @|100058|","|1210000|","|9910000|no error"]</jsonData>
 
     <!-- 12 Depth, waits
          dep {CODE COUNTERS[52]} @{CLOCK COUNTERS[56]}
@@ -126,7 +136,7 @@
          wait h{NUM COUNTERS[49]} v{NUM COUNTERS[50]}
          wait stale {NUM COUNTERS[51]}
     -->
-    <jsonData id="DevScreen11">["12/15 Depth, waits","dep |300052| @|100056|","old |500053||56| new |600054||56|","m |400055|","wait h|49| v|50|","wait stale |51|"]</jsonData>
+    <jsonData id="DevScreen12">["12/16 Depth, waits","dep |300052| @|100056|","old |500053||56| new |600054||56|","m |400055|","wait h|49| v|50|","wait stale |51|"]</jsonData>
 
     <!-- 13 Shape, fills
          [G_EMPTY {TEXT WORDS[0]}] no shape yet
@@ -139,7 +149,7 @@
          F {CLOCK NUMBERS[-12]} f{NUM NUMBERS[-11]} {FLAG NUMBERS[-10]}-{FLAG NUMBERS[-9]}m
          [G_POSITIVE {NUM MORE[0]}] B {CLOCK MORE[0]} f{NUM MORE[11]} c{LATE MORE[12]} t{FLAG MORE[13]}
     -->
-    <jsonData id="DevScreen12">["13/15 Shape, fills","|9911000|no shape yet","|1211000|","|1211001|","|1211002|","|1211003|","F |107996| f|7997| |1007998|-|1007999|m","F |107992| f|7993| |1007994|-|1007995|m","F |107988| f|7989| |1007990|-|1007991|m","|9808000|B |108000| f|8011| c|1108012| t|1008013|"]</jsonData>
+    <jsonData id="DevScreen13">["13/16 Shape, fills","|9911000|no shape yet","|1211000|","|1211001|","|1211002|","|1211003|","F |107996| f|7997| |1007998|-|1007999|m","F |107992| f|7993| |1007994|-|1007995|m","F |107988| f|7989| |1007990|-|1007991|m","|9808000|B |108000| f|8011| c|1108012| t|1008013|"]</jsonData>
 
     <!-- 14 Recorder
          run {NUM NUMBERS[0]} @{CLOCK NUMBERS[2]} g{NUM NUMBERS[1]}
@@ -151,7 +161,7 @@
          sk {NUM NUMBERS[16]} er {NUM NUMBERS[21]} sw {NUM NUMBERS[22]}
          rb {NUM NUMBERS[17]} u{NUM NUMBERS[18]} {NUM NUMBERS[19]}/{NUM NUMBERS[20]}ms
     -->
-    <jsonData id="DevScreen13">["14/15 Recorder","run |7000| @|107002| g|7001|","|807004| |7003|ms lag |7009|","rd |7005|/|7006| pl |7007|","mx |7008| t |7010| f |7023|","wr |7011| |7012|ms mx |7013|","fr |7014| mn |7015|","sk |7016| er |7021| sw |7022|","rb |7017| u|7018| |7019|/|7020|ms"]</jsonData>
+    <jsonData id="DevScreen14">["14/16 Recorder","run |7000| @|107002| g|7001|","|807004| |7003|ms lag |7009|","rd |7005|/|7006| pl |7007|","mx |7008| t |7010| f |7023|","wr |7011| |7012|ms mx |7013|","fr |7014| mn |7015|","sk |7016| er |7021| sw |7022|","rb |7017| u|7018| |7019|/|7020|ms"]</jsonData>
 
     <!-- 15 Store
          pg {NUM NUMBERS[0]} {PAGE_BYTES NUMBERS[0]}B bad {NUM NUMBERS[1]}
@@ -163,6 +173,15 @@
          bg wr {NUM MORE[5]} er {NUM MORE[6]} sk {NUM MORE[7]}
          bg fr {NUM MORE[8]} {NUM MORE[9]}ms
     -->
-    <jsonData id="DevScreen14">["15/15 Store","pg |7000| |1307000|B bad |7001|","min |7002| |1007003|-|1007004|m","k |907005| c |907006|","o |907007| q|1007008| w|1007009| d|1007010| v|1007011|","bg |108000| |808001| |8010|","bg rd |8002|/|8003| pl |8004|","bg wr |8005| er |8006| sk |8007|","bg fr |8008| |8009|ms"]</jsonData>
+    <jsonData id="DevScreen15">["15/16 Store","pg |7000| |1307000|B bad |7001|","min |7002| |1007003|-|1007004|m","k |907005| c |907006|","o |907007| q|1007008| w|1007009| d|1007010| v|1007011|","bg |108000| |808001| |8010|","bg rd |8002|/|8003| pl |8004|","bg wr |8005| er |8006| sk |8007|","bg fr |8008| |8009|ms"]</jsonData>
+
+    <!-- 16 Always-on ms
+         n {NUM NUMBERS[25]} in {MIN_AGO NUMBERS[45]}{NUM NUMBERS[46]}
+         all {NUM NUMBERS[26]}/{NUM NUMBERS[27]}/{NUM NUMBERS[28]} {NUM NUMBERS[29]}s
+         sc {NUM NUMBERS[31]}/{NUM NUMBERS[32]}/{NUM NUMBERS[33]} {NUM NUMBERS[34]}s
+         rc {NUM NUMBERS[36]}/{NUM NUMBERS[37]}/{NUM NUMBERS[38]} {NUM NUMBERS[39]}s
+         run {NUM NUMBERS[40]} {NUM NUMBERS[41]}/{NUM NUMBERS[42]}/{NUM NUMBERS[43]}
+    -->
+    <jsonData id="DevScreen16">["16/16 Always-on ms","n |7025| in |507045||7046|","all |7026|/|7027|/|7028| |7029|s","sc |7031|/|7032|/|7033| |7034|s","rc |7036|/|7037|/|7038| |7039|s","run |7040| |7041|/|7042|/|7043|"]</jsonData>
 
 </resources>

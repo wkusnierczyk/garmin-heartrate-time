@@ -114,9 +114,10 @@ class DevStats {
 
     // What has changed since the last save, beyond the counters and the minutes.
     // 1 was check A's calls with the error text, now the error text alone; 4 was the summaries'
-    // lines (#95), and is free.
-    enum { DIRTY_ERROR = 1, DIRTY_HISTORY = 2, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32, DIRTY_READS = 64,
-        DIRTY_ALL = 123 }
+    // lines (#95), and is the update times since #79 (DIRTY_PERF): they change at every update, so they
+    // are stored with the half-hourly round, at onHide() and at onStop(), not at every onEnterSleep().
+    enum { DIRTY_ERROR = 1, DIRTY_HISTORY = 2, DIRTY_PERF = 4, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32,
+        DIRTY_READS = 64, DIRTY_ALL = 127 }
 
     // DevStats.match: LowReads' totals, its last pairs, then the comparison against a
     // wake (pairs, the sum of their absolute differences, and the last pair: the low-power
@@ -129,6 +130,10 @@ class DevStats {
     var match as Array<Number>;
     var starts as Array<Number>;
     var probes as Array<Number>;
+    // The time per update and the recorder's runs (#79, DevPerf); empty while let go under the settings.
+    var perf as Array<Number>;
+    // The update times go to the log at the next update that is not the recorder's rescan (#79).
+    private var _perfLog as Boolean = false;
     // The last failure noted, shown on screen 11 with the faults (since #95; screen 1 until then)
     // and stored under DevKeys.ERROR.
     var error as String = "";
@@ -156,6 +161,7 @@ class DevStats {
         match = zeros(matchSize());
         starts = [] as Array<Number>;
         probes = zeros(PROBES);
+        perf = zeros(DevPerf.LENGTH);
     }
 
     function matchPairs() as Number {
@@ -239,9 +245,49 @@ class DevStats {
         update(asleep, mode, false);
     }
 
+    // Under the settings (#79): the update times are stored and let go before the menu is made, so that
+    // the menu, the About and licence pages and the measurements page have their 0.8 KB; the face reads
+    // them back at its next update (timed). Kept when there is too little memory to store them.
+    function yieldPerf() as Void {
+        if (perf.size() > 0 && System.getSystemStats().freeMemory >= StorageStore.MIN_FREE && put(DevKeys.PERF, perf)) {
+            perf = [] as Array<Number>;
+        }
+    }
+
     // A wait of the face, by what decided it (Face.waited).
     function waited(reason as Number) as Void {
         counters[WAIT_HIDDEN + reason] += 1;
+    }
+
+    // The time one update of the face took (#79), from DevView: all of it, and its parts, each -1 when
+    // the update had none: the line, the plot with low / avg / high in it, whether that was a redraw, low
+    // / avg / high, and the recorder with the plot data. Not awake, the update less the recorder is the
+    // always-on scene.
+    function timed(awake as Boolean, total as Number, line as Number, plot as Number, redraw as Boolean, stats as Number,
+                   rec as Number) as Void {
+        try {
+            if (perf.size() == 0) {
+                // Back from under the settings (yieldPerf).
+                perf = loadNumbers(DevKeys.PERF, DevPerf.LENGTH);
+            }
+            var p = perf;
+            DevPerf.add(p, awake ? DevPerf.AWAKE : DevPerf.LOW, total);
+            DevPerf.add(p, DevPerf.REC, rec);
+            if (!awake) {
+                DevPerf.add(p, DevPerf.SCENE, total - rec);
+            }
+            if (line >= 0) {
+                DevPerf.add(p, DevPerf.LINE, line);
+            }
+            if (stats >= 0) {
+                DevPerf.add(p, DevPerf.STATS, stats);
+            }
+            if (plot >= 0) {
+                DevPerf.add(p, redraw ? DevPerf.REDRAW : DevPerf.COPY, (stats > 0) ? plot - stats : plot);
+            }
+        } catch (e) {
+            fault(e);
+        }
     }
 
     private function update(asleep as Boolean, mode as System.DisplayMode or Null, steps as Boolean) as Void {
@@ -279,6 +325,10 @@ class DevStats {
             }
             if (steps && _pending != 0) {
                 step(now);
+            } else if (steps && _perfLog) {
+                // Screens 1 and 16's figures, every two hours, in DevPerf.figures' order (about 290 bytes).
+                _perfLog = false;
+                System.println("HRT P " + DevPerf.figures(perf, now, counters[RESET_TIME]));
             }
         } catch (e) {
             fault(e);
@@ -309,6 +359,7 @@ class DevStats {
         var now = Time.now().value();
         counters[HIDES] += 1;
         counters[HIDE_TIME] = now;
+        _dirty |= DIRTY_PERF;
         save(now);
     }
 
@@ -358,6 +409,7 @@ class DevStats {
         var now = Time.now().value();
         counters[STOPS] += 1;
         counters[STOP_TIME] = now;
+        _dirty |= DIRTY_PERF;
         save(now);
         System.println("HRT stop #" + counters[STOPS] + " updates=" + counters[UPDATES]);
     }
@@ -399,7 +451,8 @@ class DevStats {
             DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP,
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
             DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
-            DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE
+            DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE,
+            DevKeys.PERF
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             try {
@@ -426,6 +479,7 @@ class DevStats {
         _reads = new LowReads();
         match = zeros(matchSize());
         probes = zeros(PROBES);
+        perf = zeros(DevPerf.LENGTH);
         error = "";
         _lowTime = 0;
         _wokeAt = 0;
@@ -498,6 +552,9 @@ class DevStats {
         if (halfHour != _halfHour) {
             _halfHour = halfHour;
             _pending |= STEPS_SUMMARY;
+            // The update times are stored with the round, and logged every two hours (#79).
+            _dirty |= DIRTY_PERF;
+            _perfLog = halfHour % 4 == 0;
         }
     }
 
@@ -854,6 +911,10 @@ class DevStats {
         if ((dirty & DIRTY_PROBES) != 0) {
             write(DIRTY_PROBES, DevKeys.PROBES, probes);
         }
+        // Let go under the settings (yieldPerf), they are in storage already.
+        if ((dirty & DIRTY_PERF) != 0 && perf.size() > 0) {
+            write(DIRTY_PERF, DevKeys.PERF, perf);
+        }
         if ((dirty & DIRTY_READS) != 0) {
             // The waiting reads, as time and value in turn.
             var waitingReads = [] as Array<Number>;
@@ -927,6 +988,7 @@ class DevStats {
         history = loadNumbers(DevKeys.HISTORY, Hist.SLOTS * Hist.SIZE);
         match = loadNumbers(DevKeys.MATCH, matchSize());
         probes = loadNumbers(DevKeys.PROBES, PROBES);
+        perf = loadNumbers(DevKeys.PERF, DevPerf.LENGTH);
         starts = loadNumbers(DevKeys.STARTS, -1);
         if (starts.size() > STARTS_KEPT) {
             starts = [] as Array<Number>;

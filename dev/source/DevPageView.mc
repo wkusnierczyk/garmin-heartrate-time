@@ -70,6 +70,7 @@ class DevPageView extends WatchUi.View {
 // What one screen of the page reads for itself, and holds only while it is shown: its lines as
 // written by tools/dev-screens.py (a jsonData resource; DevPages.lines lays them out), the service's
 // runs and its last error (screens 9 and 10), the history's shape and the runs that filled (13, #107),
+// the update times and the recorder's runs (1 and 16, #79),
 // the face's recorder's figures (14, read again at each update), what the store holds (15, read a
 // slot an update: reading every byte of 29 pages in one call is too near the watchdog, review of PR
 // #74, finding 8) and the service's recorder run (13 and 15).
@@ -107,6 +108,13 @@ class DevScreen {
             }
             numbers = stats.loadNumbers(DevKeys.FACE_FILLS, -DevRec.FILL);
             more = stats.loadNumbers(DevKeys.RECORDER_SERVICE, DevRecService.SIZE);
+        } else if (page == DevPages.AWAKE_TIMES || page == DevPages.LOW_TIMES) {
+            // Read from storage while the face has let them go (DevStats.yieldPerf).
+            var perf = stats.perf;
+            if (perf.size() == 0) {
+                perf = stats.loadNumbers(DevKeys.PERF, DevPerf.LENGTH);
+            }
+            numbers = DevPerf.figures(perf, Time.now().value(), stats.counters[DevStats.RESET_TIME]);
         } else if (page == DevPages.RECORDER) {
             numbers = DevRec.face();
         } else if (page == DevPages.STORE) {

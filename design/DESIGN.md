@@ -2479,14 +2479,15 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   Switching to Lite changes what is drawn and offered, not what is kept, so that flipping the switch
   does not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
   Its service runs the recorder first and then measures.
-- **The measurements page**: fourteen screens of plain text, numbered 2 to 15 of fifteen
+- **The measurements page**: sixteen screens of plain text, numbered 1 to 16 of sixteen
   (screen 1 went with #95, for the memory, as did the summaries' screen 13 and the plot's line per
-  update in the log, `DevPlot`; 13 is the history's shape since #107). **Up and down, or a swipe, turn the
-  screens; *select* opens the steps that run only on demand.**
+  update in the log, `DevPlot`; 13 is the history's shape since #107; 1 is the awake update times and
+  16 is new since #79). **Up and down, or a swipe, turn the screens; *select* opens the steps that run
+  only on demand.**
 
   | # | Screen | Shows |
   |--:|---|---|
-  | 1 | *(gone, #95)* | Check A, answered on 2026-12-04: how each call last ended and how often it gave a value. Its faults and error lines are on screen 11. |
+  | 1 | Awake ms | Since the last reset (#79): the awake updates, and the median, 95th percentile and longest of the whole update and of each part (the line, the plot's copy, its redraw, low / avg / high), with their seconds in all. Until #95, check A (answered on 2026-12-04; its faults and error lines are on screen 11). |
   | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
   | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
   | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
@@ -2498,6 +2499,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   | 13 | Shape, fills | The history's shape at the face's last start, return after ten minutes away or *Summary now* (#107): its newest runs of minutes with and without a value; the face's last three recorder runs that filled minutes behind the cursor, and the service's last run. Until #95, the last eight summaries' short lines. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
+  | 16 | Always-on ms | Since the last reset (#79): the updates not awake and the time since the reset; the whole update and the scene (the update less the recorder); the recorder in every update; the face's recorder's runs. |
 
 - **How the history is read there**, which the recorder takes over where it applies:
   - a scheduled summary walks **at most 360 samples** in one call, each call in an `onUpdate()` of
@@ -2514,7 +2516,12 @@ One build of the face for the owner to sideload, in place of a separate probe fa
 - **The service** (`DevService`, every 2 hours) runs the recorder, then measures: the three calls
   in the background process, its memory, whether it can read `Application.Storage` and a property, how late it ran,
   and the stage it reached, stored after every step.
-- **Where the measurements are kept.** In `Application.Storage` under seventeen keys that begin
+- **The update times** (#79, `DevPerf`): every update of the face is timed, all of it and its parts
+  (the face's own calls, overridden in `DevView` to time them, and the plot's own timing), into
+  histograms of milliseconds (two buckets an octave to 192 ms, then the largest and the sum): 162
+  numbers whatever the day's length, stored with the half-hourly round, let go under the settings and
+  read back at the next update, and logged every two hours (`HRT P`). Screens 1 and 16.
+- **Where the measurements are kept.** In `Application.Storage` under eighteen keys that begin
   with `"x"` (`dev/source/DevKeys.mc`), which nothing of the recorder reads, sweeps or clears, and
   which a layout change leaves alone. None is a `ByteArray`: whether one can be stored is among
   the questions, and the counters must not depend on the answer.
