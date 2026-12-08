@@ -117,13 +117,17 @@ tbody th { text-transform: none; letter-spacing: .02em; font-size: 16px; color: 
 .edition { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .edition .price { font: 500 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 
+/* On the wrist: the landscape promo clip. */
+.wrist { margin: 0; display: grid; gap: 8px; }
+.wrist video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--screen); }
+
 /* Gallery: the store's watch renders, unframed. */
 .gallery { display: grid; gap: 14px; }
 .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 860px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .shot { margin: 0; display: grid; gap: 8px; align-content: start; min-width: 0; }
 .shot img { display: block; width: 100%; max-width: 200px; height: auto; justify-self: center; }
-.shot figcaption { font-size: 15px; line-height: 1.4; color: var(--muted); text-align: center; }
+.shot figcaption, .wrist figcaption { font-size: 15px; line-height: 1.4; color: var(--muted); text-align: center; }
 
 .more { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 32px; padding: 0; margin: 0; list-style: none; }
 .more li { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 2px; }
@@ -148,7 +152,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
         <a class="primary" href="https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64">Heartrate Time Premium<small>paid · Connect IQ store</small></a>
         <a href="https://github.com/wkusnierczyk/garmin-heartrate-time">Source<small>on GitHub</small></a>
       </div>
-      <nav aria-label="On this page"><a href="#shows">What it shows</a><a href="#data">Your data</a><a href="#editions">Editions</a><a href="#gallery">Gallery</a><a href="#more">More</a></nav>
+      <nav aria-label="On this page"><a href="#wrist">On the wrist</a><a href="#shows">What it shows</a><a href="#data">Your data</a><a href="#editions">Editions</a><a href="#gallery">Gallery</a><a href="#more">More</a></nav>
     </div>
     <div class="screens">
       <figure>
@@ -161,6 +165,31 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
       </figure>
     </div>
   </header>
+
+  <section id="wrist" aria-labelledby="wrist-h">
+    <h2 id="wrist-h">On the wrist</h2>
+    <figure class="wrist">
+      <video src="images/HeartrateTimeWrist.mp4" poster="images/HeartrateTimeWrist.webp" width="1280" height="720" muted loop playsinline controls preload="metadata" aria-describedby="wrist-cap"></video>
+      <figcaption id="wrist-cap">On a run in the park: Premium at 7:33 PM, heart rate 134, with the date, and the last 24 hours in turn as a gauge round the bezel, as a timeline in the centre, and as the time spent in each heart-rate band.</figcaption>
+    </figure>
+    <script>
+      (function () {
+        var v = document.querySelector('#wrist video');
+        if (!v || !window.matchMedia || !('IntersectionObserver' in window)) return;
+        var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var ours = false, held = false;
+        v.addEventListener('pause', function () { if (!ours) held = true; ours = false; });
+        v.addEventListener('play', function () { held = false; });
+        new IntersectionObserver(function (es) {
+          es.forEach(function (e) {
+            if (e.isIntersecting) { if (!held && !still.matches) v.play().catch(function () {}); }
+            else if (!v.paused) { ours = true; v.pause(); }
+          });
+        }, { threshold: 0.4 }).observe(v);
+        if (still.addEventListener) still.addEventListener('change', function () { if (still.matches && !v.paused) { ours = true; v.pause(); } });
+      })();
+    </script>
+  </section>
 
   <section id="shows" aria-labelledby="shows-h">
     <h2 id="shows-h">What it shows</h2>
