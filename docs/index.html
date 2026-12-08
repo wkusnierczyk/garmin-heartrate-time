@@ -119,6 +119,9 @@ tbody th { text-transform: none; letter-spacing: .02em; font-size: 16px; color: 
 
 /* Gallery: the store's watch renders, unframed. */
 .gallery { display: grid; gap: 14px; }
+.wrist { margin: 0; display: grid; gap: 8px; }
+.wrist video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--screen); }
+.wrist figcaption { font-size: 15px; line-height: 1.4; color: var(--muted); text-align: center; }
 .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 860px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .shot { margin: 0; display: grid; gap: 8px; align-content: start; min-width: 0; }
@@ -148,7 +151,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
         <a class="primary" href="https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64">Heartrate Time Premium<small>paid · Connect IQ store</small></a>
         <a href="https://github.com/wkusnierczyk/garmin-heartrate-time">Source<small>on GitHub</small></a>
       </div>
-      <nav aria-label="On this page"><a href="#shows">What it shows</a><a href="#data">Your data</a><a href="#editions">Editions</a><a href="#gallery">Gallery</a><a href="#more">More</a></nav>
+      <nav aria-label="On this page"><a href="#wrist">On the wrist</a><a href="#shows">What it shows</a><a href="#data">Your data</a><a href="#editions">Editions</a><a href="#gallery">Gallery</a><a href="#more">More</a></nav>
     </div>
     <div class="screens">
       <figure>
@@ -161,6 +164,23 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
       </figure>
     </div>
   </header>
+
+  <section id="wrist" aria-labelledby="wrist-h">
+    <h2 id="wrist-h">On the wrist</h2>
+    <figure class="wrist">
+      <video src="images/HeartrateTimeWrist.mp4" poster="images/HeartrateTimeWrist.webp" width="1280" height="720" muted loop playsinline controls preload="metadata" aria-describedby="wrist-cap"></video>
+      <figcaption id="wrist-cap">On a run in the park: Premium at 7:33 PM, heart rate 134, with the date and the last 24 hours as a timeline in the centre.</figcaption>
+    </figure>
+    <script>
+      (function () {
+        var v = document.querySelector('#wrist video');
+        if (!v || !window.matchMedia || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) { v.play().catch(function () {}); } else { v.pause(); } });
+        }, { threshold: 0.4 }).observe(v);
+      })();
+    </script>
+  </section>
 
   <section id="shows" aria-labelledby="shows-h">
     <h2 id="shows-h">What it shows</h2>
