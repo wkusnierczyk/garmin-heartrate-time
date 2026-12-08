@@ -1,20 +1,19 @@
 #!/usr/bin/env python3
 """The application id of a Connect IQ manifest, read one way for every tool here (#39).
 
-make export's beta-id check, tools/export-beta.sh, tools/check-manifests.py and
-tools/check-dev-leak.py all need a manifest's id, and three parsers had drifted: a sed that
-took the last <iq:application, Python that took the first, and none that read a
-single-quoted id, which then passed every check unseen. This is the one parser:
+tools/check-manifests.py and tools/check-dev-leak.py both need a manifest's id, and the
+parsers had drifted: a sed that took the last <iq:application, Python that took the first,
+and none that read a single-quoted id, which then passed every check unseen. This is the
+one parser:
 
   - the first <iq:application start tag, wherever its line breaks fall;
   - its id attribute, in double or single quotes, spaces allowed around the "=".
 
-    manifest_id.py FILE                 the id, as written
-    manifest_id.py --normal FILE        the id as monkeyc writes it into a bundle: lower case,
-                                        without the hyphens; ids are compared this way
-    manifest_id.py --replace ID FILE    FILE with that id replaced by ID, nothing else changed
+    manifest_id.py FILE    the id, as written; fails (exit 1, a message on stderr) on a
+                           manifest with no <iq:application id=...>
 
-Each fails (exit 1, a message on stderr) on a manifest with no <iq:application id=...>.
+normal() gives an id as monkeyc writes it into a bundle, lower case and without the
+hyphens, which is how ids are compared.
 Pure Python, no SDK.
 """
 import re
@@ -45,24 +44,8 @@ def normal(value):
     return (value or '').replace('-', '').lower()
 
 
-def replace_id(text, new_id):
-    """`text` with the first <iq:application>'s id replaced by `new_id`, quotes kept."""
-    tag, found = _match(text)
-    if not found:
-        raise ValueError('no <iq:application id=...>')
-    quote = '"' if found.group(2) is not None else "'"
-    start = tag.start() + found.start()
-    end = tag.start() + found.end()
-    return text[:start] + found.group(1) + quote + new_id + quote + text[end:]
-
-
 def main(arguments):
-    usage = 'usage: manifest_id.py [--normal | --replace ID] FILE'
-    mode, new_id = 'id', None
-    if arguments[:1] == ['--normal']:
-        mode, arguments = 'normal', arguments[1:]
-    elif arguments[:1] == ['--replace'] and len(arguments) >= 2:
-        mode, new_id, arguments = 'replace', arguments[1], arguments[2:]
+    usage = 'usage: manifest_id.py FILE'
     if len(arguments) != 1:
         print(usage, file=sys.stderr)
         return 2
@@ -76,10 +59,7 @@ def main(arguments):
     if not found:
         print(f'{path}: no <iq:application id=...>', file=sys.stderr)
         return 1
-    if mode == 'replace':
-        sys.stdout.write(replace_id(text, new_id))
-    else:
-        print(normal(found) if mode == 'normal' else found)
+    print(found)
     return 0
 
 
