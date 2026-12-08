@@ -139,3 +139,15 @@ watch can draw and fails if it overruns the screen or the gauge anywhere (#43); 
 [`design/DESIGN.md`](../design/DESIGN.md) §6.2. It does the same for the widest lowest, average and
 highest (three three-digit values): inside the gauge or on the screen, and clear of what is above and
 below it (§11).
+
+## The site's web fonts
+
+The site's landing page, [`docs/index.html`](index.html), draws its headings in Saira Semi Condensed
+too, from `docs/fonts/SairaSemiCondensed-Medium.woff2` and `SairaSemiCondensed-SemiBold.woff2`, with
+the licence beside them, `docs/fonts/OFL-SairaSemiCondensed.txt`. Nothing is fetched from elsewhere.
+The two files are the TTFs above compressed whole to WOFF2 with fontTools (`fontTools.ttLib.woff2`):
+not subset and with no WOFF metadata, so the outlines and every table come back unchanged but for
+what the WOFF2 format itself changes (the transformed `glyf` and `loca`, the `head` flag and checksum,
+and the 8-byte, empty `DSIG` stub, which the conversion drops). OFL FAQ 2.2.1 lets such a file keep the font's name;
+a subset would be a Modified Version (FAQ 2.6) and could not be called Saira. The page credits the
+typeface and links the licence in its footer.

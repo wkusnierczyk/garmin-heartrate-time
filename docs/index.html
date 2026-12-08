@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Heartrate Time</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Heartrate Time, a Garmin watch face that shows your heart rate over time: the time, the current heart rate, and a plot of the last hours, the day or the week, recorded and kept on the watch.">
+<style>
+/* The face's typeface, bundled: docs/fonts/, under the SIL Open Font License 1.1,
+   docs/fonts/OFL-SairaSemiCondensed.txt. Nothing is fetched from elsewhere. The two WOFF2 files are the
+   repository's TTFs (resources/fonts/) compressed whole: not subset, no metadata added, so that they are
+   not a Modified Version and keep the reserved name "Saira" (OFL FAQ 2.2.1). The running text is the
+   reader's own system sans-serif. */
+@font-face { font-family: "Saira Semi Condensed"; font-weight: 500; font-display: swap; src: url(fonts/SairaSemiCondensed-Medium.woff2) format("woff2"); }
+@font-face { font-family: "Saira Semi Condensed"; font-weight: 600; font-display: swap; src: url(fonts/SairaSemiCondensed-SemiBold.woff2) format("woff2"); }
+
+/* Ember, the face's default colours: dim amber at 45 bpm to bright red at 175 (design/DESIGN.md §10.1).
+   The page's accent is a darker ember on the light page, so that it reads as text. */
+:root {
+  --bg: #f5f2ee; --surface: #fffdfa; --fg: #1c1714; --muted: #645a53; --line: #ddd5cd;
+  --accent: #b5360f; --accent-soft: #f7e3d6;
+  --screen: #000000; --bezel: #2a2624; --bezel-edge: #4a4440;
+  --ember: linear-gradient(90deg, #6b5a1e 0%, #c9a227 25%, #ff9f1c 50%, #ff5a1f 75%, #ff2d2d 100%);
+  --display: "Saira Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0c0a09; --surface: #161210; --fg: #eee8e3; --muted: #a89d95; --line: #2c2622;
+  --accent: #ff9f1c; --accent-soft: #2e1d10; --bezel: #2a2624; --bezel-edge: #47403b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0c0a09; --surface: #161210; --fg: #eee8e3; --muted: #a89d95; --line: #2c2622;
+  --accent: #ff9f1c; --accent-soft: #2e1d10; --bezel: #2a2624; --bezel-edge: #47403b; color-scheme: dark }
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font: 17px/1.55 var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px; overflow-x: clip; }
+main { max-width: 1120px; margin: 0 auto; display: grid; gap: 72px; }
+section { display: grid; gap: 18px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-weight: 600; font-size: clamp(44px, 8vw, 84px); line-height: .95; letter-spacing: -.01em; }
+h2 { font-weight: 600; font-size: clamp(28px, 3.8vw, 38px); line-height: 1.05; }
+h3 { font-weight: 600; font-size: 22px; line-height: 1.2; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font: 500 15px/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 20px; line-height: 1.5; }
+.muted { color: var(--muted); }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+code { font: 500 .95em var(--display); letter-spacing: .02em; }
+
+/* Header: the words beside the two watch screens, stacked on a phone. */
+header { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px 48px; align-items: center; }
+@media (max-width: 860px) { header { grid-template-columns: minmax(0, 1fr); } }
+.intro { display: grid; gap: 18px; min-width: 0; }
+.ember { height: 8px; border-radius: 4px; background: var(--ember); max-width: 420px; }
+.screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; min-width: 0; }
+.screens figure { margin: 0; display: grid; gap: 12px; justify-items: center; align-content: start; min-width: 0; }
+.screens figcaption { font: 500 15px/1.35 var(--display); color: var(--muted); text-align: center; letter-spacing: .02em; }
+.screens figcaption b { color: var(--fg); font-weight: 600; }
+.dial { width: min(calc(100% - 24px), 250px); aspect-ratio: 1; border-radius: 50%; background: var(--screen); box-sizing: border-box; padding: 3%;
+  box-shadow: 0 0 0 8px var(--bezel), 0 0 0 10px var(--bezel-edge); margin: 12px; }
+.dial img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.links a { font: 600 16px/1.2 var(--display); letter-spacing: .03em; padding: 10px 16px; border-radius: 4px; text-decoration: none;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.links a small { display: block; font: 500 13px/1.3 var(--display); color: var(--muted); letter-spacing: .04em; }
+.links a.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.links a.primary small { color: var(--bg); opacity: .75; }
+.links a:hover { border-color: var(--accent); }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 15px var(--display); letter-spacing: .08em; text-transform: uppercase; }
+nav a { text-decoration: none; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+nav a:hover { color: var(--fg); border-color: var(--fg); }
+
+/* What it shows */
+.ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
+@media (max-width: 760px) { .ideas { grid-template-columns: minmax(0, 1fr); } }
+.idea { display: grid; gap: 8px; align-content: start; border-top: 2px solid var(--fg); padding-top: 14px; min-width: 0; }
+.scale { display: grid; gap: 4px; max-width: 420px; margin-top: 6px; }
+.scale .ember { max-width: none; height: 14px; border-radius: 3px; }
+.scale div:last-child { display: flex; justify-content: space-between; font: 500 14px var(--display); color: var(--muted); letter-spacing: .03em; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.4; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+th { font: 600 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+tbody th { text-transform: none; letter-spacing: .02em; font-size: 16px; color: var(--fg); }
+.periods { max-width: 720px; }
+
+/* Your data */
+.note { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 4px;
+  padding: 16px 18px; display: grid; gap: 10px; max-width: 760px; }
+
+/* Editions */
+.editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 680px) { .editions { grid-template-columns: minmax(0, 1fr); } }
+.edition { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.edition .price { font: 500 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+
+/* Gallery: the store's watch renders, on their own white. */
+.gallery { display: grid; gap: 14px; }
+.shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 860px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shot { margin: 0; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.shot img { display: block; width: 100%; max-width: 200px; height: auto; justify-self: center; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
+.shot figcaption { font-size: 15px; line-height: 1.4; color: var(--muted); text-align: center; }
+
+.more { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 32px; padding: 0; margin: 0; list-style: none; }
+.more li { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 2px; }
+.more a { font: 600 18px var(--display); letter-spacing: .02em; }
+.more span { font-size: 15px; color: var(--muted); }
+
+footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div class="intro">
+      <div class="eyebrow">A Garmin watch face · 0.1.1</div>
+      <h1>Heartrate Time</h1>
+      <div class="ember" aria-hidden="true"></div>
+      <p class="lede">A watch shows the heart rate now; Heartrate Time also shows how it went. One line with the time, a heart and the current heart rate, and under it a plot of the heart rate over a period: the last hour, the day, the last 24 hours or the week.</p>
+      <p class="muted">The face records the heart rate itself, one value a minute, and keeps the record on the watch.</p>
+      <div class="links">
+        <a class="primary" href="https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3">Heartrate Time<small>Lite · free · Connect IQ store</small></a>
+        <a class="primary" href="https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64">Heartrate Time Premium<small>paid · Connect IQ store</small></a>
+        <a href="https://github.com/wkusnierczyk/garmin-heartrate-time">Source<small>on GitHub</small></a>
+      </div>
+      <nav aria-label="On this page"><a href="#shows">What it shows</a><a href="#data">Your data</a><a href="#editions">Editions</a><a href="#gallery">Gallery</a><a href="#more">More</a></nav>
+    </div>
+    <div class="screens">
+      <figure>
+        <div class="dial"><img src="images/HeartrateTimeCapture.webp" width="416" height="416" alt="The Lite face at 10:08 AM, heart rate 72: the last 24 hours as a gauge round the bezel, from dim amber to red, with the lowest, average and highest heart rate, 45, 74 and 165, and 24h 40–170 under them"></div>
+        <figcaption><b>Lite</b><br>the last 24 hours as a gauge</figcaption>
+      </figure>
+      <figure>
+        <div class="dial"><img src="images/HeartrateTimePremiumCapture.webp" width="416" height="416" alt="The Premium face at 10:08 AM, heart rate 72, with the date, THU 3 DEC, above: the last 24 hours as bars in the centre, from 40 to 170 bpm, with the lowest, average and highest heart rate under them"></div>
+        <figcaption><b>Premium</b><br>the timeline in the centre, with the date</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <section id="shows" aria-labelledby="shows-h">
+    <h2 id="shows-h">What it shows</h2>
+    <div class="ideas">
+      <div class="idea"><h3>The line</h3>
+        <p>The time, a heart and the current heart rate. Every digit has a cell of one width, so nothing shifts while the digits tick. Off the wrist the heart rate reads <code>--</code> and the heart turns grey.</p></div>
+      <div class="idea"><h3>The colour of the heart rate</h3>
+        <p>The heart and the plots take the colour of the heart rate. In Ember, the default and Lite's only colour set, from dim amber at 45 bpm, through orange, to bright red at 175. Premium adds Zones (Garmin's zone colours), Ice and Mono.</p>
+        <div class="scale" aria-hidden="true"><div class="ember"></div><div><span>45 bpm</span><span>110</span><span>175 bpm</span></div></div></div>
+      <div class="idea"><h3>The timeline</h3>
+        <p>The heart rate as the period went by: one bar per bucket, or a curve, at the bucket's mean. Where the watch had no reading, the plot has a gap, never a bridged line. Drawn as a gauge round the bezel, higher values reach further in; Premium can also draw it in the centre, under the line.</p></div>
+      <div class="idea"><h3>The distribution</h3>
+        <p>How long the heart rate spent in each band over the period, as bars. The bands are 10 bpm wide, from 40 to your maximum heart rate, or your own heart-rate zones, <code>Z1</code> to <code>Z5</code>.</p></div>
+      <div class="idea"><h3>Lowest, average, highest</h3>
+        <p>The period's lowest, average and highest heart rate, each after a small symbol of three stacked bars. The lit bar says which is which.</p></div>
+      <div class="idea"><h3>Always-on</h3>
+        <p>On AMOLED watches, the time over the heart rate, large and grey, seen through a checkerboard that swaps every minute, so that no pixel stays lit two minutes running. On MIP watches the whole face stays on with the wrist down, redrawn once a minute.</p></div>
+    </div>
+    <h3>The periods</h3>
+    <div class="table-wrap periods">
+      <table>
+        <thead><tr><th scope="col">Period</th><th scope="col">Window</th><th scope="col">Bucket</th><th scope="col">Edition</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Hour</th><td>the last 60 minutes</td><td>1 minute</td><td>Premium</td></tr>
+          <tr><th scope="row">Day</th><td>since midnight</td><td>15 minutes</td><td>Premium</td></tr>
+          <tr><th scope="row">Last 24 hours</th><td>the last 96 quarter hours</td><td>15 minutes</td><td>Lite, Premium</td></tr>
+          <tr><th scope="row">Week</th><td>the last 168 hours</td><td>1 hour</td><td>Premium</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="data" aria-labelledby="data-h">
+    <h2 id="data-h">Recorded on your watch</h2>
+    <p>The watch keeps only the last six hours of heart-rate history. The face copies it into a record of its own, one value a minute, before the watch forgets it: while the face is shown, and every two hours from a background service while it is not, so the night is recorded too. After installing, the plot starts with the six hours the watch holds.</p>
+    <p>The record is kept for the edition's longest period: 24 hours in Lite, 7 days in Premium. Older readings are deleted automatically while Heartrate Time is your watch face.</p>
+    <div class="note">
+      <p><b>Your heart rate stays on your watch.</b> The face has no internet access, no phone app and no analytics, and its developer never receives your data. <i>Clear history</i> in the face's settings erases the record; <i>Record history</i> off stops it. The full statement, for both editions: <a href="privacy.html">Your data</a>.</p>
+      <p class="muted">Heartrate Time is not a medical device. Its plots are for information only.</p>
+    </div>
+  </section>
+
+  <section id="editions" aria-labelledby="editions-h">
+    <h2 id="editions-h">Two editions</h2>
+    <p>Two apps in the Connect IQ store, built from one source tree. Premium is a separate app: it installs alongside Lite, and nothing carries over from it, neither the record nor the settings. Every setting can be changed on the watch, and in the Connect IQ app on the phone.</p>
+    <div class="editions">
+      <div class="edition">
+        <div class="price">Free</div>
+        <h3>Heartrate Time</h3>
+        <p>Lite: the last 24 hours, as a timeline round the bezel or as the time spent in each heart-rate band. Its settings menu lists Premium's options too, marked Premium.</p>
+        <div class="links"><a class="primary" href="https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3">Get Lite<small>Connect IQ store</small></a></div>
+      </div>
+      <div class="edition">
+        <div class="price">Paid</div>
+        <h3>Heartrate Time Premium</h3>
+        <p>Everything in Lite, and three more periods (the last hour, the day since midnight, the last week), the timeline in the centre, four colour sets and the date. The record is kept for 7 days.</p>
+        <div class="links"><a class="primary" href="https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64">Get Premium<small>Connect IQ store</small></a></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col"></th><th scope="col">Lite</th><th scope="col">Premium</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Plot</th><td>the timeline, drawn as a gauge round the bezel, or the distribution, in the centre</td><td>the timeline in the centre or as the gauge, or the distribution</td></tr>
+          <tr><th scope="row">Period</th><td>the last 24 hours</td><td>hour, day, last 24 hours, week</td></tr>
+          <tr><th scope="row">Timeline theme</th><td>bars or curve</td><td>bars or curve</td></tr>
+          <tr><th scope="row">Distribution bands</th><td>10 bpm or zones</td><td>10 bpm or zones</td></tr>
+          <tr><th scope="row">Distribution range</th><td>fixed, 40 bpm to the maximum heart rate</td><td>fixed or adaptive</td></tr>
+          <tr><th scope="row">Lowest, average, highest</th><td>always shown</td><td>shown or hidden, coloured or not</td></tr>
+          <tr><th scope="row">Colours</th><td>Ember</td><td>Ember, Zones, Ice, Mono</td></tr>
+          <tr><th scope="row">Date</th><td>no</td><td>a setting</td></tr>
+          <tr><th scope="row">The gauge's interval names</th><td>short: <code>24h</code>, its only period</td><td>short or long: <code>1h</code>, <code>1 hour</code>; <code>24h</code>, <code>24 hours</code></td></tr>
+          <tr><th scope="row">The record is kept</th><td>24 hours</td><td>7 days</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gallery" aria-labelledby="gallery-h">
+    <h2 id="gallery-h">Gallery</h2>
+    <p class="muted">The store's pictures, captured from the face itself in the Connect IQ simulator, on an epix Pro (Gen 2) 47 mm, with a fixed day of heart rate.</p>
+    <div class="gallery">
+      <h3>Lite</h3>
+      <div class="shots">
+        <figure class="shot"><img src="images/HeartrateTime1.webp" width="200" height="275" alt="Heartrate Time at 10:08 AM, the last 24 hours as a gauge round the bezel, with the lowest, average and highest heart rate"><figcaption>The timeline as the gauge</figcaption></figure>
+        <figure class="shot"><img src="images/HeartrateTime2.webp" width="200" height="275" alt="Heartrate Time at 10:08 AM, the last 24 hours as a curve round the bezel, with the lowest, average and highest heart rate"><figcaption>The gauge as a curve</figcaption></figure>
+        <figure class="shot"><img src="images/HeartrateTime3.webp" width="200" height="275" alt="Heartrate Time at 10:08 AM, the distribution of the last 24 hours in 10 bpm bands, as bars in the centre"><figcaption>The distribution, 10 bpm bands</figcaption></figure>
+        <figure class="shot"><img src="images/HeartrateTime4.webp" width="200" height="275" alt="Heartrate Time in always-on: 10:08 AM over a heart and 72, in grey"><figcaption>Always-on</figcaption></figure>
+      </div>
+      <h3>Premium</h3>
+      <div class="shots">
+        <figure class="shot"><img src="images/HeartrateTimePremium1.webp" width="200" height="275" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the last 24 hours as bars in the centre, with the lowest, average and highest heart rate"><figcaption>The timeline in the centre, with the date</figcaption></figure>
+        <figure class="shot"><img src="images/HeartrateTimePremium2.webp" width="200" height="275" alt="Heartrate Time Premium at 10:08 AM, the date above the line and the distribution by heart-rate zones, below zone 1 to zone 5"><figcaption>The distribution by zones</figcaption></figure>
+        <figure class="shot"><img src="images/HeartrateTime4.webp" width="200" height="275" alt="Heartrate Time Premium in always-on: 10:08 AM over a heart and 72, in grey, the same as Lite's"><figcaption>Always-on, the same in both editions</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="watches" aria-labelledby="watches-h">
+    <h2 id="watches-h">Watches</h2>
+    <p>Heartrate Time is built for 69 products: 54 AMOLED watches on Connect IQ 5 or later, and the 15 64-colour MIP watches with a round screen of 260 px or more, such as the fēnix 7, the Enduro 3 and the Forerunner 955. The face was designed and tried on an epix Pro (Gen 2) 47 mm; the other screens are built and checked by arithmetic and in CI, not yet seen on the wrist.</p>
+  </section>
+
+  <section id="performance" aria-labelledby="performance-h">
+    <h2 id="performance-h">Performance</h2>
+    <p>Measurements of the face on the watch will be published here with the next release.</p>
+  </section>
+
+  <section id="more" aria-labelledby="more-h">
+    <h2 id="more-h">More</h2>
+    <ul class="more">
+      <li><a href="privacy.html">Your data</a><span>What the face records, where it stays, for how long, and how to erase it.</span></li>
+      <li><a href="features.html">The face in detail</a><span>Every element, the plots, the layouts, always-on and the settings menu.</span></li>
+      <li><a href="fonts.html">Fonts</a><span>The typeface, its licence, and every font's size on every screen.</span></li>
+      <li><a href="development.html">Development</a><span>Build, editions, the store bundle, the development build, CI, devices and releases.</span></li>
+      <li><a href="measurements.html">Measuring on the watch</a><span>The day of wear with the development build.</span></li>
+      <li><a href="beta.html">The store beta</a><span>The development build in the store.</span></li>
+      <li><a href="considerations.html">Considerations and decisions</a><span>What was considered, decided and still open.</span></li>
+      <li><a href="graphics.html">Graphics</a><span>How the store pictures, the hero and the icons are made.</span></li>
+      <li><a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/CHANGELOG.md">Changelog</a><span>What changes between releases.</span></li>
+      <li><a href="https://github.com/wkusnierczyk/garmin-heartrate-time/issues">Issues</a><span>Bug reports, feature requests and any other comments.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Heartrate Time 0.1.1. Shared as is, as an open-source project. <a href="https://github.com/wkusnierczyk/garmin-heartrate-time">wkusnierczyk/garmin-heartrate-time</a> on GitHub · <a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/LICENSE">MIT License</a></span>
+    <span>Typeface: Saira Semi Condensed, Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira", under the <a href="fonts/OFL-SairaSemiCondensed.txt">SIL Open Font License 1.1</a>. The face draws it as bitmap fonts named Heartrate Semi Condensed, a modified version under the same licence (<a href="fonts.html">Fonts</a>).</span>
+  </footer>
+</main>
+
+</body>
+</html>
