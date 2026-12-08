@@ -158,9 +158,8 @@ as on the watch; a sideloaded face has none there.
   deleted at the face's next run.
 * **About**, the menu's last row (*Credits* under it), is no setting: it opens a page with the version
   installed on the watch, the build (the commit it was made from), the edition (*Lite* or *Premium*)
-  and the credit of the typeface: its
-  copyright notice, and the licence's name and where to read it. Up and down, or a swipe, scroll it a line at a time; back returns
-  to the menu. Its last line, *Select: full text*, says how to reach the licence's full text: select (or a
+  and the credit of the typeface: its copyright notice, and the licence's name and where to read it.
+  Up and down, or a swipe, scroll it a line at a time; back returns to the menu. Its last line, *Select: full text*, says how to reach the licence's full text: select (or a
   tap) opens it as a page of its own, where up and down turn a page at a time and a bar at the right
   edge says where you are; back returns to the About page. It is on the watch only, in both editions.
 * The 12 or 24 hour format is the watch's own setting, not the face's.

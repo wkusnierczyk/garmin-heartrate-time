@@ -373,8 +373,9 @@ class AboutTest {
         return checkEdition(topOfThePage(), "Premium", "Premium");
     }
 
-    // The page is laid out and drawn in each position before anything is asserted, so that the
-    // switch is put back as it was found (the simulator keeps the property table across runs).
+    // The page is laid out and drawn in each position, and the switch put back as it was found (the
+    // simulator keeps the property table across runs), before anything is asserted: the layout keeps
+    // the ids it was made with, so its lines are the same after.
     (:test :dev)
     static function theDevelopmentPageNamesTheEditionItsSwitchSelects(logger as Test.Logger) as Boolean {
         var before = PropertyUtils.getPropertyElseDefault(Edition.DEV_PREMIUM, false);
@@ -386,9 +387,9 @@ class AboutTest {
         return checkEdition(premium, "Premium", "the switch on") && checkEdition(lite, "Lite", "the switch off");
     }
 
-    // The page on this watch's screen, laid out now: its lines, and those its draw at the top draws,
-    // recorded.
-    static function topOfThePage() as [PageLines, AboutRecorder]? {
+    // The page on this watch's screen, laid out now, and its draw at the top recorded; nothing
+    // asserted, so that the development build's test can put its switch back first.
+    static function topOfThePage() as [Graphics.Dc, AboutLayout, AboutRecorder]? {
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             return null;
@@ -398,7 +399,7 @@ class AboutTest {
             settings.screenShape == System.SCREEN_SHAPE_ROUND, null, false);
         var page = new AboutRecorder(dc);
         About.draw(page as Graphics.Dc, layout, 0, false);
-        return [new PageLines(dc, layout), page];
+        return [dc, layout, page];
     }
 
     // The page's first lines are Version, Build and Edition, each a label over its value, then the
@@ -406,12 +407,13 @@ class AboutTest {
     // Version over the version; right under the build, and a gap before the font. The draw at the top
     // draws them in that order, as many as reach into the window (on the Venu Sq 2's larger fonts,
     // not the font's).
-    static function checkEdition(top as [PageLines, AboutRecorder]?, edition as String, what as String) as Boolean {
+    static function checkEdition(top as [Graphics.Dc, AboutLayout, AboutRecorder]?, edition as String, what as String)
+            as Boolean {
         if (top == null) {
             return false;
         }
-        var lines = top[0];
-        var page = top[1];
+        var lines = new PageLines(top[0], top[1]);
+        var page = top[2];
         var want = ["Version", version(), "Build", commit(), "Edition", edition, "Font"] as Array<String>;
         Test.assertMessage(lines.texts.size() > want.size(), what + ": the page has its lines");
         for (var i = 0; i < want.size(); i++) {

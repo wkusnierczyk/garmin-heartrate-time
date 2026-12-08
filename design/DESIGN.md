@@ -1190,8 +1190,8 @@ already. *Select* opens a page of text; *back* returns to the menu; *select* (or
 opens the licence's full text (§15.5).
 
 The page puts the typeface's copyright notice in the build itself, under the version installed on
-the watch and the build, as Matrix Time Premium's About page has them, and the edition, so that the
-page says which app it is (owner, 2026-12-08, #122). The SIL Open Font License's
+the watch and the build, as Matrix Time Premium's About page has them. Between the two comes the
+edition, so that the page says which app it is (owner, 2026-12-08, #122). The SIL Open Font License's
 condition 2 asks that each copy contain the notice and the licence; the page carries the notice word
 for word and names the licence with its address, and its last line leads to the licence's full text,
 a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). Top to bottom:
@@ -1229,9 +1229,9 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   `getTextWidthInPixels`; a word wider than the column breaks after its `@`, else after the last `.`
   that fits (the e-mail address needs it), the pieces joined with no space. Lines are centred.
 - **Scrolling.** The page is taller than its window on every watch (22 lines, 836 px in a window of
-  292 on the epix, since the edition, #122). *Up* and *down* (`onPreviousPage`, `onNextPage`, which a swipe also sends) move it
-  by one `FONT_XTINY` line, clamped at the top and the end; text shorter than its window would be
-  centred in it. The text is drawn clipped to the window. A small grey triangle (0.03 of the screen)
+  292 on the epix, since the edition, #122). *Up* and *down* (`onPreviousPage`, `onNextPage`, which
+  a swipe also sends) move it by one `FONT_XTINY` line, clamped at the top and the end; text shorter
+  than its window would be centred in it. The text is drawn clipped to the window. A small grey triangle (0.03 of the screen)
   above the window says there is more above, one below it that there is more below.
 - **The build stamp.** An app cannot read its own version: the SDK has no call for it, and the
   manifest's version never reaches the `.prg`. So every `make` target that compiles (`build`, `test`,
@@ -1252,10 +1252,11 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   development build 82,223 to 86,108), about 3.9 KB less free at every moment, the settings'
   included. What only the tests read (the stamp's strings by name, the scroll offset) is in the
   tests, not in `About`.
-  The edition's two blocks (#122) cost 79 bytes of code and 39 of data in every edition (`--build-stats`,
-  release, `epix2pro47mm`: Lite and Premium 62,179 to 62,297 bytes; the development build 86,930 to
-  87,048): two string resources' ids and `Edition.isPremium()` in `About.texts`, and two more entries
-  in the layout's arrays while the page is open. Its strings are loaded only while the page is drawn.
+  The edition's two blocks (#122) cost 79 bytes of code and 39 of data in every edition
+  (`--build-stats`, release, `epix2pro47mm`: Lite and Premium 62,179 to 62,297 bytes; the development
+  build 86,930 to 87,048): three string ids (`AboutEdition`, `AboutLite`, `AboutPremium`) and
+  `Edition.isPremium()` in `About.texts`, and two more entries in the layout's arrays while the page
+  is open. Its strings are loaded only while the page is laid out and drawn.
   Measured in the simulator (`epix2pro47mm`, 2026-12-06) on the development build as Lite at
   `cb5510a`, the worst case (its code is about 27 KB more than Lite's), with a probe build that
   opens the settings from the face's update; free bytes at the face's 4th and 8th updates, with the
@@ -2465,7 +2466,8 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   build (off is Lite, the default), and is a constant in the Lite and Premium builds. The face
   shows `DEV Lite` or `DEV Premium` in its lower part while awake, clear of everything it draws in
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
-  is untouched.
+  is untouched. The *About* page's *Edition* reads `Lite` or `Premium` as the switch selects, with no
+  mark of its own (§15.4, #122).
 - **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18, #57), whose Premium rows are
   locked and marked Premium while the switch says Lite, with two rows of its own after its last, *About* (§15.4):
   *Edition* and *Measurements*. *Line sample* (#43), the full history walk and the 5,000-byte

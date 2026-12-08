@@ -10,9 +10,9 @@ import Toybox.Lang;
 // #66), in every edition: the version installed on the watch and the build, the commit it was made
 // from, as Matrix Time Premium's About page has them, and the edition, Lite or Premium (#122); then
 // the typeface's credit, so that the build itself carries the font's copyright notice, which the SIL
-// Open Font License's condition 2 asks of every copy. The page is the mock the owner approved: grey labels over white values, notes in a
-// lighter grey, a column wrapped to the round screen (TextColumn) that scrolls a line at a time. Its
-// last line, Select: full text, says that select (or a tap) opens the licence's full text (Licence,
+// Open Font License's condition 2 asks of every copy. The page is the mock the owner approved: grey
+// labels over white values, notes in a lighter grey, a column wrapped to the round screen
+// (TextColumn) that scrolls a line at a time. Its last line, Select: full text, says that select (or a tap) opens the licence's full text (Licence,
 // §15.5; owner, 2026-12-06), which the build carries too.
 //
 // An app cannot read its own version: the SDK has no call for it, and the manifest's version never
