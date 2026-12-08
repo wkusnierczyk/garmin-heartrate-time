@@ -8,7 +8,7 @@ Four images. Each is a front-on render of the same watch model, differing only i
 what its screen shows. Treat each as a separate physical watch.
 A fifth image, when attached, is a STYLE REFERENCE: an earlier hero of five watches
 of this model. Take from it only the sizes, the angles, the spacing and the lighting,
-never its screens and never its count: this image has four watches. Arrange the four
+never its screens and never its count: the image you return has four watches. Arrange the four
 inputs from left to right, alternating back and front: image 1 at the back left,
 image 3 at the front left of centre, image 4 at the back right of centre, image 2 at
 the front right.

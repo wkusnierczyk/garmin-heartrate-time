@@ -33,7 +33,8 @@ The hero is a draft: its placement is random, so look at it and run again if it 
 target writes <App>Hero.png, the name a published hero takes, so an adopted one survives a
 capture run (wkusnierczyk/garmin-matrix-time#130). tools/hero-prompt.txt is the prompt for an
 image model's hero, with the gallery's first five frames at full size as its inputs, in order
-(make preview writes them).
+(make preview writes them): Premium's hero; tools/hero-prompt-lite.txt takes the first four, for
+Lite's.
 
 The store covers are not captures: tools/launcher_icon.py draws them from the launcher icon,
 through make icons (#20), and this script leaves them alone.
@@ -151,7 +152,7 @@ class Shot(NamedTuple):
 # the centre with the date and low / avg / high, the distribution by zones, always-on, all in
 # Ember, the default colours: in the Zones colours a heart rate under zone 1 (72 is, for the
 # simulator's profile) turns the heart grey, which reads as no reading. The first five, in this
-# order, are the inputs of tools/hero-prompt.txt.
+# order, are the inputs of tools/hero-prompt.txt; the first four, of tools/hero-prompt-lite.txt.
 SHOTS = (
     Shot("Lite, the timeline as the gauge", "lite", {"plot": "0"}),
     Shot("Lite, the timeline as the gauge, curve", "lite", {"plot": "0", "theme": "1"}),

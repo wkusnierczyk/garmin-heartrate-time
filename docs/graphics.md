@@ -130,12 +130,13 @@ stand apart.
 
 Gemini drew the curve gauge (image 2) as two smooth arcs, not the frame's curve. Rather than ask the
 model again, the frame's own screen was put on that watch: SIFT features of the watch render (bezel,
-screws, case) matched to the model's watch, a RANSAC homography, and the display disc (radius 208 px of
-the 416 px display, inside the render's thin violet edge line) warped in through a feathered mask. The
-other three screens are the model's and match their frames. Its 2000 x 1125 was trimmed to 2000 x 1000
-(90 px off the top) and scaled to the two sizes; the master, the inputs and the script are kept outside
-the repository (`.dev/hero-inputs/2026-12-08-lite/`). Filling blank-screen layouts this way for every face
-is `wkusnierczyk/garmin-watch-faces#55`.
+screws, case) matched to the model's watch, a RANSAC homography, and the display disc warped in through
+a mask of radius 206 px, feathered, just inside the render's thin violet line at the display's edge
+(208 px of the 416 px display). The other three screens are the model's and match their frames. Its
+2000 x 1125 was trimmed to 2000 x 1000 (90 px off the top, 35 off the bottom) and scaled to the two
+sizes; the master, the inputs and the script (`fill-screen.py`) are kept outside the repository
+(`.dev/hero-inputs/2026-12-08-lite/`). Filling blank-screen layouts this way for every face is
+`wkusnierczyk/garmin-watch-faces#55`.
 
 ### Premium's hero (2026-12-06)
 
