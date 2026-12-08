@@ -1399,7 +1399,13 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   | Lowest over every turn of the licence page | 5,024 | 5,328 |
 
   The lowest moment is the licence page's first draw, while `TextColumn.wrap` breaks up its longest
-  paragraph (591 characters): the string, the rest of it as it is cut, and the lines. Not reading a
+  paragraph (591 characters): the string, the rest of it as it is cut, and the lines. **Since #95**
+  the wrap walks the text by index and copies out only the word at hand, looking for the next space
+  16 characters at a time (`TextColumn.SPAN`), so no copy of the rest is made at each word. On the
+  watch (the development build, 2026-12-06) the page crashed in the wrap, the text being wrapped
+  `null` there (#95); a second run of the same build, with the free memory logged, opened the page
+  without crashing and logged 1,696 to 3,056 bytes free while the licence was laid out. Which
+  allocation failed in the first run is not confirmed. Not reading a
   long block's characters to tell its kind (`Licence.HEADING_MAX`), and letting a block's text and
   lines go before the next is loaded, did not move it (6,064 below steady before and after: it is
   inside the wrap). The floors (`RecorderSource.REBUILD_FREE`, `RecorderIO.MIN_FREE`, 8,192) do not
@@ -1428,6 +1434,67 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   Lite and Premium store builds carry about 27 KB less code (`--build-stats`: 61,001 against
   87,943), so the same moments leave them about 27 KB more and the floors are not in reach; their
   figures were not measured here.
+
+  *#95: a lighter rebuild and wrap, in every edition.* The plot data's counts are bytes (§16.7), the
+  rebuild keeps one bucket's sum (§16.7, *Memory*), and the wrap copies no rest. The code is 255
+  bytes more in every edition (`--build-stats`, release, `epix2pro47mm`: Lite and Premium 61,523 to
+  61,778 bytes; the development build 88,465 to 88,720); what it frees is in the data the face holds:
+  by the arithmetic, about 0.7 KB at every moment (one plot data), about 2.2 KB more during a
+  rebuild, more while the plot data is copied before a slide, and the rest of a 591-character text
+  at each word wrapped. Measured in the simulator (`epix2pro47mm`, 2026-12-08, freshly
+  restarted, so a store of a few hours), the development build as Premium, with probe builds (debug,
+  as `make build` makes them) whose own code takes about 1.9 KB from every figure (93,040 bytes
+  against 91,184), before (`dev-0.1.2`) and after:
+
+  | Moment | Before | After |
+  |---|--:|--:|
+  | Steady, Last 24 h (two runs) | 7,200 / 7,024 | 7,608 / 7,432 |
+  | The menu open (4,384 below steady) | 2,816 | 3,224 |
+  | The menu and About, lowest while laid out and drawn | 920 | 1,352 |
+  | The menu, About hidden as under the licence page (5,720 below steady) | 1,480 | 1,888 |
+  | The menu closed | 6,224 | 6,632 |
+  | The licence's blocks wrapped one by one, no menu: lowest (the disclaimer, 591 characters) | 4,536 | 4,968 |
+  | The menu, About and the licence page | crashed | crashed |
+  | Lowest at an update while *Week* rebuilds; steady on *Week* after | 8,008; 8,896 | 8,416; 8,544 |
+
+  So about 410 bytes more at every moment (0.7 KB of data less, 255 bytes of code more). The
+  licence page still does not fit over the menu in the development build: from steady, the menu and
+  the hidden About page take 5,720 bytes, and laying the licence out about 2,400 more, the
+  disclaimer's text and its 31 lines at once (the lines dominate: the wrap's rest copies are gone,
+  and the lowest the probe sees inside the wrap moved little, 2,040 to 2,016 below), plus the counts
+  it keeps. Before, the page failed with the watch's `Unexpected Type Error` in `TextColumn.wrap`;
+  after, with `Out Of Memory`. The *Week* figures do not show a rebuild's dip: with a store of a few
+  hours the rebuild ends within its first update, before the probe reads; the 34-update rebuild of
+  the table above needs a fuller store.
+
+  *#95, the owner's four choices (2026-12-08):* `make sideload` makes a release build (`-r`; the
+  development build 86,829 bytes, against 90,913 for the debug build sideloaded until then); the
+  About and licence pages are counted and drawn a line at a time (`TextColumn.walk`, `count`,
+  `AboutLayout.drawBlock`), so no block's lines are held; the plot's log line (`DevPlot`) and
+  screens 1 and 13 left the development build. Measured in the simulator (`epix2pro47mm`, freshly
+  restarted, 2026-12-08), the development build as Premium, with the probe that now holds only the
+  views and delegates the view stack holds and turns the licence a page an update. The probe's own
+  code takes 2,133 bytes from every figure in a debug build and 1,897 in a release one:
+
+  | Moment | Before (`dev-0.1.2`, debug) | After, debug | After, release (`-r`, as sideloaded) |
+  |---|--:|--:|--:|
+  | Steady, Last 24 h | 7,032 | 10,144 | 12,792 |
+  | The menu open | 2,616 | 5,680 | 8,328 |
+  | The menu and About, lowest while laid out and drawn | 792 | 3,904 | 6,552 |
+  | The menu, About hidden under the licence page | 2,008 | 5,072 | 7,720 |
+  | The licence page over both: lowest while counting | crashed | 2,800 | 5,448 |
+  | The licence page: lowest over its 26 turns | | 2,816 | 5,464 |
+  | All closed | | 9,592 | 12,240 |
+
+  So the licence page opens over the menu: at its lowest 5,448 bytes free in the release build the
+  watch gets, about 7.3 KB without the probe; before, it crashed (`Unexpected Type Error` in the
+  wrap, as on the watch). The menu takes about 4.4 KB. Hidden, the About page holds 608 bytes over
+  the menu alone (its view, its delegate and what the system keeps for a view on its stack): the
+  1,336 measured before was mostly the probe's own reference to the page's layout, which
+  `AboutView.onHide` lets go. The watch's steady figure is lower than the simulator's (a heavier
+  plot), so the margin there is less; the owner checks the page on the watch. The release build of
+  `dev-0.1.2` and the *Week* rebuild were not measured: the simulator stopped answering after the
+  release probe.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
   no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
@@ -1854,7 +1921,7 @@ The face holds, for the selected period only, the **plot data**:
 |---|---|---|
 | Header | the erasure count it is good for | bytes 0 to 15: the layout version, the period, the window's start (4 bytes), `upto` (4 bytes): the cursor the data reflects, a count of buckets, and the erasure count `"t"` it is good for (4 bytes) |
 | The mean of each bucket, 0 for empty | a `ByteArray` of n | n bytes |
-| A count of minutes per heart rate, 0 to 255, over the window | an `Array` of 256 `Number`s | 512 bytes, two a count |
+| A count of minutes per heart rate, 0 to 255, over the window | a `ByteArray` of 512, two bytes a count, low byte first (an `Array` of 256 `Number`s, about 1.3 KB, until #95) | 512 bytes, two a count |
 
 Everything drawn follows from it: the timeline from the means; the lowest and the highest as the
 first and last heart rate with a count, the average as the weighted mean, the scale of §7.3; the
@@ -1962,7 +2029,14 @@ place (§16.4). *Clear history* does not need one: the plot data is simply empty
 
 **Memory (#78).** A rebuild holds its sums and counts between its updates besides the plot data:
 measured in the simulator for the development build, the least free memory between updates fell by
-about 3 to 4 KB below the steady state for *Day* and *Week*. So a rebuild **starts only with at least
+about 3 to 4 KB below the steady state for *Day* and *Week*. **Since #95** it holds much less: it
+builds into the plot data it will hand over (the means and the counts in bytes, above), and keeps
+only the sum and the minutes of the bucket it is in, since it goes over the minutes in order and a
+bucket's minutes come together: a bucket's mean is written once its last minute is behind. For the
+week that is, by arithmetic (about 5 bytes a `Number` in an `Array`), about 0.7 KB where an `Array`
+of sums, one of minutes and one of 256 counts took about 3 KB; and the plot data the plot keeps
+while it runs is about 0.7 KB rather than 1.4. `PlotWorkTest` checks the figures against the plot
+data built from the same stored minutes (§15.5 has what the simulator measured). So a rebuild **starts only with at least
 8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the source's
 own plot data is let go (the plot keeps what it drew until the new data is there); short of it, it waits, an update at a time, the plot empty meanwhile, and the face
 never stops and starts again over a saved period it cannot yet afford. A rebuild under way is let go
@@ -2395,21 +2469,23 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   Switching to Lite changes what is drawn and offered, not what is kept, so that flipping the switch
   does not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
   Its service runs the recorder first and then measures.
-- **The measurements page**: fifteen screens of plain text. **Up and down, or a swipe, turn the
+- **The measurements page**: thirteen screens of plain text, numbered 2 to 12, 14 and 15 of fifteen
+  (screens 1 and 13 went with #95, for the memory; the plot's line per update in the log, `DevPlot`,
+  went too). **Up and down, or a swipe, turn the
   screens; *select* opens the steps that run only on demand.**
 
   | # | Screen | Shows |
   |--:|---|---|
-  | 1 | Calls | The current value, `SensorHistory` and `ActivityMonitor` in the face: how each call last ended, and how often it gave a value, worked but gave none, or failed. |
+  | 1 | *(gone, #95)* | Check A, answered on 2026-12-04: how each call last ended and how often it gave a value. Its faults and error lines are on screen 11. |
   | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
   | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
   | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
   | 6 | Low-power HR | Each low-power read of the current value against the history's sample nearest to it, the two before and the one after; the wake pairs. |
   | 7, 8 | Starts, mem; Saves | Starts and stops; memory; stores made and failed and their time; `onStorageChanged()` and `onBackgroundData()` calls. |
   | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
-  | 11 | Watchdog | The watchdog bracket. |
+  | 11 | Watchdog | The watchdog bracket; the collectors' faults and the last error text (screen 1's until #95). |
   | 12 | Depth, waits | The history's depth read without a walk; the updates the face waited through under the settings, by what decided. |
-  | 13 | Summaries | The last eight summaries, one line each. |
+  | 13 | *(gone, #95)* | The last eight summaries' short lines; the log has each whole. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
 

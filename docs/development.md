@@ -24,7 +24,7 @@ then `git lfs install`) before cloning.
 make build      # the .prg for the epix Pro (Gen 2) 47 mm, or DEVICE=<product>
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over, with its device log
+make sideload   # build for the watch connected by USB, as a release build (-r), and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make fonts      # regenerate the bitmap fonts (needs ttf2bmp and garmin-font-scaler)
 make icons      # regenerate the launcher icons, their mapping and the store covers (needs garmin-graphics-generator): docs/graphics.md

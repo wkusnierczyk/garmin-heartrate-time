@@ -68,7 +68,7 @@ module Distribution {
     // the first band, one at or over the last in the last. Zones: Colours.zoneOf, Garmin's
     // thresholds with the upper limit inclusive, so a value is below zone 1 under z[0] and in
     // zone 5 over z[4], however high.
-    function minutes(counts as Array<Number>, bands as Number, limits as Array<Number>,
+    function minutes(counts as ByteArray, bands as Number, limits as Array<Number>,
                      zones as Array<Number>) as Array<Number> {
         var nb = limits.size() - 1;
         var out = new [nb] as Array<Number>;
@@ -77,8 +77,8 @@ module Distribution {
         }
         var from = limits[0];
         var last = nb - 1;
-        for (var v = 1; v < counts.size(); v++) {
-            var c = counts[v];
+        for (var v = 1; v < 256; v++) {
+            var c = PlotData.countOf(counts, v);
             if (c == 0) {
                 continue;
             }

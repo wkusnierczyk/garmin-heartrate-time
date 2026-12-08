@@ -48,14 +48,6 @@ class DevStatsTest {
         s.counters[DevStats.DEPTH_MEMORY] = 12345;
         s.counters[DevStats.DEPTH_TIME] = now;
         s.counters[DevStats.REGISTER_CODE] = 5;
-        for (var call = 0; call < DevStats.CALLS; call++) {
-            var at = call * DevStats.CALL_SIZE;
-            s.calls[at + DevStats.CALL_CODE] = DevCalls.OK_NO_VALUE;
-            s.calls[at + DevStats.CALL_VALUE] = 1440;
-            s.calls[at + DevStats.CALL_NO_VALUE] = 1440;
-            s.calls[at + DevStats.CALL_FAILED] = 1440;
-            s.calls[at + DevStats.CALL_TIME] = now;
-        }
         for (var hour = 0; hour < 24; hour++) {
             s.minutes.all[hour] = 60;
             s.minutes.asleep[hour] = 60;
@@ -80,9 +72,6 @@ class DevStatsTest {
             s.history[at + Hist.HIGH] = 255;
             s.history[at + Hist.SUM] = 99999;
             s.history[at + Hist.MS] = 1234;
-        }
-        for (var i = 0; i < 8; i++) {
-            s.lines.add(DevText.head(DevText.summaryLine(s.history, Hist.MONITOR, "A"), s.LINE_HEAD));
         }
         for (var i = 0; i < LowReads.TOTALS; i++) {
             s.match[i] = 1440;
@@ -185,11 +174,6 @@ class DevStatsTest {
         }
         expect(DevPages.DISPLAY, s, ["5/15 Display", "upd 12345 a 678", "hi 1 lo 2", "off 3 oth 4 no 5", "awake not hi 6",
             "sleep 7 @--:--", "wake 8 @--:--", "show 9 @--:--", "hide 10 @--:--"] as Array<String>);
-        expect(DevPages.CALLS, s, ["1/15 Calls", "cur not run @--:--", "v0 n0 f0", "SH not run @--:--", "v0 n0 f0",
-            "AM not run @--:--", "v0 n0 f0", "faults 0 @--:--", "no error"] as Array<String>);
-        s.error = "set xc: Out Of Memory Error";
-        Test.assertEqualMessage(lines(DevPages.CALLS, s)[8], "set xc: Out Of Memor", "an error in its first 20 characters");
-        Test.assertEqualMessage(lines(DevPages.CALLS, s).size(), 9, "and no 'no error'");
         expect(DevPages.SENSOR, s, ["2/15 History SH", "not run", "n0 nw0 inv0", "old - new -", "med 0 max 0", "min 0 g0 s0",
             "0-0", "0ms @--:--"] as Array<String>);
         s.history[Hist.MONITOR * Hist.SIZE + Hist.TIME] = 100000;
@@ -213,13 +197,16 @@ class DevStatsTest {
         var none = new DevScreen(DevPages.SERVICE, s);
         none.numbers = [] as Array<Number>;
         same(DevPages.lines(DevPages.SERVICE, s, none), ["9/15 Service, last", "no run yet", "reg 0 @--:--"] as Array<String>);
-        expect(DevPages.SUMMARIES, s, ["13/15 Summaries", "none yet"] as Array<String>);
-        s.lines = ["S 10:00 360 359m i4"] as Array<String>;
-        expect(DevPages.SUMMARIES, s, ["13/15 Summaries", "S 10:00 360 359m i4"] as Array<String>);
         expect(DevPages.DEPTH, s, ["12/15 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0",
             "wait stale 0"]
             as Array<String>);
-        expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never"] as Array<String>);
+        expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never", "faults 0 @--:--", "no error"]
+            as Array<String>);
+        // The faults and the last error, on screen 1 until #95: the error in its first 20 characters.
+        s.error = "set xc: Out Of Memory Error";
+        Test.assertEqualMessage(lines(DevPages.PROBES, s)[4], "set xc: Out Of Memor", "an error in its first 20 characters");
+        Test.assertEqualMessage(lines(DevPages.PROBES, s).size(), 5, "and no 'no error'");
+        s.error = "";
 
         // Two runs of the service: their two lines of the last five, and the last one's screen.
         var screen = new DevScreen(DevPages.RUNS, s);
@@ -252,6 +239,21 @@ class DevStatsTest {
         same(DevPages.lines(DevPages.STORE, s, screen), ["15/15 Store", "pg 2 " + (2 * Page.SIZE) + "B bad 0",
             "min 350 359-1m", "k - c 5m", "o - q- w2 d0 v1", "bg --:-- ran 300", "bg rd 122/122 pl 120",
             "bg wr 1 er 0 sk 0", "bg fr 40000 18ms"] as Array<String>);
+        return true;
+    }
+
+    // Screens 1 (check A) and 13 (the summaries) are gone (#95): the others keep their numbers out
+    // of 15, in order, as the procedure names them.
+    (:test)
+    static function theScreensKeepTheirNumbers(logger as Test.Logger) as Boolean {
+        var s = new DevStats();
+        var want = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15] as Array<Number>;
+        Test.assertEqualMessage(DevPages.COUNT, want.size(), "thirteen screens");
+        for (var page = 0; page < DevPages.COUNT; page++) {
+            var title = lines(page, s)[0];
+            Test.assertMessage(title.find(want[page] + "/15 ") == 0, "screen " + page + " is numbered " + want[page]
+                + ": " + title);
+        }
         return true;
     }
 
@@ -326,13 +328,7 @@ class DevStatsTest {
         Test.assertMessage(s.history[Hist.MONITOR * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "ActivityMonitor was tried");
         Test.assertMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.N] <= s.MAX_WALK, "no more than 360 samples walked");
         Test.assertMessage(s.history[Hist.MONITOR * Hist.SIZE + Hist.N] <= s.MAX_WALK, "nor by the other call");
-        Test.assertMessage(s.calls[DevStats.CALL_CURRENT * DevStats.CALL_SIZE + DevStats.CALL_CODE] != DevCalls.NOT_RUN,
-            "the current value was tried");
-        Test.assertEqualMessage(s.lines.size(), 2, "one line per summary");
-        Test.assertMessage(s.lines[0].length() <= s.LINE_HEAD, "only what screen 13 shows of it is kept");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
-        logger.debug("S: " + s.lines[0]);
-        logger.debug("A: " + s.lines[1]);
         return true;
     }
 
@@ -433,36 +429,6 @@ class DevStatsTest {
         return true;
     }
 
-    // A call that ends the same way twice still changed its count and its time: both are
-    // stored by the next save, although the save between them found nothing else changed.
-    (:test)
-    static function aRepeatedOutcomeIsStoredToo(logger as Test.Logger) as Boolean {
-        var s = new DevStats();
-        s.reset();
-        for (var i = 0; i < 6 && s.pending(); i++) {
-            s.pump();
-        }
-        var at = DevStats.CALL_CURRENT * DevStats.CALL_SIZE;
-        var now = s.counters[DevStats.RESET_TIME];
-        s.everyMinute(now + 60, false);
-        var code = s.calls[at + DevStats.CALL_CODE];
-        s.onEnterSleep();
-        s.everyMinute(now + 120, false);
-        s.everyMinute(now + 180, false);
-        Test.assertEqualMessage(s.calls[at + DevStats.CALL_CODE], code, "the call ended as before");
-        s.onEnterSleep();
-
-        var back = new DevStats();
-        back.load();
-        var total = back.calls[at + DevStats.CALL_VALUE] + back.calls[at + DevStats.CALL_NO_VALUE]
-            + back.calls[at + DevStats.CALL_FAILED];
-        Test.assertEqualMessage(total, 3, "all three reads are in storage, the two after the first save included");
-        Test.assertEqualMessage(back.calls[at + DevStats.CALL_TIME], now + 180, "with the time of the last");
-
-        clearKeys();
-        return true;
-    }
-
     // A write that fails leaves its data to be stored by the next save, with the text of
     // the failure; and a store that takes nothing costs a save three failing writes, not one
     // per key.
@@ -514,7 +480,9 @@ class DevStatsTest {
         s.onEnterSleep();
         Test.assertEqualMessage(s.writes - writes, s.MAX_FAILED_WRITES + 1, "three writes tried, however many keys had changed");
         Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 2 + s.MAX_FAILED_WRITES + 1, "all three failed");
-        Test.assertMessage(s.counters[DevStats.SAVE_SKIPS] >= 3, "and the others were left: " + s.counters[DevStats.SAVE_SKIPS]);
+        // Left: the beat and the waiting reads (check A's two keys, which also changed every minute,
+        // are gone since #95).
+        Test.assertMessage(s.counters[DevStats.SAVE_SKIPS] >= 2, "and the others were left: " + s.counters[DevStats.SAVE_SKIPS]);
         Test.assertEqualMessage(s.counters[DevStats.SAVES_FAILED], 3, "a third save with a failure");
         writes = s.writes;
         s.onEnterSleep();
@@ -525,9 +493,7 @@ class DevStatsTest {
         back = new DevStats();
         back.load();
         Test.assertEqualMessage(back.waiting(), 2, "what was left is stored once the store takes it");
-        Test.assertEqualMessage(back.calls[DevStats.CALL_CURRENT * DevStats.CALL_SIZE + DevStats.CALL_TIME],
-            s.counters[DevStats.RESET_TIME] + 60, "the call statistics too");
-        Test.assertMessage(back.counters[DevStats.SAVE_SKIPS] >= 6, "with the count of what had to wait");
+        Test.assertMessage(back.counters[DevStats.SAVE_SKIPS] >= 4, "with the count of what had to wait");
         clearKeys();
         return true;
     }
@@ -562,13 +528,13 @@ class DevStatsTest {
         Test.assertEqualMessage(third.counters[DevStats.STOPS], 1, "after one stop");
 
         Storage.setValue(DevKeys.COUNTERS, "not the counters");
-        Storage.setValue(DevKeys.CHECK_A, [1, 2, 3] as Array<Storage.ValueType>);
+        Storage.setValue(DevKeys.HISTORY, [1, 2, 3] as Array<Storage.ValueType>);
         Storage.setValue(DevKeys.MINUTES_ALL, [1.5, "x"] as Array<Storage.ValueType>);
         var odd = new DevStats();
         odd.load();
         Test.assertEqualMessage(odd.counters.size(), DevStats.COUNTERS, "a value of another type is read as zeros");
         Test.assertEqualMessage(odd.counters[DevStats.UPDATES], 0, "all of them");
-        Test.assertEqualMessage(odd.calls.size(), DevStats.CALLS * DevStats.CALL_SIZE, "an array of another size too");
+        Test.assertEqualMessage(odd.history.size(), Hist.SLOTS * Hist.SIZE, "an array of another size too");
         Test.assertEqualMessage(odd.minutes.all.size(), 24, "and one of other things");
         odd.onUpdate(false, null);
         Test.assertEqualMessage(odd.counters[DevStats.FAULTS], 0, "and the collectors run on: " + odd.error);
@@ -636,7 +602,7 @@ class DevStatsTest {
         Test.assertEqualMessage(s.counters[DevStats.SERVICE_SEEN], 1, "once");
         var runs = new DevScreen(DevPages.RUNS, s).numbers;
         Test.assertEqualMessage(runs.size(), 2 * DevKeys.RUN_SIZE, "and the page's screen reads both runs");
-        Test.assertEqualMessage(new DevScreen(DevPages.CALLS, s).numbers.size(), 0, "which another screen does not");
+        Test.assertEqualMessage(new DevScreen(DevPages.SENSOR, s).numbers.size(), 0, "which another screen does not");
         var r = DevKeys.RUN_SIZE;
         Test.assertEqualMessage(runs[r + DevKeys.RUN_STAGE], 9, "the run finished");
         var beat = Storage.getValue(DevKeys.SERVICE_BEAT);

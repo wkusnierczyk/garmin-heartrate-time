@@ -43,7 +43,7 @@ class PlotWork {
     var upto as Number;
     var t as Number;
     // The plot holds `data` (snapshot): it is copied before it next changes, so that the plot's
-    // stays as it was drawn, and only one copy is kept while nothing changes (1.4 KB).
+    // stays as it was drawn, and only one copy is kept while nothing changes (about 0.7 KB for the week).
     private var _shared as Boolean = false;
 
     function initialize(data as PlotData, from as Number, upto as Number, t as Number) {
@@ -73,7 +73,7 @@ class PlotWork {
         for (var m = lo; m < hi; m++) {
             var v = reader.minute(m);
             if (v > 0 && v < 255) {
-                counts[v] -= 1;
+                PlotData.down(counts, v);
             }
         }
         var shift = (window.start - old.start) / old.len;
@@ -110,7 +110,7 @@ class PlotWork {
         for (var m = lo; m < hi; m++) {
             var v = reader.minute(m);
             if (v > 0 && v < 255) {
-                counts[v] += 1;
+                PlotData.up(counts, v);
             }
         }
         upto = cursor;
@@ -145,7 +145,7 @@ class PlotWork {
             }
             var v = reader.minute(m);
             if (v > 0 && v < 255) {
-                data.counts[v] += 1;
+                PlotData.up(data.counts, v);
             }
             var k = w.bucketOf(m);
             if (first < 0 || k < first) {
@@ -208,8 +208,9 @@ class PlotWork {
             copy.means[k] = means[k];
         }
         var counts = data.counts;
-        for (var v = 1; v < 256; v++) {
-            copy.counts[v] = counts[v];
+        var into = copy.counts;
+        for (var i = 0; i < PlotData.COUNTS; i++) {
+            into[i] = counts[i];
         }
         data = copy;
         _shared = false;
@@ -225,6 +226,13 @@ class PlotWork {
 // retention back; if "t" moves (the service erased), the face starts it again.
 //
 // Pure: the bytes come through a PageReader.
+//
+// Light while it runs (#95): it builds into the plot data it will hand over, the means and the
+// counts in bytes (PlotData), and keeps only the sum and the minutes of the bucket it is in, since
+// it goes over the minutes in order and each bucket's minutes come together: a bucket's mean is
+// written once its last minute is behind. For the week that is about 0.7 KB, where an Array of
+// sums, one of minutes and one of 256 counts took about 3 KB (by arithmetic, at about 5 bytes a
+// Number in an Array).
 class Rebuild {
 
     var window as Period.Window;
@@ -236,9 +244,11 @@ class Rebuild {
     var end as Number;
     // How many steps it has taken, for the development build's figures.
     var steps as Number = 0;
-    private var _sums as Array<Number>;
-    private var _ns as Array<Number>;
-    private var _counts as Array<Number>;
+    private var _data as PlotData;
+    // The bucket being summed, -1 before the first minute, its sum and its minutes so far.
+    private var _k as Number = -1;
+    private var _sum as Number = 0;
+    private var _n as Number = 0;
 
     function initialize(window as Period.Window, cursor as Number, t as Number, keep as Number) {
         self.window = window;
@@ -248,17 +258,7 @@ class Rebuild {
         next = from;
         var windowEnd = window.start + window.span();
         end = (cursor < windowEnd) ? cursor : windowEnd;
-        var n = window.n;
-        _sums = new [n] as Array<Number>;
-        _ns = new [n] as Array<Number>;
-        for (var k = 0; k < n; k++) {
-            _sums[k] = 0;
-            _ns[k] = 0;
-        }
-        _counts = new [256] as Array<Number>;
-        for (var v = 0; v < 256; v++) {
-            _counts[v] = 0;
-        }
+        _data = new PlotData(window);
     }
 
     function done() as Boolean {
@@ -272,6 +272,7 @@ class Rebuild {
         var w = window;
         var len = w.len;
         var start = w.start;
+        var counts = _data.counts;
         while (next < end && scanned < budget) {
             var p = next / Page.MINUTES;
             var first = Page.first(p);
@@ -293,9 +294,21 @@ class Rebuild {
                     }
                     var v = b[Page.HEAD + m - first];
                     if (v > 0 && v < 255) {
-                        _sums[k] += v;
-                        _ns[k] += 1;
-                        _counts[v] += 1;
+                        if (k != _k) {
+                            close();
+                            _k = k;
+                        }
+                        _sum += v;
+                        _n += 1;
+                        // PlotData.up, written out: this loop is the rebuild's whole cost.
+                        var i = 2 * v;
+                        var c = counts[i] + 1;
+                        if (c > 255) {
+                            counts[i] = 0;
+                            counts[i + 1] = counts[i + 1] + 1;
+                        } else {
+                            counts[i] = c;
+                        }
                     }
                 }
             }
@@ -305,15 +318,18 @@ class Rebuild {
         return scanned;
     }
 
-    // The plot data once done: exact for W0 to C0 under T0.
-    function result() as PlotWork {
-        var data = new PlotData(window);
-        for (var k = 0; k < window.n; k++) {
-            var n = _ns[k];
-            data.means[k] = (n == 0) ? 0 : PlotData.rounded(_sums[k], n);
+    // The bucket being summed is done: its mean, rounded, into the plot data.
+    private function close() as Void {
+        if (_n > 0) {
+            _data.means[_k] = PlotData.rounded(_sum, _n);
         }
-        data.counts = _counts;
-        return new PlotWork(data, from, end, t);
+        _sum = 0;
+        _n = 0;
     }
 
+    // The plot data once done: exact for W0 to C0 under T0.
+    function result() as PlotWork {
+        close();
+        return new PlotWork(_data, from, end, t);
+    }
 }

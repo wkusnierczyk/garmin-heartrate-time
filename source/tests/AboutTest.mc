@@ -517,9 +517,19 @@ class AboutRecorder {
 
 
 // Every line of a page, laid out as layout, as its draws would wrap them: each line's text, its
-// block's kind, and its top from the text's top. The page holds no lines itself (AboutLayout).
+// block's kind, and its top from the text's top. The page holds no lines itself (AboutLayout). The
+// lines are the wrap's from before #95, which made them all and copied the rest of the text at each
+// word (TextColumnTest.wrapByCopies): the counts the layout makes now (TextColumn.count) and the
+// lines its draws draw one by one (AboutLayout.drawBlock) are held to them.
 (:test)
 class PageLines {
+
+    // Block i of layout wrapped as before #95, measured with dc in the block's font.
+    static function linesOf(layout as AboutLayout, dc as Graphics.Dc, i as Number) as Array<String> {
+        var font = new FontWidths(dc, About.fontOf(layout.kinds[i]));
+        return TextColumnTest.wrapByCopies(layout.textOf(i), layout.column,
+            font.method(:of) as Method(text as String) as Number);
+    }
 
     var texts as Array<String> = [] as Array<String>;
     var kinds as Array<Number> = [] as Array<Number>;
@@ -527,7 +537,7 @@ class PageLines {
 
     function initialize(dc as Graphics.Dc, layout as AboutLayout) {
         for (var i = 0; i < layout.counts.size(); i++) {
-            var lines = (layout.counts[i] == 0) ? [] as Array<String> : layout.linesOf(dc, i);
+            var lines = (layout.counts[i] == 0) ? [] as Array<String> : linesOf(layout, dc, i);
             Test.assertEqualMessage(lines.size(), layout.counts[i], "block " + i + " wraps as it was counted");
             for (var j = 0; j < lines.size(); j++) {
                 texts.add(lines[j]);
@@ -573,6 +583,25 @@ class ScaledDc {
 
     function getTextWidthInPixels(text as String, font as Graphics.FontType) as Number {
         return Math.ceil(_dc.getTextWidthInPixels(text, font) * _k).toNumber();
+    }
+
+}
+
+
+// Widths in one font, as a Dc measures them.
+(:test)
+class FontWidths {
+
+    private var _dc as Graphics.Dc;
+    private var _font as Graphics.FontType;
+
+    function initialize(dc as Graphics.Dc, font as Graphics.FontType) {
+        _dc = dc;
+        _font = font;
+    }
+
+    function of(text as String) as Number {
+        return _dc.getTextWidthInPixels(text, _font);
     }
 
 }

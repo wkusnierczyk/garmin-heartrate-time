@@ -240,7 +240,7 @@ make build      # the development build for the epix Pro (Gen 2) 47 mm
 make build EDITION=lite   # ... or a store edition, lite or premium
 make run        # build, start the simulator and load the face into it
 make test       # the unit tests, in the simulator
-make sideload   # build for the watch connected by USB and copy it over, with its device log
+make sideload   # build for the watch connected by USB, as a release build (-r), and copy it over, with its device log
 make check      # the consistency checks, which need no SDK
 make help       # every target and variable
 ```

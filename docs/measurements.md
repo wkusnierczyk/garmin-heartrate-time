@@ -14,6 +14,15 @@ page nor the switch below is in the Lite or the Premium build (`make check-store
 The build reaches the watch by `make sideload`, which also creates the device log (*The device log*,
 below). A sideloaded face has no settings in the Connect IQ phone app, only on the watch.
 
+`make sideload` makes a **release build** (`-r`, #95): a debug build keeps debug information in the
+face's memory, about 2.5 KB of the development build's, which the settings and the licence page
+need. The `.prg.debug.xml` is written beside the `.prg` as before, so the address of a crash in
+`CIQ_LOG.YML` (its `pc`) still maps to a file and a line, as it did for the licence page's crash
+(#95), but only with the map of the build that crashed: `make build`, `make run` and `make check`
+still make debug builds and write their own map over it, whose addresses differ. So `make sideload`
+keeps a copy of what it sent, `.dev/sideloads/<app>-<commit>-<watch>.prg` and its
+`.prg.debug.xml` (ignored by Git), and says where; map a crash with that one.
+
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
 (section 8). The results so far are under `design/measurements/`, one file a day of measurements
@@ -41,7 +50,7 @@ still to run).
    (owner, 2026-12-04, #15): their questions are answered, and the build needed their memory for the
    recorder. *Store 372 B* and *Store a lease* went next (#78), with the other figures whose
    questions are answered (*Memory*, below).
-3. On the page, **up and down** (or a swipe up or down) step through fifteen screens, **back** returns
+3. On the page, **up and down** (or a swipe up or down) step through thirteen screens, numbered 2 to 12, 14 and 15 (*The screens*), **back** returns
    to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 
    | Step | What it does |
@@ -62,11 +71,15 @@ away and back to read them again).
 ## The screens
 
 The title of a screen is its number of fifteen and a name. `@hh:mm` is when a figure was last updated;
-`--:--` is never.
+`--:--` is never. **Screens 1 and 13 are gone** (#95, the memory the build needed for the settings
+and the licence page): check A's calls, answered on 2026-12-04 (its faults and error lines moved to
+screen 11), and the summaries' short lines, which the log keeps whole (`HRT S ...`, `HRT A ...`).
+The others keep their numbers, so the page goes from 2/15 to 15/15 with no 1 or 13, and the steps
+below name them as before.
 
 | # | Title | What it shows |
 |--:|:--|:--|
-| 1 | Calls | For each call the face makes — `cur` `Activity.getActivityInfo().currentHeartRate`, `SH` `SensorHistory.getHeartRateHistory`, `AM` `ActivityMonitor.getHeartRateHistory` — how it last ended and when, then how often it gave a value (`v`), worked but gave none (`n`), and failed (`f`). The endings: `ok val`, `ok none` (the call worked; no value was available, as off the wrist), `no sym` (not on this watch), `null`, `threw`, `not run`. Then the collectors' own faults, and the last error text. |
+| 1 | *(gone, #95)* | Check A: each heart-rate call's last ending and its counts. The collectors' faults and the last error text, also here until then, are on screen 11. |
 | 2 | History SH | The last summary of `SensorHistory`, at most 360 samples: how the call ended; `n` samples, `nw` without a timestamp, `inv` without a value; the age of the oldest (minutes) and newest (seconds) sample; the median and largest interval in seconds; the smallest interval, the intervals over 150 s (`g`) and under 45 s (`s`); lowest-highest value; the time it took. |
 | 3 | History AM | The same for `ActivityMonitor`. |
 | 4 | Minutes/hour | For each clock hour of the last 24, the minutes that had an `onUpdate()`, and after the slash those that had one between `onEnterSleep()` and `onExitSleep()`. Three hours a line; the line starts with its first hour. 60 is every minute. |
@@ -76,9 +89,9 @@ The title of a screen is its number of fifteen and a name. `@hh:mm` is when a fi
 | 8 | Saves | How often the figures were stored, how many writes failed, how long the last store took and the longest; the stores in which a write failed (`bad`), the writes then left for the next store (`skip`: a store gives up after two failing writes, and tries what it left again next time; a store not made because less than 8,192 bytes were free counts one too) and when one last failed; `onStorageChanged()` and `onBackgroundData()` calls; when the figures were last reset. |
 | 9 | Service, last | The background service's last run: its number, time and the stage it reached (`9`: finished; `5`: everything but the last step, the property; lower: it ended at a call, 2 the current value, 3 `SensorHistory`, 4 `ActivityMonitor`); how late it ran against two hours after the run before (`late`, seconds), and `ev`, the seconds since what `Background.getLastTemporalEventTime()` returned, which reads about 0 if that call names the event being run and about 7,200 if it names the one before: which of the two is not documented, and this figure says; the three calls there, with the samples counted; memory used and free there; `st 1` it could read storage; `pr`: `0` it could not read a property, `1` it could read one, `3` it could also write one; how old the face's last store was when it ran. |
 | 10 | Service runs | How the registration went (`reg 0` not tried yet in this run, `1` registered, `2` it already was, `3` not on this watch, `5` failed) and when; runs the face has seen (`n`), how long after the last run it saw it and the longest; the last five runs: time, lateness, samples by each call. |
-| 11 | Watchdog | The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. |
+| 11 | Watchdog | The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. Then the collectors' own faults (`faults`) and when the last was, and the last error text, or `no error` (on screen 1 until #95). |
 | 12 | Depth, waits | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. Then the updates the face waited through under the settings (#78), by what decided: `wait h` it was hidden (`onHide()`), `v` a settings view was named on top with no `onHide()`; `wait stale`, such a view named for over two minutes and taken as stale (the face drew). Those updates count on screens 4 and 5 too, but walk no history. |
-| 13 | Summaries | The last eight history summaries, one line each: the call (`S` or `A`), the time, the samples, the oldest sample's age, the invalid ones (all that is kept of them; the log has each in full). |
+| 13 | *(gone, #95)* | The last eight summaries' short lines; the log has each summary whole. |
 | 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`) and the erasure count (`t`); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
 | 15 | Store | What the store holds, read when the screen is shown: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
 
@@ -131,7 +144,7 @@ the page first.
 ## The day
 
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
-the screens named; when in doubt, photograph all fifteen.
+the screens named; when in doubt, photograph all thirteen.
 
 1. **Install and check.** `make sideload`, and select *Heartrate Time Dev* as the watch face.
    `make sideload` ends by naming the device log it created or found; if it did neither, create the
@@ -139,11 +152,11 @@ the screens named; when in doubt, photograph all fifteen.
    (*Settings › System › About*). Open the menu, flip **Edition** to *Premium*, back out: the face says
    `DEV Premium`. Flip it back. Open the page, run **Reset everything**, note the time, and stay on the
    page for five seconds: the reset takes a summary at once.
-   Send: a photograph of the face, and of screens 1, 2, 10 (`reg 1` or `reg 2`) and 12.
+   Send: a photograph of the face, and of screens 2, 10 (`reg 1` or `reg 2`), 11 (`faults`) and 12.
 2. **Baseline.** Wear it for at least **seven hours** without restarting the watch, with the face
    as the watch face.
-   Send: screens 1, 2, 3, 4, 5, 7, 8, 9, 10 and 12.
-   Expected if the device definitions hold: on screen 1 all three calls `ok val`; on screen 2 `n360`,
+   Send: screens 2, 3, 4, 5, 7, 8, 9, 10, 11 and 12.
+   Expected if the device definitions hold: on screen 2 `n360`,
    `old` about `360m`, `med 60`; on screen 3 the same as on screen 2; on screen 10 a run about every two hours; on
    screen 12 `old` about `360m` (more would mean the history is deeper than the definition says).
 3. **The storage steps.** Done on 2026-12-04 (`design/measurements/2026-12-04.md`); the steps are
@@ -168,8 +181,8 @@ the screens named; when in doubt, photograph all fifteen.
    Send: screen 11 (`wd try` is the count that failed, `ok` the last that passed; *What a walk
    costs* says what to expect).
 
-Optional, any time after step 2: take the watch off for 15 minutes and put it back (screens 1, 2
-and 6: `ok none`, `inv`, `n`); and repeat step 7 with always-on display **off**.
+Optional, any time after step 2: take the watch off for 15 minutes and put it back (screens 2
+and 6: `inv`, `n`); and repeat step 7 with always-on display **off**.
 
 ## The recorder (#15)
 
@@ -214,7 +227,7 @@ free than the watch):
 - **Less held all day.** What is answered is no longer collected (the storage steps; the comparison
   of the two history calls, a walk's memory and iterator figures; the line's fit on the face), the
   page's screens are data loaded for the screen shown, and the summaries keep only what screen 13
-  shows. The build's code and data: 93,461 bytes before, 85,087 after (Lite and Premium: 56,557 and 57,180).
+  shows (screen 13 itself is gone since #95). The build's code and data: 93,461 bytes before, 85,087 after (Lite and Premium: 56,557 and 57,180).
 - **Free with the plot drawn, at steady state**: 4,912 bytes before, 15,896 after; free before the
   recorder's write at the run after: 15,344 (the floor is 8,192).
 - **The settings menu**: about 5.3 KB (7.2 KB before its locked rows shared one star; the star has

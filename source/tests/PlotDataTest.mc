@@ -33,9 +33,41 @@ class PlotDataTest {
         Test.assertEqual(d.lowest, 60);
         Test.assertEqual(d.highest, 71);
         Test.assertEqualMessage(d.average(), 66, "262 / 4 = 65.5, rounded up");
-        Test.assertEqual(d.counts[70], 1);
-        Test.assertEqual(d.counts[61], 1);
+        Test.assertEqual(PlotData.countOf(d.counts, 70), 1);
+        Test.assertEqual(PlotData.countOf(d.counts, 61), 1);
         Test.assertMessage(!d.isEmpty(), "four minutes");
+        return true;
+    }
+
+    // The counts in two bytes (#95): up carries from the low byte into the high one at 256, down
+    // borrows back at 256 to 255, both ways round and on a heart rate's neighbours untouched; down
+    // on a count of 0 leaves it 0.
+    (:test)
+    static function aCountCarriesAndBorrowsAcrossAByte(logger as Test.Logger) as Boolean {
+        var c = new [PlotData.COUNTS]b;
+        for (var i = 0; i < 255; i++) {
+            PlotData.up(c, 120);
+        }
+        Test.assertEqualMessage(PlotData.countOf(c, 120), 255, "255");
+        PlotData.up(c, 120);
+        Test.assertEqualMessage(PlotData.countOf(c, 120), 256, "255 + 1 carries");
+        Test.assertMessage(c[240] == 0 && c[241] == 1, "as 0 and 1");
+        PlotData.down(c, 120);
+        Test.assertEqualMessage(PlotData.countOf(c, 120), 255, "256 - 1 borrows");
+        Test.assertMessage(c[240] == 255 && c[241] == 0, "as 255 and 0");
+        PlotData.up(c, 120);
+        PlotData.up(c, 120);
+        Test.assertEqualMessage(PlotData.countOf(c, 120), 257, "on again past the carry");
+        PlotData.down(c, 120);
+        PlotData.down(c, 120);
+        Test.assertEqualMessage(PlotData.countOf(c, 120), 255, "and back");
+        Test.assertMessage(PlotData.countOf(c, 119) == 0 && PlotData.countOf(c, 121) == 0, "the neighbours untouched");
+        PlotData.down(c, 119);
+        Test.assertEqualMessage(PlotData.countOf(c, 119), 0, "a count of 0 stays 0");
+        for (var i = 0; i < 10080; i++) {
+            PlotData.up(c, 254);
+        }
+        Test.assertEqualMessage(PlotData.countOf(c, 254), 10080, "a week of minutes at the highest rate");
         return true;
     }
 
@@ -54,9 +86,9 @@ class PlotDataTest {
         var d = b.finish();
         Test.assertEqual(d.minutes, 2);
         Test.assertEqualMessage(d.means[95], 81, "80 and 82");
-        Test.assertEqual(d.counts[99], 0);
-        Test.assertEqual(d.counts[90], 0);
-        Test.assertEqual(d.counts[70], 0);
+        Test.assertEqual(PlotData.countOf(d.counts, 99), 0);
+        Test.assertEqual(PlotData.countOf(d.counts, 90), 0);
+        Test.assertEqual(PlotData.countOf(d.counts, 70), 0);
         return true;
     }
 

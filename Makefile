@@ -197,6 +197,15 @@ endef
 # -w: warn, -y: private key, -d: device, -f: jungle files, -o: output. export packages
 # every product in the manifest (-e, no -d) and strips debug information (-r).
 BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)"
+# Empty for build, run and test; sideload sets -r (#95): a release build, without the debug
+# information a debug build keeps in the app's memory (about 2.5 KB for the development build, the
+# watch's tightest), and with the same .prg.debug.xml beside it, so a crash's pc still maps to a
+# line.
+RELEASE_FLAG :=
+# Where sideload keeps each .prg it sent and its .prg.debug.xml, named by edition, commit and watch:
+# a later build, run or check writes a debug build's map over the one beside the .prg, and a
+# crash's pc only maps with the map of the build that crashed (#95). Ignored, as all of .dev/ is.
+SIDELOADS := .dev/sideloads
 TEST_FLAGS   := $(BUILD_FLAGS) --unit-test
 EXPORT_OPTS  := -e -r -w
 EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
@@ -215,8 +224,8 @@ build:
 	$(require_key)
 	$(stamp)
 	@echo "Building $(EDITION) for $(DEVICE)..."
-	@$(MONKEYC) $(BUILD_FLAGS) -o $(OUTPUT)
-	@echo "Build complete: $(OUTPUT)"
+	@$(MONKEYC) $(BUILD_FLAGS) $(RELEASE_FLAG) -o $(OUTPUT)
+	@echo "Build complete: $(OUTPUT)$(if $(RELEASE_FLAG), (release; crash addresses map with $(OUTPUT).debug.xml))"
 
 # The simulator listens on the first free port from 1234 up, so tools/sim.sh looks on 1234 to
 # 1238 (#64), and monkeydo looks there by itself. The simulator is shared with other sessions:
@@ -270,7 +279,7 @@ test:
 # when no watch answered (exit 2), as detect is: any other failure, and every failure
 # after the file was sent, is final, since a retry would find the file it had just sent
 # and pass without the check. The face is installed by then, so a failure says so.
-## Build for the connected watch, or for DEVICE if it cannot be identified, and copy it over USB, retrying with backoff; for the development build, also create its device log if absent (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
+## Build for the connected watch, or for DEVICE if it cannot be identified, as a release build (-r), and copy it over USB, retrying with backoff; for the development build, also create its device log if absent (MTP; brew install libmtp) [DEVICE EDITION DEV_KEY WAIT EVERY TRIES BACKOFF CIQ_HOME]
 sideload:
 	$(require_sdk)
 	$(require_key)
@@ -296,13 +305,16 @@ sideload:
 	  echo "Watch detected: $$watch"; \
 	fi; \
 	grep -q '<iq:product id="'"$$watch"'"/>' $(MANIFEST) || { echo "$(MANIFEST) does not list $$watch."; exit 1; }; \
-	$(SUBMAKE) --no-print-directory build DEVICE=$$watch || exit 1; \
+	$(SUBMAKE) --no-print-directory build DEVICE=$$watch RELEASE_FLAG=-r || exit 1; \
 	n=1; gap=$(BACKOFF); \
 	until tools/sideload.sh install $(OUTPUT); do \
 	  test $$n -lt $(TRIES) || { echo "Install failed after $(TRIES) attempts."; exit 1; }; \
 	  echo "Install attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done; \
+	kept=$(SIDELOADS)/$(APP)-$(or $(APP_COMMIT),unknown)-$$watch; mkdir -p $(SIDELOADS) && \
+	  cp $(OUTPUT) $$kept.prg && cp $(OUTPUT).debug.xml $$kept.prg.debug.xml && \
+	  echo "Kept as sent: $$kept.prg, and its map of crash addresses, $$kept.prg.debug.xml"; \
 	test -n "$(DEVICE_LOG)" || exit 0; \
 	n=1; gap=$(BACKOFF); \
 	while :; do \
