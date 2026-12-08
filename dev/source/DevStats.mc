@@ -1,4 +1,3 @@
-using Toybox.ActivityMonitor;
 using Toybox.Application.Storage;
 using Toybox.Background;
 using Toybox.SensorHistory;
@@ -12,37 +11,32 @@ import Toybox.Lang;
 // what the owner's day of wear is to measure, counted while the face runs.
 //
 // - Everything is counted in memory and stored in Application.Storage only from
-//   onEnterSleep(), onHide() and onStop() (save), and once after each round of history
-//   summaries, at most every half hour, so that a night with no gesture is not lost to a
-//   restart without onStop(). Never from every onUpdate(): a write a second in high power
-//   would disturb what is being measured. The on-demand steps of the measurements page
-//   (the probes, the reset) store their own results.
+//   onEnterSleep(), onHide() and onStop() (save), and once after each history summary, at most
+//   every half hour, so that a night with no gesture is not lost to a restart without onStop().
+//   Never from every onUpdate(): a write a second in high power would disturb what is being
+//   measured. The reset, on demand from the measurements page, stores its own.
 // - A set of collectors stores nothing until it has loaded what was stored (load, reset):
 //   one made for the settings view alone must not write zeros over the day's counters.
 // - Nothing here may take the face down: every system call that can throw or return null
 //   is guarded, a failure is recorded as a result, and each entry point catches what is
 //   left and counts it (FAULTS).
-// - Every loop is bounded, and no call walks more than MAX_WALK samples, except the
-//   watchdog step run from the page, which is there to find the limit.
+// - Every loop is bounded, and no call walks more than MAX_WALK samples.
 //
 // What a walk costs, measured in the simulator, which applies each product's watchdog to
 // a normal run (not to the unit tests): 170 to 190 instructions a sample, the loop
 // tripping between 630 and 720 samples on fr255 (watchdogCount 120,000) and between 1,260
 // and 1,350 on epix2pro47mm (240,000). So one scheduled walk of MAX_WALK = 360 samples is
 // about 65,000 instructions: 27 % of the budget of one call on a 240,000 product and 55 %
-// on fr255, before the face draws. The two scheduled walks therefore never share a call.
-// (The explicit full walk and the 5,000-byte probe are gone, owner 2026-12-04, #15: the
-// memory they took.)
+// on fr255, before the face draws.
 //
-// Memory (#78): on the watch the build ran with about 6 KB free with the plot drawn, and opening
-// the measurements page ran out. So what is answered is no longer collected (the storage probes,
-// design/recording.md M2 and M3; the comparison of the two history calls and a walk's memory and
-// iterator figures, check B), what only the page shows is read by the page for the screen shown
-// (DevScreen), and check E's window and the interval histogram exist only while a walk lasts. Since
-// #95 check A (screen 1) and the summaries' short lines (screen 13) are gone; the log keeps each
-// summary whole. Screen 13 is the history's shape and the runs that filled since #107, stored apart
-// from the counters (keep). Every counter keeps its place, so that a sideload over an earlier build
-// loads the day's counters.
+// Memory (#78, #95, #79): what is answered is no longer collected, and what only the page shows is
+// read by the page for the screen shown (DevScreen). Gone with #79, the owner's memory decision of
+// 2026-12-08 (the build needed about 1.5 KB more before the day of #76, #79 and #107): check E (the
+// low-power reads against the history, screen 6), the watchdog step (screen 11 keeps the faults), the
+// history's depth and the minutes per hour (screens 12 and 4), and the ActivityMonitor summary
+// (screen 3); the face and its service no longer read ActivityMonitor. Their keys (xu, xl, xw, xe,
+// xp, xo) stay in the storage of a watch that ran an earlier build, unread. Every counter keeps its
+// place, so that a sideload over an earlier build loads the day's counters.
 class DevStats {
 
     // The counters, DevKeys.COUNTERS. Times are epoch seconds, 0 for never.
@@ -62,8 +56,8 @@ class DevStats {
         SAVES_FAILED, SAVE_FAIL_TIME,   // saves in which a write failed, and the last one
         SAVE_SKIPS,                 // writes not tried because the save had failed enough, or saves for want of memory
         MEM_USED, MEM_FREE, MEM_TOTAL, MEM_USED_MAX, MEM_FREE_MIN, MEM_TIME,
-        LAST_HOUR, LAST_MINUTE, LAST_ASLEEP_MINUTE, // MinuteCounts' state
-        LOW_VALUE, LOW_NULL,        // low-power reads of the current value: a number, none
+        LAST_HOUR, LAST_MINUTE, LAST_ASLEEP_MINUTE, // the minutes per hour's state, unused since #79
+        LOW_VALUE, LOW_NULL,        // check E's low-power reads, unused since #79
         STORAGE_CHANGED, STORAGE_CHANGED_TIME,  // onStorageChanged calls
         BACKGROUND_DATA, BACKGROUND_DATA_TIME,  // onBackgroundData calls
         SERVICE_SEQ,                // the service's last run the face has seen in storage
@@ -74,108 +68,62 @@ class DevStats {
         // it was hidden; a settings view was named on top; such a view, named too long, was taken
         // as stale. These slots held the comparison of the two history calls (check B, answered).
         WAIT_HIDDEN, WAIT_VIEW, WAIT_STALE,
-        DEPTH_CODE,                 // the history's depth, read off an iterator with no period and no walk
-        DEPTH_OLDEST, DEPTH_NEWEST, // its getOldestSampleTime() and getNewestSampleTime(); 0 for none
-        DEPTH_MEMORY, DEPTH_TIME,   // what that iterator took, and when
+        DEPTH_CODE,                 // the history's depth (screen 12), unused since #79
+        DEPTH_OLDEST, DEPTH_NEWEST,
+        DEPTH_MEMORY, DEPTH_TIME,
         FAULTS, FAULT_TIME,         // exceptions caught at an entry point
         COUNTERS
     }
 
-    // Check A, the three calls' codes and counts (screen 1), is gone (#95, the memory it took):
-    // answered on 2026-12-04; each summary's code is in its history slot (screens 2 and 3).
-
-    // The watchdog step's figures, DevKeys.PROBES. The storage probes that stood before them are
-    // gone (#78): a ByteArray of a page stores and reads back, about 18 ms a write and 14 ms a
-    // read (design/recording.md, M2 and M3, answered on the watch on 2026-12-04).
-    enum {
-        WATCHDOG_TRYING, WATCHDOG_PASSED, WATCHDOG_SAMPLES, WATCHDOG_TIME,
-        PROBES
-    }
-
-    // No call walks more samples than this unless the watchdog step asks.
+    // No call walks more samples than this.
     const MAX_WALK = 360;
-    // Check E's comparison against a wake: a wake this many seconds after a low-power read.
-    const WAKE_WITHIN = 10;
-    const MAX_WATCHDOG_WALKS = 64;
-    // Screen 13, the last summaries in short, is gone (#95): the log has each summary whole. (Screen
-    // 13 is the history's shape since #107.)
     // Failing writes one save makes before it leaves the rest for the next: a store that
     // stays full must not make every onEnterSleep() a run of failing writes. The counters
     // are tried whatever happened, so a save makes at most one more.
     const MAX_FAILED_WRITES = 2;
     const STARTS_KEPT = 8;
-
-    // Steps waiting for an onUpdate: at most one runs per call.
-    enum { STEP_SENSOR = 1, STEP_MONITOR = 2, STEP_DEPTH = 4 }
-    const STEPS_SUMMARY = 7;
     // The face away this long (seconds) when it is shown again: an activity, say. The history's shape
     // is taken again (#107), as the recorder rescans (RecorderSource.RESCAN_AFTER).
     const AWAY = 600;
 
-    // What has changed since the last save, beyond the counters and the minutes.
-    // 1 was check A's calls with the error text, now the error text alone; 4 was the summaries'
-    // lines (#95), and is free.
-    enum { DIRTY_ERROR = 1, DIRTY_HISTORY = 2, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32, DIRTY_READS = 64,
-        DIRTY_ALL = 123 }
-
-    // DevStats.match: LowReads' totals, its last pairs, then the comparison against a
-    // wake (pairs, the sum of their absolute differences, and the last pair: the low-power
-    // value, the first value awake, the seconds between), then the time of the last scoring.
-    enum { WAKE_N, WAKE_SUM, WAKE_LOW, WAKE_HIGH, WAKE_SECONDS, WAKE_SIZE }
+    // What has changed since the last save, beyond the counters. 1 is the error text; 4 the update
+    // times since #79 (DIRTY_PERF): they change at every update, so they are stored with the
+    // half-hourly summary, at onHide() and at onStop(), not at every onEnterSleep(). 8, 32 and 64 were
+    // check E's and the watchdog step's (#79: gone).
+    enum { DIRTY_ERROR = 1, DIRTY_HISTORY = 2, DIRTY_PERF = 4, DIRTY_STARTS = 16, DIRTY_ALL = 23 }
 
     var counters as Array<Number>;
-    var minutes as MinuteCounts;
     var history as Array<Number>;
-    var match as Array<Number>;
     var starts as Array<Number>;
-    var probes as Array<Number>;
+    // The time per update and the recorder's runs (#79, DevPerf).
+    var perf as ByteArray;
+    // The update times go to the log at the next update that is free (#79).
+    private var _perfLog as Boolean = false;
     // The last failure noted, shown on screen 11 with the faults (since #95; screen 1 until then)
     // and stored under DevKeys.ERROR.
     var error as String = "";
 
-    private var _reads as LowReads;
-    private var _pending as Number = 0;
-    // The next SensorHistory summary also takes the history's shape (#107).
+    // A SensorHistory summary is due; and with it the history's shape (#107).
+    private var _pending as Boolean = false;
     private var _shapeDue as Boolean = false;
     private var _dirty as Number = 0;
     private var _halfHour as Number = 0;
+    // The absolute minute of the last update, for the once-a-minute work.
+    private var _minute as Number = 0;
     private var _loaded as Boolean = false;
     // Within one save: the writes that failed, and the flags of what was not stored.
     private var _failedWrites as Number = 0;
     private var _unsaved as Number = 0;
-    // The last low-power read with a value, and the wake that followed it closely.
-    private var _lowTime as Number = 0;
-    private var _lowValue as Number = 0;
-    private var _wokeAt as Number = 0;
 
     function initialize() {
         counters = zeros(COUNTERS);
-        minutes = new MinuteCounts();
         history = zeros(Hist.SLOTS * Hist.SIZE);
-        _reads = new LowReads();
-        match = zeros(matchSize());
         starts = [] as Array<Number>;
-        probes = zeros(PROBES);
-    }
-
-    function matchPairs() as Number {
-        return LowReads.TOTALS;
-    }
-
-    function matchWake() as Number {
-        return LowReads.TOTALS + _reads.PAIRS * LowReads.PAIR_SIZE;
-    }
-
-    function matchSize() as Number {
-        return matchWake() + WAKE_SIZE + 1;
+        perf = new [DevPerf.LENGTH]b;
     }
 
     function loaded() as Boolean {
         return _loaded;
-    }
-
-    function waiting() as Number {
-        return _reads.times.size();
     }
 
     static function zeros(size as Number) as Array<Number> {
@@ -187,7 +135,7 @@ class DevStats {
     }
 
     function pending() as Boolean {
-        return _pending != 0;
+        return _pending;
     }
 
     // ---- The face's hooks ----
@@ -212,7 +160,7 @@ class DevStats {
             register(now);
             // A summary now, with the history's shape, and the next at the next half hour, not at
             // the next minute.
-            _pending |= STEPS_SUMMARY;
+            _pending = true;
             _shapeDue = true;
             _halfHour = now / 1800;
             System.println("HRT start #" + counters[STARTS] + " stops=" + counters[STOPS]
@@ -233,15 +181,52 @@ class DevStats {
     }
 
     // From an onUpdate the face waited through under the settings (Face.waiting, #78): counted as
-    // any other (screens 4 and 5, check D), but no summary walks the history on top of the menu's
-    // memory; one asked for waits for the next update the face makes.
+    // any other (screen 5), but no summary walks the history on top of the menu's memory; one asked
+    // for waits for the next update the face makes.
     function onCoveredUpdate(asleep as Boolean, mode as System.DisplayMode or Null) as Void {
         update(asleep, mode, false);
+    }
+
+    // The update times as stored: none, or of another size or type (an earlier build's), is zeros.
+    function loadPerf() as ByteArray {
+        var stored = null;
+        try {
+            stored = Storage.getValue(DevKeys.PERF);
+        } catch (e) {
+            note("get " + DevKeys.PERF, e);
+        }
+        return (stored instanceof Lang.ByteArray && stored.size() == DevPerf.LENGTH) ? stored : new [DevPerf.LENGTH]b;
     }
 
     // A wait of the face, by what decided it (Face.waited).
     function waited(reason as Number) as Void {
         counters[WAIT_HIDDEN + reason] += 1;
+    }
+
+    // The time one update of the face took (#79), from DevView, in the scene it drew (Scene): all of it,
+    // and its parts, each -1 when the update had none: the line, the plot with low / avg / high in it,
+    // whether that was a redraw, low / avg / high, and the recorder with the plot data. With the display
+    // off the face draws nothing: such an update counts for the recorder alone (screen 5 counts them).
+    function timed(scene as Number, total as Number, line as Number, plot as Number, redraw as Boolean,
+                   stats as Number, rec as Number) as Void {
+        try {
+            var p = perf;
+            if (scene != Scene.OFF) {
+                DevPerf.add(p, (scene == Scene.WOKEN) ? DevPerf.AWAKE : DevPerf.LOW, total);
+            }
+            DevPerf.add(p, DevPerf.REC, rec);
+            if (line >= 0) {
+                DevPerf.add(p, DevPerf.LINE, line);
+            }
+            if (stats >= 0) {
+                DevPerf.add(p, DevPerf.STATS, stats);
+            }
+            if (plot >= 0) {
+                DevPerf.add(p, redraw ? DevPerf.REDRAW : DevPerf.COPY, (stats > 0) ? plot - stats : plot);
+            }
+        } catch (e) {
+            fault(e);
+        }
     }
 
     private function update(asleep as Boolean, mode as System.DisplayMode or Null, steps as Boolean) as Void {
@@ -250,13 +235,11 @@ class DevStats {
             if (asleep) {
                 counters[UPDATES_ASLEEP] += 1;
             }
-            var low = asleep;
             if (mode == null) {
                 counters[MODE_NONE] += 1;
             } else if (mode == System.DISPLAY_MODE_HIGH_POWER) {
                 counters[MODE_HIGH] += 1;
             } else {
-                low = true;
                 if (mode == System.DISPLAY_MODE_LOW_POWER) {
                     counters[MODE_LOW] += 1;
                 } else if (mode == System.DISPLAY_MODE_OFF) {
@@ -270,15 +253,19 @@ class DevStats {
             }
 
             var now = Time.now().value();
-            var localMinute = (now + System.getClockTime().timeZoneOffset) / 60;
-            if (minutes.tick(localMinute, asleep)) {
-                everyMinute(now, low);
+            if (now / 60 != _minute) {
+                _minute = now / 60;
+                everyMinute(now);
             }
-            if (_wokeAt != 0) {
-                afterWake(now, low);
-            }
-            if (steps && _pending != 0) {
-                step(now);
+            if (steps && _pending) {
+                _pending = false;
+                summariseSensor(now);
+                // Stored once, so that a night with no gesture keeps it.
+                save(now);
+            } else if (steps && _perfLog) {
+                // Screens 1 and 16's figures, every two hours, in DevPerf.figures' order (about 240 bytes).
+                _perfLog = false;
+                System.println("HRT P " + DevPerf.figures(perf, now, counters[RESET_TIME]));
             }
         } catch (e) {
             fault(e);
@@ -293,11 +280,11 @@ class DevStats {
             // Back on screen after a while: a fresh look at the history, which is what the
             // steps "another face" and "an activity" of the procedure read.
             if (now - history[Hist.SENSOR * Hist.SIZE + Hist.TIME] > 600) {
-                _pending |= STEPS_SUMMARY;
+                _pending = true;
             }
             // Back after an activity: what the history holds now (#107).
             if (counters[HIDE_TIME] > 0 && now - counters[HIDE_TIME] >= AWAY) {
-                _pending |= STEP_SENSOR;
+                _pending = true;
                 _shapeDue = true;
             }
         } catch (e) {
@@ -309,6 +296,7 @@ class DevStats {
         var now = Time.now().value();
         counters[HIDES] += 1;
         counters[HIDE_TIME] = now;
+        _dirty |= DIRTY_PERF;
         save(now);
     }
 
@@ -323,41 +311,13 @@ class DevStats {
         var now = Time.now().value();
         counters[WAKES] += 1;
         counters[WAKE_TIME] = now;
-        if (_lowTime != 0 && now - _lowTime <= WAKE_WITHIN) {
-            _wokeAt = now;
-        }
-    }
-
-    // Check E against a wake: the first value read awake, within WAKE_WITHIN seconds of a
-    // low-power read, beside that read. Two readings a few seconds apart agree within a
-    // few beats if both are live.
-    private function afterWake(now as Number, low as Boolean) as Void {
-        if (now - _lowTime > WAKE_WITHIN) {
-            _wokeAt = 0;
-            return;
-        }
-        if (low) {
-            return;
-        }
-        _wokeAt = 0;
-        var rate = DevCalls.current();
-        if (rate < 0) {
-            return;
-        }
-        var at = matchWake();
-        var difference = rate - _lowValue;
-        match[at + WAKE_N] += 1;
-        match[at + WAKE_SUM] += (difference < 0) ? -difference : difference;
-        match[at + WAKE_LOW] = _lowValue;
-        match[at + WAKE_HIGH] = rate;
-        match[at + WAKE_SECONDS] = now - _lowTime;
-        _dirty |= DIRTY_MATCH;
     }
 
     function onStop() as Void {
         var now = Time.now().value();
         counters[STOPS] += 1;
         counters[STOP_TIME] = now;
+        _dirty |= DIRTY_PERF;
         save(now);
         System.println("HRT stop #" + counters[STOPS] + " updates=" + counters[UPDATES]);
     }
@@ -374,17 +334,20 @@ class DevStats {
 
     // ---- The measurements page's steps ----
 
-    // Asks for a summary of both calls and the depth now; the page's updates run it.
+    // Asks for a summary and the history's shape now; the page's updates run it.
     function requestSummary() as Void {
-        _pending |= STEPS_SUMMARY;
+        _pending = true;
         _shapeDue = true;
     }
 
-    // Runs one waiting step, from the page's onUpdate.
+    // Runs the summary waiting, from the page's onUpdate.
     function pump() as Void {
         try {
-            if (_pending != 0) {
-                step(Time.now().value());
+            if (_pending) {
+                _pending = false;
+                var now = Time.now().value();
+                summariseSensor(now);
+                save(now);
             }
         } catch (e) {
             fault(e);
@@ -393,13 +356,12 @@ class DevStats {
 
     // Clears every measurement, in memory and in storage, the service's included. What is
     // true of this run stays: it has started once, and the temporal event is registered.
-    // A round of summaries is queued, so the screens fill again at once.
+    // A summary is queued, so the screens fill again at once.
     function reset() as Void {
         var keys = [
-            DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP,
-            DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
-            DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
-            DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE
+            DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.HISTORY, DevKeys.STARTS, DevKeys.ERROR, DevKeys.FACE_BEAT,
+            DevKeys.SERVICE_BEAT, DevKeys.SERVICE_ERROR, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE,
+            DevKeys.PERF
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             try {
@@ -421,15 +383,10 @@ class DevStats {
             counters[STARTS] = 1;
             starts.add(started);
         }
-        minutes.clear();
         history = zeros(Hist.SLOTS * Hist.SIZE);
-        _reads = new LowReads();
-        match = zeros(matchSize());
-        probes = zeros(PROBES);
+        perf = new [DevPerf.LENGTH]b;
         error = "";
-        _lowTime = 0;
-        _wokeAt = 0;
-        _pending = STEPS_SUMMARY;
+        _pending = true;
         _shapeDue = true;
         _dirty = DIRTY_ALL;
         _loaded = true;
@@ -437,87 +394,24 @@ class DevStats {
         save(now);
     }
 
-    // On demand only, and meant to end the app sooner or later: check F's bracket
-    // (design/system-heart-rate.md). The watchdog cannot be read, only tripped. Each run
-    // doubles the number of walks of the history made in ONE call, storing the count before
-    // it tries and after it passes: a trip ends the app, and the stored "trying" without a
-    // matching "passed" is the first count that failed. In the simulator, since #78 took the
-    // memory readings out of the walk, four walks fit epix2pro47mm's budget and eight do not.
-    function watchdogStep() as Void {
-        var now = Time.now().value();
-        var passed = 0;
-        try {
-            var stored = Storage.getValue(DevKeys.WATCHDOG);
-            if (stored instanceof Lang.Array && stored.size() == 2) {
-                var p = stored[1];
-                if (p instanceof Lang.Number) {
-                    passed = p;
-                }
-            }
-            var trying = (passed < 1) ? 1 : passed * 2;
-            if (trying > MAX_WATCHDOG_WALKS) {
-                trying = MAX_WATCHDOG_WALKS;
-            }
-            Storage.setValue(DevKeys.WATCHDOG, [trying, passed] as Array<Storage.ValueType>);
-            probes[WATCHDOG_TRYING] = trying;
-            probes[WATCHDOG_PASSED] = passed;
-            probes[WATCHDOG_TIME] = now;
-            _dirty |= DIRTY_PROBES;
-            Storage.setValue(DevKeys.PROBES, probes as Storage.ValueType);
-
-            var samples = 0;
-            var histogram = IntervalStats.create();
-            for (var i = 0; i < trying; i++) {
-                var walk = new HistoryWalk(histogram);
-                walkSensor(walk, MAX_WALK, Hist.SENSOR, false);
-                samples = walk.n;
-            }
-
-            Storage.setValue(DevKeys.WATCHDOG, [trying, trying] as Array<Storage.ValueType>);
-            probes[WATCHDOG_PASSED] = trying;
-            probes[WATCHDOG_SAMPLES] = samples;
-            _dirty |= DIRTY_PROBES;
-            System.println("HRT watchdog passed " + trying + " x " + samples);
-        } catch (e) {
-            note("watchdog", e);
-        }
-    }
-
     // ---- Once a minute ----
 
     // Public for the tests, which cannot wait a minute.
-    function everyMinute(now as Number, low as Boolean) as Void {
-        // The current value is read for check E alone, so only in low power (#95: check A, which
-        // counted every minute's read, is gone).
-        if (low) {
-            lowRead(now, DevCalls.current());
-        }
+    function everyMinute(now as Number) as Void {
         memory(now);
         serviceBeat(now);
         var halfHour = now / 1800;
         if (halfHour != _halfHour) {
+            _pending = true;
+            // The update times are stored with the summary, and logged every two hours (#79).
+            _dirty |= DIRTY_PERF;
+            if (halfHour / 4 != _halfHour / 4) {
+                // A two-hour boundary crossed: logged at the next update that is free, never cleared
+                // before it is.
+                _perfLog = true;
+            }
             _halfHour = halfHour;
-            _pending |= STEPS_SUMMARY;
         }
-    }
-
-    // A low-power read of the current value at `time` (epoch seconds): a number waits,
-    // with its second, for a SensorHistory summary to pair it with the history (check E).
-    // Public for the tests, which have no low power to read in.
-    function lowRead(time as Number, rate as Number) as Void {
-        if (rate >= 0) {
-            counters[LOW_VALUE] += 1;
-            _reads.add(time, rate);
-            _lowTime = time;
-            _lowValue = rate;
-            _dirty |= DIRTY_READS;
-        } else {
-            counters[LOW_NULL] += 1;
-        }
-    }
-
-    private function used() as Number {
-        return System.getSystemStats().usedMemory;
     }
 
     private function memory(now as Number) as Void {
@@ -583,121 +477,51 @@ class DevStats {
         counters[REGISTER_CODE] = code;
     }
 
-    // ---- The history summaries ----
+    // ---- The history summary ----
 
-    private function step(now as Number) as Void {
-        if ((_pending & STEP_SENSOR) != 0) {
-            _pending &= ~STEP_SENSOR;
-            summariseSensor(now);
-        } else if ((_pending & STEP_MONITOR) != 0) {
-            _pending &= ~STEP_MONITOR;
-            summariseMonitor(now);
-        } else if ((_pending & STEP_DEPTH) != 0) {
-            _pending &= ~STEP_DEPTH;
-            depth(now);
-            // The round is over: stored once, so that a night with no gesture keeps it.
-            save(now);
-        } else {
-            _pending = 0;
-        }
-    }
-
-    // A walk for a SensorHistory summary, watching the minutes check E's waiting reads need: the
-    // window exists only while the walk does.
-    function sensorWalk() as HistoryWalk {
-        var walk = new HistoryWalk(IntervalStats.create());
-        var base = _reads.windowBase();
-        if (base > 0) {
-            walk.watch(zeros(_reads.WINDOW), zeros(_reads.WINDOW), base);
-        }
-        return walk;
-    }
-
-    // Pairs the waiting low-power reads with the history `walk`, made by sensorWalk, has
-    // just been through. Apart from the system call so that a test can feed the walk.
-    function pairReads(walk as HistoryWalk, now as Number) as Number {
-        var base = _reads.windowBase();
-        var window = walk.window;
-        var windowTimes = walk.windowTimes;
-        if (base <= 0 || walk.newest <= 0 || window == null || windowTimes == null || walk.windowBase != base) {
-            return 0;
-        }
-        var at = matchPairs();
-        var size = _reads.PAIRS * LowReads.PAIR_SIZE;
-        var pairs = match.slice(at, at + size) as Array<Number>;
-        var waitingBefore = _reads.times.size();
-        var scored = _reads.score(window, windowTimes, base, walk.newest, match, pairs);
-        if (_reads.times.size() != waitingBefore) {
-            _dirty |= DIRTY_READS | DIRTY_MATCH;
-        }
-        if (scored > 0) {
-            for (var i = 0; i < size; i++) {
-                match[at + i] = pairs[i];
-            }
-            match[match.size() - 1] = now;
-            System.println("HRT E +" + scored
-                + " -2=" + match[LowReads.MINUS_2 + 1] + "/" + match[LowReads.MINUS_2]
-                + " -1=" + match[LowReads.MINUS_1 + 1] + "/" + match[LowReads.MINUS_1]
-                + " 0=" + match[LowReads.ZERO + 1] + "/" + match[LowReads.ZERO]
-                + " +1=" + match[LowReads.PLUS_1 + 1] + "/" + match[LowReads.PLUS_1]
-                + " off=" + match[LowReads.OFFSET_SUM] + " none=" + match[LowReads.UNPAIRED]);
-        }
-        return scored;
-    }
-
+    // SensorHistory.getHeartRateHistory, oldest first, the last MAX_WALK samples walked in this one
+    // call, with the history's shape when it is due (#107).
     private function summariseSensor(now as Number) as Void {
-        var walk = sensorWalk();
+        var walk = new HistoryWalk(IntervalStats.create());
         var shaping = _shapeDue ? new HistoryShape() : null;
         walk.shape = shaping;
         _shapeDue = false;
-        var code = walkSensor(walk, MAX_WALK, Hist.SENSOR, true);
-        finish(Hist.SENSOR, walk, code, now, "S");
-        if (shaping != null) {
-            shaped(shaping, walk, now);
-        }
-        if (DevCalls.worked(code)) {
-            pairReads(walk, now);
-        }
-    }
-
-    // The history's depth without a walk: an iterator over everything there is, asked
-    // only for its oldest and newest sample's times.
-    private function depth(now as Number) as Void {
         var code = DevCalls.NO_SYMBOL;
-        var oldest = 0;
-        var newest = 0;
-        var before = used();
-        var taken = 0;
+        var started = System.getTimer();
         try {
             if ((Toybox has :SensorHistory) && (SensorHistory has :getHeartRateHistory)) {
-                var iterator = SensorHistory.getHeartRateHistory({ :order => SensorHistory.ORDER_OLDEST_FIRST })
+                var iterator = SensorHistory.getHeartRateHistory(
+                    { :period => MAX_WALK, :order => SensorHistory.ORDER_OLDEST_FIRST })
                     as SensorHistory.SensorHistoryIterator?;
-                taken = used() - before;
                 if (iterator == null) {
                     code = DevCalls.RETURNED_NULL;
                 } else {
-                    var first = iterator.getOldestSampleTime();
-                    var last = iterator.getNewestSampleTime();
-                    if (first != null) {
-                        oldest = first.value();
+                    for (var i = 0; i < MAX_WALK; i++) {
+                        var sample = iterator.next();
+                        if (sample == null) {
+                            break;
+                        }
+                        var data = sample.data;
+                        var when = sample.when;
+                        walk.add((when != null) ? when.value() : null, (data != null) ? data.toNumber() : null);
                     }
-                    if (last != null) {
-                        newest = last.value();
-                    }
-                    code = (first != null) ? DevCalls.OK_VALUE : DevCalls.OK_NO_VALUE;
+                    code = walk.lastHadValue ? DevCalls.OK_VALUE : DevCalls.OK_NO_VALUE;
                 }
             }
         } catch (e) {
             code = DevCalls.EXCEPTION;
-            note("depth", e);
+            note("S", e);
         }
-        counters[DEPTH_CODE] = code;
-        counters[DEPTH_OLDEST] = oldest;
-        counters[DEPTH_NEWEST] = newest;
-        counters[DEPTH_MEMORY] = taken;
-        counters[DEPTH_TIME] = now;
-        System.println("HRT depth c=" + code + " old=" + DevText.minutesAgo(now, oldest)
-            + " new=" + DevText.secondsAgo(now, newest) + " mem=" + taken);
+        var at = Hist.SENSOR * Hist.SIZE;
+        history[at + Hist.MS] = System.getTimer() - started;
+        history[at + Hist.TIME] = now;
+        history[at + Hist.CODE] = code;
+        walk.into(history, Hist.SENSOR);
+        _dirty |= DIRTY_HISTORY;
+        System.println("HRT " + DevText.summaryLine(history, Hist.SENSOR, "S"));
+        if (shaping != null) {
+            shaped(shaping, walk, now);
+        }
     }
 
     // The history's shape (#107), from the summary's walk: one line of the log after the summary's,
@@ -725,92 +549,11 @@ class DevStats {
         }
     }
 
-    private function summariseMonitor(now as Number) as Void {
-        var walk = new HistoryWalk(IntervalStats.create());
-        var code = DevCalls.NO_SYMBOL;
-        var started = System.getTimer();
-        try {
-            if ((Toybox has :ActivityMonitor) && (ActivityMonitor has :getHeartRateHistory)) {
-                // Declared never null; the cast keeps the check below.
-                var iterator = ActivityMonitor.getHeartRateHistory(MAX_WALK, false) as ActivityMonitor.HeartRateIterator?;
-                if (iterator == null) {
-                    code = DevCalls.RETURNED_NULL;
-                } else {
-                    for (var i = 0; i < MAX_WALK; i++) {
-                        var sample = iterator.next();
-                        if (sample == null) {
-                            break;
-                        }
-                        var rate = sample.heartRate;
-                        if (rate != null && rate == ActivityMonitor.INVALID_HR_SAMPLE) {
-                            rate = null;
-                        }
-                        var when = sample.when;
-                        walk.add((when != null) ? when.value() : null, rate);
-                    }
-                    code = walk.lastHadValue ? DevCalls.OK_VALUE : DevCalls.OK_NO_VALUE;
-                }
-            }
-        } catch (e) {
-            code = DevCalls.EXCEPTION;
-            note("A", e);
-        }
-        history[Hist.MONITOR * Hist.SIZE + Hist.MS] = System.getTimer() - started;
-        finish(Hist.MONITOR, walk, code, now, "A");
-    }
-
-    // SensorHistory.getHeartRateHistory, oldest first, walked into `walk` in this one
-    // call: the last `limit` samples. Returns the DevCalls code; with `record`, the time it
-    // took goes into the slot.
-    private function walkSensor(walk as HistoryWalk, limit as Number, slot as Number, record as Boolean) as Number {
-        var code = DevCalls.NO_SYMBOL;
-        var started = System.getTimer();
-        try {
-            if ((Toybox has :SensorHistory) && (SensorHistory has :getHeartRateHistory)) {
-                var iterator = SensorHistory.getHeartRateHistory(
-                    { :period => limit, :order => SensorHistory.ORDER_OLDEST_FIRST })
-                    as SensorHistory.SensorHistoryIterator?;
-                if (iterator == null) {
-                    code = DevCalls.RETURNED_NULL;
-                } else {
-                    for (var i = 0; i < limit; i++) {
-                        var sample = iterator.next();
-                        if (sample == null) {
-                            break;
-                        }
-                        var data = sample.data;
-                        var when = sample.when;
-                        walk.add((when != null) ? when.value() : null, (data != null) ? data.toNumber() : null);
-                    }
-                    code = walk.lastHadValue ? DevCalls.OK_VALUE : DevCalls.OK_NO_VALUE;
-                }
-            }
-        } catch (e) {
-            code = DevCalls.EXCEPTION;
-            note("S", e);
-        }
-        if (record) {
-            history[slot * Hist.SIZE + Hist.MS] = System.getTimer() - started;
-        }
-        return code;
-    }
-
-    private function finish(
-        slot as Number, walk as HistoryWalk, code as Number, now as Number, tag as String
-    ) as Void {
-        var at = slot * Hist.SIZE;
-        history[at + Hist.TIME] = now;
-        history[at + Hist.CODE] = code;
-        walk.into(history, slot);
-        _dirty |= DIRTY_HISTORY;
-        System.println("HRT " + DevText.summaryLine(history, slot, tag));
-    }
-
     // ---- Storage ----
 
-    // Everything the face has counted, written under its keys: the counters and the minutes
-    // every time, the rest when it has changed. Called from onEnterSleep, onHide and onStop,
-    // and after a round of summaries. A set that has not loaded stores nothing.
+    // Everything the face has counted, written under its keys: the counters every time, the rest
+    // when it has changed. Called from onEnterSleep, onHide and onStop, and after a summary. A set
+    // that has not loaded stores nothing.
     function save(now as Number) as Void {
         if (!_loaded) {
             return;
@@ -825,9 +568,6 @@ class DevStats {
         var started = System.getTimer();
         counters[SAVES] += 1;
         counters[SAVE_TIME] = now;
-        counters[LAST_HOUR] = minutes.lastHour;
-        counters[LAST_MINUTE] = minutes.lastMinute;
-        counters[LAST_ASLEEP_MINUTE] = minutes.lastAsleepMinute;
         // The flags are cleared before the writes, not after: note() sets DIRTY_ERROR when a
         // write fails, for the error text, and that one must outlive this save. What a
         // failed or skipped write leaves unstored gets its flag back below, so the next
@@ -836,8 +576,6 @@ class DevStats {
         _dirty = 0;
         _failedWrites = 0;
         _unsaved = 0;
-        write(0, DevKeys.MINUTES_ALL, minutes.all);
-        write(0, DevKeys.MINUTES_ASLEEP, minutes.asleep);
         write(0, DevKeys.FACE_BEAT, now);
         if ((dirty & DIRTY_ERROR) != 0) {
             write(DIRTY_ERROR, DevKeys.ERROR, error);
@@ -845,23 +583,12 @@ class DevStats {
         if ((dirty & DIRTY_HISTORY) != 0) {
             write(DIRTY_HISTORY, DevKeys.HISTORY, history);
         }
-        if ((dirty & DIRTY_MATCH) != 0) {
-            write(DIRTY_MATCH, DevKeys.MATCH, match);
-        }
         if ((dirty & DIRTY_STARTS) != 0) {
             write(DIRTY_STARTS, DevKeys.STARTS, starts);
         }
-        if ((dirty & DIRTY_PROBES) != 0) {
-            write(DIRTY_PROBES, DevKeys.PROBES, probes);
-        }
-        if ((dirty & DIRTY_READS) != 0) {
-            // The waiting reads, as time and value in turn.
-            var waitingReads = [] as Array<Number>;
-            for (var i = 0; i < _reads.times.size(); i++) {
-                waitingReads.add(_reads.times[i]);
-                waitingReads.add(_reads.values[i]);
-            }
-            write(DIRTY_READS, DevKeys.READS, waitingReads);
+        // The update times: one value of DevPerf.LENGTH bytes, under a page's 372 (#79).
+        if ((dirty & DIRTY_PERF) != 0) {
+            write(DIRTY_PERF, DevKeys.PERF, perf);
         }
         if (_failedWrites > 0) {
             counters[SAVES_FAILED] += 1;
@@ -884,7 +611,8 @@ class DevStats {
     // One write of a save. `flag` is the dirty flag of what the key holds, 0 for a key
     // written at every save. A write that fails, or is not tried because this save has
     // failed MAX_FAILED_WRITES times already, leaves its flag set for the next save.
-    private function write(flag as Number, key as String, value as Number or String or Array<Number> or Array<String>) as Void {
+    private function write(flag as Number, key as String, value as Number or String or Array<Number> or Array<String>
+                           or ByteArray) as Void {
         if (_failedWrites >= MAX_FAILED_WRITES) {
             counters[SAVE_SKIPS] += 1;
             _unsaved |= flag;
@@ -897,7 +625,8 @@ class DevStats {
     }
 
     // True when the value was stored. A failure is counted and its text kept.
-    private function put(key as String, value as Number or String or Array<Number> or Array<String>) as Boolean {
+    private function put(key as String, value as Number or String or Array<Number> or Array<String> or ByteArray)
+                         as Boolean {
         try {
             store(key, value as Storage.ValueType);
             return true;
@@ -919,33 +648,13 @@ class DevStats {
     function load() as Void {
         _loaded = true;
         counters = loadNumbers(DevKeys.COUNTERS, COUNTERS);
-        minutes.all = loadNumbers(DevKeys.MINUTES_ALL, 24);
-        minutes.asleep = loadNumbers(DevKeys.MINUTES_ASLEEP, 24);
-        minutes.lastHour = counters[LAST_HOUR];
-        minutes.lastMinute = counters[LAST_MINUTE];
-        minutes.lastAsleepMinute = counters[LAST_ASLEEP_MINUTE];
         history = loadNumbers(DevKeys.HISTORY, Hist.SLOTS * Hist.SIZE);
-        match = loadNumbers(DevKeys.MATCH, matchSize());
-        probes = loadNumbers(DevKeys.PROBES, PROBES);
+        perf = loadPerf();
         starts = loadNumbers(DevKeys.STARTS, -1);
         if (starts.size() > STARTS_KEPT) {
             starts = [] as Array<Number>;
         }
         error = loadString(DevKeys.ERROR);
-        // The watchdog bracket is written by the step itself, which a trip ends: what is
-        // in storage is the truth, not what the probes array last held.
-        _reads = new LowReads();
-        var waitingReads = loadNumbers(DevKeys.READS, -2);
-        if (waitingReads.size() <= 2 * _reads.CAPACITY) {
-            for (var i = 0; i + 1 < waitingReads.size(); i += 2) {
-                _reads.add(waitingReads[i], waitingReads[i + 1]);
-            }
-        }
-        var bracket = loadNumbers(DevKeys.WATCHDOG, 2);
-        if (bracket[0] != 0) {
-            probes[WATCHDOG_TRYING] = bracket[0];
-            probes[WATCHDOG_PASSED] = bracket[1];
-        }
     }
 
     // An array of numbers from storage: of exactly `size` numbers; of any size up to 256

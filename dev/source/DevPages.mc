@@ -95,9 +95,11 @@ module DevText {
 // conversions and screen 7's free memory now, so that a test can read every screen and check it.
 module DevPages {
 
+    // Screen 1 is the update times awake since #79 (check A's until #95), and 16 those in always-on.
+    // Screens 3, 4 and 6 went with #79 (the owner's memory decision): the page steps over their
+    // numbers, which stay unused.
     enum {
-        SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, DEPTH,
-        SHAPE, RECORDER, STORE,
+        AWAKE_TIMES, SENSOR, DISPLAY, STARTS, SAVES, SERVICE, RUNS, FAULTS, WAITS, SHAPE, RECORDER, STORE, LOW_TIMES,
         COUNT
     }
 
@@ -110,7 +112,7 @@ module DevPages {
         return [Rez.JsonData.DevScreen1, Rez.JsonData.DevScreen2, Rez.JsonData.DevScreen3, Rez.JsonData.DevScreen4,
             Rez.JsonData.DevScreen5, Rez.JsonData.DevScreen6, Rez.JsonData.DevScreen7, Rez.JsonData.DevScreen8,
             Rez.JsonData.DevScreen9, Rez.JsonData.DevScreen10, Rez.JsonData.DevScreen11, Rez.JsonData.DevScreen12,
-            Rez.JsonData.DevScreen13, Rez.JsonData.DevScreen14][page] as ResourceId;
+            Rez.JsonData.DevScreen13][page] as ResourceId;
     }
 
     // What a screen's lines are made of (tools/dev-screens.py, which checks these against its own and
@@ -121,16 +123,16 @@ module DevPages {
         F_LATE, F_TEXT, F_PAGE_BYTES, F_FREE
     }
     enum {
-        S_COUNTERS, S_HISTORY, S_MATCH, S_PROBES, S_ALL, S_ASLEEP, S_STARTS, S_NUMBERS, S_MORE, S_SCREEN_TEXT, S_ERROR,
-        S_WORDS
+        S_COUNTERS, S_HISTORY, S_STARTS, S_NUMBERS, S_MORE, S_SCREEN_TEXT, S_ERROR, S_WORDS
     }
     // A line's guard, a figure of format GUARD + kind: the line is shown only when the figure is above
     // 0, or its source empty.
     enum { G_POSITIVE, G_EMPTY }
     const GUARD = 98;
 
-    // The screen's title, numbered as tools/dev-screens.py writes it (screen 1 is gone since #95, 13 is
-    // the history's shape since #107, and every screen keeps its number out of 15), then each of its
+    // The screen's title, numbered as tools/dev-screens.py writes it (screen 1 is the update times since
+    // #79, 13 the history's shape since #107, 16 is new with #79, and every screen keeps its number, out
+    // of 16 since #79), then each of its
     // lines that has its figures. No line is longer than about 20 characters with a day's figures: the
     // smallest font is wide on some products (a Venu Sq 2 has room for 22).
     function lines(page as Number, s as DevStats, screen as DevScreen) as Array<String> {
@@ -219,10 +221,6 @@ module DevPages {
         switch ((code / 1000) % 100) {
             case S_COUNTERS: return s.counters;
             case S_HISTORY: return s.history;
-            case S_MATCH: return s.match;
-            case S_PROBES: return s.probes;
-            case S_ALL: return s.minutes.all;
-            case S_ASLEEP: return s.minutes.asleep;
             case S_STARTS: return s.starts;
             case S_NUMBERS: return screen.numbers;
             case S_MORE: return screen.more;

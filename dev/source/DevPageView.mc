@@ -19,7 +19,8 @@ import Toybox.Lang;
 class DevPageView extends WatchUi.View {
 
     private var _stats as DevStats;
-    private var _page as Number = 0;
+    // Opened on screen 2, as before #79: screens 1 and 16 work their figures out when shown.
+    private var _page as Number = DevPages.SENSOR;
     // What the screen shown read for itself; null until it is drawn, and again once it is left.
     private var _screen as DevScreen? = null;
 
@@ -70,6 +71,7 @@ class DevPageView extends WatchUi.View {
 // What one screen of the page reads for itself, and holds only while it is shown: its lines as
 // written by tools/dev-screens.py (a jsonData resource; DevPages.lines lays them out), the service's
 // runs and its last error (screens 9 and 10), the history's shape and the runs that filled (13, #107),
+// the update times and the recorder's runs (1 and 16, #79),
 // the face's recorder's figures (14, read again at each update), what the store holds (15, read a
 // slot an update: reading every byte of 29 pages in one call is too near the watchdog, review of PR
 // #74, finding 8) and the service's recorder run (13 and 15).
@@ -107,6 +109,8 @@ class DevScreen {
             }
             numbers = stats.loadNumbers(DevKeys.FACE_FILLS, -DevRec.FILL);
             more = stats.loadNumbers(DevKeys.RECORDER_SERVICE, DevRecService.SIZE);
+        } else if (page == DevPages.AWAKE_TIMES || page == DevPages.LOW_TIMES) {
+            numbers = DevPerf.figures(stats.perf, Time.now().value(), stats.counters[DevStats.RESET_TIME]);
         } else if (page == DevPages.RECORDER) {
             numbers = DevRec.face();
         } else if (page == DevPages.STORE) {
@@ -179,13 +183,12 @@ class DevPageDelegate extends WatchUi.BehaviorDelegate {
 module DevActions {
 
     const SUMMARY = "Summary now";
-    const WATCHDOG = "Watchdog step";
     const RESET = "Reset everything";
 
+    // The watchdog step went with #79 (the owner's memory decision).
     function build() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => "Run a step" });
-        menu.addItem(new WatchUi.MenuItem(SUMMARY, "Both history calls", SUMMARY, null));
-        menu.addItem(new WatchUi.MenuItem(WATCHDOG, "Doubles; will crash", WATCHDOG, null));
+        menu.addItem(new WatchUi.MenuItem(SUMMARY, "The history, its shape", SUMMARY, null));
         menu.addItem(new WatchUi.MenuItem(RESET, "Clears all figures", RESET, null));
         return menu;
     }
@@ -195,10 +198,6 @@ module DevActions {
         if (SUMMARY.equals(id)) {
             stats.requestSummary();
             return DevPages.SENSOR;
-        }
-        if (WATCHDOG.equals(id)) {
-            stats.watchdogStep();
-            return DevPages.PROBES;
         }
         if (RESET.equals(id)) {
             stats.reset();

@@ -2479,47 +2479,59 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   Switching to Lite changes what is drawn and offered, not what is kept, so that flipping the switch
   does not erase six days. Lite's retention is exercised by unit tests on the recorder instead (§22).
   Its service runs the recorder first and then measures.
-- **The measurements page**: fourteen screens of plain text, numbered 2 to 15 of fifteen
+- **The measurements page**: thirteen screens of plain text, numbered 1 to 16 of sixteen
   (screen 1 went with #95, for the memory, as did the summaries' screen 13 and the plot's line per
-  update in the log, `DevPlot`; 13 is the history's shape since #107). **Up and down, or a swipe, turn the
-  screens; *select* opens the steps that run only on demand.**
+  update in the log, `DevPlot`; 13 is the history's shape since #107; 1 is the awake update times and
+  16 is new since #79; 3, 4 and 6 went with #79, the owner's memory decision of 2026-12-08, and the
+  page steps over their numbers). **Up and down, or a swipe, turn the screens; *select* opens the steps that run
+  only on demand.**
 
   | # | Screen | Shows |
   |--:|---|---|
-  | 1 | *(gone, #95)* | Check A, answered on 2026-12-04: how each call last ended and how often it gave a value. Its faults and error lines are on screen 11. |
-  | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
-  | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
+  | 1 | Awake ms | Since the last reset (#79): the awake updates, and the median, 95th percentile and longest of the whole update and of each part (the line, the plot's copy, its redraw, low / avg / high), with their seconds in all. Until #95, check A (answered on 2026-12-04; its faults and error lines are on screen 11). |
+  | 2 | History SH | The last `SensorHistory` summary: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
+  | 3, 4 | *(gone, #79)* | `ActivityMonitor`'s summary; the minutes per hour with an `onUpdate()`. |
   | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
-  | 6 | Low-power HR | Each low-power read of the current value against the history's sample nearest to it, the two before and the one after; the wake pairs. |
+  | 6 | *(gone, #79)* | Check E: each low-power read of the current value against the history; the wake pairs. |
   | 7, 8 | Starts, mem; Saves | Starts and stops; memory; stores made and failed and their time; `onStorageChanged()` and `onBackgroundData()` calls. |
-  | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
-  | 11 | Watchdog | The watchdog bracket; the collectors' faults and the last error text (screen 1's until #95). |
-  | 12 | Depth, waits | The history's depth read without a walk; the updates the face waited through under the settings, by what decided. |
+  | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the current value and `SensorHistory`, memory, storage and property access) and its last five runs as the face saw them. |
+  | 11 | Faults | The collectors' faults and the last error text (screen 1's until #95; the watchdog bracket here until #79). |
+  | 12 | Waits | The updates the face waited through under the settings, by what decided (the history's depth here until #79). |
   | 13 | Shape, fills | The history's shape at the face's last start, return after ten minutes away or *Summary now* (#107): its newest runs of minutes with and without a value; the face's last three recorder runs that filled minutes behind the cursor, and the service's last run. Until #95, the last eight summaries' short lines. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
+  | 16 | Always-on ms | Since the last reset (#79): the always-on updates and the time since the reset; the whole update; the recorder in every update (the display off included); the face's recorder's runs. |
 
 - **How the history is read there**, which the recorder takes over where it applies:
   - a scheduled summary walks **at most 360 samples** in one call, each call in an `onUpdate()` of
     its own;
-  - **the depth is read without a walk**: an iterator with no period, asked only for
+  - **the depth was read without a walk** (until #79): an iterator with no period, asked only for
     `getOldestSampleTime()` and `getNewestSampleTime()` (359 minutes and an iterator of 1,840
     bytes in the simulator on `epix2pro47mm`; 2,879 minutes and 11,920 bytes on `venu3`);
   - **the full walk** (gone since #15) was resumable: it asked for the whole history, kept the
     iterator, and took **180 samples per update** (2,880 samples in 18 calls on the simulator's
     48-hour products, without a trip);
-  - **on demand** (select): a summary now; a `ByteArray` of 372 bytes and a lease, each written and
-    read four times, timed and deleted; the watchdog step, which walks 360 samples 1, 2, 4, … times
-    in one call; a reset.
-- **The service** (`DevService`, every 2 hours) runs the recorder, then measures: the three calls
-  in the background process, its memory, whether it can read `Application.Storage` and a property, how late it ran,
+  - **on demand** (select): a summary now; a reset. (A `ByteArray` of 372 bytes and a lease, each
+    written and read four times, went with #78; the watchdog step, which walked 360 samples 1, 2, 4, …
+    times in one call, with #79.)
+- **The service** (`DevService`, every 2 hours) runs the recorder, then measures: the current value
+  and `SensorHistory` (and `ActivityMonitor` until #79) in the background process, its memory, whether it can read `Application.Storage` and a property, how late it ran,
   and the stage it reached, stored after every step.
-- **Where the measurements are kept.** In `Application.Storage` under seventeen keys that begin
+- **The update times** (#79, `DevPerf`): every update of the face is timed, all of it and its parts
+  (the face's own calls, overridden in `DevView` to time them, and the plot's own timing), into
+  histograms of milliseconds (two buckets an octave to 192 ms, then the largest and the sum): a
+  `ByteArray` of 304 bytes whatever the day's length (a count in two bytes, stopping at 65,535),
+  stored as one value under a page with the half-hourly round, and logged every two hours (`HRT P`).
+  Screens 1 and 16; the page still opens on screen 2.
+- **Where the measurements are kept.** In `Application.Storage` under twelve keys that begin
   with `"x"` (`dev/source/DevKeys.mc`), which nothing of the recorder reads, sweeps or clears, and
-  which a layout change leaves alone. None is a `ByteArray`: whether one can be stored is among
-  the questions, and the counters must not depend on the answer.
+  which a layout change leaves alone. None is a `ByteArray` but the update times' (#79, since the
+  recorder's pages showed that one can be stored).
 - Counters live in memory and are written on `onEnterSleep()`, `onHide()` and `onStop()`, and
-  once after each round of summaries (every half hour at least), never from `onUpdate()`.
+  once after each summary (every half hour at least), never from `onUpdate()`.
+- **Gone with #79** (the owner's memory decision of 2026-12-08, about 5.8 KB of code and data and
+  some 0.6 KB of arrays): check E, the watchdog step, the history's depth, the minutes per hour and
+  `ActivityMonitor`'s summary, in the face and in the service. They are #76's questions.
 - **Nothing of it is in a store build**: `make check` (`tools/check-dev-leak.py`) checks the
   jungles and searches every Lite and Premium binary for the development build's strings.
 

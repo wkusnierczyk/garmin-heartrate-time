@@ -98,7 +98,8 @@ The development build is the face with three additions, none of which is in a st
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs, and what the
-  recorder (#15) does: its runs, writes and rebuilds in the face and in the service;
+  recorder (#15) does: its runs, writes and rebuilds in the face and in the service; and what each
+  update of the face costs, as a distribution of milliseconds per part (#79);
 - a **measurements page** that shows the figures on the watch, one screen at a time. Its screens are
   data, not code (#78: the face's memory): `tools/dev-screens.py` writes them, from the collectors'
   enums, into `dev/resources-base/jsonData/screens.xml`, a resource per screen that the page loads for
