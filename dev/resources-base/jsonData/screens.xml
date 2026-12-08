@@ -180,8 +180,9 @@
          all {NUM NUMBERS[26]}/{NUM NUMBERS[27]}/{NUM NUMBERS[28]} {NUM NUMBERS[29]}s
          sc {NUM NUMBERS[31]}/{NUM NUMBERS[32]}/{NUM NUMBERS[33]} {NUM NUMBERS[34]}s
          rc {NUM NUMBERS[36]}/{NUM NUMBERS[37]}/{NUM NUMBERS[38]} {NUM NUMBERS[39]}s
-         run {NUM NUMBERS[40]} {NUM NUMBERS[41]}/{NUM NUMBERS[42]}/{NUM NUMBERS[43]}
+         runs {NUM NUMBERS[40]}
+         run {NUM NUMBERS[41]}/{NUM NUMBERS[42]}/{NUM NUMBERS[43]} {NUM NUMBERS[44]}s
     -->
-    <jsonData id="DevScreen16">["16/16 Always-on ms","n |7025| in |507045||7046|","all |7026|/|7027|/|7028| |7029|s","sc |7031|/|7032|/|7033| |7034|s","rc |7036|/|7037|/|7038| |7039|s","run |7040| |7041|/|7042|/|7043|"]</jsonData>
+    <jsonData id="DevScreen16">["16/16 Always-on ms","n |7025| in |507045||7046|","all |7026|/|7027|/|7028| |7029|s","sc |7031|/|7032|/|7033| |7034|s","rc |7036|/|7037|/|7038| |7039|s","runs |7040|","run |7041|/|7042|/|7043| |7044|s"]</jsonData>
 
 </resources>

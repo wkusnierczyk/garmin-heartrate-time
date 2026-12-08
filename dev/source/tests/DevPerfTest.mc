@@ -54,7 +54,7 @@ class DevPerfTest {
         var at = DevPerf.COPY * DevPerf.FIGS;
         Test.assertEqualMessage(f[at + DevPerf.N], 100, "a hundred");
         Test.assertEqualMessage(f[at + DevPerf.P50], 3, "the median, in a bucket of its own");
-        Test.assertEqualMessage(f[at + DevPerf.P95], 13, "the 95th: 12-15 ms, shown as the largest of it there is");
+        Test.assertEqualMessage(f[at + DevPerf.P95], 15, "the 95th: 12-15 ms, shown as its bucket's top");
         Test.assertEqualMessage(f[at + DevPerf.TOP], 700, "the largest");
         Test.assertEqualMessage(f[at + DevPerf.SECONDS], (270 + 117 + 700) / 1000, "the sum, in whole seconds");
         at = DevPerf.STATS * DevPerf.FIGS;

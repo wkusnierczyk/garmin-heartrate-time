@@ -368,14 +368,13 @@ def low_times():
     """The updates not awake since the reset, and the minutes since it (#79); the whole update and the
     scene (the update less the recorder); the recorder in every update, awake or not; the face's
     recorder's runs."""
-    runs = DevPerf.RUNS * DevPerf.FIGS
     return 'Always-on ms', [
         ['n ', counted('LOW'), ' in ', fig('MIN_AGO', 'NUMBERS', DevPerf.RESET), fig('NUM', 'NUMBERS', DevPerf.NOW)],
         times('all ', 'LOW'),
         times('sc ', 'SCENE'),
         times('rc ', 'REC'),
-        ['run ', counted('RUNS'), ' ', fig('NUM', 'NUMBERS', runs + DevPerf.P50), '/',
-         fig('NUM', 'NUMBERS', runs + DevPerf.P95), '/', fig('NUM', 'NUMBERS', runs + DevPerf.TOP)],
+        ['runs ', counted('RUNS')],
+        times('run ', 'RUNS'),
     ]
 
 

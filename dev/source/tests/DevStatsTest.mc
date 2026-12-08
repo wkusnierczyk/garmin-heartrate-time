@@ -286,7 +286,7 @@ class DevStatsTest {
         expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 20 c19 r1", "all 63/63/400 1s", "ln 11/11/11 0s",
             "cp 3/3/3 0s", "rd 124/124/124 0s", "st 6/6/6 0s"] as Array<String>);
         expect(DevPages.LOW_TIMES, s, ["16/16 Always-on ms", "n 1 in 90m", "all 9/9/9 0s", "sc 7/7/7 0s",
-            "rc 1/2/250 0s", "run 1 78/78/78"] as Array<String>);
+            "rc 1/2/250 0s", "runs 1", "run 78/78/78 0s"] as Array<String>);
         return true;
     }
 
