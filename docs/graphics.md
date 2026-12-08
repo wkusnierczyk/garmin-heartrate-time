@@ -95,6 +95,9 @@ The site's landing page, [`docs/index.html`](index.html), shows copies of these 
 `cwebp -lossless -z 9`. They are WebP and not PNG because the repository stores every `.png` with Git
 LFS, and a GitHub Pages site built from a branch serves an LFS file's pointer, not the image.
 `make graphics` does not write them: after it, convert the changed images again.
+`docs/images/preview.jpg`, the link preview (`og:image`), is Lite's store cover as a JPEG
+(`sips -s format jpeg -s formatOptions 90 store/lite/graphics/HeartrateTimeCover.png --out
+docs/images/preview.jpg`): after `make icons` redraws the cover, convert it again.
 
 ## The hero
 
