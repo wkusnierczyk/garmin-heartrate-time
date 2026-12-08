@@ -148,7 +148,7 @@ class LicenceTest {
 
         var page = new AboutRecorder(dc);
         About.draw(page as Graphics.Dc, layout, 0, false);
-        var first = layout.linesOf(dc, 0);
+        var first = PageLines.linesOf(layout, dc, 0);
         Test.assertMessage(page.texts.size() > first.size(), "the first block and more");
         for (var i = 0; i < first.size(); i++) {
             Test.assertMessage(page.texts[i].equals(first[i]), "line " + i + " in order");
@@ -170,7 +170,7 @@ class LicenceTest {
 
         page = new AboutRecorder(dc);
         About.draw(page as Graphics.Dc, layout, most, true);
-        var last = layout.linesOf(dc, layout.counts.size() - 1);
+        var last = PageLines.linesOf(layout, dc, layout.counts.size() - 1);
         var n = page.texts.size();
         Test.assertMessage(n > 0 && page.texts[n - 1].equals(last[last.size() - 1]), "the licence's last line, at the end");
         Test.assertMessage(page.arrows.size() == 1 && page.arrows[0] < layout.top, "one arrow, above");
@@ -314,7 +314,7 @@ class LicenceTest {
         var ids = Licence.ids();
         var y = 0;
         for (var i = 0; i < ids.size(); i++) {
-            var lines = layout.linesOf(measure, i);
+            var lines = PageLines.linesOf(layout, measure, i);
             Test.assertEqualMessage(lines.size(), layout.counts[i], what + ": block " + (i + 1) + " wraps as counted");
             var got = "";
             for (var j = 0; j < lines.size(); j++) {

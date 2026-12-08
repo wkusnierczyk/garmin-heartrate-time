@@ -154,16 +154,53 @@ class TextColumnTest {
                 if (cut < 0) {
                     break;
                 }
-                line = TextColumn.place(lines, line, word.substring(0, cut) as String, glue, width, measure);
+                line = placeIn(lines, line, word.substring(0, cut) as String, glue, width, measure);
                 word = word.substring(cut, word.length()) as String;
                 glue = false;
             }
-            line = TextColumn.place(lines, line, word, glue, width, measure);
+            line = placeIn(lines, line, word, glue, width, measure);
         }
         if (line.length() > 0) {
             lines.add(line);
         }
         return lines;
+    }
+
+    // The old wrap's place: the line with piece after it while that fits, else the line kept.
+    static function placeIn(lines as Array<String>, line as String, piece as String, glue as Boolean, width as Number,
+            measure as Method(text as String) as Number) as String {
+        if (line.length() == 0) {
+            return piece;
+        }
+        var joined = glue ? line + " " + piece : line + piece;
+        if (measure.invoke(joined) <= width) {
+            return joined;
+        }
+        lines.add(line);
+        return piece;
+    }
+
+    // Counted without the lines made (#95): as many as the old wrap makes, at every width, for
+    // the long paragraph, the address and the short texts; and walk hands the same lines in order.
+    (:test)
+    static function aCountIsTheOldWrapsLines(logger as Test.Logger) as Boolean {
+        var texts = ["", "   ", "one  two", "Authors (omnibus.type@gmail.com), with", "openfontlicense.org",
+            "THE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING "
+            + "BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND "
+            + "NONINFRINGEMENT. Write to omnibus.type@gmail.com or see openfontlicense.org."] as Array<String>;
+        var widths = [40, 90, 120, 165, 177, 262, 1000] as Array<Number>;
+        for (var t = 0; t < texts.size(); t++) {
+            for (var i = 0; i < widths.size(); i++) {
+                var want = wrapByCopies(texts[t], widths[i], tens());
+                Test.assertEqualMessage(TextColumn.count(texts[t], widths[i], tens()), want.size(),
+                    "text " + t + " at " + widths[i] + " px");
+                var got = new TextLines(true);
+                TextColumn.walk(texts[t], widths[i], tens(), got);
+                assertLines(got.lines as Array<String>, want, "text " + t + " at " + widths[i] + " px, walked");
+                Test.assertEqualMessage(got.n, want.size(), "and counted as it went");
+            }
+        }
+        return true;
     }
 
     // Text taller than the window scrolls by as much as it overflows, no more and no less; text

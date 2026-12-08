@@ -106,13 +106,9 @@ module About {
             if (layout.counts[i] == 0 || y + layout.counts[i] * h < top) {
                 continue;
             }
-            var lines = layout.linesOf(dc, i);
             dc.setColor(pageColourOf(kind, mip, layout.licence), Graphics.COLOR_TRANSPARENT);
-            for (var j = 0; j < lines.size(); j++) {
-                dc.drawText(cx, y + j * h, fontOf(kind), lines[j], Graphics.TEXT_JUSTIFY_CENTER);
-            }
-            // Let go before the next block is wrapped, not when the next lines replace these.
-            lines = null;
+            // Each line drawn as the wrap makes it, none kept (#95).
+            layout.drawBlock(dc, i, cx, y, h);
         }
         dc.clearClip();
         var shown = TextColumn.clamp(scroll, most);
@@ -141,7 +137,7 @@ module About {
 
 // A page's blocks, worked out once for a screen, the About page's or the licence's: each block's
 // kind, its line count (none for a gap) and its top from the text's top; the window and the column;
-// the text's height. No text is kept: linesOf loads and wraps a block again when it is drawn, which
+// the text's height. No text is kept: drawBlock loads and wraps a block again when it is drawn, which
 // gives the lines it was counted with, the column and the fonts being the same.
 class AboutLayout {
 
@@ -208,7 +204,7 @@ class AboutLayout {
                 kind = (kinds_ == null) ? Licence.kindOf(text) : kinds_[i];
                 _font = About.fontOf(kind);
                 _dc = dc;
-                n = TextColumn.wrap(text, column, method(:widthOf) as Method(text as String) as Number).size();
+                n = TextColumn.count(text, column, method(:widthOf) as Method(text as String) as Number);
                 // Let go before the next block is loaded, not when its text replaces this one.
                 text = null;
             }
@@ -227,13 +223,14 @@ class AboutLayout {
         return (_build != null && id == Rez.Strings.AppCommit) ? _build : Application.loadResource(id as ResourceId) as String;
     }
 
-    // Block i's lines, loaded and wrapped again with dc, for one draw.
-    function linesOf(dc as Graphics.Dc, i as Number) as Array<String> {
+    // Block i drawn with dc, its lines centred on cx from y down, h apart, each drawn as the wrap
+    // makes it: the lines it was counted with, none of them kept.
+    function drawBlock(dc as Graphics.Dc, i as Number, cx as Number, y as Number, h as Number) as Void {
         _dc = dc;
         _font = About.fontOf(kinds[i]);
-        var lines = TextColumn.wrap(textOf(i), column, method(:widthOf) as Method(text as String) as Number);
+        TextColumn.walk(textOf(i), column, method(:widthOf) as Method(text as String) as Number,
+            new TextLines(false).draw(dc, cx, y, h, _font));
         _dc = null;
-        return lines;
     }
 
     // A text's width in the font of the block being wrapped: what TextColumn measures with.
