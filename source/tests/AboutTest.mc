@@ -386,8 +386,9 @@ class AboutTest {
         return checkEdition(premium, "Premium", "the switch on") && checkEdition(lite, "Lite", "the switch off");
     }
 
-    // The page on this watch's screen, laid out now and drawn at the top into a recorder.
-    static function topOfThePage() as AboutRecorder? {
+    // The page on this watch's screen, laid out now: its lines, and those its draw at the top draws,
+    // recorded.
+    static function topOfThePage() as [PageLines, AboutRecorder]? {
         var dc = LineDrawnTest.measuringDc();
         if (dc == null) {
             return null;
@@ -397,32 +398,41 @@ class AboutTest {
             settings.screenShape == System.SCREEN_SHAPE_ROUND, null, false);
         var page = new AboutRecorder(dc);
         About.draw(page as Graphics.Dc, layout, 0, false);
-        return page;
+        return [new PageLines(dc, layout), page];
     }
 
     // The page's first lines are Version, Build and Edition, each a label over its value, then the
-    // font: the edition's label in the labels' grey FONT_XTINY, its value in the values' white
-    // FONT_SMALL, as Version over the version; right under the build, and a gap before the font.
-    static function checkEdition(page as AboutRecorder?, edition as String, what as String) as Boolean {
-        if (page == null) {
+    // font: the edition's label a label (grey FONT_XTINY) and its value a value (white FONT_SMALL), as
+    // Version over the version; right under the build, and a gap before the font. The draw at the top
+    // draws them in that order, as many as reach into the window (on the Venu Sq 2's larger fonts,
+    // not the font's).
+    static function checkEdition(top as [PageLines, AboutRecorder]?, edition as String, what as String) as Boolean {
+        if (top == null) {
             return false;
         }
+        var lines = top[0];
+        var page = top[1];
         var want = ["Version", version(), "Build", commit(), "Edition", edition, "Font"] as Array<String>;
-        Test.assertMessage(page.texts.size() >= want.size(), what + ": the page's first lines are drawn at the top");
+        Test.assertMessage(lines.texts.size() > want.size(), what + ": the page has its lines");
         for (var i = 0; i < want.size(); i++) {
-            Test.assertMessage(page.texts[i].equals(want[i]), what + ": line " + i + " is \"" + want[i] + "\", not \""
-                + page.texts[i] + "\"");
+            Test.assertMessage(lines.texts[i].equals(want[i]), what + ": line " + i + " is \"" + want[i] + "\", not \""
+                + lines.texts[i] + "\"");
         }
-        Test.assertEqualMessage(page.fonts[4], page.fonts[0], what + ": Edition in Version's font");
-        Test.assertEqualMessage(page.colours[4], page.colours[0], what + ": and colour");
-        Test.assertEqualMessage(page.fonts[5], page.fonts[1], what + ": the edition in the version's font");
-        Test.assertEqualMessage(page.colours[5], page.colours[1], what + ": and colour");
-        Test.assertEqual(page.fonts[4], Graphics.FONT_XTINY);
-        Test.assertEqual(page.colours[4], 0xAAAAAA);
-        Test.assertEqual(page.fonts[5], Graphics.FONT_SMALL);
-        Test.assertEqual(page.colours[5], 0xFFFFFF);
-        Test.assertEqualMessage(page.ys[4] - page.ys[3], page.ys[2] - page.ys[1], what + ": right under the build, as Build under the version");
-        Test.assertMessage(page.ys[6] - page.ys[5] > page.ys[2] - page.ys[1], what + ": a gap before the font");
+        Test.assertEqualMessage(lines.kinds[4], About.LABEL, what + ": Edition is a label, as Version");
+        Test.assertEqualMessage(lines.kinds[5], About.VALUE, what + ": the edition a value, as the version");
+        Test.assertEqual(About.fontOf(About.LABEL), Graphics.FONT_XTINY);
+        Test.assertEqual(About.colourOf(About.LABEL, false), 0xAAAAAA);
+        Test.assertEqual(About.fontOf(About.VALUE), Graphics.FONT_SMALL);
+        Test.assertEqual(About.colourOf(About.VALUE, false), 0xFFFFFF);
+        var value = lines.ys[2] - lines.ys[1];
+        Test.assertEqualMessage(lines.ys[4] - lines.ys[3], value, what + ": right under the build, as Build under the version");
+        Test.assertMessage(lines.ys[6] - lines.ys[5] > value, what + ": a gap before the font");
+        Test.assertMessage(page.texts.size() >= 5, what + ": the draw at the top reaches the edition's label");
+        for (var i = 0; i < page.texts.size() && i < want.size(); i++) {
+            Test.assertMessage(page.texts[i].equals(want[i]), what + ": drawn " + i + ", \"" + want[i] + "\"");
+            Test.assertEqual(page.fonts[i], About.fontOf(lines.kinds[i]));
+            Test.assertEqual(page.colours[i], About.colourOf(lines.kinds[i], false));
+        }
         return true;
     }
 
