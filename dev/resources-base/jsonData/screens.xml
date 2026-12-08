@@ -128,17 +128,30 @@
     -->
     <jsonData id="DevScreen11">["12/15 Depth, waits","dep |300052| @|100056|","old |500053||56| new |600054||56|","m |400055|","wait h|49| v|50|","wait stale |51|"]</jsonData>
 
+    <!-- 13 Shape, fills
+         [G_EMPTY {TEXT WORDS[0]}] no shape yet
+         {TEXT WORDS[0]}
+         {TEXT WORDS[1]}
+         {TEXT WORDS[2]}
+         {TEXT WORDS[3]}
+         F {CLOCK NUMBERS[-4]} f{NUM NUMBERS[-3]} {FLAG NUMBERS[-2]}-{FLAG NUMBERS[-1]}m
+         F {CLOCK NUMBERS[-8]} f{NUM NUMBERS[-7]} {FLAG NUMBERS[-6]}-{FLAG NUMBERS[-5]}m
+         F {CLOCK NUMBERS[-12]} f{NUM NUMBERS[-11]} {FLAG NUMBERS[-10]}-{FLAG NUMBERS[-9]}m
+         [G_POSITIVE {NUM MORE[0]}] B {CLOCK MORE[0]} f{NUM MORE[11]} c{LATE MORE[12]} t{FLAG MORE[13]}
+    -->
+    <jsonData id="DevScreen12">["13/15 Shape, fills","|9911000|no shape yet","|1211000|","|1211001|","|1211002|","|1211003|","F |107996| f|7997| |1007998|-|1007999|m","F |107992| f|7993| |1007994|-|1007995|m","F |107988| f|7989| |1007990|-|1007991|m","|9808000|B |108000| f|8011| c|1108012| t|1008013|"]</jsonData>
+
     <!-- 14 Recorder
          run {NUM NUMBERS[0]} @{CLOCK NUMBERS[2]} g{NUM NUMBERS[1]}
          {OUTCOME NUMBERS[4]} {NUM NUMBERS[3]}ms lag {NUM NUMBERS[9]}
          rd {NUM NUMBERS[5]}/{NUM NUMBERS[6]} pl {NUM NUMBERS[7]}
-         mx {NUM NUMBERS[8]} t {NUM NUMBERS[10]}
+         mx {NUM NUMBERS[8]} t {NUM NUMBERS[10]} f {NUM NUMBERS[23]}
          wr {NUM NUMBERS[11]} {NUM NUMBERS[12]}ms mx {NUM NUMBERS[13]}
          fr {NUM NUMBERS[14]} mn {NUM NUMBERS[15]}
          sk {NUM NUMBERS[16]} er {NUM NUMBERS[21]} sw {NUM NUMBERS[22]}
          rb {NUM NUMBERS[17]} u{NUM NUMBERS[18]} {NUM NUMBERS[19]}/{NUM NUMBERS[20]}ms
     -->
-    <jsonData id="DevScreen12">["14/15 Recorder","run |7000| @|107002| g|7001|","|807004| |7003|ms lag |7009|","rd |7005|/|7006| pl |7007|","mx |7008| t |7010|","wr |7011| |7012|ms mx |7013|","fr |7014| mn |7015|","sk |7016| er |7021| sw |7022|","rb |7017| u|7018| |7019|/|7020|ms"]</jsonData>
+    <jsonData id="DevScreen13">["14/15 Recorder","run |7000| @|107002| g|7001|","|807004| |7003|ms lag |7009|","rd |7005|/|7006| pl |7007|","mx |7008| t |7010| f |7023|","wr |7011| |7012|ms mx |7013|","fr |7014| mn |7015|","sk |7016| er |7021| sw |7022|","rb |7017| u|7018| |7019|/|7020|ms"]</jsonData>
 
     <!-- 15 Store
          pg {NUM NUMBERS[0]} {PAGE_BYTES NUMBERS[0]}B bad {NUM NUMBERS[1]}
@@ -150,6 +163,6 @@
          bg wr {NUM MORE[5]} er {NUM MORE[6]} sk {NUM MORE[7]}
          bg fr {NUM MORE[8]} {NUM MORE[9]}ms
     -->
-    <jsonData id="DevScreen13">["15/15 Store","pg |7000| |1307000|B bad |7001|","min |7002| |1007003|-|1007004|m","k |907005| c |907006|","o |907007| q|1007008| w|1007009| d|1007010| v|1007011|","bg |108000| |808001| |8010|","bg rd |8002|/|8003| pl |8004|","bg wr |8005| er |8006| sk |8007|","bg fr |8008| |8009|ms"]</jsonData>
+    <jsonData id="DevScreen14">["15/15 Store","pg |7000| |1307000|B bad |7001|","min |7002| |1007003|-|1007004|m","k |907005| c |907006|","o |907007| q|1007008| w|1007009| d|1007010| v|1007011|","bg |108000| |808001| |8010|","bg rd |8002|/|8003| pl |8004|","bg wr |8005| er |8006| sk |8007|","bg fr |8008| |8009|ms"]</jsonData>
 
 </resources>

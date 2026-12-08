@@ -43,9 +43,9 @@ class DevService extends System.ServiceDelegate {
                 new PropertySwitches(), Time.now().value());
             var figures = DevRecService.figures(rec, store, Time.now().value(), System.getTimer() - started);
             Storage.setValue(DevKeys.RECORDER_SERVICE, figures as Storage.ValueType);
-            System.println("HRT service rec " + rec.outcome + " asked " + rec.asked + " walked " + rec.walked
-                + " placed " + rec.placed + " written " + rec.written + " erased " + rec.erased
-                + " free min " + store.freeMin + " ms " + (System.getTimer() - started));
+            // The log's short line (#107), with the pages written and the milliseconds.
+            System.println(DevRecService.line("B", rec, Time.now().value() / 60) + " wr" + rec.written
+                + " " + figures[DevRecService.MS] + "ms");
         } catch (e) {
             DevCalls.lastError = "rec: " + e.getErrorMessage();
         }

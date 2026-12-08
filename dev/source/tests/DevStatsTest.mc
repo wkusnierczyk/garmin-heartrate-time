@@ -110,12 +110,19 @@ class DevStatsTest {
             }
             screen.numbers = runs;
             screen.text = "S: Permission Required, and then some more";
+        } else if (page == DevPages.SHAPE) {
+            screen.words = ["23:59 n3599s+", "120v199 -99~140 1v99", "120v199 -99~140 1v99", "120v199 -99~140 1v99"]
+                as Array<String>;
+            screen.numbers = [now, 360, 359, 359, now, 360, 359, 359, now, 360, 359, 359] as Array<Number>;
+            screen.more = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999, 360, 360, 999]
+                as Array<Number>;
         } else if (page == DevPages.RECORDER) {
             screen.numbers = [9999, 99, now, 999, Recorder.NO_HISTORY, 360, 360, 360, 360, 360, 9999, 9999, 99, 999,
-                131072, 131072, 99, 99, 34, 9999, 999, 999, 99] as Array<Number>;
+                131072, 131072, 99, 99, 34, 9999, 999, 999, 99, 360] as Array<Number>;
         } else if (page == DevPages.STORE) {
             screen.numbers = [29, 29, 10080, 10080, 360, -10080, 10080, 10080, 2, 2, 1, 1, now] as Array<Number>;
-            screen.more = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999] as Array<Number>;
+            screen.more = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999, 360, -1, 9999]
+                as Array<Number>;
         }
         return screen;
     }
@@ -239,16 +246,32 @@ class DevStatsTest {
         same(DevPages.lines(DevPages.STORE, s, screen), ["15/15 Store", "pg 2 " + (2 * Page.SIZE) + "B bad 0",
             "min 350 359-1m", "k - c 5m", "o - q- w2 d0 v1", "bg --:-- ran 300", "bg rd 122/122 pl 120",
             "bg wr 1 er 0 sk 0", "bg fr 40000 18ms"] as Array<String>);
+
+        // Screen 13 (#107): nothing yet; then a shape, two runs that filled and the service's last run.
+        screen = new DevScreen(DevPages.SHAPE, s);
+        screen.words = [] as Array<String>;
+        screen.numbers = [] as Array<Number>;
+        screen.more = DevStats.zeros(DevRecService.SIZE);
+        same(DevPages.lines(DevPages.SHAPE, s, screen), ["13/15 Shape, fills", "no shape yet"] as Array<String>);
+        screen.words = ["12:00 n30s-", "128v90 ~140", "40v163 -3 31v137", "128v90 -1"] as Array<String>;
+        screen.numbers = [0, 12, 75, 36, 0, 1, -1, -1] as Array<Number>;
+        screen.more[DevRecService.TIME] = 1;
+        screen.more[DevRecService.FILLED] = 3;
+        screen.more[DevRecService.CURSOR] = -1;
+        screen.more[DevRecService.ERASURE_COUNT] = 5;
+        same(DevPages.lines(DevPages.SHAPE, s, screen), ["13/15 Shape, fills", "12:00 n30s-", "128v90 ~140",
+            "40v163 -3 31v137", "128v90 -1", "F --:-- f1 ---m", "F --:-- f12 75-36m", "B " + DevText.clock(1) + " f3 c-1 t5"]
+            as Array<String>);
         return true;
     }
 
-    // Screens 1 (check A) and 13 (the summaries) are gone (#95): the others keep their numbers out
-    // of 15, in order, as the procedure names them.
+    // Screen 1 (check A) is gone (#95), and 13 is the history's shape since #107 (the summaries until
+    // #95): the others keep their numbers out of 15, in order, as the procedure names them.
     (:test)
     static function theScreensKeepTheirNumbers(logger as Test.Logger) as Boolean {
         var s = new DevStats();
-        var want = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15] as Array<Number>;
-        Test.assertEqualMessage(DevPages.COUNT, want.size(), "thirteen screens");
+        var want = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] as Array<Number>;
+        Test.assertEqualMessage(DevPages.COUNT, want.size(), "fourteen screens");
         for (var page = 0; page < DevPages.COUNT; page++) {
             var title = lines(page, s)[0];
             Test.assertMessage(title.find(want[page] + "/15 ") == 0, "screen " + page + " is numbered " + want[page]
@@ -298,16 +321,16 @@ class DevStatsTest {
     static function theCollectorsRunWhateverTheSystemReturns(logger as Test.Logger) as Boolean {
         var s = new DevStats();
         s.onShow();
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
         Test.assertEqualMessage(s.counters[DevStats.UPDATES], 1, "an update counted");
         Test.assertEqualMessage(s.counters[DevStats.MODE_NONE], 1, "a product without getDisplayMode");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         if (System has :getDisplayMode) {
-            s.onUpdate(false, System.DISPLAY_MODE_HIGH_POWER);
-            s.onUpdate(false, System.DISPLAY_MODE_LOW_POWER);
+            s.onUpdate(false, System.DISPLAY_MODE_HIGH_POWER, false);
+            s.onUpdate(false, System.DISPLAY_MODE_LOW_POWER, false);
             s.onEnterSleep();
-            s.onUpdate(true, System.DISPLAY_MODE_LOW_POWER);
-            s.onUpdate(true, System.DISPLAY_MODE_OFF);
+            s.onUpdate(true, System.DISPLAY_MODE_LOW_POWER, false);
+            s.onUpdate(true, System.DISPLAY_MODE_OFF, false);
             s.onExitSleep();
             Test.assertEqualMessage(s.counters[DevStats.MODE_HIGH], 1, "high power");
             Test.assertEqualMessage(s.counters[DevStats.MODE_LOW], 2, "low power");
@@ -378,7 +401,7 @@ class DevStatsTest {
         Test.assertEqualMessage(s.counters[DevStats.UPDATES], 2, "both updates counted");
         Test.assertMessage(s.pending(), "the summary still waits");
         Test.assertEqualMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE], DevCalls.NOT_RUN, "no history walked");
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
         Test.assertMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "the face's next update walks it");
         s.waited(Face.WAIT_HIDDEN);
         s.waited(Face.WAIT_VIEW);
@@ -397,9 +420,9 @@ class DevStatsTest {
     static function aSetMadeForTheSettingsViewKeepsTheStoredCounters(logger as Test.Logger) as Boolean {
         var day = new DevStats();
         day.reset();
-        day.onUpdate(false, null);
-        day.onUpdate(false, null);
-        day.onUpdate(false, null);
+        day.onUpdate(false, null, false);
+        day.onUpdate(false, null, false);
+        day.onUpdate(false, null, false);
         day.onEnterSleep();
         var updates = day.counters[DevStats.UPDATES];
         Test.assertEqualMessage(updates, 3, "three updates counted and stored");
@@ -416,7 +439,7 @@ class DevStatsTest {
         Test.assertEqualMessage(after.counters[DevStats.UPDATES], updates, "and leaving the page stores them, not zeros");
 
         var blank = new DevStats();
-        blank.onUpdate(false, null);
+        blank.onUpdate(false, null, false);
         blank.onHide();
         blank.onEnterSleep();
         blank.onStop();
@@ -504,8 +527,8 @@ class DevStatsTest {
     static function whatIsStoredComesBack(logger as Test.Logger) as Boolean {
         var s = new DevStats();
         s.reset();
-        s.onUpdate(false, null);
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
+        s.onUpdate(false, null, false);
         s.lowRead(s.counters[DevStats.RESET_TIME], 72);
         s.onEnterSleep();
         Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 0, "every write worked: " + s.error);
@@ -536,11 +559,11 @@ class DevStatsTest {
         Test.assertEqualMessage(odd.counters[DevStats.UPDATES], 0, "all of them");
         Test.assertEqualMessage(odd.history.size(), Hist.SLOTS * Hist.SIZE, "an array of another size too");
         Test.assertEqualMessage(odd.minutes.all.size(), 24, "and one of other things");
-        odd.onUpdate(false, null);
+        odd.onUpdate(false, null, false);
         Test.assertEqualMessage(odd.counters[DevStats.FAULTS], 0, "and the collectors run on: " + odd.error);
 
         // Reset: everything goes but what is true of this run, and a summary is queued.
-        third.onUpdate(false, null);
+        third.onUpdate(false, null, false);
         var registered = third.counters[DevStats.REGISTER_CODE];
         var started = third.starts[third.starts.size() - 1];
         third.reset();
@@ -552,7 +575,7 @@ class DevStatsTest {
         Test.assertMessage(registered != 0, "and was made");
         Test.assertMessage(third.pending(), "a summary is queued");
 
-        odd.onUpdate(false, null);
+        odd.onUpdate(false, null, false);
         odd.reset();
         Test.assertEqualMessage(odd.counters[DevStats.UPDATES], 0, "reset clears the counters");
         Test.assertMessage(odd.counters[DevStats.RESET_TIME] > 0, "and notes when");
@@ -597,7 +620,7 @@ class DevStatsTest {
             "the service wrote the switch back as it found it");
 
         var s = new DevStats();
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
         Test.assertEqualMessage(s.counters[DevStats.SERVICE_SEQ], 2, "the face saw the last run");
         Test.assertEqualMessage(s.counters[DevStats.SERVICE_SEEN], 1, "once");
         var runs = new DevScreen(DevPages.RUNS, s).numbers;
@@ -812,6 +835,61 @@ class DevStatsTest {
         return true;
     }
 
+    // The history's shape (#107): taken with the SensorHistory summary at a reset (as at a start), and
+    // stored for screen 13 with the face's runs that filled.
+    (:test)
+    static function theShapeIsTakenAndStored(logger as Test.Logger) as Boolean {
+        clearKeys();
+        var s = new DevStats();
+        s.reset();
+        for (var i = 0; i < 6 && s.pending(); i++) {
+            s.pump();
+        }
+        Test.assertMessage(!s.pending(), "the steps ended");
+        var screen = new DevScreen(DevPages.SHAPE, s);
+        Test.assertMessage(screen.words.size() >= 1, "a shape stored, its heading at least");
+        Test.assertMessage(screen.words[0].find(" n") != null, "the newest entry's age: " + screen.words[0]);
+        Test.assertEqualMessage(screen.numbers.size(), 0, "no run filled yet");
+        var rec = new Recorder(new Retention.Plan(Retention.week()), new RecordStore(), new History(), false);
+        rec.filled = 2;
+        for (var i = 0; i < 4; i++) {
+            s.keep(DevKeys.FACE_FILLS, DevRec.pushFill(s.loadNumbers(DevKeys.FACE_FILLS, -DevRec.FILL), rec,
+                Time.now().value(), 3));
+        }
+        screen = new DevScreen(DevPages.SHAPE, s);
+        Test.assertEqualMessage(screen.numbers.size(), 3 * DevRec.FILL, "the last three runs that filled");
+        Test.assertEqualMessage(DevPages.lines(DevPages.SHAPE, s, screen).size(), 1 + screen.words.size() + 3,
+            "on the screen, with the shape (and no service run yet)");
+        Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
+        s.reset();
+        Test.assertEqualMessage(new DevScreen(DevPages.SHAPE, s).numbers.size(), 0, "a reset clears them");
+        clearKeys();
+        return true;
+    }
+
+    // An update in which the face's recorder walked a rescan holds the summary (and its shape) for the
+    // next, so that the two walks never share one update's watchdog budget (#107).
+    (:test)
+    static function aSummaryWaitsOutTheRecordersWalk(logger as Test.Logger) as Boolean {
+        clearKeys();
+        var s = new DevStats();
+        s.reset();
+        var at = Hist.SENSOR * Hist.SIZE + Hist.TIME;
+        s.onUpdate(false, null, true);
+        Test.assertEqualMessage(s.history[at], 0, "no summary in the recorder's update");
+        Test.assertMessage(s.pending(), "it waits");
+        s.onUpdate(false, null, false);
+        Test.assertMessage(s.history[at] > 0, "and is taken at the next");
+        s.requestSummary();
+        for (var i = 0; i < 6 && s.pending(); i++) {
+            s.pump();
+        }
+        var shape = new DevScreen(DevPages.SHAPE, s).words;
+        Test.assertMessage(shape.size() >= 1, "Summary now takes a shape too");
+        clearKeys();
+        return true;
+    }
+
     // Each step of the page's menu runs and names the screen with its result.
     (:test)
     static function everyStepRunsFromThePage(logger as Test.Logger) as Boolean {
@@ -845,6 +923,8 @@ class DevStatsTest {
         Storage.deleteValue(DevKeys.MINUTES_ALL);
         Storage.deleteValue(DevKeys.MINUTES_ASLEEP);
         Storage.deleteValue(DevKeys.FACE_BEAT);
+        Storage.deleteValue(DevKeys.SHAPE);
+        Storage.deleteValue(DevKeys.FACE_FILLS);
     }
 
 }

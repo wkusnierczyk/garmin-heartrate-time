@@ -38,7 +38,8 @@ class DevView extends Face {
                 DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium()),
                 Graphics.TEXT_JUSTIFY_CENTER);
         }
-        Dev.get().onUpdate(_asleep, mode);
+        var source = Recording.source;
+        Dev.get().onUpdate(_asleep, mode, source != null && source.walked > RecorderSource.SHARE);
     }
 
     // What decided a wait, counted for screen 12.
