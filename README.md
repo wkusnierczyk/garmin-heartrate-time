@@ -140,7 +140,7 @@ as on the watch; a sideloaded face has none there.
 | Date | On, Off | On | off |
 | Record history | On, Off | On | yes |
 | Clear history | asks *Clear history?* on the watch; a switch in the phone app | | yes |
-| About | on the watch only: a page with the version, the build and the font's credit, and the font's licence in full | | yes |
+| About | on the watch only: a page with the version, the build, the edition and the font's credit, and the font's licence in full | | yes |
 
 * **Lite** has the same menu: a setting it does not offer is a row like the others, not dimmed (the
   watch's menu cannot dim a row), with the value Lite uses under its name followed by `· Premium`
@@ -157,7 +157,8 @@ as on the watch; a sideloaded face has none there.
   six hours included, and the plot reads `recording starts now`; the stored pages themselves are
   deleted at the face's next run.
 * **About**, the menu's last row (*Credits* under it), is no setting: it opens a page with the version
-  installed on the watch, the build (the commit it was made from) and the credit of the typeface: its
+  installed on the watch, the build (the commit it was made from), the edition (*Lite* or *Premium*)
+  and the credit of the typeface: its
   copyright notice, and the licence's name and where to read it. Up and down, or a swipe, scroll it a line at a time; back returns
   to the menu. Its last line, *Select: full text*, says how to reach the licence's full text: select (or a
   tap) opens it as a page of its own, where up and down turn a page at a time and a bar at the right

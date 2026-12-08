@@ -97,8 +97,8 @@ Connect IQ phone app; a sideloaded face has them on the watch only. The system l
 values that may be cut with `· Premium` after them, are listed in [`design/DESIGN.md`](../design/DESIGN.md) §15.2 and §15.3.
 
 The menu's last row, in both editions, is **About**, with `Credits` under it (#66). It is no setting:
-select opens a page of text, the version installed on the watch and the build (the commit it was made
-from), then the typeface's credit: *Font* Saira Semi Condensed, its copyright line as the licence
+select opens a page of text, the version installed on the watch, the build (the commit it was made
+from) and the edition, `Lite` or `Premium` (#122), then the typeface's credit: *Font* Saira Semi Condensed, its copyright line as the licence
 gives it, that the face draws it as Heartrate Semi Condensed, a modified version, and *Licence* SIL
 Open Font License 1.1, `openfontlicense.org`. Grey labels stand over white values, the notes in a
 lighter grey, in a column wrapped to the round screen between clear bands at the top and the bottom.

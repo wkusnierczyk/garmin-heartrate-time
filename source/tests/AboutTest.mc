@@ -1,3 +1,4 @@
+using Toybox.Application.Properties;
 using Toybox.Graphics;
 using Toybox.Math;
 using Toybox.System;
@@ -221,7 +222,8 @@ class AboutTest {
             return true;
         }
         var w = settings.screenWidth;
-        var head = ["Version", version(), "Build", commit(), "Font", "Saira Semi", "Condensed",
+        var head = ["Version", version(), "Build", commit(), "Edition", Edition.isPremium() ? "Premium" : "Lite", "Font",
+            "Saira Semi", "Condensed",
             "Copyright 2016 The Saira", "Project Authors", "(omnibus.type@"] as Array<String>;
         var tail = ["Drawn here as Heartrate", "Semi Condensed, a", "modified version.", "Licence", "SIL Open Font",
             "License 1.1", "openfontlicense.org", "Select: full text"] as Array<String>;
@@ -355,6 +357,72 @@ class AboutTest {
             Test.assertEqualMessage(view.offset, at + again.step, what + ": from there");
             view.onHide();
         }
+        return true;
+    }
+
+    // The edition, after the build (owner, 2026-12-08, #122): a label, Edition, over its value, as
+    // Version over the version, then the gap and the font's credit. Each store edition's suite holds
+    // its own value; the development build's holds both, its switch set each way.
+    (:test :lite)
+    static function theLitePageNamesItsEdition(logger as Test.Logger) as Boolean {
+        return checkEdition(topOfThePage(), "Lite", "Lite");
+    }
+
+    (:test :premium)
+    static function thePremiumPageNamesItsEdition(logger as Test.Logger) as Boolean {
+        return checkEdition(topOfThePage(), "Premium", "Premium");
+    }
+
+    // The page is laid out and drawn in each position before anything is asserted, so that the
+    // switch is put back as it was found (the simulator keeps the property table across runs).
+    (:test :dev)
+    static function theDevelopmentPageNamesTheEditionItsSwitchSelects(logger as Test.Logger) as Boolean {
+        var before = PropertyUtils.getPropertyElseDefault(Edition.DEV_PREMIUM, false);
+        Properties.setValue(Edition.DEV_PREMIUM, true);
+        var premium = topOfThePage();
+        Properties.setValue(Edition.DEV_PREMIUM, false);
+        var lite = topOfThePage();
+        Properties.setValue(Edition.DEV_PREMIUM, (before instanceof Lang.Boolean) ? before as Boolean : false);
+        return checkEdition(premium, "Premium", "the switch on") && checkEdition(lite, "Lite", "the switch off");
+    }
+
+    // The page on this watch's screen, laid out now and drawn at the top into a recorder.
+    static function topOfThePage() as AboutRecorder? {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return null;
+        }
+        var settings = System.getDeviceSettings();
+        var layout = new AboutLayout(dc, settings.screenWidth, settings.screenHeight,
+            settings.screenShape == System.SCREEN_SHAPE_ROUND, null, false);
+        var page = new AboutRecorder(dc);
+        About.draw(page as Graphics.Dc, layout, 0, false);
+        return page;
+    }
+
+    // The page's first lines are Version, Build and Edition, each a label over its value, then the
+    // font: the edition's label in the labels' grey FONT_XTINY, its value in the values' white
+    // FONT_SMALL, as Version over the version; right under the build, and a gap before the font.
+    static function checkEdition(page as AboutRecorder?, edition as String, what as String) as Boolean {
+        if (page == null) {
+            return false;
+        }
+        var want = ["Version", version(), "Build", commit(), "Edition", edition, "Font"] as Array<String>;
+        Test.assertMessage(page.texts.size() >= want.size(), what + ": the page's first lines are drawn at the top");
+        for (var i = 0; i < want.size(); i++) {
+            Test.assertMessage(page.texts[i].equals(want[i]), what + ": line " + i + " is \"" + want[i] + "\", not \""
+                + page.texts[i] + "\"");
+        }
+        Test.assertEqualMessage(page.fonts[4], page.fonts[0], what + ": Edition in Version's font");
+        Test.assertEqualMessage(page.colours[4], page.colours[0], what + ": and colour");
+        Test.assertEqualMessage(page.fonts[5], page.fonts[1], what + ": the edition in the version's font");
+        Test.assertEqualMessage(page.colours[5], page.colours[1], what + ": and colour");
+        Test.assertEqual(page.fonts[4], Graphics.FONT_XTINY);
+        Test.assertEqual(page.colours[4], 0xAAAAAA);
+        Test.assertEqual(page.fonts[5], Graphics.FONT_SMALL);
+        Test.assertEqual(page.colours[5], 0xFFFFFF);
+        Test.assertEqualMessage(page.ys[4] - page.ys[3], page.ys[2] - page.ys[1], what + ": right under the build, as Build under the version");
+        Test.assertMessage(page.ys[6] - page.ys[5] > page.ys[2] - page.ys[1], what + ": a gap before the font");
         return true;
     }
 
