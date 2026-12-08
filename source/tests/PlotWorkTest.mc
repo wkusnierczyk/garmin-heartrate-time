@@ -84,6 +84,43 @@ class PlotWorkTest {
         return true;
     }
 
+    // A rebuild resumed in the middle of a bucket (#95): the store's varied minutes, steps of 37
+    // minutes, which end inside buckets of 15 and 60, and a keep floor off a bucket's boundary, for
+    // the last 24 hours, the week and the hour: the bucket being summed carries over each step, and
+    // the plot data is the store's.
+    (:test)
+    static function aRebuildResumedInsideABucketCountsWhatIsStored(logger as Test.Logger) as Boolean {
+        var plan = new Retention.Plan(true);
+        var made = filled(plan, NOW, 30);
+        var store = made[0];
+        var rec = made[1];
+        var periods = [Period.LAST_24H, Period.WEEK, Period.HOUR] as Array<Number>;
+        // 29936802 is 12 past a quarter hour: 7 minutes on from this is no bucket's start.
+        var keeps = [NOW - 1207, NOW - 1207, NOW - 53] as Array<Number>;
+        for (var i = 0; i < periods.size(); i++) {
+            var window = Period.window(periods[i], NOW, 0, 0);
+            var scan = new Rebuild(window, rec.cursorAt(NOW), rec.erasures(), keeps[i]);
+            Test.assertMessage((scan.from - window.start) % window.len != 0 || window.len == 1,
+                "the floor is off a bucket's start");
+            var reader = new StoreReader(store, plan);
+            var updates = 0;
+            while (!scan.done() && updates < 200) {
+                scan.step(reader, 37);
+                updates++;
+            }
+            Test.assertEqualMessage(updates, (scan.end - scan.from + 36) / 37, "37 minutes an update");
+            var work = scan.result();
+            if (work.snapshot(false).minutes < 40) {
+                Test.assertMessage(false, "period " + periods[i] + ": too few minutes to tell");
+                return false;
+            }
+            if (!agrees(work, store, plan, "period " + periods[i] + ", resumed every 37 minutes")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // The face on screen after a rebuild, a run every 5 minutes for a day and a half, or every minute
     // for eight hours with the hour: at each, slide, add and retention, and the plot data stays what
     // the store holds, for the last 24 hours (whose window moves every 15 minutes, by a page boundary
@@ -184,8 +221,9 @@ class PlotWorkTest {
             }
             var minutes = scan.end - scan.from;
             Test.assertMessage(minutes > 255, "more minutes than a byte counts: " + minutes);
-            Test.assertEqualMessage(scan.count(rates[i]), minutes, "every minute counted at " + rates[i]);
             var work = scan.result();
+            Test.assertEqualMessage(PlotData.countOf(work.data.counts, rates[i]), minutes,
+                "every minute counted at " + rates[i]);
             var d = work.snapshot(false);
             Test.assertEqualMessage(d.minutes, minutes, "the minutes");
             Test.assertEqualMessage(d.sum, minutes * rates[i], "the sum");

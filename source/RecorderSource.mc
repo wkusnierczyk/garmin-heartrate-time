@@ -294,8 +294,8 @@ class RecorderSource extends PlotSource {
     // Not with less than REBUILD_FREE bytes free once this source's own plot data, the work and its
     // snapshot, is let go (#78); the plot keeps what it last drew until the new data is there. A
     // rebuild holds its sums and counts between updates (with them, the least free memory fell by 3 to
-    // 4 KB for a day or a week, in the simulator; about 0.7 KB of them for the week since #95), and
-    // running out of memory ends the face. It waits instead, an update at a time, the
+    // 4 KB for a day or a week, in the simulator, before #95; since, by arithmetic, it holds about
+    // 0.7 KB for the week), and running out of memory ends the face. It waits instead, an update at a time, the
     // plot empty meanwhile (§16.7, §13), so that a face started with a period it cannot afford, or
     // short of memory for a moment, never stops and starts again.
     private function startScan(now as Number, window as Period.Window, cursor as Number, t as Number,

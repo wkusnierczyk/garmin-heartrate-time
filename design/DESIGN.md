@@ -1401,9 +1401,11 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   The lowest moment is the licence page's first draw, while `TextColumn.wrap` breaks up its longest
   paragraph (591 characters): the string, the rest of it as it is cut, and the lines. **Since #95**
   the wrap walks the text by index and copies out only the word at hand, looking for the next space
-  16 characters at a time (`TextColumn.SPAN`), so no copy of the rest is made at each word: on the
-  watch (the development build, 2026-12-06) the page ran with 1,696 to 3,056 bytes free and crashed
-  in the wrap (#95), the text being wrapped `null` there. Not reading a
+  16 characters at a time (`TextColumn.SPAN`), so no copy of the rest is made at each word. On the
+  watch (the development build, 2026-12-06) the page crashed in the wrap, the text being wrapped
+  `null` there (#95); a second run of the same build, with the free memory logged, opened the page
+  without crashing and logged 1,696 to 3,056 bytes free while the licence was laid out. Which
+  allocation failed in the first run is not confirmed. Not reading a
   long block's characters to tell its kind (`Licence.HEADING_MAX`), and letting a block's text and
   lines go before the next is loaded, did not move it (6,064 below steady before and after: it is
   inside the wrap). The floors (`RecorderSource.REBUILD_FREE`, `RecorderIO.MIN_FREE`, 8,192) do not
@@ -1434,14 +1436,36 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   figures were not measured here.
 
   *#95: a lighter rebuild and wrap, in every edition.* The plot data's counts are bytes (§16.7), the
-  rebuild keeps one bucket's sum (§16.7, *Memory*), and the wrap copies no rest. The code is 295
+  rebuild keeps one bucket's sum (§16.7, *Memory*), and the wrap copies no rest. The code is 255
   bytes more in every edition (`--build-stats`, release, `epix2pro47mm`: Lite and Premium 61,523 to
-  61,818 bytes; the development build 88,465 to 88,760); what it frees is in the data the face holds:
+  61,778 bytes; the development build 88,465 to 88,720); what it frees is in the data the face holds:
   by the arithmetic, about 0.7 KB at every moment (one plot data), about 2.2 KB more during a
   rebuild, more while the plot data is copied before a slide, and the rest of a 591-character text
-  at each word wrapped. **Not yet measured in the simulator** (it ran no face when this was written,
-  2026-12-08): the moments above, for the development build as Premium, before and after, are #95's
-  to measure before the build is sideloaded.
+  at each word wrapped. Measured in the simulator (`epix2pro47mm`, 2026-12-08, freshly
+  restarted, so a store of a few hours), the development build as Premium, with probe builds (debug,
+  as `make build` makes them) whose own code takes about 1.9 KB from every figure (93,040 bytes
+  against 91,184), before (`dev-0.1.2`) and after:
+
+  | Moment | Before | After |
+  |---|--:|--:|
+  | Steady, Last 24 h (two runs) | 7,200 / 7,024 | 7,608 / 7,432 |
+  | The menu open (4,384 below steady) | 2,816 | 3,224 |
+  | The menu and About, lowest while laid out and drawn | 920 | 1,352 |
+  | The menu, About hidden as under the licence page (5,720 below steady) | 1,480 | 1,888 |
+  | The menu closed | 6,224 | 6,632 |
+  | The licence's blocks wrapped one by one, no menu: lowest (the disclaimer, 591 characters) | 4,536 | 4,968 |
+  | The menu, About and the licence page | crashed | crashed |
+  | Lowest at an update while *Week* rebuilds; steady on *Week* after | 8,008; 8,896 | 8,416; 8,544 |
+
+  So about 410 bytes more at every moment (0.7 KB of data less, 255 bytes of code more). The
+  licence page still does not fit over the menu in the development build: from steady, the menu and
+  the hidden About page take 5,720 bytes, and laying the licence out about 2,400 more, the
+  disclaimer's text and its 31 lines at once (the lines dominate: the wrap's rest copies are gone,
+  and the lowest the probe sees inside the wrap moved little, 2,040 to 2,016 below), plus the counts
+  it keeps. Before, the page failed with the watch's `Unexpected Type Error` in `TextColumn.wrap`;
+  after, with `Out Of Memory`. The *Week* figures do not show a rebuild's dip: with a store of a few
+  hours the rebuild ends within its first update, before the probe reads; the 34-update rebuild of
+  the table above needs a fuller store.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
   no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
@@ -1980,9 +2004,10 @@ about 3 to 4 KB below the steady state for *Day* and *Week*. **Since #95** it ho
 builds into the plot data it will hand over (the means and the counts in bytes, above), and keeps
 only the sum and the minutes of the bucket it is in, since it goes over the minutes in order and a
 bucket's minutes come together: a bucket's mean is written once its last minute is behind. For the
-week that is about 0.7 KB where an `Array` of sums, one of minutes and one of 256 counts took about
-3 KB; and the plot data the plot keeps while it runs is about 0.7 KB rather than 1.4. The figures
-are the same, to the minute and the byte (`PlotWorkTest`). So a rebuild **starts only with at least
+week that is, by arithmetic (about 5 bytes a `Number` in an `Array`), about 0.7 KB where an `Array`
+of sums, one of minutes and one of 256 counts took about 3 KB; and the plot data the plot keeps
+while it runs is about 0.7 KB rather than 1.4. `PlotWorkTest` checks the figures against the plot
+data built from the same stored minutes (§15.5 has what the simulator measured). So a rebuild **starts only with at least
 8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the source's
 own plot data is let go (the plot keeps what it drew until the new data is there); short of it, it waits, an update at a time, the plot empty meanwhile, and the face
 never stops and starts again over a saved period it cannot yet afford. A rebuild under way is let go

@@ -231,7 +231,8 @@ class PlotWork {
 // counts in bytes (PlotData), and keeps only the sum and the minutes of the bucket it is in, since
 // it goes over the minutes in order and each bucket's minutes come together: a bucket's mean is
 // written once its last minute is behind. For the week that is about 0.7 KB, where an Array of
-// sums, one of minutes and one of 256 counts took about 3 KB.
+// sums, one of minutes and one of 256 counts took about 3 KB (by arithmetic, at about 5 bytes a
+// Number in an Array).
 class Rebuild {
 
     var window as Period.Window;
@@ -324,11 +325,6 @@ class Rebuild {
         }
         _sum = 0;
         _n = 0;
-    }
-
-    // A heart rate's count so far.
-    function count(v as Number) as Number {
-        return _data.count(v);
     }
 
     // The plot data once done: exact for W0 to C0 under T0.

@@ -37,11 +37,6 @@ class PlotData {
         counts = new [COUNTS]b;
     }
 
-    // How many minutes read v, 0 to 255.
-    function count(v as Number) as Number {
-        return countOf(counts, v);
-    }
-
     // The count of v in counts as PlotData keeps them.
     static function countOf(counts as ByteArray, v as Number) as Number {
         return counts[2 * v] + (counts[2 * v + 1] << 8);
@@ -59,11 +54,15 @@ class PlotData {
         }
     }
 
-    // One minute less of v, which has one.
+    // One minute less of v, which has one: a count of 0 stays 0 (it cannot happen while the plot
+    // data's invariant holds), rather than wrap to 65,535.
     static function down(counts as ByteArray, v as Number) as Void {
         var i = 2 * v;
         var c = counts[i];
         if (c == 0) {
+            if (counts[i + 1] == 0) {
+                return;
+            }
             counts[i] = 255;
             counts[i + 1] = counts[i + 1] - 1;
         } else {
