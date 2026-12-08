@@ -179,6 +179,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
         var still = window.matchMedia('(prefers-reduced-motion: reduce)');
         var ours = false, held = false;
         v.addEventListener('pause', function () { if (!ours) held = true; ours = false; });
+        v.addEventListener('play', function () { held = false; });
         new IntersectionObserver(function (es) {
           es.forEach(function (e) {
             if (e.isIntersecting) { if (!held && !still.matches) v.play().catch(function () {}); }
