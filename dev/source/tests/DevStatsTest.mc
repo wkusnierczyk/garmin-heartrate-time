@@ -471,7 +471,9 @@ class DevStatsTest {
         s.onEnterSleep();
         Test.assertEqualMessage(s.writes - writes, s.MAX_FAILED_WRITES + 1, "three writes tried, however many keys had changed");
         Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 2 + s.MAX_FAILED_WRITES + 1, "all three failed");
-        Test.assertMessage(s.counters[DevStats.SAVE_SKIPS] >= 3, "and the others were left: " + s.counters[DevStats.SAVE_SKIPS]);
+        // Left: the beat and the waiting reads (check A's two keys, which also changed every minute,
+        // are gone since #95).
+        Test.assertMessage(s.counters[DevStats.SAVE_SKIPS] >= 2, "and the others were left: " + s.counters[DevStats.SAVE_SKIPS]);
         Test.assertEqualMessage(s.counters[DevStats.SAVES_FAILED], 3, "a third save with a failure");
         writes = s.writes;
         s.onEnterSleep();
@@ -482,7 +484,7 @@ class DevStatsTest {
         back = new DevStats();
         back.load();
         Test.assertEqualMessage(back.waiting(), 2, "what was left is stored once the store takes it");
-        Test.assertMessage(back.counters[DevStats.SAVE_SKIPS] >= 6, "with the count of what had to wait");
+        Test.assertMessage(back.counters[DevStats.SAVE_SKIPS] >= 4, "with the count of what had to wait");
         clearKeys();
         return true;
     }
