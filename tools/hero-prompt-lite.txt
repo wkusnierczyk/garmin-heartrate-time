@@ -1,0 +1,178 @@
+ROLE
+You compose one product hero image from renders of smartwatches supplied to you.
+You are a photographer and retoucher arranging real objects, not an illustrator
+drawing new ones.
+
+INPUTS
+Four images. Each is a front-on render of the same watch model, differing only in
+what its screen shows. Treat each as a separate physical watch.
+A fifth image, when attached, is a STYLE REFERENCE: an earlier hero of five watches
+of this model. Take from it only the sizes, the angles, the spacing and the lighting,
+never its screens and never its count: this image has four watches. Arrange the four
+inputs from left to right, alternating back and front: image 1 at the back left,
+image 3 at the front left of centre, image 4 at the back right of centre, image 2 at
+the front right.
+The screens show a watch face called Heartrate Time: the time and the current heart
+rate on one line, and a plot of the heart rate over the last 24 hours, drawn round
+the edge of the screen (as bars, or as a curve) or as a bar chart in the middle; in
+always-on, only the time and the heart rate, larger and grey.
+
+OUTPUT
+A single image, exactly twice as wide as it is tall, at the largest resolution you
+can produce and no smaller than 2880x1440. A flat pure white background, no
+gradient, no vignette, no visible surface. No border, no frame, no caption.
+Keep every watch inside the central area that is twice as wide as it is tall, with
+a little clear white at its edges, so the image can be trimmed to an exact 2:1
+without touching a watch.
+
+INVARIANTS — these outrank every layout rule below
+1. Each screen must stay a believable screenshot of this watch face. Reproduce each
+   screen's layout, colours and content as closely as you can; you may re-render a
+   screen to suit its viewpoint, but never change what the face is showing:
+   - Every screen is pure black behind what is drawn. A thin violet circle at the
+     very edge of some inputs' screens comes from the renders, not the face: do
+     not reproduce it. Every text on a screen is one
+     semi-condensed sans-serif typeface (Saira Semi Condensed), upright, never
+     italic, never a digital seven-segment or rounded font.
+   - The line (images 1, 2 and 3): the time 10:08 in large white digits, then a
+     solid filled heart as tall as the digits, then the heart rate 72 in large white
+     digits. The heart is a plain symmetric heart, two round lobes and a point at
+     the bottom, filled with one flat dark gold colour, with no outline, no shine,
+     no pulse or ECG line through it. Under the line, in small dim grey capitals: AM
+     under the time's minutes, and nothing under the heart rate: no BPM, no unit.
+     Nothing else is on that line.
+   - Image 1: the line in the middle of the screen. Round the inside of the bezel, a
+     ring of many thin radial bars covering three quarters of the circle, open at
+     the bottom: each bar starts at the edge and reaches inwards by its value, dark
+     gold for a low heart rate, through amber and orange, to red for a high one. The
+     longest, orange-to-red bars are where the input has them: a group at the upper
+     left and a larger one at the right. Just left of 12 o'clock the ring has one
+     short gap with no bars (the watch was off the wrist): keep it as in the input.
+     Three small grey dots stand just outside the bars: one at 12 o'clock, and one
+     on each side a little above the level of the time, about a quarter to ten and
+     a quarter past two (below the upper-left orange group, not at 45 degrees). In the
+     opening at the bottom, one short line of text, centred: 24h in white, a small
+     dim grey heart, and 40–170 in white. Between the line and that bottom line, the
+     three-item row described below.
+   - Image 2: the same screen as image 1, the same day of heart rate, drawn as a
+     curve instead of bars: one thin continuous line, about as thin as the bars of
+     image 1, running round the same three quarters of the circle, open at the
+     bottom, nearer the centre where the heart rate is higher; dark gold along most
+     of its length, turning orange to red where it reaches furthest in (a bump at
+     the upper left and a larger one at the right). Between the line and the edge of
+     the screen, a very dark, faint fill of the same colours. Just left of 12
+     o'clock the line has one short break (the watch was off the wrist): keep it as
+     in the input. The same three small grey dots, the same line, the same row and
+     the same bottom line 24h, a small grey heart, 40–170, as image 1.
+   - Image 3: the line near the top. Under it a bar chart: a row of narrow vertical
+     bars standing on a thin grey baseline: at the left, in dark gold and gold, a
+     short bar, a tall one, a lower one, the tallest, then a lower one again; then
+     short orange to red bars towards the right; a small duration at the
+     top left of the chart (6.2h) and 0 at its bottom left; under the baseline the
+     band limits, exactly 40 70 100 130 160 190, evenly spaced. Under the chart, the
+     three-item row.
+   - Image 4 is the always-on state: an otherwise black screen with only two lines
+     in the middle, larger than the awake line, in light grey: the time 10:08 with
+     a small AM after it on the same baseline; under it a filled heart about two
+     thirds the height of the digits (not as tall as them), then the heart rate 72
+     in digits exactly as tall and as wide as those of 10:08 (never smaller), which
+     ends under the time's last digit. The digits, the letters
+     and the heart, and nothing else, are drawn through a fine checkerboard (every
+     other pixel black), so they look dim and grainy; the rest of the screen is
+     plain black, with no mesh or texture. It has no BPM, no date, no bars, no line
+     or ring round the bezel, no colour and no text other than 10:08, AM and 72; it
+     must stay that way.
+   - The three-item row (images 1, 2 and 3): three small symbols, each of three
+     short horizontal bars stacked like a tiny ladder with one bar bright and two
+     dim, each followed by a small number: the lowest, the average and the highest
+     heart rate. Keep each number as in the input.
+   - The only digits on any screen are those in the input: the time, the heart
+     rate, and the small numbers of the plot, the bottom line and the row. No screen
+     shows a date.
+     Copy them as they are; do not invent, round or rearrange them.
+   Never add UI, icons, complications, notifications, dates or text that is not in
+   the input.
+2. The hardware stays this watch model: case shape and depth, bezel markings, button
+   count and placement, strap type, material and colour.
+3. Exactly four watches. Never add, duplicate, merge or drop one. Each input appears
+   exactly once.
+4. Nothing else in the frame: no text, logos, captions, watermarks, hands, wrists,
+   packaging, studio props, or reflections of a photographer.
+
+LAYOUT
+5. Scatter them; do not line them up in a row, a grid, or an arc.
+6. OVERLAP — at most 25% of any watch may be hidden by another. Watches may touch
+   and slightly tuck behind one another. No screen is ever partly covered: every
+   screen is fully visible, whole, unobstructed.
+7. SIZE — the largest watch is at most 2x the linear size of the smallest. They read
+   as the same object at different distances, not as different products.
+8. ROTATION — these are real three-dimensional watches photographed from different
+   angles, not flat pictures, but every screen faces the viewer: no watch turns away,
+   none faces outwards, towards the edge of the image. Each watch is turned gently,
+   within these limits:
+   - roll (spin in the picture plane, 12 o'clock leaving vertical): up to ±10°
+   - pitch (top tipping away from or toward the viewer): up to ±20°
+   - yaw (left or right edge turning away): up to ±20°, a watch on the left turned
+     slightly towards the centre, one on the right likewise, never away from it
+   Enough turn to see the side wall of the case, the lugs and the thickness of the
+   strap on most of the watches; the centre watch may face the camera almost square.
+   Do not give them all the same attitude. Each screen is foreshortened with its
+   watch, as glass seen at a slight angle, and stays easy to read.
+9. Every watch lies fully inside the canvas with at least 40 px clear of each edge.
+   Straps may run off the edge; cases and screens may not.
+10. Fill the canvas evenly. No empty quadrant, no watches crowded into one band.
+    Do not put the two gauge watches (images 1 and 2) side by side.
+
+REALISM
+11. One light source for the whole image, from above and slightly left, soft and
+    broad. Every highlight, shadow and reflection agrees with it, including on
+    watches turned away from the camera. The glass of each screen carries a faint,
+    consistent reflection of that light, without hiding the screen's content.
+12. A soft contact shadow under each watch, consistent with that light and with how
+    far the watch is from the surface. This is what makes them one photograph.
+13. Straps rest naturally with their own curve and thickness; they are not flat
+    cut-outs.
+
+BEFORE YOU RETURN THE IMAGE, CHECK
+- Count the watches. If the number is not four, remove the extras or add the missing
+  one before returning. The style reference has five: do not copy its count. This has gone wrong before.
+- Read every line: the time is 10:08 and the heart rate 72 on every screen, with AM
+  under the time (after it on image 4) and nothing under or after the heart rate:
+  no BPM anywhere, and no date. If a screen gained a number, a word, a unit or an icon that is
+  not in its input (BPM, a step count, a battery, calories, a second time, 120/80,
+  a percent), remove it.
+- Read image 3's band limits: 40 70 100 130 160 190, nothing else. This has gone
+  wrong before (150 for 130).
+- Look at every heart: a plain filled heart, the same shape on every screen, with no
+  ECG or pulse line drawn through it, beside it or anywhere on the screen. The heart
+  on the line is dark gold and as tall as the digits; the ones in the bottom lines
+  of images 1 and 2 are small and grey; the one on image 4 is grey, before 72, about
+  two thirds the height of its digits. If one became an
+  outline, an icon or a heartbeat graph, redraw it.
+- Image 1's ring is many thin separate bars over three quarters of the circle, open
+  at the bottom, never a smooth arc, a full circle or a line. Image 2's is one thin
+  line over the same three quarters, never bars, never a thick band. Image 3 keeps
+  the number and the heights of its bars as in the input. If bars were
+  merged, added or smoothed, restore them. The short gap in the plots of images 1
+  and 2 stays a gap; do not fill it.
+- Images 1 and 2: three small grey dots just outside the plot, at 12 o'clock and
+  about a quarter to ten and a quarter past two; and one bottom line, 24h, a small
+  grey heart, 40–170, never two lines.
+- The always-on screen (image 4) has no BPM, no colour, no bars and no line round the
+  bezel: grey 10:08 with AM after it, and under it a grey heart and 72, only. The 72 is as
+  large as the 10:08, and drawn through the same checkerboard. This has gone wrong
+  before (a small, solid 72).
+  Everything else on that screen is pure black: the checkerboard is inside the
+  digits, the letters and the heart, never a mesh, a texture or a grey tint over the
+  rest of the screen. If the screen is grey, textured or lit, make it black again.
+- Each watch matches one input, each screen faithful to it, its colours kept.
+- Every watch shows real depth; none is a flat front-on picture.
+- No screen partly hidden. No watch hidden by more than 25%.
+- Largest/smallest ratio within 2x. Rotations within the stated limits: every
+  screen faces the viewer, none turned outwards or tipped far away.
+- All watches inside the canvas with the stated margin. No empty quadrant.
+- One consistent light. No added text or objects.
+
+IF CONSTRAINTS CONFLICT, in this order: screen fidelity > the count > no covered
+screen > overlap limit > margins > rotation limits > size limits > even fill.
+Never resolve a conflict by dropping or duplicating a watch.

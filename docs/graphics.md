@@ -104,40 +104,55 @@ docs/images/preview.jpg`): after `make icons` redraws the cover, convert it agai
 The store's hero is exactly 1440 x 720. `make graphics` writes only a draft, the frames scattered
 flat on white, and never `<App>Hero.png` or `<App>Hero-small.png`, the names a published hero takes.
 
-The published hero, `store/lite/graphics/HeartrateTimeHero.png`, with its 900 x 450
-`HeartrateTimeHero-small.png` for the README, was composed by an image model (Gemini, 2026-12-06,
-#21) from the five full-size frames below, with the prompt in
-[`tools/hero-prompt.txt`](../tools/hero-prompt.txt), so that they read as real watches at different
-angles, and adopted by the owner. Its layout is that of the day's first attempt, which the owner
-liked (the screens facing the viewer, none turned outwards), given to the model as a sixth image, a
-layout reference, from which it takes only the arrangement, the sizes, the angles and the light. Gemini's 2912 x
-1440 was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes; the
-2880 x 1440 master is kept outside the repository (`.dev/hero-candidates/2026-12-06-gemini.png`).
+Each edition has its own hero. Lite's, `store/lite/graphics/HeartrateTimeHero.png`, with its
+900 x 450 `HeartrateTimeHero-small.png` for the README, shows Lite's four screens only (#98, 2026-12-08).
+Premium's, `store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`,
+is the five-watch hero of 2026-12-06 (#21), with Premium's timeline in the centre, the date, as its fifth
+watch.
 
-The model does not copy every small text exactly, and the owner accepted the hero with two slips
-(2026-12-06): on the distribution the last band limit reads `180` where the face draws `190`, and
-on the Premium timeline five small dots stand under the baseline where the face draws three. A model
-edit that fixes one such slip tends to bring another, or to recompose the whole image.
+Both were composed by an image model (Gemini), so that the frames read as real watches at different
+angles, and adopted by the owner. The model does not copy every small text or plot exactly, and a model
+edit that fixes one slip tends to bring another, or to recompose the whole image.
 
-It shows Lite's and Premium's screens, and serves both editions for now: Premium's copies,
-`store/premium/graphics/HeartrateTimePremiumHero.png` and `HeartrateTimePremiumHero-small.png`, are
-the same image. So Lite's listing also shows Premium's timeline in the centre, with the date, which
-Lite cannot show. A Lite-only hero is to follow (#98): Lite's four frames (inputs 1 to 4), with the
-prompt's count made four and image 5 and its checks taken out, and the same layout reference.
+### Lite's hero (2026-12-08)
 
-Its inputs, in this order, are `make preview`'s first five frames:
+Its inputs, in this order, are `make preview`'s first four frames:
 
 1. `frame-01-lite-the-timeline-as-the-gauge.png`
 2. `frame-02-lite-the-timeline-as-the-gauge-curve.png`
 3. `frame-03-lite-the-distribution-10-bpm.png`
 4. `frame-04-lite-always-on.png`
-5. `frame-05-premium-the-timeline-in-the-centre-date-low-avg-high.png`
 
-and, sixth, the layout reference, the day's first attempt (kept outside the repository,
-`.dev/hero-inputs/2026-12-06-curve/layout-reference.jpeg`).
+and, fifth, a style reference, Premium's five-watch hero, from which the model takes only the sizes, the
+angles and the light, never its count. The prompt is [`tools/hero-prompt-lite.txt`](../tools/hero-prompt-lite.txt):
+four watches, left to right alternating back and front, images 1, 3, 4 and 2, so that the two gauges
+stand apart.
 
-Compose it again whenever what the five frames show changes: `make graphics` does not, and nothing
-reports the hero stale.
+Gemini drew the curve gauge (image 2) as two smooth arcs, not the frame's curve. Rather than ask the
+model again, the frame's own screen was put on that watch: SIFT features of the watch render (bezel,
+screws, case) matched to the model's watch, a RANSAC homography, and the display disc (radius 208 px of
+the 416 px display, inside the render's thin violet edge line) warped in through a feathered mask. The
+other three screens are the model's and match their frames. Its 2000 x 1125 was trimmed to 2000 x 1000
+(90 px off the top) and scaled to the two sizes; the master, the inputs and the script are kept outside
+the repository (`.dev/hero-inputs/2026-12-08-lite/`). Filling blank-screen layouts this way for every face
+is `wkusnierczyk/garmin-watch-faces#55`.
+
+### Premium's hero (2026-12-06)
+
+Composed from the five full-size frames, Lite's four above and fifth
+`frame-05-premium-the-timeline-in-the-centre-date-low-avg-high.png`, with the prompt in
+[`tools/hero-prompt.txt`](../tools/hero-prompt.txt). Its layout is that of the day's first attempt, which
+the owner liked (the screens facing the viewer, none turned outwards), given to the model as a sixth
+image, a layout reference (`.dev/hero-inputs/2026-12-06-curve/layout-reference.jpeg`, outside the
+repository), from which it takes only the arrangement, the sizes, the angles and the light. Gemini's
+2912 x 1440 was trimmed by 16 px of white at each side to 2880 x 1440 and scaled down to the two sizes;
+the master is kept outside the repository (`.dev/hero-candidates/2026-12-06-gemini.png`). The owner
+accepted it with two slips: on the distribution the last band limit reads `180` where the face draws
+`190`, and on the Premium timeline five small dots stand under the baseline where the face draws three.
+It served both editions until Lite's own.
+
+Compose a hero again whenever what its frames show changes: `make graphics` does not, and nothing
+reports a hero stale.
 
 ## Launcher icon and store covers
 
