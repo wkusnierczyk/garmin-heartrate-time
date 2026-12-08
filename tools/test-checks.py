@@ -207,8 +207,9 @@ class Bundles(unittest.TestCase):
         self.assertIn('is named as HeartrateTime but carries id', done.stdout)
 
     def test_a_bundle_under_the_development_builds_tracked_id_fails(self):
-        done = self.leak_check(self.bundle('HeartrateTimeDev-0.1.0.iq', DEV, True))
+        done = self.leak_check(self.bundle('HeartrateTime-0.1.0.iq', DEV, False))
         self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('is named as HeartrateTime but carries id', done.stdout)
 
     def test_a_store_bundle_holding_the_development_build_fails(self):
         done = self.leak_check(self.bundle('HeartrateTime-0.1.0.iq', LITE, True))

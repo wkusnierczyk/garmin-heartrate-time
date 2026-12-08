@@ -74,11 +74,11 @@ picks one:
 `make export EDITION=lite` (or `EDITION=premium`) builds what the store takes: one signed `.iq` with a
 build for every product in the edition's manifest, named by the manifest's version, as
 `export/HeartrateTime-<version>.iq` or `export/HeartrateTimePremium-<version>.iq`. The development
-build is not exported as an edition: `make export EDITION=dev`, and so a bare `make export` while
-`dev` is the default, is refused. A refused export
-deletes nothing: the check comes before the previous bundle is removed, so that bundle stays where it
-was, as when no SDK or key is found. An export is also the only build of every product, so it is where a product
-without a device definition in the SDK manager shows.
+build is not exported as an edition: `make export EDITION=dev`, and so a bare `make export` while `dev`
+is the default, is refused. A refused export deletes nothing: the check comes before the previous
+bundle is removed, so that bundle stays where it was, as when no SDK or key is found. An export is also
+the only build of every product, so it is where a product without a device definition in the SDK
+manager shows.
 
 The name carries only the manifest's version, so an export on a branch lands on the path of the
 released bundle. To try one, write it elsewhere: `make export EDITION=lite EXPORT_DIR=.dev/scratchpad/export`.
@@ -91,7 +91,7 @@ The development build is the face with three additions, none of which is in a st
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
 - the face's settings menu with two rows of its own after its last, *About*: the **Edition** switch
-  (*Premium edition* in the phone app),
+  (*Premium edition* in the simulator's settings),
   which makes the build behave as Lite or as Premium (as Lite, Premium's rows are marked
   `· Premium`, as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
   everything else; and **Measurements**, the page below;

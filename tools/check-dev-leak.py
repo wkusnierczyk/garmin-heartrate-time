@@ -3,7 +3,7 @@
 
 The development build (dev.jungle, #29) has a master switch between Lite and Premium, an
 on-watch menu, collectors, a service that only measures and a measurements page. None of
-it may reach the Lite or the Premium binary. Two checks:
+it may reach the Lite or the Premium binary. Three checks:
 
   1. The jungles, which need no build: lite.jungle and premium.jungle exclude the (:dev)
      annotation and name nothing under dev/; dev.jungle excludes (:store) and has
@@ -30,7 +30,8 @@ it may reach the Lite or the Premium binary. Two checks:
      to upload by, and an upload publishes at once: HeartrateTime-<version>.iq must carry
      manifest.xml's id and HeartrateTimePremium-<version>.iq manifest-premium.xml's; any
      other name, and any other id (the development build's tracked one among them), fails.
-     make export cannot produce a mismatch; a copy, a rename or a stale file can. The ids are read by tools/manifest_id.py and compared as the bundle writes them.
+     make export cannot produce a mismatch; a copy, a rename or a stale file can. The ids are
+     read by tools/manifest_id.py and compared as the bundle writes them.
 
 With --require, a missing Lite, Premium or development .prg fails the check (make
 check-store, which builds the three first). Without it, what is there is checked and what

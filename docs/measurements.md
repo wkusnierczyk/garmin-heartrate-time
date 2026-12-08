@@ -9,7 +9,7 @@ procedure for one day of wear on the epix Pro (Gen 2) 47 mm, and what to read of
 The development build is an app of its own, *Heartrate Time Dev*, with no store listing. Neither the
 page nor the switch below is in the Lite or the Premium build (`make check-store`).
 
-## Sideloaded
+## Onto the watch
 
 The build reaches the watch by `make sideload`, which also creates the device log (*The device log*,
 below). A sideloaded face has no settings in the Connect IQ phone app, only on the watch.
@@ -133,13 +133,12 @@ the page first.
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
 the screens named; when in doubt, photograph all fifteen.
 
-1. **Install and check.** `make sideload`, and select *Heartrate Time Dev* as the watch face. `make sideload`
-   ends by naming the device log it created or found; if it did neither, create the log by hand
-   before the day starts. Note the
-   watch's software version and Connect IQ version (*Settings › System › About*). Open the menu, flip
-   **Edition** to *Premium*, back out: the face says `DEV Premium`. Flip it back. Open the page, run
-   **Reset everything**, note the time, and stay on the page for five seconds: the reset takes a
-   summary at once.
+1. **Install and check.** `make sideload`, and select *Heartrate Time Dev* as the watch face.
+   `make sideload` ends by naming the device log it created or found; if it did neither, create the
+   log by hand before the day starts. Note the watch's software version and Connect IQ version
+   (*Settings › System › About*). Open the menu, flip **Edition** to *Premium*, back out: the face says
+   `DEV Premium`. Flip it back. Open the page, run **Reset everything**, note the time, and stay on the
+   page for five seconds: the reset takes a summary at once.
    Send: a photograph of the face, and of screens 1, 2, 10 (`reg 1` or `reg 2`) and 12.
 2. **Baseline.** Wear it for at least **seven hours** without restarting the watch, with the face
    as the watch face.
