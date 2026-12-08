@@ -8,11 +8,11 @@ import Toybox.Lang;
 
 // The settings menu's last row, About, and the page it opens (DESIGN.md §15.4; owner, 2026-12-05,
 // #66), in every edition: the version installed on the watch and the build, the commit it was made
-// from, as Matrix Time Premium's About page has them; then the typeface's credit, so that the build
-// itself carries the font's copyright notice, which the SIL Open Font License's condition 2 asks of
-// every copy. The page is the mock the owner approved: grey labels over white values, notes in a
-// lighter grey, a column wrapped to the round screen (TextColumn) that scrolls a line at a time. Its
-// last line, Select: full text, says that select (or a tap) opens the licence's full text (Licence,
+// from, as Matrix Time Premium's About page has them, and the edition, Lite or Premium (#122); then
+// the typeface's credit, so that the build itself carries the font's copyright notice, which the SIL
+// Open Font License's condition 2 asks of every copy. The page is the mock the owner approved: grey
+// labels over white values, notes in a lighter grey, a column wrapped to the round screen
+// (TextColumn) that scrolls a line at a time. Its last line, Select: full text, says that select (or a tap) opens the licence's full text (Licence,
 // §15.5; owner, 2026-12-06), which the build carries too.
 //
 // An app cannot read its own version: the SDK has no call for it, and the manifest's version never
@@ -51,13 +51,17 @@ module About {
     // The arrows saying there is more above or below: ARROW of the screen, from the window's edge.
     const ARROW = 0.03;
 
-    // The page's blocks, in order: what each is, and its text (null for a gap).
+    // The page's blocks, in order: what each is, and its text (null for a gap). The edition, after
+    // the build (owner, 2026-12-08, #122), is asked of Edition.isPremium() each time the page is laid
+    // out, so that the development build's page names the edition its switch selects.
     function kinds() as Array<Number> {
-        return [LABEL, VALUE, LABEL, VALUE, SPACE, LABEL, VALUE, NOTE, NOTE, SPACE, LABEL, VALUE, NOTE, SPACE, TITLE] as Array<Number>;
+        return [LABEL, VALUE, LABEL, VALUE, LABEL, VALUE, SPACE, LABEL, VALUE, NOTE, NOTE, SPACE, LABEL, VALUE, NOTE, SPACE,
+            TITLE] as Array<Number>;
     }
 
     function texts() as Array<ResourceId?> {
-        return [Rez.Strings.AboutVersion, Rez.Strings.AppVersion, Rez.Strings.AboutBuild, Rez.Strings.AppCommit, null,
+        return [Rez.Strings.AboutVersion, Rez.Strings.AppVersion, Rez.Strings.AboutBuild, Rez.Strings.AppCommit,
+            Rez.Strings.AboutEdition, Edition.isPremium() ? Rez.Strings.AboutPremium : Rez.Strings.AboutLite, null,
             Rez.Strings.AboutFont, Rez.Strings.AboutFontName, Rez.Strings.AboutCopyright, Rez.Strings.AboutModified,
             null, Rez.Strings.AboutLicence, Rez.Strings.AboutLicenceName, Rez.Strings.AboutLicenceLink, null,
             Rez.Strings.AboutFullText] as Array<ResourceId?>;

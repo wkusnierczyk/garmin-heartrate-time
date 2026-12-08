@@ -94,7 +94,7 @@ The development build is the face with three additions, none of which is in a st
   (*Premium edition* in the simulator's settings),
   which makes the build behave as Lite or as Premium (as Lite, Premium's rows are marked
   `· Premium`, as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
-  everything else; and **Measurements**, the page below;
+  everything else; the *About* page's *Edition* reads `Lite` or `Premium` as the switch selects; and **Measurements**, the page below;
 - collectors that count, while the face is worn, what the design still has to measure on a watch:
   whether the heart-rate calls work in a watch face and in its background service, what the system's
   history holds, how often the face runs with the wrist down, what the storage costs, and what the

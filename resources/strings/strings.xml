@@ -55,7 +55,7 @@
     <string id="ClearHistoryAsk">Clear history?</string>
 
     <!-- The menu's last row and the page it opens (DESIGN.md §15.4; owner, 2026-12-05, #66): the
-         version and the build, then the typeface's credit, which puts the font's copyright notice
+         version, the build and the edition, then the typeface's credit, which puts the font's copyright notice
          in the build itself (the SIL Open Font License's condition 2). The copyright line is the
          first line of resources/fonts/OFL-SairaSemiCondensed.txt, word for word (make check-fonts holds
          the two equal).
@@ -64,6 +64,11 @@
     <string id="AboutSubLabel">Credits</string>
     <string id="AboutVersion">Version</string>
     <string id="AboutBuild">Build</string>
+    <!-- The edition, after the build (owner, 2026-12-08, #122): Lite's or Premium's, as
+         Edition.isPremium() says, so the development build shows the one its switch selects. -->
+    <string id="AboutEdition">Edition</string>
+    <string id="AboutLite">Lite</string>
+    <string id="AboutPremium">Premium</string>
     <string id="AboutFont">Font</string>
     <string id="AboutFontName">Saira Semi Condensed</string>
     <string id="AboutCopyright">Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira".</string>

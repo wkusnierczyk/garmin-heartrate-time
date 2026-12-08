@@ -1180,7 +1180,7 @@ AMOLED and the vívoactive 5); the TrueType estimates put it over on 28 more, mo
 a value too long (cut, ellipsis, scrolled when focused) is **[measure]** (§20, row 14); nothing else
 is renamed until the owner has seen it.
 
-### 15.4 About: the version, the build and the font's credit
+### 15.4 About: the version, the build, the edition and the font's credit
 
 **Decided (owner, 2026-12-05, #66, picked in a mock).** The menu's last
 row, in every edition, is **About**, with **Credits** under it: a row that leads somewhere rather
@@ -1190,7 +1190,8 @@ already. *Select* opens a page of text; *back* returns to the menu; *select* (or
 opens the licence's full text (§15.5).
 
 The page puts the typeface's copyright notice in the build itself, under the version installed on
-the watch and the build, as Matrix Time Premium's About page has them. The SIL Open Font License's
+the watch and the build, as Matrix Time Premium's About page has them. Between the two comes the
+edition, so that the page says which app it is (owner, 2026-12-08, #122). The SIL Open Font License's
 condition 2 asks that each copy contain the notice and the licence; the page carries the notice word
 for word and names the licence with its address, and its last line leads to the licence's full text,
 a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). Top to bottom:
@@ -1201,6 +1202,8 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
 | value | the edition's manifest's version, `0.1.1` |
 | label | `Build` |
 | value | the commit, seven hex digits, `-dirty` after them for uncommitted work |
+| label | `Edition` (owner, 2026-12-08, #122, no mock) |
+| value | `Lite` or `Premium`, as `Edition.isPremium()` says when the page is laid out: Lite's and Premium's own, and the development build's the one its switch selects, with no mark of its own |
 | gap | |
 | label | `Font` |
 | value | `Saira Semi Condensed` |
@@ -1225,10 +1228,10 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   7X, 165 on the fēnix 7. Each block wraps greedily by words to that width, measured with
   `getTextWidthInPixels`; a word wider than the column breaks after its `@`, else after the last `.`
   that fits (the e-mail address needs it), the pieces joined with no space. Lines are centred.
-- **Scrolling.** The page is taller than its window on every watch (19 lines, 713 px in a window of
-  292 on the epix). *Up* and *down* (`onPreviousPage`, `onNextPage`, which a swipe also sends) move it
-  by one `FONT_XTINY` line, clamped at the top and the end; text shorter than its window would be
-  centred in it. The text is drawn clipped to the window. A small grey triangle (0.03 of the screen)
+- **Scrolling.** The page is taller than its window on every watch (22 lines, 836 px in a window of
+  292 on the epix, since the edition, #122). *Up* and *down* (`onPreviousPage`, `onNextPage`, which
+  a swipe also sends) move it by one `FONT_XTINY` line, clamped at the top and the end; text shorter
+  than its window would be centred in it. The text is drawn clipped to the window. A small grey triangle (0.03 of the screen)
   above the window says there is more above, one below it that there is more below.
 - **The build stamp.** An app cannot read its own version: the SDK has no call for it, and the
   manifest's version never reaches the `.prg`. So every `make` target that compiles (`build`, `test`,
@@ -1249,6 +1252,11 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   development build 82,223 to 86,108), about 3.9 KB less free at every moment, the settings'
   included. What only the tests read (the stamp's strings by name, the scroll offset) is in the
   tests, not in `About`.
+  The edition's two blocks (#122) cost 79 bytes of code and 39 of data in every edition
+  (`--build-stats`, release, `epix2pro47mm`: Lite and Premium 62,179 to 62,297 bytes; the development
+  build 86,930 to 87,048): three string ids (`AboutEdition`, `AboutLite`, `AboutPremium`) and
+  `Edition.isPremium()` in `About.texts`, and two more entries in the layout's arrays while the page
+  is open. Its strings are loaded only while the page is laid out and drawn.
   Measured in the simulator (`epix2pro47mm`, 2026-12-06) on the development build as Lite at
   `cb5510a`, the worst case (its code is about 27 KB more than Lite's), with a probe build that
   opens the settings from the face's update; free bytes at the face's 4th and 8th updates, with the
@@ -1274,7 +1282,8 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
 - **As built (#66)**: `source/About.mc` (the page's blocks, the drawing, the view and its
   delegate, shared with the licence page since §15.5) and `source/utils/TextColumn.mc` (the window,
   the column, the wrap and the scroll's arithmetic); `SettingsMenu.pageFor` routes the row to the page. Tested by `TextColumnTest`
-  and `AboutTest`: the stamp's shape, the row, the routing, the lines against the mock's on the epix
+  and `AboutTest`: the stamp's shape, the row, the routing, the edition after the build (Lite's,
+  Premium's, and the development build's in both positions of its switch, #122), the lines against the mock's on the epix
   and the fēnix 7 and 7X, the page on the watch's own screen with its own fonts and on every family
   with those fonts scaled to it, no larger for the screen than the epix's, each with the stamp's
   commit and with the widest Build value, `0123456-dirty` (no line wider than
@@ -2457,7 +2466,8 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   build (off is Lite, the default), and is a constant in the Lite and Premium builds. The face
   shows `DEV Lite` or `DEV Premium` in its lower part while awake, clear of everything it draws in
   either layout (top at y 0.84 in the centre layout, 0.79 in the gauge layout); the always-on scene
-  is untouched.
+  is untouched. The *About* page's *Edition* reads `Lite` or `Premium` as the switch selects, with no
+  mark of its own (§15.4, #122).
 - **The menu** (`DevMenu`) is the face's settings menu (§15.2, #18, #57), whose Premium rows are
   locked and marked Premium while the switch says Lite, with two rows of its own after its last, *About* (§15.4):
   *Edition* and *Measurements*. *Line sample* (#43), the full history walk and the 5,000-byte
