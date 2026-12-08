@@ -19,7 +19,9 @@ import Toybox.Lang;
 class DevPageView extends WatchUi.View {
 
     private var _stats as DevStats;
-    private var _page as Number = 0;
+    // Opened on screen 2, as before #79: screens 1 and 16 read the update times from storage under the
+    // settings (DevStats.yieldPerf), about 1.3 KB while one is shown, so only when asked for.
+    private var _page as Number = DevPages.SENSOR;
     // What the screen shown read for itself; null until it is drawn, and again once it is left.
     private var _screen as DevScreen? = null;
 
@@ -112,7 +114,7 @@ class DevScreen {
             // Read from storage while the face has let them go (DevStats.yieldPerf).
             var perf = stats.perf;
             if (perf.size() == 0) {
-                perf = stats.loadNumbers(DevKeys.PERF, DevPerf.LENGTH);
+                perf = stats.loadPerf();
             }
             numbers = DevPerf.figures(perf, Time.now().value(), stats.counters[DevStats.RESET_TIME]);
         } else if (page == DevPages.RECORDER) {

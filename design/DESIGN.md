@@ -2519,9 +2519,10 @@ One build of the face for the owner to sideload, in place of a separate probe fa
 - **The update times** (#79, `DevPerf`): every update of the face is timed, all of it and its parts
   (the face's own calls, overridden in `DevView` to time them, and the plot's own timing), into
   histograms of milliseconds (two buckets an octave to 192 ms, then the largest and the sum): 162
-  numbers whatever the day's length, stored with the half-hourly round, let go under the settings and
-  read back at the next update, and logged every two hours (`HRT P`). Screens 1 and 16.
-- **Where the measurements are kept.** In `Application.Storage` under eighteen keys that begin
+  numbers whatever the day's length, stored as three values of a page at most with the half-hourly
+  round, let go under the settings and read back at the next update that is not the recorder's
+  rescan, and logged every two hours (`HRT P`). Screens 1 and 16; the page still opens on screen 2.
+- **Where the measurements are kept.** In `Application.Storage` under twenty keys that begin
   with `"x"` (`dev/source/DevKeys.mc`), which nothing of the recorder reads, sweeps or clears, and
   which a layout change leaves alone. None is a `ByteArray`: whether one can be stored is among
   the questions, and the counters must not depend on the answer.

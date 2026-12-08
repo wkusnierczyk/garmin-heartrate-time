@@ -94,12 +94,17 @@ class DevStatsTest {
         s.probes[DevStats.WATCHDOG_SAMPLES] = 360;
         s.probes[DevStats.WATCHDOG_TIME] = now;
         s.error = "set xc: Out Of Memory Error, and then some more text";
-        // Screens 1 and 16 (#79): days without a reset, the widest each figure gets: every percentile in
-        // the bucket below the last (191), the largest at 9,999 ms, the sums in thousands of seconds.
+        // Screens 1 and 16 (#79): a week without a reset, the widest each figure gets: a week's counts
+        // (always-on's six digits); the median in the bucket below the last (191), the 95th percentile
+        // and the longest in the last, four digits each; the sums in thousands of seconds. (A median of
+        // 192 ms or more, four digits too, would mean the face takes four times its measured 47 ms at
+        // most updates; its line would need one character more than a Venu Sq 2 has.)
+        var week = [40000, 40000, 38000, 2016, 2016, 170000, 170000, 210000, 2016] as Array<Number>;
         for (var h = 0; h < DevPerf.HISTS; h++) {
             var at = h * DevPerf.SIZE;
-            s.perf[at + DevPerf.BUCKETS - 2] = 99999;
-            s.perf[at + DevPerf.MAX] = 9999;
+            s.perf[at + DevPerf.BUCKETS - 2] = week[h] * 3 / 5;
+            s.perf[at + DevPerf.BUCKETS - 1] = week[h] * 2 / 5;
+            s.perf[at + DevPerf.MAX] = 1999;
             s.perf[at + DevPerf.SUM] = 9999000;
         }
         return s;
@@ -273,20 +278,22 @@ class DevStatsTest {
 
         // Screens 1 and 16 (#79): nothing timed yet; then a few updates of each kind.
         s.perf = DevStats.zeros(DevPerf.LENGTH);
-        expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 0 c0 r0", "all 0/0/0 0s", "ln 0/0/0 0s", "cp 0/0/0 0s",
-            "rd 0/0/0 0s", "st 0/0/0 0s"] as Array<String>);
+        expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 0 c0 r0", "up 0/0/0 0", "ln 0/0/0 0", "cp 0/0/0 0",
+            "rd 0/0/0 0", "st 0/0/0 0"] as Array<String>);
         Test.assertEqualMessage(lines(DevPages.LOW_TIMES, s)[0], "16/16 Always-on ms", "the last screen");
         for (var i = 0; i < 19; i++) {
-            s.timed(true, 40 + i, 10, 3, false, -1, 1);
+            s.timed(Scene.WOKEN, false, 40 + i, 10, 3, false, -1, 1);
         }
-        s.timed(true, 400, 11, 130, true, 6, 250);
-        s.timed(false, 9, -1, -1, false, -1, 2);
+        s.timed(Scene.WOKEN, true, 400, 11, 130, true, 6, 250);
+        s.timed(Scene.LOW_POWER, false, 9, -1, -1, false, -1, 2);
+        // The display off: an update not awake, with no scene.
+        s.timed(Scene.OFF, false, 3, -1, -1, false, -1, 2);
         DevPerf.add(s.perf, DevPerf.RUNS, 78);
         s.counters[DevStats.RESET_TIME] = Time.now().value() - 90 * 60;
-        expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 20 c19 r1", "all 63/63/400 1s", "ln 11/11/11 0s",
-            "cp 3/3/3 0s", "rd 124/124/124 0s", "st 6/6/6 0s"] as Array<String>);
-        expect(DevPages.LOW_TIMES, s, ["16/16 Always-on ms", "n 1 in 90m", "all 9/9/9 0s", "sc 7/7/7 0s",
-            "rc 1/2/250 0s", "runs 1", "run 78/78/78 0s"] as Array<String>);
+        expect(DevPages.AWAKE_TIMES, s, ["1/16 Awake ms", "n 20 c19 r1", "up 63/63/400 1", "ln 11/11/11 0",
+            "cp 3/3/3 0", "rd 124/124/124 0", "st 6/6/6 0"] as Array<String>);
+        expect(DevPages.LOW_TIMES, s, ["16/16 Always-on ms", "n 2 in 90m", "up 3/9/9 0", "sc 7/7/7 0",
+            "rc 1/2/250 0", "runs 1", "rn 78/78/78 0"] as Array<String>);
         return true;
     }
 

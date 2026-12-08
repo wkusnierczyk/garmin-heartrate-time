@@ -434,11 +434,11 @@ instead of page 1, the crash log (`CIQ_LOG.YAML` in `/GARMIN/APPS/LOGS` **[doc:
 
 > **Measured, 2026-12-04 [measured]. Answered.** In the face, every call worked every time: `cur`
 > 1,205 reads with a value and 22 without, `SH` 75 and 39, `AM` 74 and 39, **no failure** (`f0`), no
-> collector fault, no error (screen 1). In the background service's last run, at 09:14, all three
+> collector fault, no error (screen 1, until #95). In the background service's last run, at 09:14, all three
 > calls gave a value and both histories 360 samples (screen 9); screen 10 shows only the sample
 > counts of the last five runs, that one included: 360 from each history call in every one.
 > The `has` checks are not shown one by one: the build ends a call with `no sym` where a symbol is
-> missing (`docs/measurements.md`, screen 1), and none did. The crash log has `ConnectIQ-Version: 6.0.4`
+> missing (`docs/measurements.md`, screen 1 until #95), and none did. The crash log has `ConnectIQ-Version: 6.0.4`
 > and `Firmware-Version: '28.08'`. Not measured: `Toybox has :Complications`, which the development
 > build does not check; it matters only for the fallback.
 

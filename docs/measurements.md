@@ -51,7 +51,7 @@ still to run).
    recorder. *Store 372 B* and *Store a lease* went next (#78), with the other figures whose
    questions are answered (*Memory*, below).
 3. On the page, **up and down** (or a swipe up or down) step through sixteen screens, numbered 1 to 16 (*The screens*);
-   it opens on screen 1. **Back** returns to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
+   it opens on screen 2, as before #79 (up from there is screen 1). **Back** returns to the menu, and **select** (the top right button, or a tap) opens **Run a step**:
 
    | Step | What it does |
    |:--|:--|
@@ -71,8 +71,10 @@ the recorder's figures on 14, the store on 15) it reads when it is shown and let
 So screen 15 reads the store anew each time it is shown, a page an update, and the figures of screens
 1, 14 and 16 are those of the moment the screen was shown (turn away and back to read them again).
 The face itself lets go of its update times while the settings are open (#79: stored, and read back at
-its next update), so that the menu and the licence page have that memory; screens 1 and 16 read them
-from storage meanwhile.
+its next update that is not the recorder's rescan), so that the menu and the licence page have that
+memory; screens 1 and 16 read them from storage meanwhile, about 1.3 KB while one is shown (by
+arithmetic: the times, their figures and the screen's lines), within what screen 9 takes. That is why
+the page opens on screen 2.
 
 ## The screens
 
@@ -85,7 +87,7 @@ them as before; the page counts out of sixteen since #79 (`5/16 Display`).
 
 | # | Title | What it shows |
 |--:|:--|:--|
-| 1 | Awake ms | Since the last reset (#79), the updates with the watch awake: `n` how many, and of them `c` those that copied the plot's buffer and `r` those that drew the plot again. Then for the whole update (`all`) and each of its parts, the median, the 95th percentile and the longest in milliseconds, and the seconds they took in all: `ln` the line (the time, the heart, the heart rate, AM/PM, the date), `cp` the plot's buffer copied, `rd` the plot drawn again (less low / avg / high), `st` low / avg / high. *Reading screens 1 and 16*, below. Until #95, check A. |
+| 1 | Awake ms | Since the last reset (#79), the updates with the watch awake: `n` how many, and of them `c` those that copied the plot's buffer and `r` those that drew the plot again. Then for the whole update (`up`) and each of its parts, the median, the 95th percentile and the longest in milliseconds, and last the seconds they took in all (no unit, for the room): `ln` the line (the time, the heart, the heart rate, AM/PM, the date), `cp` the plot's buffer copied, `rd` the plot drawn again (less low / avg / high), `st` low / avg / high. *Reading screens 1 and 16*, below. Until #95, check A. |
 | 2 | History SH | The last summary of `SensorHistory`, at most 360 samples: how the call ended; `n` samples, `nw` without a timestamp, `inv` without a value; the age of the oldest (minutes) and newest (seconds) sample; the median and largest interval in seconds; the smallest interval, the intervals over 150 s (`g`) and under 45 s (`s`); lowest-highest value; the time it took. |
 | 3 | History AM | The same for `ActivityMonitor`. |
 | 4 | Minutes/hour | For each clock hour of the last 24, the minutes that had an `onUpdate()`, and after the slash those that had one between `onEnterSleep()` and `onExitSleep()`. Three hours a line; the line starts with its first hour. 60 is every minute. |
@@ -100,7 +102,7 @@ them as before; the page counts out of sixteen since #79 (`5/16 Display`).
 | 13 | Shape, fills | What the heart-rate history held at the face's last start, its last return after ten minutes or more away (an activity) or the last *Summary now*, #107: when (`12:50`), the newest entry's age in seconds with `+` for a value and `-` for none (`n30s-`: the minute in progress has no value yet), then the newest three lines of its runs of minutes, oldest first (*Reading the history's shape*, below). Then the face's last three recorder runs that **filled** minutes behind its cursor, newest first: `F` the time, `f` the minutes filled, and the oldest and newest of them in minutes ago (`---m` when the face took the minutes into its plot before they were noted). Last, the service's last recorder run: `B` the time, `f` the minutes it filled, `c` its cursor afterwards (minutes from the run's minute: `-1` is the next minute, so it kept up) and `t`, the erasure count; `c-` and `t-` when it gave way to the face (most daytime runs) or a write stopped it first. Until #95, the summaries' short lines. |
 | 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`), the erasure count (`t`) and the minutes the last run filled behind its cursor (`f`, #107); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
 | 15 | Store | What the store holds, read when the screen is shown: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
-| 16 | Always-on ms | Since the last reset (#79): `n` the updates not awake (always-on, or the display off), and how long ago the reset was (`in 810m`); `all` the whole update and `sc` the scene (the update less the recorder: the time and the heart rate in grey, and their checkerboard), as on screen 1; `rc` the recorder with the plot data, in every update, awake or not (most only find that no run is due); `runs` how many runs the face's recorder made, and `run` their median, 95th percentile, longest and seconds in all. |
+| 16 | Always-on ms | Since the last reset (#79): `n` the updates not awake (always-on, or the display off), and how long ago the reset was (`in 810m`); `up` the whole update and `sc` the always-on scene (the update less the recorder: the time and the heart rate in grey, and their checkerboard; with the display off there is none, so those updates are in `n` and `up` but not in `sc`, and screen 5 counts them, `off`), as on screen 1; `rc` the recorder with the plot data, in every update, awake or not (most only find that no run is due); `runs` how many runs the face's recorder made, and `rn` their median, 95th percentile, longest and seconds in all. |
 
 A line a little longer than the round screen is cut by its edge; the device log has every summary in
 full.
@@ -127,21 +129,28 @@ Each update of the face is timed with the watch's millisecond clock (`System.get
 and its parts, and counted in a histogram rather than kept: 0, 1, 2 and 3 ms each have a bucket, then
 two buckets an octave (4-5, 6-7, 8-11, 12-15, 16-23, 24-31, 32-47, 48-63, 64-95, 96-127, 128-191) and
 the last 192 ms and over. A median or a 95th percentile is shown as the top of its bucket (`47` for
-32-47 ms), or as the longest when that is lower or the bucket is the last: never too low, up to a third
-too high. The longest and the seconds in all are exact.
+32-47 ms), or as the longest when that is lower or the bucket is the last: never too low, up to about
+half too high (11 for a bucket of 8 to 11 ms). The longest and the seconds in all are exact.
 
 - **What is timed** is the face's update (`Face.drawFace`), and nothing of the development build's own
   work in it (its `DEV` label, its collectors, its log lines), which no store build has. The parts are
   the face's own calls: the line (`drawOps`), low / avg / high (`drawStats`, inside a redraw of the
   plot, and taken off `rd`), the plot (its own timing, `Plot.lastMs`: a copy of the buffer, or a
   redraw when a bucket closes, the data or a setting changed) and the recorder with the plot data
-  (`Plot.update`). What is left of `all` is the screen's clear, the settings, fonts and layout when
+  (`Plot.update`). What is left of `up` is the screen's clear, the settings, fonts and layout when
   they change, and the reads of the clock and the heart rate.
+- **Awake or not** is the scene the face drew (`Scene`). On a MIP watch with the wrist down the face
+  draws its awake scene, the plot straight to the screen once a minute: those updates count on
+  screen 1, their plot as `rd`. With the display off (`off` on screen 5) the face draws nothing: those
+  updates count on screen 16 in `n`, `up` and `rc`, not in `sc`.
+- **The times are not complete in two cases**: the face's first update after the settings close,
+  when it is the recorder's rescan (its times are dropped, so that nothing is read in that update);
+  and a restart without a stop, which loses the half hour before it.
 - **Updates a day**: `n` over the time since the reset, on screen 16 (`in 810m`); screen 5 counts the
   same updates by display mode, screen 4 the minutes with one.
-- **The time the face takes a day**: the seconds of `all` on screens 1 and 16 together, over the same
+- **The time the face takes a day**: the seconds of `up` on screens 1 and 16 together, over the same
   time; each part's seconds say where it goes.
-- **The recorder's runs**: `runs` and `run` on screen 16; each run is also in the log, `HRT F ... 78ms`, and the
+- **The recorder's runs**: `runs` and `rn` on screen 16; each run is also in the log, `HRT F ... 78ms`, and the
   last one on screen 14. **The service's runs**: each in the log (`HRT B ... 310ms`, and its whole run
   in `HRT service ...`), the last one on screens 9 and 15. **A rebuild of the plot data**: each in the
   log (`HRT rec rebuild #2: 5 steps, 410 ms ...`), the last one on screen 14 (`rb`).
@@ -185,7 +194,8 @@ plot's period at *Last 24 h* (or *Day* or *Week*), writes about 1.3 KB:
   low-power reads were paired, `HRT E` (about 90): up to about 0.7 KB, the most of it;
 - every two hours the service's two lines (`HRT B`, `HRT service #...`, about 120 bytes together) and
   the face's `HRT saw service` (30);
-- every two hours the update times (#79), `HRT P [...]`, about 290 bytes: the figures of screens 1 and
+- every two hours the update times (#79), `HRT P [...]`, about 290 bytes, at the first update after
+  each two-hour boundary that is not busy with a summary or the recorder's rescan: the figures of screens 1 and
   16 in this order, five for each of nine histograms (the count, the median, the 95th percentile, the
   longest, the seconds in all) for an awake update, the line, the copy, the redraw, low / avg / high,
   an update not awake, its scene, the recorder and the recorder's runs; then the reset's time and the
@@ -289,8 +299,8 @@ minutes away rescans, and one within the 65 minutes of step 6 below would hide t
 Steps 8 (the restart) and 9 (the watchdog, which ends the face) of *The day* come last, after this
 block and its log read back. Keep the plot's period at *Last 24 h* all day (*The device log*). #79's
 notes and photographs go with these steps and change none of them (*The cost of an update and the
-battery*, below): the battery's window on the face runs from step 1 of *The day* to just before the
-cable of step 8 below; the comparison with a watch face of Garmin's is another day.
+battery*, below): day 1's battery window runs from step 1 of *The day* to just before the cable of
+step 8 below; the battery comparison itself is two more days, a face of Garmin's and Premium.
 
 **Set up at the sideload**: the empty `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT` (`make sideload` makes
 it; check that it says so). Nothing else: the screens keep their figures across restarts.
@@ -371,23 +381,35 @@ The insights go to `docs/performance.md` and a note on the face's site once the 
 
 **Set up at the sideload**: nothing besides the device log of *The device log*. **Only the owner can**:
 wear the watch, note the battery and the times, photograph the screens, and wear a face of Garmin's
-for the second day.
+and the Premium build for the two days of the battery comparison.
 
-**The same settings on both days**, noted at the start of the first (a photograph of each settings
-screen will do): always-on display on; the brightness, awake and in always-on; the backlight's
-timeout and the gesture that wakes the screen; the power mode, the sleep schedule and Do Not Disturb;
-Pulse Ox, the heart-rate sensor's settings, notifications, the phone connected over Bluetooth, Wi-Fi;
-no music, no other app or widget used more than on any day. The plot's period stays at *Last 24 h*.
+**The battery comparison is day 3 against day 2**: the Premium store build against a face of
+Garmin's, with the same settings, the same activity and the same interactions. **Day 1**, the day of
+the development build, is for the timings; its battery is noted too, but it is only an upper bound:
+its collectors, its log and its service's extra work run on it, and the measurements page keeps the
+screen on while the owner reads it (as long as the day's page sessions last, which the owner notes).
+
+**The same settings on all three days**, noted at the start of the first (a photograph of each
+settings screen will do): always-on display on; the brightness, awake and in always-on; the
+backlight's timeout and the gesture that wakes the screen; the power mode, the sleep schedule and Do
+Not Disturb; Pulse Ox, the heart-rate sensor's settings, notifications, the phone connected over
+Bluetooth, Wi-Fi; no music. The plot's period stays at *Last 24 h*.
+
+**The same interactions on days 2 and 3**: battery notes only (raise the wrist, read the percentage,
+lower it), at the same times; no page, no menu, no settings, no other app or widget, no sideload and
+no cable during the window. **The same activity**: one recorded activity of the same profile, GPS
+setting and length (20 minutes or more), at about the same time of day. Everyday use the owner cannot
+hold the same (notifications that arrive, glances at the time) is noted roughly: a busy day against a
+quiet one says more than the face does.
 
 **The battery's figure** is the percentage the watch shows, in its battery widget or its controls
 menu **[assumed: where the epix Pro shows it, and to what resolution; note what the watch shows, as
 it shows it]**. With always-on display on, a watch of this size uses some 10 to 20 % a day
 **[assumed]**, so a difference of one or two points between two faces over a day cannot be told from
-noise: compare whole windows of the same length, the longer the better. Charging ends a window, and
-so does the cable of a log read-back, which charges.
+noise: compare whole windows of the same length, the longer the better (a whole day each, if it can
+be had). Charging ends a window, and so does the cable of a log read-back, which charges.
 
-**Day 1, the face** (the development build: an upper bound for the store builds, which have none of
-its collectors, log or extra service work):
+**Day 1, the development build (the timings; its battery an upper bound)**:
 
 | When | Note | Photograph |
 |:--|:--|:--|
@@ -395,23 +417,27 @@ its collectors, log or extra service work):
 | Step 1 of *The day*, at **Reset everything** | The time and the battery; the settings above. The battery's window starts here. | Screens 1 and 16 (all zero) |
 | End of step 2 (the seven-hour baseline) | The time and the battery. | Screens 1, 4, 5 and 16 |
 | Step 4 (the changing heart rate), and the activity block's steps 1 and 4 | The time and the battery; the activity's start and its save. | Screens 1 and 16, with the step's own |
-| **Just before the cable** of the activity block's step 8 (the log read-back) | The time and the battery. **The window ends here**: the cable charges. | Screens 1, 5 and 16 |
+| **Just before the cable** of the activity block's step 8 (the log read-back) | The time and the battery. **The window ends here**: the cable charges. Roughly how long the page and the menu were open in the window. | Screens 1, 5 and 16 |
 | After the read-back, at the day's later steps | | Screens 1 and 16 with each step's own |
 
-**Day 2, a face of Garmin's**: one of the watch's own digital faces with always-on display on, the
-same settings, charged to 100 % the night before. Over **the same clock window** as day 1 (its start
-and its end within a few minutes), with the same wear and **the same activity** (the same profile,
-its GPS setting and length, at about the same time); the face not changed during the window, and no
-sideload. Note its name, and the time and the battery at the window's start, at its end, and when day
-1 noted them. A photograph of the battery will do.
+**Day 2, a face of Garmin's**: one of the watch's own digital faces with always-on display on, charged
+to 100 % the night before. Over a window as long as day 3's (the same clock times if it can be), with
+the same settings, interactions and activity. Note the face's name, and the time and the battery at
+the window's start, at its end, and every few hours. A photograph of the battery will do. The face's
+own background service (every two hours) does not run while another face is shown **[assumed:
+Connect IQ runs a watch face's temporal events only while it is the active face]**; the watch's own
+work (the history, the sensors) runs as on the other days.
 
-**Optional, day 3, a store build**: Premium (`make sideload EDITION=premium`) over the same window, to
-separate the face from the development build's instruments. No screens: the store builds have none.
+**Day 3, Premium, the store build**: `make sideload EDITION=premium`, charged to 100 % the night
+before, *Last 24 h*, the same settings, interactions and activity as day 2, over the same window.
+Its service runs the recorder every two hours, as it does for every wearer: that is part of the face's
+cost. No screens: the store builds have none. Note the same as on day 2.
 
-**What the results will compare**: the battery's points per hour over the two windows (day 1 against
-day 2, and day 3 if run), and how the face's own figures account for a difference: the seconds a day
-of screens 1 and 16 (the face's time on the processor), the always-on updates a day (each a few
-milliseconds, about a thousand an hour), the recorder's and the service's runs.
+**What the results will compare**: the battery's points per hour of day 3 against day 2, the published
+figure; day 1's beside them, as the upper bound with its screen-on time; and how the face's own figures
+(from day 1) account for a difference: the seconds a day of screens 1 and 16 (the face's time on the
+processor), the always-on updates a day (each a few milliseconds, about a thousand an hour), the
+recorder's and the service's runs.
 
 ## Memory (#78)
 
@@ -441,13 +467,15 @@ free than the watch):
   background service's grows 619 bytes (14,040 to 14,659, of 64 KB). Lite and
   Premium do not change. Not yet measured in the simulator: what this leaves free at steady state
   and under the licence page.
-- **#79** (screens 1 and 16, the update times) adds 1,991 bytes of code and data to the release build
-  (`--build-stats`, `epix2pro47mm`: 89,147 to 91,138); the background service's grows 45 bytes (the
-  storage key). The update times themselves are 162 numbers, about 0.85 KB more held while the face
-  runs, but not under the settings: the face stores them and lets them go before the menu is made, and
-  reads them back at its next update. So the menu, the About and licence pages and this page have about
-  2 KB less than before #79, and the face at steady state about 2.8 KB less (by arithmetic; not yet
-  measured in the simulator or on the watch). Lite and Premium do not change.
+- **#79** (screens 1 and 16, the update times) adds 2,283 bytes of code and data to the release build
+  (`--build-stats`, `epix2pro47mm`: 89,147 to 91,430); the background service's grows 62 bytes (the
+  storage keys). The update times themselves are 162 numbers, about 0.85 KB more held while the face
+  runs, but not under the settings: the face stores them (three values of 54 numbers, each under a
+  page's 372 bytes, each only with 8,192 bytes free) and lets them go before the menu is made, and
+  reads them back at its next update that is not the recorder's rescan. So the menu, the About and
+  licence pages and this page have about 2.3 KB less than before #79, and the face at steady state
+  about 3.1 KB less (by arithmetic; not yet measured in the simulator or on the watch). Lite and
+  Premium do not change.
 - `pg f` on screen 7 is the free memory with the menu and the page open: the figure to photograph.
   Screen 9, with eight service runs, takes about 1.3 KB more than screen 7 (the simulator): on the
   watch the free memory there is expected below the collectors' 8,192-byte floor for a save, so

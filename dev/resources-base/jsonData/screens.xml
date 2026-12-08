@@ -4,13 +4,13 @@
 
     <!-- 1 Awake ms
          n {NUM NUMBERS[0]} c{NUM NUMBERS[10]} r{NUM NUMBERS[15]}
-         all {NUM NUMBERS[1]}/{NUM NUMBERS[2]}/{NUM NUMBERS[3]} {NUM NUMBERS[4]}s
-         ln {NUM NUMBERS[6]}/{NUM NUMBERS[7]}/{NUM NUMBERS[8]} {NUM NUMBERS[9]}s
-         cp {NUM NUMBERS[11]}/{NUM NUMBERS[12]}/{NUM NUMBERS[13]} {NUM NUMBERS[14]}s
-         rd {NUM NUMBERS[16]}/{NUM NUMBERS[17]}/{NUM NUMBERS[18]} {NUM NUMBERS[19]}s
-         st {NUM NUMBERS[21]}/{NUM NUMBERS[22]}/{NUM NUMBERS[23]} {NUM NUMBERS[24]}s
+         up {NUM NUMBERS[1]}/{NUM NUMBERS[2]}/{NUM NUMBERS[3]} {NUM NUMBERS[4]}
+         ln {NUM NUMBERS[6]}/{NUM NUMBERS[7]}/{NUM NUMBERS[8]} {NUM NUMBERS[9]}
+         cp {NUM NUMBERS[11]}/{NUM NUMBERS[12]}/{NUM NUMBERS[13]} {NUM NUMBERS[14]}
+         rd {NUM NUMBERS[16]}/{NUM NUMBERS[17]}/{NUM NUMBERS[18]} {NUM NUMBERS[19]}
+         st {NUM NUMBERS[21]}/{NUM NUMBERS[22]}/{NUM NUMBERS[23]} {NUM NUMBERS[24]}
     -->
-    <jsonData id="DevScreen1">["1/16 Awake ms","n |7000| c|7010| r|7015|","all |7001|/|7002|/|7003| |7004|s","ln |7006|/|7007|/|7008| |7009|s","cp |7011|/|7012|/|7013| |7014|s","rd |7016|/|7017|/|7018| |7019|s","st |7021|/|7022|/|7023| |7024|s"]</jsonData>
+    <jsonData id="DevScreen1">["1/16 Awake ms","n |7000| c|7010| r|7015|","up |7001|/|7002|/|7003| |7004|","ln |7006|/|7007|/|7008| |7009|","cp |7011|/|7012|/|7013| |7014|","rd |7016|/|7017|/|7018| |7019|","st |7021|/|7022|/|7023| |7024|"]</jsonData>
 
     <!-- 2 History SH
          {CODE HISTORY[1]}
@@ -177,12 +177,12 @@
 
     <!-- 16 Always-on ms
          n {NUM NUMBERS[25]} in {MIN_AGO NUMBERS[45]}{NUM NUMBERS[46]}
-         all {NUM NUMBERS[26]}/{NUM NUMBERS[27]}/{NUM NUMBERS[28]} {NUM NUMBERS[29]}s
-         sc {NUM NUMBERS[31]}/{NUM NUMBERS[32]}/{NUM NUMBERS[33]} {NUM NUMBERS[34]}s
-         rc {NUM NUMBERS[36]}/{NUM NUMBERS[37]}/{NUM NUMBERS[38]} {NUM NUMBERS[39]}s
+         up {NUM NUMBERS[26]}/{NUM NUMBERS[27]}/{NUM NUMBERS[28]} {NUM NUMBERS[29]}
+         sc {NUM NUMBERS[31]}/{NUM NUMBERS[32]}/{NUM NUMBERS[33]} {NUM NUMBERS[34]}
+         rc {NUM NUMBERS[36]}/{NUM NUMBERS[37]}/{NUM NUMBERS[38]} {NUM NUMBERS[39]}
          runs {NUM NUMBERS[40]}
-         run {NUM NUMBERS[41]}/{NUM NUMBERS[42]}/{NUM NUMBERS[43]} {NUM NUMBERS[44]}s
+         rn {NUM NUMBERS[41]}/{NUM NUMBERS[42]}/{NUM NUMBERS[43]} {NUM NUMBERS[44]}
     -->
-    <jsonData id="DevScreen16">["16/16 Always-on ms","n |7025| in |507045||7046|","all |7026|/|7027|/|7028| |7029|s","sc |7031|/|7032|/|7033| |7034|s","rc |7036|/|7037|/|7038| |7039|s","runs |7040|","run |7041|/|7042|/|7043| |7044|s"]</jsonData>
+    <jsonData id="DevScreen16">["16/16 Always-on ms","n |7025| in |507045||7046|","up |7026|/|7027|/|7028| |7029|","sc |7031|/|7032|/|7033| |7034|","rc |7036|/|7037|/|7038| |7039|","runs |7040|","rn |7041|/|7042|/|7043| |7044|"]</jsonData>
 
 </resources>

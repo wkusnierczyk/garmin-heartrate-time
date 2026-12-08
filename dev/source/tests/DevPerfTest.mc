@@ -73,25 +73,39 @@ class DevPerfTest {
         return true;
     }
 
-    // Under the settings the update times are stored and let go, and the face's next update reads them
-    // back (#79): nothing counted is lost. The simulator's stored times are put back afterwards.
+    // Under the settings the update times are stored, in three values of a page at most, and let go; the
+    // face's next update that is not the recorder's rescan reads them back (#79): nothing counted is
+    // lost but the busy update's own. The simulator's stored times are put back afterwards.
     (:test)
     static function theTimesGoUnderTheSettingsAndComeBack(logger as Test.Logger) as Boolean {
-        var old = Storage.getValue(DevKeys.PERF);
+        var keys = [DevKeys.PERF, DevKeys.PERF_2, DevKeys.PERF_3] as Array<String>;
+        var old = [] as Array<Storage.ValueType or Null>;
+        for (var i = 0; i < 3; i++) {
+            old.add(Storage.getValue(keys[i]) as Storage.ValueType or Null);
+        }
         // Never loaded: it stores nothing of its own (save), only what yieldPerf writes.
         var s = new DevStats();
-        s.timed(true, 45, 10, 3, false, -1, 1);
+        s.timed(Scene.WOKEN, false, 45, 10, 3, false, -1, 1);
         s.yieldPerf();
         var away = s.perf.size() == 0;
-        s.timed(true, 46, 10, 3, false, -1, 1);
+        var part = Storage.getValue(DevKeys.PERF_3);
+        // The rescan's update: not read back, its time dropped.
+        s.timed(Scene.WOKEN, true, 400, 10, 3, false, -1, 380);
+        var stillAway = s.perf.size() == 0;
+        s.timed(Scene.WOKEN, false, 46, 10, 3, false, -1, 1);
         var f = DevPerf.figures(s.perf, 0, 0);
-        if (old == null) {
-            Storage.deleteValue(DevKeys.PERF);
-        } else {
-            Storage.setValue(DevKeys.PERF, old);
+        for (var i = 0; i < 3; i++) {
+            if (old[i] == null) {
+                Storage.deleteValue(keys[i]);
+            } else {
+                Storage.setValue(keys[i], old[i] as Storage.ValueType);
+            }
         }
         Test.assertMessage(away, "let go, with the simulator's memory free");
-        Test.assertEqualMessage(f[DevPerf.AWAKE * DevPerf.FIGS + DevPerf.N], 2, "both updates counted");
+        Test.assertMessage(part instanceof Lang.Array && (part as Array).size() == DevPerf.PART, "in parts of 54");
+        Test.assertMessage(stillAway, "not read back in the rescan's update");
+        Test.assertEqualMessage(f[DevPerf.AWAKE * DevPerf.FIGS + DevPerf.N], 2, "the two others counted");
+        Test.assertEqualMessage(f[DevPerf.AWAKE * DevPerf.FIGS + DevPerf.TOP], 46, "not the busy one");
         Test.assertEqualMessage(s.perf.size(), DevPerf.LENGTH, "read back whole");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         return true;

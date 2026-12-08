@@ -339,12 +339,13 @@ def store():
 
 
 def times(label, hist):
-    """One part of an update (#79): median / 95th percentile / largest, in ms, and its seconds in all."""
+    """One part of an update (#79): median / 95th percentile / largest, in ms, and its seconds in all, with
+    no unit: a week's figures, four digits each, fill the narrowest screen's line (a Venu Sq 2's)."""
     at = getattr(DevPerf, hist) * DevPerf.FIGS
 
     def f(field):
         return fig('NUM', 'NUMBERS', at + getattr(DevPerf, field))
-    return [label, f('P50'), '/', f('P95'), '/', f('TOP'), ' ', f('SECONDS'), 's']
+    return [label, f('P50'), '/', f('P95'), '/', f('TOP'), ' ', f('SECONDS')]
 
 
 def counted(hist):
@@ -356,7 +357,7 @@ def awake_times():
     again; then the whole update and each part."""
     return 'Awake ms', [
         ['n ', counted('AWAKE'), ' c', counted('COPY'), ' r', counted('REDRAW')],
-        times('all ', 'AWAKE'),
+        times('up ', 'AWAKE'),
         times('ln ', 'LINE'),
         times('cp ', 'COPY'),
         times('rd ', 'REDRAW'),
@@ -365,16 +366,16 @@ def awake_times():
 
 
 def low_times():
-    """The updates not awake since the reset, and the minutes since it (#79); the whole update and the
-    scene (the update less the recorder); the recorder in every update, awake or not; the face's
-    recorder's runs."""
+    """The updates not awake since the reset (always-on and the display off), and the minutes since it
+    (#79); the whole update and the always-on scene (the update less the recorder; none with the display
+    off); the recorder in every update, awake or not; the face's recorder's runs."""
     return 'Always-on ms', [
         ['n ', counted('LOW'), ' in ', fig('MIN_AGO', 'NUMBERS', DevPerf.RESET), fig('NUM', 'NUMBERS', DevPerf.NOW)],
-        times('all ', 'LOW'),
+        times('up ', 'LOW'),
         times('sc ', 'SCENE'),
         times('rc ', 'REC'),
         ['runs ', counted('RUNS')],
-        times('run ', 'RUNS'),
+        times('rn ', 'RUNS'),
     ]
 
 

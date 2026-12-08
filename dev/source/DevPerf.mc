@@ -3,13 +3,14 @@ import Toybox.Lang;
 
 // The face's cost on the watch (#79): the time each update takes, awake and in always-on, split into
 // its parts, and the face's recorder's runs, as histograms rather than lists of samples, so that a day
-// of 80,000 updates is a fixed 162 numbers (DevStats.perf, stored under DevKeys.PERF). Screens 1 and
-// 16 show the figures, the log has them every two hours (`HRT P`, DevStats). Pure.
+// of 80,000 updates is a fixed 162 numbers (DevStats.perf, stored in three values of PART numbers,
+// DevKeys.PERF, PERF_2 and PERF_3). Screens 1 and 16 show the figures, the log has them every two hours
+// (`HRT P`, DevStats). Pure.
 //
 // A histogram is BUCKETS counts of milliseconds, then the largest and the sum: 0, 1, 2 and 3 ms a
 // bucket each, then two to an octave (4-5, 6-7, 8-11, 12-15, ... 128-191), and the last 192 ms and
 // more. A percentile is shown as its bucket's top (47 for 32-47), or as the largest when that is lower
-// or the bucket is the last: up to a third too high, never too low.
+// or the bucket is the last: up to about half too high (11 for 8), never too low.
 module DevPerf {
 
     // The histograms, in this order in DevStats.perf.
@@ -19,8 +20,8 @@ module DevPerf {
         COPY,       // the plot's buffer copied (Plot.COPY, and READ: the buffer as it was, or the empty plot)
         REDRAW,     // the plot drawn again (Plot.REDRAW, and DIRECT), less low / avg / high
         STATS,      // low / avg / high (Face.drawStats), drawn with a redraw
-        LOW,        // an update in always-on, or with the display off, all of it
-        SCENE,      // the same less the recorder: always-on's time and heart rate, masked
+        LOW,        // an update not awake (always-on, or the display off), all of it
+        SCENE,      // an always-on update less the recorder: the time and heart rate, masked (not display off)
         REC,        // the recorder and the plot data (Plot.update), in every update
         RUNS,       // the face's recorder's runs (RecorderSource.runMs), awake or not
         HISTS
@@ -29,7 +30,7 @@ module DevPerf {
     // A histogram's BUCKETS counts, then its largest and its sum; HISTS * SIZE numbers in all (enums, not
     // constants: a constant is looked up where it is used, an enum is written in, the fewer bytes).
     enum { BUCKETS = 16, MAX = 16, SUM, SIZE }
-    enum { LENGTH = 162 }
+    enum { LENGTH = 162, PART = 54 }
 
     // What screens 1 and 16 and the log show (figures): per histogram, FIGS numbers; then the time of
     // the reset and now (epoch seconds).

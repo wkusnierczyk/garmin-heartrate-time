@@ -249,9 +249,31 @@ class DevStats {
     // the menu, the About and licence pages and the measurements page have their 0.8 KB; the face reads
     // them back at its next update (timed). Kept when there is too little memory to store them.
     function yieldPerf() as Void {
-        if (perf.size() > 0 && System.getSystemStats().freeMemory >= StorageStore.MIN_FREE && put(DevKeys.PERF, perf)) {
+        if (perf.size() > 0 && putPerf()) {
             perf = [] as Array<Number>;
         }
+    }
+
+    // The update times stored, a part at a time, each only with the free memory a write needs; whether
+    // all three were.
+    function putPerf() as Boolean {
+        var keys = [DevKeys.PERF, DevKeys.PERF_2, DevKeys.PERF_3] as Array<String>;
+        for (var i = 0; i < 3; i++) {
+            if (System.getSystemStats().freeMemory < StorageStore.MIN_FREE
+                || !put(keys[i], perf.slice(i * DevPerf.PART, (i + 1) * DevPerf.PART) as Array<Number>)) {
+                _unsaved |= DIRTY_PERF;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // And read back: a part stored by no build, or of another size, is zeros.
+    function loadPerf() as Array<Number> {
+        var p = loadNumbers(DevKeys.PERF, DevPerf.PART);
+        p.addAll(loadNumbers(DevKeys.PERF_2, DevPerf.PART));
+        p.addAll(loadNumbers(DevKeys.PERF_3, DevPerf.PART));
+        return p;
     }
 
     // A wait of the face, by what decided it (Face.waited).
@@ -259,21 +281,27 @@ class DevStats {
         counters[WAIT_HIDDEN + reason] += 1;
     }
 
-    // The time one update of the face took (#79), from DevView: all of it, and its parts, each -1 when
-    // the update had none: the line, the plot with low / avg / high in it, whether that was a redraw, low
-    // / avg / high, and the recorder with the plot data. Not awake, the update less the recorder is the
-    // always-on scene.
-    function timed(awake as Boolean, total as Number, line as Number, plot as Number, redraw as Boolean, stats as Number,
-                   rec as Number) as Void {
+    // The time one update of the face took (#79), from DevView, in the scene it drew (Scene): all of it,
+    // and its parts, each -1 when the update had none: the line, the plot with low / avg / high in it,
+    // whether that was a redraw, low / avg / high, and the recorder with the plot data. In always-on the
+    // update less the recorder is the scene; with the display off there is none. busy: the recorder
+    // rescanned in this update; the times let go under the settings are read back only at an update
+    // that is not busy, and this one's are dropped meanwhile.
+    function timed(scene as Number, busy as Boolean, total as Number, line as Number, plot as Number, redraw as Boolean,
+                   stats as Number, rec as Number) as Void {
         try {
             if (perf.size() == 0) {
+                if (busy) {
+                    return;
+                }
                 // Back from under the settings (yieldPerf).
-                perf = loadNumbers(DevKeys.PERF, DevPerf.LENGTH);
+                perf = loadPerf();
             }
             var p = perf;
+            var awake = scene == Scene.WOKEN;
             DevPerf.add(p, awake ? DevPerf.AWAKE : DevPerf.LOW, total);
             DevPerf.add(p, DevPerf.REC, rec);
-            if (!awake) {
+            if (scene == Scene.LOW_POWER) {
                 DevPerf.add(p, DevPerf.SCENE, total - rec);
             }
             if (line >= 0) {
@@ -452,7 +480,7 @@ class DevStats {
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
             DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
             DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE,
-            DevKeys.PERF
+            DevKeys.PERF, DevKeys.PERF_2, DevKeys.PERF_3
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             try {
@@ -479,7 +507,11 @@ class DevStats {
         _reads = new LowReads();
         match = zeros(matchSize());
         probes = zeros(PROBES);
-        perf = zeros(DevPerf.LENGTH);
+        // Let go under the settings (yieldPerf), the times stay so: their keys are cleared above, and the
+        // face reads back zeros at its next update.
+        if (perf.size() > 0) {
+            perf = zeros(DevPerf.LENGTH);
+        }
         error = "";
         _lowTime = 0;
         _wokeAt = 0;
@@ -550,11 +582,15 @@ class DevStats {
         serviceBeat(now);
         var halfHour = now / 1800;
         if (halfHour != _halfHour) {
-            _halfHour = halfHour;
             _pending |= STEPS_SUMMARY;
             // The update times are stored with the round, and logged every two hours (#79).
             _dirty |= DIRTY_PERF;
-            _perfLog = halfHour % 4 == 0;
+            if (halfHour / 4 != _halfHour / 4) {
+                // A two-hour boundary crossed: logged at the next update that is free, never cleared
+                // before it is.
+                _perfLog = true;
+            }
+            _halfHour = halfHour;
         }
     }
 
@@ -911,9 +947,10 @@ class DevStats {
         if ((dirty & DIRTY_PROBES) != 0) {
             write(DIRTY_PROBES, DevKeys.PROBES, probes);
         }
-        // Let go under the settings (yieldPerf), they are in storage already.
-        if ((dirty & DIRTY_PERF) != 0 && perf.size() > 0) {
-            write(DIRTY_PERF, DevKeys.PERF, perf);
+        // Let go under the settings (yieldPerf), they are in storage already. Three values of a page at
+        // most, each with the free memory a write needs (putPerf).
+        if ((dirty & DIRTY_PERF) != 0 && perf.size() > 0 && _failedWrites < MAX_FAILED_WRITES) {
+            putPerf();
         }
         if ((dirty & DIRTY_READS) != 0) {
             // The waiting reads, as time and value in turn.
@@ -988,7 +1025,7 @@ class DevStats {
         history = loadNumbers(DevKeys.HISTORY, Hist.SLOTS * Hist.SIZE);
         match = loadNumbers(DevKeys.MATCH, matchSize());
         probes = loadNumbers(DevKeys.PROBES, PROBES);
-        perf = loadNumbers(DevKeys.PERF, DevPerf.LENGTH);
+        perf = loadPerf();
         starts = loadNumbers(DevKeys.STARTS, -1);
         if (starts.size() > STARTS_KEPT) {
             starts = [] as Array<Number>;
