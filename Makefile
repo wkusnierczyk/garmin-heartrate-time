@@ -719,7 +719,8 @@ graphics:
 	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py $(if $(PLATFORM),--platform $(PLATFORM),)
 
 # The same frames as make graphics, at full size and on a labelled contact sheet, for
-# review, and as the inputs of tools/hero-prompt.txt. Writes nothing outside PREVIEW_DIR,
+# review, and as the inputs of tools/hero-prompt.txt (the first five) and tools/hero-prompt-lite.txt
+# (the first four). Writes nothing outside PREVIEW_DIR,
 # which is gitignored.
 PREVIEW_DIR := .dev/scratchpad/preview
 ## Capture the gallery's frames at full size, on a contact sheet in .dev/scratchpad/preview [DEVICE PLATFORM GRAPHICS_PYTHON]
