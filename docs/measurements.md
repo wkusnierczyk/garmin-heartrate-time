@@ -14,6 +14,12 @@ page nor the switch below is in the Lite or the Premium build (`make check-store
 The build reaches the watch by `make sideload`, which also creates the device log (*The device log*,
 below). A sideloaded face has no settings in the Connect IQ phone app, only on the watch.
 
+`make sideload` makes a **release build** (`-r`, #95): a debug build keeps debug information in the
+face's memory, about 2.5 KB of the development build's, which the settings and the licence page
+need. The `.prg.debug.xml` written beside the `.prg` is the same, so the address of a crash in
+`CIQ_LOG.YML` (its `pc`) still maps to a file and a line, as it did for the licence page's crash
+(#95). `make build` and `make run` still make debug builds.
+
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
 (section 8). The results so far are under `design/measurements/`, one file a day of measurements
