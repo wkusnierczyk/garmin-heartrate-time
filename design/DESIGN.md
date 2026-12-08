@@ -1232,13 +1232,12 @@ a page of its own (§15.5), so that the `.prg` carries both (`docs/fonts.md`). T
   above the window says there is more above, one below it that there is more below.
 - **The build stamp.** An app cannot read its own version: the SDK has no call for it, and the
   manifest's version never reaches the `.prg`. So every `make` target that compiles (`build`, `test`,
-  `export`, `beta`) first writes `<edition>/resources-stamp/strings/stamp.xml` with `AppVersion`, the
+  `export`) first writes `<edition>/resources-stamp/strings/stamp.xml` with `AppVersion`, the
   edition's manifest's version, and `AppCommit`, the first seven hex digits of `HEAD` and `-dirty`
   when `git status --porcelain` is not empty; each edition's jungle puts its stamp directory after its
   `resources-base`, so the stamp replaces the `Unknown` fallbacks in `resources/strings/strings.xml`.
   The directories are gitignored, and `make clean` removes them. A build outside `make` (the capture
-  builds of `make graphics`) shows the fallbacks, or the last stamp. `make beta` copies its stamp into
-  the tree it exports from, checked against the commit it records. CI's export step deletes the
+  builds of `make graphics`) shows the fallbacks, or the last stamp. CI's export step deletes the
   stamps first and fails unless `make export` wrote each again, with a commit without `-dirty`;
   `release.yml` checks the same. As Matrix Time Premium's (playbook, `reference/settings.md`).
 - **Memory.** The settings are the face's tightest moment (§15.2, #78). The menu holds the row's two

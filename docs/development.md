@@ -1,9 +1,8 @@
 # Development
 
 How to build, test and release Heartrate Time: what the tools need, the three builds one source tree
-makes, the store bundle, the development build, CI and the releases. The store beta of the
-development build has [a page of its own](beta.md); the day of measurements on the watch is
-[`measurements.md`](measurements.md).
+makes, the store bundle, the development build, CI and the releases. The day of measurements on
+the watch is [`measurements.md`](measurements.md).
 
 ## Building
 
@@ -35,12 +34,11 @@ make check-store  # build the three editions and check that the store ones hold 
 make export EDITION=lite  # the store bundle of an edition, lite or premium
 make graphics   # the store and README images, captured in a container (needs Docker): docs/graphics.md
 make preview    # the same frames at full size, on a contact sheet
-make beta       # the development build's bundle for its store beta, under the beta's own id
 make help       # every target and variable
 make clean      # remove the build output and the build stamps
 ```
 
-**The build stamp** (#66). Every target that compiles (`build`, `test`, `export`, `beta`) first writes
+**The build stamp** (#66). Every target that compiles (`build`, `test`, `export`) first writes
 the edition's manifest's version and the commit (seven hex digits, `-dirty` after them for a tree with
 uncommitted changes) into `<edition>/resources-stamp/strings/stamp.xml`, which the edition's jungle
 puts after its own resources, so that the settings menu's *About* page shows what is on the watch
@@ -63,7 +61,7 @@ picks one:
 |:--|:--|:--|:--|
 | `lite` | Heartrate Time | `HeartrateTime.prg` | the free edition |
 | `premium` | Heartrate Time Premium | `HeartrateTimePremium.prg` | the paid edition |
-| `dev` | Heartrate Time Dev | `HeartrateTimeDev.prg` | the development build, with a switch between Lite and Premium; no store listing, only a store beta (`make beta`) |
+| `dev` | Heartrate Time Dev | `HeartrateTimeDev.prg` | the development build, with a switch between Lite and Premium; no store listing |
 
 **`dev` is the default**: `make build` and `make sideload` build the development build, and
 `make build EDITION=lite` or `EDITION=premium` a store edition. Each edition has its own unit tests:
@@ -76,12 +74,11 @@ picks one:
 `make export EDITION=lite` (or `EDITION=premium`) builds what the store takes: one signed `.iq` with a
 build for every product in the edition's manifest, named by the manifest's version, as
 `export/HeartrateTime-<version>.iq` or `export/HeartrateTimePremium-<version>.iq`. The development
-build is not exported as an edition: `make export EDITION=dev`, and so a bare `make export` while
-`dev` is the default, is refused; its one way to the store is its beta, below. An export of an
-edition whose manifest, or any manifest here, carries the beta's id is refused too. A refused export
-deletes nothing: the check comes before the previous bundle is removed, so that bundle stays where it
-was, as when no SDK or key is found. An export is also the only build of every product, so it is where a product
-without a device definition in the SDK manager shows.
+build is not exported as an edition: `make export EDITION=dev`, and so a bare `make export` while `dev`
+is the default, is refused. A refused export deletes nothing: the check comes before the previous
+bundle is removed, so that bundle stays where it was, as when no SDK or key is found. An export is also
+the only build of every product, so it is where a product without a device definition in the SDK
+manager shows.
 
 The name carries only the manifest's version, so an export on a branch lands on the path of the
 released bundle. To try one, write it elsewhere: `make export EDITION=lite EXPORT_DIR=.dev/scratchpad/export`.
@@ -94,7 +91,7 @@ The development build is the face with three additions, none of which is in a st
 (`make check-store` builds the three editions and fails if a Lite or Premium binary holds any of it):
 
 - the face's settings menu with two rows of its own after its last, *About*: the **Edition** switch
-  (*Premium edition* in the phone app, for the store beta),
+  (*Premium edition* in the simulator's settings),
   which makes the build behave as Lite or as Premium (as Lite, Premium's rows are marked
   `· Premium`, as in Lite itself), and the face shows `DEV Lite` or `DEV Premium` in its lower part, under
   everything else; and **Measurements**, the page below;
@@ -117,9 +114,7 @@ page, what to do, and what to read off after each step. Its one-line summaries a
 log, `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT`, which the watch writes only if the file exists: `make
 sideload` creates it, empty, after installing the development build when it is not on the watch, and
 leaves one that is there as it is (`tools/sideload.sh log`, tested against a made-up watch by `make
-test-sideload`, part of `make check`). The store editions keep no log. The development build also
-goes to the store as a beta, so that its settings can be seen in the phone app: [The store
-beta](beta.md).
+test-sideload`, part of `make check`). The store editions keep no log.
 
 ## CI
 
@@ -130,8 +125,7 @@ editions for one product per screen family (`tools/ci-devices.py`: nine families
 `make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
 bundles searched for anything of the development build, and `make test` for each edition on four
 products: the epix Pro (Gen 2) 47 mm, the fēnix 7 (MIP, 260 px), the fēnix 7X (MIP, 280 px) and the
-Venu Sq 2 (320x360). `make beta`
-is not in CI: it signs with the developer key, which CI never has. The container image is private, so a pull
+Venu Sq 2 (320x360). The container image is private, so a pull
 request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
 developer key.
 

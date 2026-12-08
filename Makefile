@@ -1,5 +1,5 @@
 # Adapted from Climber Time's, with Matrix Time's editions: build, sim, run, test,
-# sideload, fonts, export, beta, check, clean and help. CI runs them from .github/workflows/build.yml
+# sideload, fonts, export, check, clean and help. CI runs them from .github/workflows/build.yml
 # (#11), and a v* tag exports the release from .github/workflows/release.yml (#12). The
 # launcher icons and the store covers are drawn by icons and checked by check-icons (#20);
 # the store gallery, the README's screenshots and the hero draft are captured by graphics
@@ -118,10 +118,8 @@ EXPORT = $(EXPORT_DIR)/$(APP)-$(APP_VERSION).iq
 #
 # APP_COMMIT can be given on the command line. So recipes read it from their environment, as
 # "$$APP_COMMIT", rather than spliced into the shell source, and check its shape with case, which
-# matches the whole value, so a quote or a second line is refused rather than run. make beta
-# passes it to tools/export-beta.sh, which builds in a copy of the tree with no stamp directory
-# (it is ignored) and checks that the stamp it copies there carries it. APP_VERSION can be spliced
-# in: it is override, and only ever digits and dots, or empty.
+# matches the whole value, so a quote or a second line is refused rather than run. APP_VERSION
+# can be spliced in: it is override, and only ever digits and dots, or empty.
 #
 # The stamp is written to a temporary file and renamed into place, so that two recipes run in
 # parallel, make -j build export say, never let monkeyc read a half-written one; monkeyc ignores a
@@ -151,20 +149,6 @@ define stamp
   '</resources>' > $(STAMP).$$$$ && mv -f $(STAMP).$$$$ $(STAMP)
 endef
 
-# The store beta of the development build (#39): a separate Connect IQ app with an id of its own,
-# so that the development build, with its Lite/Premium switch and its settings, can be installed
-# from the store and its settings seen in the phone app. A bundle uploaded under another app's id
-# publishes to that app at once (playbook, reference/store.md), so the beta id is in no manifest:
-# it is kept here, as Matrix Time keeps its Premium beta's (wkusnierczyk/garmin-matrix-time#201),
-# the same for every upload, so that each updates the one beta app. tools/export-beta.sh puts it
-# into a copy of the tree's manifest-dev.xml. export refuses a store edition whose manifests carry
-# it, check-manifests fails a manifest that does, and check-dev-leak takes a bundle under it for
-# the development build it is. := rather than ?=: an exported BETA_ID in the shell does not reach
-# it (make -e aside); the command line does, which is how its refusals are tried.
-BETA_ID := c709ba42-8701-49db-8aa5-390e10c9a39d
-# Named after the development build and its manifest's version, with -beta, so it cannot be taken
-# for a store edition's bundle: export/HeartrateTimeDev-0.1.0-beta.iq.
-BETA_EXPORT = $(EXPORT_DIR)/$(APP)-$(APP_VERSION)-beta.iq
 # monkeyc names the .prg files inside a bundle after the bundle, so it is built as
 # <app>.iq here and renamed after, keeping the inner names <app>.prg
 # (wkusnierczyk/garmin-matrix-time#221).
@@ -214,11 +198,10 @@ endef
 # every product in the manifest (-e, no -d) and strips debug information (-r).
 BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)"
 TEST_FLAGS   := $(BUILD_FLAGS) --unit-test
-# EXPORT_OPTS is shared with tools/export-beta.sh, which runs monkeyc for make beta.
 EXPORT_OPTS  := -e -r -w
 EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export beta fonts check-fonts check-ttf2bmp install-ttf2bmp \
+.PHONY: all build sim run test sideload export fonts check-fonts check-ttf2bmp install-ttf2bmp \
         check-garmin-font-scaler install-garmin-font-scaler check check-manifests check-dev-leak \
         check-store check-capture check-capture-day check-dev-screens check-release test-release test-checks test-sideload check-settings check-garmin-graphics-generator \
         install-garmin-graphics-generator graphics preview icons check-icons clean help check-help
@@ -505,9 +488,7 @@ check-fonts:
 # The store bundle: one signed .iq with a .prg for every product the edition's manifest
 # names, which is what the store takes. Only Lite and Premium are exported: the
 # development build goes to no store listing, so EDITION=dev, the default while the face
-# is in development, is refused before anything is deleted or built. Its one way to the
-# store is make beta, under the beta's id. A manifest that carries the beta id is refused
-# too, before the old bundle is deleted: a bundle under it would be the beta's.
+# is in development, is refused before anything is deleted or built.
 #
 # "export" with a colon is an ordinary rule, not GNU make's directive, since 3.81. The
 # old bundle is deleted before the build, so a failed one cannot leave it at the path an
@@ -524,22 +505,14 @@ export:
 ifeq ($(EDITION),dev)
 	@echo "The development build is not exported as a store edition: it has no store listing."
 	@echo "Name a store edition:  make export EDITION=lite  or  make export EDITION=premium"
-	@echo "For the development build's store beta, under its own id:  make beta"
 	@exit 1
 else
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
-	@python3 tools/check-manifests.py --beta-id "$(BETA_ID)" >/dev/null || { \
+	@python3 tools/check-manifests.py >/dev/null || { \
 	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
 	$(stamp)
-	@beta=$$(printf '%s' "$(BETA_ID)" | tr -d '-' | tr '[:upper:]' '[:lower:]'); \
-	  for m in manifest*.xml; do \
-	    id=$$(python3 tools/manifest_id.py --normal "$$m") || exit 1; \
-	    test -z "$$beta" -o "$$id" != "$$beta" || { \
-	      echo "$$m carries the beta id $(BETA_ID): a bundle with it would be the beta's, not $(APP)."; \
-	      echo "Put $$m's own id back; the beta id belongs in the Makefile alone (make beta)."; exit 1; }; \
-	  done
 	@rm -f "$(EXPORT)"
 	@echo "Exporting $(EXPORT) for every product in $(MANIFEST)..."
 	@rm -rf "$(EXPORT_STAGE)" && mkdir -p "$(EXPORT_STAGE)"
@@ -554,51 +527,24 @@ else
 	@echo "Export complete: $(EXPORT)"
 endif
 
-# The development build's store bundle under BETA_ID, for its store beta (#39). The one way the
-# development build reaches the store, and only under the beta's id: export still refuses it.
-# tools/export-beta.sh copies the tree, puts the beta id into the copy's manifest-dev.xml,
-# exports there with export's flags and checks the id inside the bundle; it refuses a BETA_ID
-# that any manifest here carries. The bundle is then searched as check-dev-leak searches: under
-# the beta id it must hold every string of the development build, since it is that build, and its
-# name must match its id. Only then is it moved to BETA_EXPORT, with the commit it was built from
-# (-dirty, and a warning, for uncommitted changes) in a .txt beside it. Needs the developer key,
-# so CI does not run it: upload only a bundle built here.
-## Build the development build's store bundle under the beta id, for the store beta [DEV_KEY EXPORT_DIR]
-beta:
-ifneq ($(EDITION),dev)
-	@echo "make beta exports the development build, whose switch shows both editions: drop EDITION=$(EDITION)."
-	@exit 1
-else
-	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
-	@python3 tools/check-manifests.py --beta-id "$(BETA_ID)" >/dev/null || { \
-	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
-	$(require_sdk)
-	$(require_key)
-	$(stamp)
-	@SDK_BIN="$(SDK_BIN)" DEV_KEY="$(DEV_KEY)" MANIFEST="$(MANIFEST)" APP="$(APP)" BETA_ID="$(BETA_ID)" \
-	  APP_VERSION="$(APP_VERSION)" JUNGLES="$(JUNGLES)" EXPORT_OPTS="$(EXPORT_OPTS)" STAMP="$(STAMP)" \
-	  tools/export-beta.sh "$(BETA_EXPORT)"
-endif
-
 # The three manifests duplicate the product list, and everything else but the application
 # id and version. Checked rather than generated, as in Matrix Time. Each may declare only the
-# three permissions of DESIGN.md §18, which docs/privacy.md promises (#86); export and beta
-# run it first, so no bundle is signed with another. Pure Python, no SDK.
+# three permissions of DESIGN.md §18, which docs/privacy.md promises (#86); export runs it
+# first, so no bundle is signed with another. Pure Python, no SDK.
 ## Check that the three manifests agree, with only the face's three permissions
 check-manifests:
 	@echo "Checking the manifests against each other..."
-	@python3 tools/check-manifests.py --beta-id "$(BETA_ID)"
+	@python3 tools/check-manifests.py
 
 # Nothing of the development build (#29: the switch, the menu, the collectors, the service,
 # the measurements page) may be in a store build. tools/check-dev-leak.py checks the
 # jungles, and searches every Lite and Premium .prg it finds here, and the .prg inside each
-# export/*.iq, for the development build's strings, which it reads from dev/. A bundle under
-# BETA_ID is the development build's store beta (make beta), and must hold them all instead.
+# export/*.iq, for the development build's strings, which it reads from dev/.
 # Pure Python: it checks what is built and says what is not.
 ## Check that no store build here holds anything of the development build
 check-dev-leak:
 	@echo "Checking the store builds for the development build..."
-	@python3 tools/check-dev-leak.py --beta-id "$(BETA_ID)"
+	@python3 tools/check-dev-leak.py
 
 # The same check with the three builds made first, so that none is missing or stale.
 ## Build Lite, Premium and the development build for DEVICE, then check-dev-leak and check-capture [DEVICE DEV_KEY]
@@ -606,7 +552,7 @@ check-store:
 	@$(SUBMAKE) --no-print-directory build EDITION=lite
 	@$(SUBMAKE) --no-print-directory build EDITION=premium
 	@$(SUBMAKE) --no-print-directory build EDITION=dev
-	@python3 tools/check-dev-leak.py --require --beta-id "$(BETA_ID)"
+	@python3 tools/check-dev-leak.py --require
 	@$(SUBMAKE) --no-print-directory check-capture
 
 # The capture builds of make graphics (graphics.jungle before the edition's jungle) are
@@ -773,7 +719,8 @@ graphics:
 	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py $(if $(PLATFORM),--platform $(PLATFORM),)
 
 # The same frames as make graphics, at full size and on a labelled contact sheet, for
-# review, and as the inputs of tools/hero-prompt.txt. Writes nothing outside PREVIEW_DIR,
+# review, and as the inputs of tools/hero-prompt.txt (the first five) and tools/hero-prompt-lite.txt
+# (the first four). Writes nothing outside PREVIEW_DIR,
 # which is gitignored.
 PREVIEW_DIR := .dev/scratchpad/preview
 ## Capture the gallery's frames at full size, on a contact sheet in .dev/scratchpad/preview [DEVICE PLATFORM GRAPHICS_PYTHON]
