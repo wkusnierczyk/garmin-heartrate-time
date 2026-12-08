@@ -121,7 +121,7 @@ module DevPages {
         F_LATE, F_TEXT, F_PAGE_BYTES, F_FREE
     }
     enum {
-        S_COUNTERS, S_HISTORY, S_MATCH, S_PROBES, S_ALL, S_ASLEEP, S_STARTS, S_NUMBERS, S_MORE, S_SCREEN_TEXT
+        S_COUNTERS, S_HISTORY, S_MATCH, S_PROBES, S_ALL, S_ASLEEP, S_STARTS, S_NUMBERS, S_MORE, S_SCREEN_TEXT, S_ERROR
     }
     // A line's guard, a figure of format GUARD + kind: the line is shown only when the figure is above
     // 0, or its source empty.
@@ -225,8 +225,9 @@ module DevPages {
             case S_STARTS: return s.starts;
             case S_NUMBERS: return screen.numbers;
             case S_MORE: return screen.more;
+            case S_SCREEN_TEXT: return screen.text;
         }
-        return screen.text;
+        return s.error;
     }
 
     function size(from as Array<Number> or Array<String> or String) as Number {

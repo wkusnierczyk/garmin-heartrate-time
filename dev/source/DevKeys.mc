@@ -10,7 +10,7 @@ import Toybox.Lang;
 (:background)
 module DevKeys {
 
-    // Gone (#95): xa, check A's calls; xh, screen 13's summaries; xm, screen 1's last error.
+    // Gone (#95): xa, check A's calls; xh, screen 13's summaries.
     // A watch that ran an earlier build keeps them in storage, unread.
     const MINUTES_ALL = "xu";   // distinct minutes with an onUpdate, per clock hour
     const MINUTES_ASLEEP = "xl";  // the same between onEnterSleep and onExitSleep
@@ -22,6 +22,7 @@ module DevKeys {
     const MATCH = "xe";         // check E: totals and the last pairs
     const STARTS = "xr";        // when the face last started, newest last
     const PROBES = "xp";        // the watchdog step's figures
+    const ERROR = "xm";         // the face's last error text, on screen 11 (screen 1 until #95)
     const FACE_BEAT = "xf";     // when the face last stored, for the service to read
     const SERVICE_BEAT = "xg";  // [run number, time] of the service's last run, for the face
     const SERVICE_ERROR = "xk"; // the service's last error text

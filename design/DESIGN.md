@@ -2476,14 +2476,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
 
   | # | Screen | Shows |
   |--:|---|---|
-  | 1 | *(gone, #95)* | Check A, answered on 2026-12-04: how each call last ended and how often it gave a value. |
+  | 1 | *(gone, #95)* | Check A, answered on 2026-12-04: how each call last ended and how often it gave a value. Its faults and error lines are on screen 11. |
   | 2, 3 | History SH, History AM | The last summary of each call: samples, untimed and invalid ones, oldest and newest age, the median, largest and smallest interval, and time. |
   | 4 | Minutes/hour | Per clock hour of the last 24: minutes with an `onUpdate()`, in all and asleep. |
   | 5 | Display | `onUpdate()` calls per display mode; the sleep, wake, show and hide callbacks. |
   | 6 | Low-power HR | Each low-power read of the current value against the history's sample nearest to it, the two before and the one after; the wake pairs. |
   | 7, 8 | Starts, mem; Saves | Starts and stops; memory; stores made and failed and their time; `onStorageChanged()` and `onBackgroundData()` calls. |
   | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
-  | 11 | Watchdog | The watchdog bracket. |
+  | 11 | Watchdog | The watchdog bracket; the collectors' faults and the last error text (screen 1's until #95). |
   | 12 | Depth, waits | The history's depth read without a walk; the updates the face waited through under the settings, by what decided. |
   | 13 | *(gone, #95)* | The last eight summaries' short lines; the log has each whole. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |

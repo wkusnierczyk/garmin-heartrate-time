@@ -202,6 +202,10 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)"
 # watch's tightest), and with the same .prg.debug.xml beside it, so a crash's pc still maps to a
 # line.
 RELEASE_FLAG :=
+# Where sideload keeps each .prg it sent and its .prg.debug.xml, named by edition, commit and watch:
+# a later build, run or check writes a debug build's map over the one beside the .prg, and a
+# crash's pc only maps with the map of the build that crashed (#95). Ignored, as all of .dev/ is.
+SIDELOADS := .dev/sideloads
 TEST_FLAGS   := $(BUILD_FLAGS) --unit-test
 EXPORT_OPTS  := -e -r -w
 EXPORT_FLAGS := $(EXPORT_OPTS) -y "$(DEV_KEY)" -f "$(JUNGLES)"
@@ -308,6 +312,9 @@ sideload:
 	  echo "Install attempt $$n of $(TRIES) failed; trying again in $${gap}s."; \
 	  sleep $$gap; n=$$((n+1)); gap=$$((gap*2)); \
 	done; \
+	kept=$(SIDELOADS)/$(APP)-$(or $(APP_COMMIT),unknown)-$$watch; mkdir -p $(SIDELOADS) && \
+	  cp $(OUTPUT) $$kept.prg && cp $(OUTPUT).debug.xml $$kept.prg.debug.xml && \
+	  echo "Kept as sent: $$kept.prg, and its map of crash addresses, $$kept.prg.debug.xml"; \
 	test -n "$(DEVICE_LOG)" || exit 0; \
 	n=1; gap=$(BACKOFF); \
 	while :; do \

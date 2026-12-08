@@ -36,7 +36,7 @@ PAGES = 'dev/source/DevPages.mc'
 # DevPages' formats and sources: the same names and order there (checked below).
 F = ['NUM', 'CLOCK', 'STAMP', 'CODE', 'SIGNED', 'MIN_AGO', 'SEC_AGO', 'MEAN', 'OUTCOME', 'FLOOR', 'FLAG',
      'LATE', 'TEXT', 'PAGE_BYTES', 'FREE']
-S = ['COUNTERS', 'HISTORY', 'MATCH', 'PROBES', 'ALL', 'ASLEEP', 'STARTS', 'NUMBERS', 'MORE', 'SCREEN_TEXT']
+S = ['COUNTERS', 'HISTORY', 'MATCH', 'PROBES', 'ALL', 'ASLEEP', 'STARTS', 'NUMBERS', 'MORE', 'SCREEN_TEXT', 'ERROR']
 G = ['G_POSITIVE', 'G_EMPTY']
 # A guard's format: GUARD + its kind (DevPages.GUARD).
 GUARD = 98
@@ -254,6 +254,10 @@ def watchdog():
         ['wd try ', fig('NUM', 'PROBES', p.WATCHDOG_TRYING), ' ok ', fig('NUM', 'PROBES', p.WATCHDOG_PASSED), ' n',
          fig('NUM', 'PROBES', p.WATCHDOG_SAMPLES)],
         ['wd @', fig('STAMP', 'PROBES', p.WATCHDOG_TIME)],
+        # The collectors' own faults and the last error text: screen 1's until it went (#95).
+        ['faults ', c('FAULTS'), ' @', c('FAULT_TIME', 'CLOCK')],
+        [fig('TEXT', 'ERROR', 0)],
+        [guard('G_EMPTY', fig('TEXT', 'ERROR', 0)), 'no error'],
     ]
 
 

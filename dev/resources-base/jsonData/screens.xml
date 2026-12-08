@@ -113,8 +113,11 @@
     <!-- 11 Watchdog
          wd try {NUM PROBES[0]} ok {NUM PROBES[1]} n{NUM PROBES[2]}
          wd @{STAMP PROBES[3]}
+         faults {NUM COUNTERS[57]} @{CLOCK COUNTERS[58]}
+         {TEXT ERROR[0]}
+         [G_EMPTY {TEXT ERROR[0]}] no error
     -->
-    <jsonData id="DevScreen10">["11/15 Watchdog","wd try |3000| ok |3001| n|3002|","wd @|203003|"]</jsonData>
+    <jsonData id="DevScreen10">["11/15 Watchdog","wd try |3000| ok |3001| n|3002|","wd @|203003|","faults |57| @|100058|","|1210000|","|9910000|no error"]</jsonData>
 
     <!-- 12 Depth, waits
          dep {CODE COUNTERS[52]} @{CLOCK COUNTERS[56]}

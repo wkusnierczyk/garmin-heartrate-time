@@ -200,7 +200,13 @@ class DevStatsTest {
         expect(DevPages.DEPTH, s, ["12/15 Depth, waits", "dep not run @--:--", "old - new -", "m +0", "wait h0 v0",
             "wait stale 0"]
             as Array<String>);
-        expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never"] as Array<String>);
+        expect(DevPages.PROBES, s, ["11/15 Watchdog", "wd try 0 ok 0 n0", "wd @never", "faults 0 @--:--", "no error"]
+            as Array<String>);
+        // The faults and the last error, on screen 1 until #95: the error in its first 20 characters.
+        s.error = "set xc: Out Of Memory Error";
+        Test.assertEqualMessage(lines(DevPages.PROBES, s)[4], "set xc: Out Of Memor", "an error in its first 20 characters");
+        Test.assertEqualMessage(lines(DevPages.PROBES, s).size(), 5, "and no 'no error'");
+        s.error = "";
 
         // Two runs of the service: their two lines of the last five, and the last one's screen.
         var screen = new DevScreen(DevPages.RUNS, s);
@@ -452,6 +458,9 @@ class DevStatsTest {
 
         s.onEnterSleep();
         Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 2, "the next save tries the same write again");
+        back = new DevStats();
+        back.load();
+        Test.assertMessage(back.error.find("set xo") != null, "and stores the text of the failure: " + back.error);
 
         s.refused = [] as Array<String>;
         s.onEnterSleep();

@@ -108,8 +108,10 @@ class DevStats {
     const STEPS_SUMMARY = 7;
 
     // What has changed since the last save, beyond the counters and the minutes.
-    // 1 and 4 were check A's calls and the summaries' lines (#95).
-    enum { DIRTY_HISTORY = 2, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32, DIRTY_READS = 64, DIRTY_ALL = 127 }
+    // 1 was check A's calls with the error text, now the error text alone; 4 was the summaries'
+    // lines (#95), and is free.
+    enum { DIRTY_ERROR = 1, DIRTY_HISTORY = 2, DIRTY_MATCH = 8, DIRTY_STARTS = 16, DIRTY_PROBES = 32, DIRTY_READS = 64,
+        DIRTY_ALL = 123 }
 
     // DevStats.match: LowReads' totals, its last pairs, then the comparison against a
     // wake (pairs, the sum of their absolute differences, and the last pair: the low-power
@@ -122,7 +124,8 @@ class DevStats {
     var match as Array<Number>;
     var starts as Array<Number>;
     var probes as Array<Number>;
-    // The last failure noted, for the fault's line in the log; not stored, not on a screen (#95).
+    // The last failure noted, shown on screen 11 with the faults (since #95; screen 1 until then)
+    // and stored under DevKeys.ERROR.
     var error as String = "";
 
     private var _reads as LowReads;
@@ -377,7 +380,7 @@ class DevStats {
         var keys = [
             DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP,
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
-            DevKeys.STARTS, DevKeys.PROBES, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
+            DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
             DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
@@ -465,9 +468,10 @@ class DevStats {
 
     // Public for the tests, which cannot wait a minute.
     function everyMinute(now as Number, low as Boolean) as Void {
-        var rate = DevCalls.current();
+        // The current value is read for check E alone, so only in low power (#95: check A, which
+        // counted every minute's read, is gone).
         if (low) {
-            lowRead(now, rate);
+            lowRead(now, DevCalls.current());
         }
         memory(now);
         serviceBeat(now);
@@ -774,7 +778,7 @@ class DevStats {
         counters[LAST_HOUR] = minutes.lastHour;
         counters[LAST_MINUTE] = minutes.lastMinute;
         counters[LAST_ASLEEP_MINUTE] = minutes.lastAsleepMinute;
-        // The flags are cleared before the writes, not after: note() sets one when a
+        // The flags are cleared before the writes, not after: note() sets DIRTY_ERROR when a
         // write fails, for the error text, and that one must outlive this save. What a
         // failed or skipped write leaves unstored gets its flag back below, so the next
         // save tries it again.
@@ -785,6 +789,9 @@ class DevStats {
         write(0, DevKeys.MINUTES_ALL, minutes.all);
         write(0, DevKeys.MINUTES_ASLEEP, minutes.asleep);
         write(0, DevKeys.FACE_BEAT, now);
+        if ((dirty & DIRTY_ERROR) != 0) {
+            write(DIRTY_ERROR, DevKeys.ERROR, error);
+        }
         if ((dirty & DIRTY_HISTORY) != 0) {
             write(DIRTY_HISTORY, DevKeys.HISTORY, history);
         }
@@ -874,6 +881,7 @@ class DevStats {
         if (starts.size() > STARTS_KEPT) {
             starts = [] as Array<Number>;
         }
+        error = loadString(DevKeys.ERROR);
         // The watchdog bracket is written by the step itself, which a trip ends: what is
         // in storage is the truth, not what the probes array last held.
         _reads = new LowReads();
@@ -932,6 +940,7 @@ class DevStats {
     private function note(what as String, e as Lang.Exception) as Void {
         var message = e.getErrorMessage();
         error = what + ": " + ((message != null) ? message : "?");
+        _dirty |= DIRTY_ERROR;
     }
 
     private function fault(e as Lang.Exception) as Void {
