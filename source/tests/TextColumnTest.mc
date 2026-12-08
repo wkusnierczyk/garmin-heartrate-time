@@ -86,6 +86,86 @@ class TextColumnTest {
         return true;
     }
 
+    // Spaces at either end, runs of them, and words longer than the span the search copies at a
+    // time (#95): the words as they stand, one space between them, nothing lost or doubled.
+    (:test)
+    static function spacesAnywhereAndLongWordsKeepEveryWord(logger as Test.Logger) as Boolean {
+        assertLines(TextColumn.wrap(" one two ", 200, tens()), ["one two"], "spaces at the ends");
+        assertLines(TextColumn.wrap("   ", 200, tens()), [], "spaces alone");
+        assertLines(TextColumn.wrap("a   b", 200, tens()), ["a b"], "a run of spaces");
+        var long = "abcdefghijklmnopqrstuvwxyz0123456789";
+        assertLines(TextColumn.wrap(long + " " + long, 1000, tens()), [long + " " + long], "words past the span, one line");
+        assertLines(TextColumn.wrap(long + " " + long, 400, tens()), [long, long], "words past the span, a line each");
+        assertLines(TextColumn.wrap("x" + long, 400, tens()), ["x" + long], "a word past the span alone");
+        return true;
+    }
+
+    // The first space at or after a place, found in pieces of SPAN characters: across a piece's
+    // end, at the very end, and none.
+    (:test)
+    static function theNextSpaceIsFoundAcrossTheSpans(logger as Test.Logger) as Boolean {
+        var span = TextColumn.SPAN;
+        var text = "";
+        for (var i = 0; i < span; i++) {
+            text += "a";
+        }
+        text += " b ";
+        var n = text.length();
+        Test.assertEqual(TextColumn.spaceAfter(text, 0, n), span);
+        Test.assertEqual(TextColumn.spaceAfter(text, span, n), span);
+        Test.assertEqual(TextColumn.spaceAfter(text, span + 1, n), span + 2);
+        Test.assertEqual(TextColumn.spaceAfter(text, n, n), n);
+        Test.assertEqual(TextColumn.spaceAfter("abc", 0, 3), 3);
+        Test.assertEqual(TextColumn.spaceAfter("", 0, 0), 0);
+        return true;
+    }
+
+    // A long paragraph wraps as a copy of the rest at each word wrapped it before #95 (the old
+    // way, kept here as the reference): the same lines, in the same order.
+    (:test)
+    static function aLongParagraphWrapsAsBefore(logger as Test.Logger) as Boolean {
+        var text = "THE FONT SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, "
+            + "INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE "
+            + "AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. Write to omnibus.type@gmail.com "
+            + "or see openfontlicense.org for more.";
+        var widths = [40, 90, 120, 165, 177, 262] as Array<Number>;
+        for (var i = 0; i < widths.size(); i++) {
+            assertLines(TextColumn.wrap(text, widths[i], tens()), wrapByCopies(text, widths[i], tens()), widths[i] + " px");
+        }
+        return true;
+    }
+
+    // The wrap as it was before #95, which copied the rest of the text at every word.
+    static function wrapByCopies(text as String, width as Number, measure as Method(text as String) as Number)
+            as Array<String> {
+        var lines = [] as Array<String>;
+        var line = "";
+        var rest = text;
+        while (rest.length() > 0) {
+            var at = rest.find(" ");
+            var word = (at == null) ? rest : rest.substring(0, at) as String;
+            rest = (at == null) ? "" : rest.substring(at + 1, rest.length()) as String;
+            if (word.length() == 0) {
+                continue;
+            }
+            var glue = true;
+            while (measure.invoke(word) > width) {
+                var cut = TextColumn.cutOf(word, width, measure);
+                if (cut < 0) {
+                    break;
+                }
+                line = TextColumn.place(lines, line, word.substring(0, cut) as String, glue, width, measure);
+                word = word.substring(cut, word.length()) as String;
+                glue = false;
+            }
+            line = TextColumn.place(lines, line, word, glue, width, measure);
+        }
+        if (line.length() > 0) {
+            lines.add(line);
+        }
+        return lines;
+    }
+
     // Text taller than the window scrolls by as much as it overflows, no more and no less; text
     // that fits does not scroll.
     (:test)

@@ -154,6 +154,53 @@ class PlotWorkTest {
         return true;
     }
 
+    // A week of minutes all at the highest valid rate, 254, and a day at 72 (#95): counts kept in
+    // two bytes, well past what one holds, and every bucket's mean, come out whole, as the store has
+    // them, after the rebuild and after a slide that takes minutes off again.
+    (:test)
+    static function aFullWeekAtTheHighestRateCountsWhole(logger as Test.Logger) as Boolean {
+        var rates = [254, 72] as Array<Number>;
+        var periods = [Period.WEEK, Period.LAST_24H] as Array<Number>;
+        for (var i = 0; i < 2; i++) {
+            var plan = new Retention.Plan(true);
+            var store = new FakeStore();
+            var window = Period.window(periods[i], NOW, 0, 0);
+            var keep = plan.keepFrom(NOW, null);
+            var from = (keep > window.start) ? keep : window.start;
+            for (var p = from / Page.MINUTES; p <= NOW / Page.MINUTES; p++) {
+                var b = Page.make(p, 0);
+                var start = Page.first(p);
+                var last = (start + Page.MINUTES <= NOW + 1) ? Page.MINUTES : NOW + 1 - start;
+                for (var m = 0; m < last; m++) {
+                    b[Page.HEAD + m] = rates[i];
+                }
+                Page.setUpto(b, last);
+                store.put(Recorder.slotKey(plan.slot(p)), b);
+            }
+            var scan = new Rebuild(window, NOW + 1, 0, keep);
+            var reader = new StoreReader(store, plan);
+            while (!scan.done()) {
+                scan.step(reader, 300);
+            }
+            var minutes = scan.end - scan.from;
+            Test.assertMessage(minutes > 255, "more minutes than a byte counts: " + minutes);
+            Test.assertEqualMessage(scan.count(rates[i]), minutes, "every minute counted at " + rates[i]);
+            var work = scan.result();
+            var d = work.snapshot(false);
+            Test.assertEqualMessage(d.minutes, minutes, "the minutes");
+            Test.assertEqualMessage(d.sum, minutes * rates[i], "the sum");
+            Test.assertEqualMessage(d.means[window.n - 2], rates[i], "a full bucket's mean");
+            if (!agrees(work, store, plan, "period " + periods[i])) {
+                return false;
+            }
+            work.slide(Period.window(periods[i], NOW + 60, 0, 0), reader);
+            if (!agrees(work, store, plan, "period " + periods[i] + ", an hour on")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // A bucket's mean is over the minutes it has (§13, a thin bucket), a gap is an empty bucket, and
     // the keep floor bounds what is counted.
     (:test)

@@ -33,8 +33,8 @@ class PlotDataTest {
         Test.assertEqual(d.lowest, 60);
         Test.assertEqual(d.highest, 71);
         Test.assertEqualMessage(d.average(), 66, "262 / 4 = 65.5, rounded up");
-        Test.assertEqual(d.counts[70], 1);
-        Test.assertEqual(d.counts[61], 1);
+        Test.assertEqual(d.count(70), 1);
+        Test.assertEqual(d.count(61), 1);
         Test.assertMessage(!d.isEmpty(), "four minutes");
         return true;
     }
@@ -54,9 +54,9 @@ class PlotDataTest {
         var d = b.finish();
         Test.assertEqual(d.minutes, 2);
         Test.assertEqualMessage(d.means[95], 81, "80 and 82");
-        Test.assertEqual(d.counts[99], 0);
-        Test.assertEqual(d.counts[90], 0);
-        Test.assertEqual(d.counts[70], 0);
+        Test.assertEqual(d.count(99), 0);
+        Test.assertEqual(d.count(90), 0);
+        Test.assertEqual(d.count(70), 0);
         return true;
     }
 

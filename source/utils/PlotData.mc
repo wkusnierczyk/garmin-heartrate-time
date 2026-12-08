@@ -12,11 +12,16 @@ import Toybox.Lang;
 // from any minutes.
 class PlotData {
 
+    // The bytes of the counts: two for each heart rate, 0 to 255.
+    static const COUNTS = 512;
+
     var window as Period.Window;
     // One byte a bucket: the bucket's mean, rounded, or 0 when it has no minute (§7.2).
     var means as ByteArray;
-    // Minutes per heart rate: counts[v] is how many minutes of the window read v.
-    var counts as Array<Number>;
+    // Minutes per heart rate, two bytes each, low byte first: count(v) is how many minutes of the
+    // window read v (a week is 10,080 minutes, well inside two bytes). Bytes rather than an Array
+    // of 256 Numbers (#95): 512 bytes against about 1.3 KB, in every copy of the plot data.
+    var counts as ByteArray;
     // Worked out from counts by finish(): the valid minutes, their sum, the lowest and the
     // highest heart rate (0 while there is none).
     var minutes as Number = 0;
@@ -29,9 +34,40 @@ class PlotData {
     function initialize(window as Period.Window) {
         self.window = window;
         means = new [window.n]b;
-        counts = new [256] as Array<Number>;
-        for (var v = 0; v < 256; v++) {
-            counts[v] = 0;
+        counts = new [COUNTS]b;
+    }
+
+    // How many minutes read v, 0 to 255.
+    function count(v as Number) as Number {
+        return countOf(counts, v);
+    }
+
+    // The count of v in counts as PlotData keeps them.
+    static function countOf(counts as ByteArray, v as Number) as Number {
+        return counts[2 * v] + (counts[2 * v + 1] << 8);
+    }
+
+    // One minute more of v.
+    static function up(counts as ByteArray, v as Number) as Void {
+        var i = 2 * v;
+        var c = counts[i] + 1;
+        if (c > 255) {
+            counts[i] = 0;
+            counts[i + 1] = counts[i + 1] + 1;
+        } else {
+            counts[i] = c;
+        }
+    }
+
+    // One minute less of v, which has one.
+    static function down(counts as ByteArray, v as Number) as Void {
+        var i = 2 * v;
+        var c = counts[i];
+        if (c == 0) {
+            counts[i] = 255;
+            counts[i + 1] = counts[i + 1] - 1;
+        } else {
+            counts[i] = c - 1;
         }
     }
 
@@ -52,7 +88,7 @@ class PlotData {
         lowest = 0;
         highest = 0;
         for (var v = 1; v < 256; v++) {
-            var c = counts[v];
+            var c = countOf(counts, v);
             if (c > 0) {
                 if (lowest == 0) {
                     lowest = v;
@@ -82,7 +118,7 @@ class PlotData {
         }
         var counted = other.counts;
         for (var v = lowest; v <= highest; v++) {
-            if (counts[v] != counted[v]) {
+            if (countOf(counts, v) != countOf(counted, v)) {
                 return false;
             }
         }
@@ -141,7 +177,7 @@ class PlotBuilder {
         _last = minute;
         _sums[k] += value;
         _ns[k] += 1;
-        _data.counts[value] += 1;
+        PlotData.up(_data.counts, value);
     }
 
     // Minutes held as bytes, one a minute, values[i] the minute first + i, 0 for none: those
@@ -174,7 +210,7 @@ class PlotBuilder {
             if (v > 0 && v < 255) {
                 _sums[k] += v;
                 _ns[k] += 1;
-                counts[v] += 1;
+                PlotData.up(counts, v);
             }
         }
         return to - from + 1;

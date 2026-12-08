@@ -11,13 +11,10 @@ class DistributionTest {
     static const NOW = 29936802;   // Wed 2 Dec 2026, 10:42 UTC
 
     // Counts of minutes per heart rate with the given values, one minute each.
-    static function counts(values as Array<Number>) as Array<Number> {
-        var c = new [256] as Array<Number>;
-        for (var v = 0; v < 256; v++) {
-            c[v] = 0;
-        }
+    static function counts(values as Array<Number>) as ByteArray {
+        var c = new [PlotData.COUNTS]b;
         for (var i = 0; i < values.size(); i++) {
-            c[values[i]] += 1;
+            PlotData.up(c, values[i]);
         }
         return c;
     }

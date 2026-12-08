@@ -17,6 +17,8 @@ module TextColumn {
 
     const WINDOW = 0.15;
     const MARGIN = 0.04;
+    // The characters spaceAfter copies at a time to look for a space.
+    const SPAN = 16;
 
     // The window's top and bottom on a screen this high.
     function window(height as Number) as [Number, Number] {
@@ -40,17 +42,23 @@ module TextColumn {
     // words parted by single spaces. A word wider than the column on its own (the e-mail address)
     // is broken where cutOf says, its pieces joined with no space; one that cannot be broken keeps
     // a line of its own, too wide.
+    //
+    // It walks the text by index and copies out only the word at hand (#95): no copy of the rest
+    // of the text is made at each word, which on the watch, under the settings, the licence's
+    // longest block (591 characters) could not afford beside the text itself.
     function wrap(text as String, width as Number, measure as Method(text as String) as Number) as Array<String> {
         var lines = [] as Array<String>;
         var line = "";
-        var rest = text;
-        while (rest.length() > 0) {
-            var at = rest.find(" ");
-            var word = (at == null) ? rest : rest.substring(0, at) as String;
-            rest = (at == null) ? "" : rest.substring(at + 1, rest.length()) as String;
-            if (word.length() == 0) {
+        var n = text.length();
+        var from = 0;
+        while (from < n) {
+            var to = spaceAfter(text, from, n);
+            if (to == from) {
+                from += 1;
                 continue;
             }
+            var word = text.substring(from, to) as String;
+            from = to + 1;
             var glue = true;
             while (measure.invoke(word) > width) {
                 var cut = cutOf(word, width, measure);
@@ -67,6 +75,21 @@ module TextColumn {
             lines.add(line);
         }
         return lines;
+    }
+
+    // Where the first space at or after from stands in text, n long; n if there is none. It looks
+    // through the text SPAN characters at a time, so that what it copies to search is no longer
+    // than that, whatever the text's length.
+    function spaceAfter(text as String, from as Number, n as Number) as Number {
+        while (from < n) {
+            var to = (from + SPAN < n) ? from + SPAN : n;
+            var at = (text.substring(from, to) as String).find(" ");
+            if (at != null) {
+                return from + at;
+            }
+            from = to;
+        }
+        return n;
     }
 
     // The line with piece after it, after a space if glue, while that fits; otherwise the line is

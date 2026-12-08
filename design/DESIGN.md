@@ -1400,7 +1400,11 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   | Lowest over every turn of the licence page | 5,024 | 5,328 |
 
   The lowest moment is the licence page's first draw, while `TextColumn.wrap` breaks up its longest
-  paragraph (591 characters): the string, the rest of it as it is cut, and the lines. Not reading a
+  paragraph (591 characters): the string, the rest of it as it is cut, and the lines. **Since #95**
+  the wrap walks the text by index and copies out only the word at hand, looking for the next space
+  16 characters at a time (`TextColumn.SPAN`), so no copy of the rest is made at each word: on the
+  watch (the development build, 2026-12-06) the page ran with 1,696 to 3,056 bytes free and crashed
+  in the wrap (#95), the text being wrapped `null` there. Not reading a
   long block's characters to tell its kind (`Licence.HEADING_MAX`), and letting a block's text and
   lines go before the next is loaded, did not move it (6,064 below steady before and after: it is
   inside the wrap). The floors (`RecorderSource.REBUILD_FREE`, `RecorderIO.MIN_FREE`, 8,192) do not
@@ -1429,6 +1433,16 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   Lite and Premium store builds carry about 27 KB less code (`--build-stats`: 61,001 against
   87,943), so the same moments leave them about 27 KB more and the floors are not in reach; their
   figures were not measured here.
+
+  *#95: a lighter rebuild and wrap, in every edition.* The plot data's counts are bytes (§16.7), the
+  rebuild keeps one bucket's sum (§16.7, *Memory*), and the wrap copies no rest. The code is 295
+  bytes more in every edition (`--build-stats`, release, `epix2pro47mm`: Lite and Premium 61,523 to
+  61,818 bytes; the development build 88,465 to 88,760); what it frees is in the data the face holds:
+  by the arithmetic, about 0.7 KB at every moment (one plot data), about 2.2 KB more during a
+  rebuild, more while the plot data is copied before a slide, and the rest of a 591-character text
+  at each word wrapped. **Not yet measured in the simulator** (it ran no face when this was written,
+  2026-12-08): the moments above, for the development build as Premium, before and after, are #95's
+  to measure before the build is sideloaded.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
   no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
@@ -1855,7 +1869,7 @@ The face holds, for the selected period only, the **plot data**:
 |---|---|---|
 | Header | the erasure count it is good for | bytes 0 to 15: the layout version, the period, the window's start (4 bytes), `upto` (4 bytes): the cursor the data reflects, a count of buckets, and the erasure count `"t"` it is good for (4 bytes) |
 | The mean of each bucket, 0 for empty | a `ByteArray` of n | n bytes |
-| A count of minutes per heart rate, 0 to 255, over the window | an `Array` of 256 `Number`s | 512 bytes, two a count |
+| A count of minutes per heart rate, 0 to 255, over the window | a `ByteArray` of 512, two bytes a count, low byte first (an `Array` of 256 `Number`s, about 1.3 KB, until #95) | 512 bytes, two a count |
 
 Everything drawn follows from it: the timeline from the means; the lowest and the highest as the
 first and last heart rate with a count, the average as the weighted mean, the scale of §7.3; the
@@ -1963,7 +1977,13 @@ place (§16.4). *Clear history* does not need one: the plot data is simply empty
 
 **Memory (#78).** A rebuild holds its sums and counts between its updates besides the plot data:
 measured in the simulator for the development build, the least free memory between updates fell by
-about 3 to 4 KB below the steady state for *Day* and *Week*. So a rebuild **starts only with at least
+about 3 to 4 KB below the steady state for *Day* and *Week*. **Since #95** it holds much less: it
+builds into the plot data it will hand over (the means and the counts in bytes, above), and keeps
+only the sum and the minutes of the bucket it is in, since it goes over the minutes in order and a
+bucket's minutes come together: a bucket's mean is written once its last minute is behind. For the
+week that is about 0.7 KB where an `Array` of sums, one of minutes and one of 256 counts took about
+3 KB; and the plot data the plot keeps while it runs is about 0.7 KB rather than 1.4. The figures
+are the same, to the minute and the byte (`PlotWorkTest`). So a rebuild **starts only with at least
 8,192 bytes free** (`RecorderSource.REBUILD_FREE`, the store's floor for a write), once the source's
 own plot data is let go (the plot keeps what it drew until the new data is there); short of it, it waits, an update at a time, the plot empty meanwhile, and the face
 never stops and starts again over a saved period it cannot yet afford. A rebuild under way is let go
