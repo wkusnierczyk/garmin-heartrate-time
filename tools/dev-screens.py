@@ -12,9 +12,9 @@ is left (DevScreen), and a small interpreter, DevPages.lines.
 
 Each screen is its title, numbered as the page shows it (screen 1 is gone since #95; 13, gone then
 too, is the history's shape since #107; every screen keeps its number), and its lines, all Strings,
-the fewest bytes the page holds while it is shown. A line is text with its figures between bars, `upd |12| a |13|`: a figure is fmt * 100000 + src
-* 1000 + index, written in a format (F below) from a source (S below): the collectors' arrays, what the
-screen read for itself, or a text. An index from 500 on counts from the end (999 the last). A line
+the fewest bytes the page holds while it is shown. A line is text with its figures between bars,
+`upd |12| a |13|`: a figure is fmt * 100000 + src * 1000 + index, written in a format (F below)
+from a source (S below): the collectors' arrays, what the screen read for itself, or a text. An index from 500 on counts from the end (999 the last). A line
 whose figure is missing (an index past the end) is left out, which is how screens 7 and 10 show as
 many lines as there are starts and runs. A format of two figures (the ages, the mean)
 takes the next figure as its second (`|a||b|`). A line may open with a guard, a figure of format
@@ -294,8 +294,8 @@ def shape():
         [guard('G_EMPTY', fig('TEXT', 'WORDS', 0)), 'no shape yet'],
         w(0), w(1), w(2), w(3),
         fill(1), fill(2), fill(3),
-        [guard('G_POSITIVE', q('TIME')), 'B ', q('TIME', 'CLOCK'), ' f', q('FILLED'), ' c', q('CURSOR'), ' t',
-         q('ERASURE_COUNT')],
+        [guard('G_POSITIVE', q('TIME')), 'B ', q('TIME', 'CLOCK'), ' f', q('FILLED'), ' c', q('CURSOR', 'LATE'), ' t',
+         q('ERASURE_COUNT', 'FLAG')],
     ]
 
 

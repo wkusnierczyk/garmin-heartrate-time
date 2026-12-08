@@ -55,7 +55,7 @@ still to run).
 
    | Step | What it does |
    |:--|:--|
-   | Summary now | Takes the history summaries of screens 2 and 3 and the depth of screen 12 now, rather than at the next half hour. |
+   | Summary now | Takes the history summaries of screens 2 and 3, the depth of screen 12 and the history's shape of screen 13 now, rather than at the next half hour. |
    | Watchdog step | Walks 360 samples of the history 1, 2, 4, 8... times in one call, doubling at each run, until the watch stops the face (`IQ!`). **It is meant to crash**: run it last. |
    | Reset everything | Clears every figure, the service's included, notes the time, and takes a summary at once. The count of starts begins again at 1, this run; the service's registration stays. |
 
@@ -91,7 +91,7 @@ page goes from 2/15 to 15/15 with no 1, and the steps below name them as before.
 | 10 | Service runs | How the registration went (`reg 0` not tried yet in this run, `1` registered, `2` it already was, `3` not on this watch, `5` failed) and when; runs the face has seen (`n`), how long after the last run it saw it and the longest; the last five runs: time, lateness, samples by each call. |
 | 11 | Watchdog | The watchdog step's count being tried and the last that passed, with the samples of one walk, and when. Then the collectors' own faults (`faults`) and when the last was, and the last error text, or `no error` (on screen 1 until #95). |
 | 12 | Depth, waits | The history's depth without a walk: an iterator over everything, asked only for its oldest and newest sample (`dep`, how the call ended; their ages; the memory the iterator took). This is the figure for a history deeper than 360 samples. Then the updates the face waited through under the settings (#78), by what decided: `wait h` it was hidden (`onHide()`), `v` a settings view was named on top with no `onHide()`; `wait stale`, such a view named for over two minutes and taken as stale (the face drew). Those updates count on screens 4 and 5 too, but walk no history. |
-| 13 | Shape, fills | What the heart-rate history held at the face's last start, or its last return after ten minutes or more away (an activity), #107: when (`12:50`), the newest entry's age in seconds with `+` for a value and `-` for none (`n30s-`: the minute in progress has no value yet), then the newest three lines of its runs of minutes, oldest first (*Reading the history's shape*, below). Then the face's last three recorder runs that **filled** minutes behind its cursor, newest first: `F` the time, `f` the minutes filled, and the oldest and newest of them in minutes ago (`---m` when the face took the minutes into its plot before they were noted). Last, the service's last recorder run: `B` the time, `f` the minutes it filled, `c` its cursor afterwards (minutes from the run's minute: `-1` is the next minute, so it kept up) and `t`, the erasure count. Until #95, the summaries' short lines. |
+| 13 | Shape, fills | What the heart-rate history held at the face's last start, its last return after ten minutes or more away (an activity) or the last *Summary now*, #107: when (`12:50`), the newest entry's age in seconds with `+` for a value and `-` for none (`n30s-`: the minute in progress has no value yet), then the newest three lines of its runs of minutes, oldest first (*Reading the history's shape*, below). Then the face's last three recorder runs that **filled** minutes behind its cursor, newest first: `F` the time, `f` the minutes filled, and the oldest and newest of them in minutes ago (`---m` when the face took the minutes into its plot before they were noted). Last, the service's last recorder run: `B` the time, `f` the minutes it filled, `c` its cursor afterwards (minutes from the run's minute: `-1` is the next minute, so it kept up) and `t`, the erasure count; `c-` and `t-` when it gave way to the face (most daytime runs) or a write stopped it first. Until #95, the summaries' short lines. |
 | 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`), the erasure count (`t`) and the minutes the last run filled behind its cursor (`f`, #107); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
 | 15 | Store | What the store holds, read when the screen is shown: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
 
@@ -141,14 +141,24 @@ The store editions keep no log, and `make sideload EDITION=lite` or `premium` cr
 It holds about 5 KB before it rotates into `.BAK`, which keeps the 5 KB before: about 10 KB in all,
 so pull and read both. Connecting the cable stops the face, so photograph the page first.
 
-**What the log holds** (#107). An hour awake, always-on included, writes about 1 KB: twelve lines of
-the face's recorder, one every five minutes (`HRT F`, about 33 bytes; a rescan's, once an hour, about
-45), the half-hourly summaries (`HRT S`, `HRT A`, `HRT depth`: about 290 bytes a round, the most of
-it), and every two hours the service's two lines (`HRT B`, `HRT service #...`). Starts,
-stops and returns add a few lines each, the history's shape (`HRT H`) up to about 130 bytes. Sleep
-mode adds only the service's lines. So a day writes about 370 lines, about 22 KB, and the log keeps
-the last 9 hours or so awake, about 170 lines: **read it back within a few hours of what is to be
-measured**, not only at the end of the day.
+**What the log holds** (#107). The sizes are those of the lines in the device log of 2026-12-07
+and of the simulator's (the line formats of this build). An hour awake, always-on included, with the
+plot's period at *Last 24 h* (or *Day* or *Week*), writes about 1.3 KB:
+
+- the face's recorder, a line every five minutes (`HRT F`, about 39 bytes; a rescan's, once an hour,
+  about 50): about 0.5 KB;
+- the half-hourly summaries, `HRT S` and `HRT A` (about 120 bytes each), `HRT depth` (40) and, when
+  low-power reads were paired, `HRT E` (about 90): up to about 0.7 KB, the most of it;
+- every two hours the service's two lines (`HRT B`, `HRT service #...`, about 120 bytes together) and
+  the face's `HRT saw service` (30).
+
+Starts, stops and returns add a line or two each (`HRT start`, `HRT stop`, about 60 bytes), the
+history's shape (`HRT H`) up to about 130 bytes, a rebuild about 100 (`HRT rec rebuild`). Sleep mode
+adds only the service's lines. So a day of 16 hours awake writes about 370 lines, about 21 KB, and
+the log keeps about the last 8 hours awake, some 160 lines. With the period at *Hour* the recorder
+runs every minute, five times the `HRT F` lines, and the log keeps only about the last 4 hours: **keep
+*Last 24 h* for the day**, and **read the log back within a few hours of what is to be measured**,
+not only at the end of the day.
 
 ## The day
 
@@ -229,29 +239,40 @@ updates while its data is worked out again (five in Lite, up to 34 with Premium'
 
 What the watch does to its heart-rate history around a recorded activity (#107, after #104): on
 2026-12-07 the gauge first drew a treadmill run, and after a third activity was saved the stretch was
-blank. Not known: when the system fills an activity's minutes into its history,
-against its save; and whether the entry of the minute in progress, stored without a value, gets one
-later. These steps go with step 6 of *The day*: one recorded activity of 20 minutes or more serves
-both, on the day that also runs #76's other steps (4, 5, 8, 9 of *The day*) and #79's.
+blank. Not known: when the system fills an activity's minutes into its history, against its save;
+and whether the entry of the minute in progress, stored without a value, gets one later. These steps
+go with step 6 of *The day*: one recorded activity of 20 minutes or more serves both.
+
+**The order of the day** (with #76's steps of *The day*, and #79's, which its build adds): steps 1 to
+4 of *The day* first; then this block, steps 1 to 8 below, with step 6 of *The day* as its activity;
+then step 5 of *The day* (another face for 30 minutes), not before: a return to the face after ten
+minutes away rescans, and one within the 65 minutes of step 6 below would hide the hourly rescan.
+Steps 8 (the restart) and 9 (the watchdog, which ends the face) of *The day* come last, after this
+block and its log read back. Keep the plot's period at *Last 24 h* all day (*The device log*).
 
 **Set up at the sideload**: the empty `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT` (`make sideload` makes
 it; check that it says so). Nothing else: the screens keep their figures across restarts.
 
-1. **Before.** Within ten minutes before the activity: photograph the face (the plot) and screens 13,
-   14 and 15. Note the time.
+Screen 13's shape is taken at a start of the face, at a return after ten minutes or more away, and by
+**Summary now** (the page's select, *Run a step*). Where a step says *a fresh shape*: run *Summary
+now*, wait about five seconds on the page, then photograph screen 13 (its first line's time is the
+shape's).
+
+1. **Before.** Within ten minutes before the activity: photograph the face (the plot); open the page,
+   a fresh shape; photograph screens 13, 14 and 15. Note the time.
 2. **The activity.** Record it, 20 minutes or more (a walk, or the treadmill as on 2026-12-07), save
    it, and **note the minute of the save**.
 3. **Back on the face, at once**: photograph the face. Is the activity drawn?
 4. **Two minutes later**: open the page; photograph screens 13, 14 and 15 (and step 6's screens 2, 3,
-   7 and 10). Screen 13 should show a shape taken at the return (its time), and an `F` line if the
+   7 and 10). Screen 13 should show the shape taken at the return (its time), and an `F` line if the
    return's rescan filled minutes.
 5. **Ten minutes after the return**: photograph the face.
-6. **65 minutes after the return** (after the face's hourly rescan): photograph the face and screens 13
-   and 14.
+6. **65 minutes after the return** (after the face's hourly rescan): photograph the face; open the
+   page, a fresh shape; photograph screens 13 and 14.
 7. **Optional, and telling**: a second and a third activity, the same way, as on 2026-12-07, an hour
    or more apart: the bars went after the third save.
 8. **Read the log back the same day, within a few hours of the last activity** (*The device log*: it
-   keeps about the last nine hours): connect the cable (it stops the face), copy
+   keeps about the last eight hours): connect the cable (it stops the face), copy
    `GARMIN/Apps/LOGS/HeartrateTimeDev.TXT` and `HeartrateTimeDev.BAK` (and
    `GARMIN/Apps/LOGS/CIQ_LOG.YML` if there is one), disconnect. Send them with the photographs; each
    photograph's time matters.
@@ -259,20 +280,25 @@ it; check that it says so). Nothing else: the screens keep their figures across 
 **What the log will show.** One line per run of the recorder, the face's (`F`) or the background
 service's (`B`):
 
-    HRT F 12:50 r a6 w6 p5 f0 c-1 t3
-    HRT F 13:47 r* a360 w360 p40 f38@37-0 c-1 t4
+    HRT F 12:50 r a6 w6 p5 f0 c-1 t3 78ms
+    HRT F 13:47 r* a360 w360 p40 f38@37-0 c-1 t4 412ms
     HRT B 14:00 r* a360 w360 p3 f2@44-43 c-1 t4 wr2 310ms
+    HRT B 16:00 g a0 w0 p0 f0 c- t- wr0 12ms
 
 the local time; how it ended (`r` ran, `o` *Record history* off, `n` the history call not to be had,
-`s` a write not made; a face's run that only gave way to the service is not logged) and `*` for a
-rescan, which reads the whole six hours again (at every start, at a return after ten minutes or more,
-hourly, and in every service run); the samples asked for (`a`) and walked (`w`); the minutes placed
-(`p`); of them, the minutes **filled** behind the cursor (`f`), with the oldest and newest of them in
-minutes ago when known (`@37-0`); the cursor after the run, in minutes from now (`c-1`: the next
-minute, so it kept up); and `t`, the erasure count, which a fill or an erasure raises. A face's line
-ends with ` k3` when a write was skipped for want of memory (3 so far). The service's adds the pages
-written and its milliseconds. At every start of the face, and at a return after ten minutes or more,
-the half-hourly summary (`HRT S 13:47 360 359m ...`) is followed by the history's shape:
+`s` a write not made, `g` it gave way to the other process, which held the store: a service's run
+while the face was shown, since the face renews its turn at every run; a face's run that only gave
+way is not logged) and `*` for a rescan, which reads the whole six hours again (at every start, at a
+return after ten minutes or more, hourly, and in every service run); the samples asked for (`a`) and
+walked (`w`); the minutes placed (`p`); of them, the minutes **filled** behind the cursor (`f`), with
+the oldest and newest of them in minutes ago when known (`@37-0`); the cursor after the run, in
+minutes from now (`c-1`: the next minute, so it kept up); and `t`, the erasure count, which a fill or
+an erasure raises; `c-` and `t-` when the run did not get that far (it gave way, or a write stopped
+it first). The face's line ends with the run's milliseconds (#79), and with ` k3` when writes were
+skipped for want of memory (3 so far; such a line comes at most once a minute, the last run's figures
+with the new count). The service's ends with the pages written and its milliseconds. At every start
+of the face, at a return after ten minutes or more, and at *Summary now*, the summary
+(`HRT S 13:47 360 359m ...`) is followed by the history's shape:
 
     HRT H 2v61 ~140 120v99 -12 40v163 -3 31v137 128v90 -1
 
@@ -316,10 +342,11 @@ free than the watch):
   effect once the menu is closed. A rebuild needs about 3 to 4 KB besides (least free between updates,
   as Premium: *Hour* 12,240, *Day* 9,072, *Week* 8,304, *Last 24 h* 8,936 in a build with the
   measuring code, which itself takes about 3.5 KB), and starts only with 8,192 bytes free.
-- **#107** (screen 13, the history's shape, the short run lines) adds 1,867 bytes of code and data
-  to the release build (`--build-stats`: 86,930 to 88,797), against about 12.8 KB free at
-  steady state after #95 (the simulator, as Premium); the background service's grows 495 bytes
-  (14,040 to 14,535, of 64 KB).
+- **#107** (screen 13, the history's shape, the short run lines) adds 2,099 bytes of code and data
+  to the release build (`--build-stats`, `epix2pro47mm`: 87,048 to 89,147, after #128); the
+  background service's grows 619 bytes (14,040 to 14,659, of 64 KB). Lite and
+  Premium do not change. Not yet measured in the simulator: what this leaves free at steady state
+  and under the licence page.
 - `pg f` on screen 7 is the free memory with the menu and the page open: the figure to photograph.
   Screen 9, with eight service runs, takes about 1.3 KB more than screen 7 (the simulator): on the
   watch the free memory there is expected below the collectors' 8,192-byte floor for a save, so

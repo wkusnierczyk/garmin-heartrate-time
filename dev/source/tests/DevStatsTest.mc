@@ -114,7 +114,7 @@ class DevStatsTest {
             screen.words = ["23:59 n3599s+", "120v199 -99~140 1v99", "120v199 -99~140 1v99", "120v199 -99~140 1v99"]
                 as Array<String>;
             screen.numbers = [now, 360, 359, 359, now, 360, 359, 359, now, 360, 359, 359] as Array<Number>;
-            screen.more = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999, 360, -1, 9999]
+            screen.more = [now, Recorder.NO_HISTORY, 360, 360, 360, 99, 99, 99, 65536, 999, 999, 360, 360, 999]
                 as Array<Number>;
         } else if (page == DevPages.RECORDER) {
             screen.numbers = [9999, 99, now, 999, Recorder.NO_HISTORY, 360, 360, 360, 360, 360, 9999, 9999, 99, 999,
@@ -321,16 +321,16 @@ class DevStatsTest {
     static function theCollectorsRunWhateverTheSystemReturns(logger as Test.Logger) as Boolean {
         var s = new DevStats();
         s.onShow();
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
         Test.assertEqualMessage(s.counters[DevStats.UPDATES], 1, "an update counted");
         Test.assertEqualMessage(s.counters[DevStats.MODE_NONE], 1, "a product without getDisplayMode");
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         if (System has :getDisplayMode) {
-            s.onUpdate(false, System.DISPLAY_MODE_HIGH_POWER);
-            s.onUpdate(false, System.DISPLAY_MODE_LOW_POWER);
+            s.onUpdate(false, System.DISPLAY_MODE_HIGH_POWER, false);
+            s.onUpdate(false, System.DISPLAY_MODE_LOW_POWER, false);
             s.onEnterSleep();
-            s.onUpdate(true, System.DISPLAY_MODE_LOW_POWER);
-            s.onUpdate(true, System.DISPLAY_MODE_OFF);
+            s.onUpdate(true, System.DISPLAY_MODE_LOW_POWER, false);
+            s.onUpdate(true, System.DISPLAY_MODE_OFF, false);
             s.onExitSleep();
             Test.assertEqualMessage(s.counters[DevStats.MODE_HIGH], 1, "high power");
             Test.assertEqualMessage(s.counters[DevStats.MODE_LOW], 2, "low power");
@@ -401,7 +401,7 @@ class DevStatsTest {
         Test.assertEqualMessage(s.counters[DevStats.UPDATES], 2, "both updates counted");
         Test.assertMessage(s.pending(), "the summary still waits");
         Test.assertEqualMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE], DevCalls.NOT_RUN, "no history walked");
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
         Test.assertMessage(s.history[Hist.SENSOR * Hist.SIZE + Hist.CODE] != DevCalls.NOT_RUN, "the face's next update walks it");
         s.waited(Face.WAIT_HIDDEN);
         s.waited(Face.WAIT_VIEW);
@@ -420,9 +420,9 @@ class DevStatsTest {
     static function aSetMadeForTheSettingsViewKeepsTheStoredCounters(logger as Test.Logger) as Boolean {
         var day = new DevStats();
         day.reset();
-        day.onUpdate(false, null);
-        day.onUpdate(false, null);
-        day.onUpdate(false, null);
+        day.onUpdate(false, null, false);
+        day.onUpdate(false, null, false);
+        day.onUpdate(false, null, false);
         day.onEnterSleep();
         var updates = day.counters[DevStats.UPDATES];
         Test.assertEqualMessage(updates, 3, "three updates counted and stored");
@@ -439,7 +439,7 @@ class DevStatsTest {
         Test.assertEqualMessage(after.counters[DevStats.UPDATES], updates, "and leaving the page stores them, not zeros");
 
         var blank = new DevStats();
-        blank.onUpdate(false, null);
+        blank.onUpdate(false, null, false);
         blank.onHide();
         blank.onEnterSleep();
         blank.onStop();
@@ -527,8 +527,8 @@ class DevStatsTest {
     static function whatIsStoredComesBack(logger as Test.Logger) as Boolean {
         var s = new DevStats();
         s.reset();
-        s.onUpdate(false, null);
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
+        s.onUpdate(false, null, false);
         s.lowRead(s.counters[DevStats.RESET_TIME], 72);
         s.onEnterSleep();
         Test.assertEqualMessage(s.counters[DevStats.SAVE_FAILS], 0, "every write worked: " + s.error);
@@ -559,11 +559,11 @@ class DevStatsTest {
         Test.assertEqualMessage(odd.counters[DevStats.UPDATES], 0, "all of them");
         Test.assertEqualMessage(odd.history.size(), Hist.SLOTS * Hist.SIZE, "an array of another size too");
         Test.assertEqualMessage(odd.minutes.all.size(), 24, "and one of other things");
-        odd.onUpdate(false, null);
+        odd.onUpdate(false, null, false);
         Test.assertEqualMessage(odd.counters[DevStats.FAULTS], 0, "and the collectors run on: " + odd.error);
 
         // Reset: everything goes but what is true of this run, and a summary is queued.
-        third.onUpdate(false, null);
+        third.onUpdate(false, null, false);
         var registered = third.counters[DevStats.REGISTER_CODE];
         var started = third.starts[third.starts.size() - 1];
         third.reset();
@@ -575,7 +575,7 @@ class DevStatsTest {
         Test.assertMessage(registered != 0, "and was made");
         Test.assertMessage(third.pending(), "a summary is queued");
 
-        odd.onUpdate(false, null);
+        odd.onUpdate(false, null, false);
         odd.reset();
         Test.assertEqualMessage(odd.counters[DevStats.UPDATES], 0, "reset clears the counters");
         Test.assertMessage(odd.counters[DevStats.RESET_TIME] > 0, "and notes when");
@@ -620,7 +620,7 @@ class DevStatsTest {
             "the service wrote the switch back as it found it");
 
         var s = new DevStats();
-        s.onUpdate(false, null);
+        s.onUpdate(false, null, false);
         Test.assertEqualMessage(s.counters[DevStats.SERVICE_SEQ], 2, "the face saw the last run");
         Test.assertEqualMessage(s.counters[DevStats.SERVICE_SEEN], 1, "once");
         var runs = new DevScreen(DevPages.RUNS, s).numbers;
@@ -863,6 +863,29 @@ class DevStatsTest {
         Test.assertEqualMessage(s.counters[DevStats.FAULTS], 0, "no fault: " + s.error);
         s.reset();
         Test.assertEqualMessage(new DevScreen(DevPages.SHAPE, s).numbers.size(), 0, "a reset clears them");
+        clearKeys();
+        return true;
+    }
+
+    // An update in which the face's recorder walked a rescan holds the summary (and its shape) for the
+    // next, so that the two walks never share one update's watchdog budget (#107).
+    (:test)
+    static function aSummaryWaitsOutTheRecordersWalk(logger as Test.Logger) as Boolean {
+        clearKeys();
+        var s = new DevStats();
+        s.reset();
+        var at = Hist.SENSOR * Hist.SIZE + Hist.TIME;
+        s.onUpdate(false, null, true);
+        Test.assertEqualMessage(s.history[at], 0, "no summary in the recorder's update");
+        Test.assertMessage(s.pending(), "it waits");
+        s.onUpdate(false, null, false);
+        Test.assertMessage(s.history[at] > 0, "and is taken at the next");
+        s.requestSummary();
+        for (var i = 0; i < 6 && s.pending(); i++) {
+            s.pump();
+        }
+        var shape = new DevScreen(DevPages.SHAPE, s).words;
+        Test.assertMessage(shape.size() >= 1, "Summary now takes a shape too");
         clearKeys();
         return true;
     }

@@ -2495,7 +2495,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   | 9, 10 | Service, last; Service runs | The service's last run (stage reached, lateness, the three calls, memory, storage and property access) and its last five runs as the face saw them. |
   | 11 | Watchdog | The watchdog bracket; the collectors' faults and the last error text (screen 1's until #95). |
   | 12 | Depth, waits | The history's depth read without a walk; the updates the face waited through under the settings, by what decided. |
-  | 13 | Shape, fills | The history's shape at the face's last start or return after ten minutes away (#107): its newest runs of minutes with and without a value; the face's last three recorder runs that filled minutes behind the cursor, and the service's last run. Until #95, the last eight summaries' short lines. |
+  | 13 | Shape, fills | The history's shape at the face's last start, return after ten minutes away or *Summary now* (#107): its newest runs of minutes with and without a value; the face's last three recorder runs that filled minutes behind the cursor, and the service's last run. Until #95, the last eight summaries' short lines. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
 

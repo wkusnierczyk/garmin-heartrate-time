@@ -130,9 +130,9 @@ module DevPages {
     const GUARD = 98;
 
     // The screen's title, numbered as tools/dev-screens.py writes it (screen 1 is gone since #95, 13 is
-    // the history's shape since #107, and every screen keeps its number out of 15), then each of its lines that has its figures. No line is longer
-    // than about 20 characters with a day's figures: the smallest font is wide on some products (a
-    // Venu Sq 2 has room for 22).
+    // the history's shape since #107, and every screen keeps its number out of 15), then each of its
+    // lines that has its figures. No line is longer than about 20 characters with a day's figures: the
+    // smallest font is wide on some products (a Venu Sq 2 has room for 22).
     function lines(page as Number, s as DevStats, screen as DevScreen) as Array<String> {
         var spec = screen.spec;
         var out = [spec[0]] as Array<String>;

@@ -224,9 +224,12 @@ class DevStats {
     }
 
     // From every onUpdate of the face. asleep is the flag the sleep callbacks keep; mode is
-    // System.getDisplayMode(), or null on a product without the call.
-    function onUpdate(asleep as Boolean, mode as System.DisplayMode or Null) as Void {
-        update(asleep, mode, true);
+    // System.getDisplayMode(), or null on a product without the call. busy: the face's recorder
+    // walked more than RecorderSource.SHARE samples in this update (a rescan), and a summary's walk
+    // (with the history's shape) waits for the next, so that the two never share an update's
+    // watchdog budget (#107).
+    function onUpdate(asleep as Boolean, mode as System.DisplayMode or Null, busy as Boolean) as Void {
+        update(asleep, mode, !busy);
     }
 
     // From an onUpdate the face waited through under the settings (Face.waiting, #78): counted as
@@ -374,6 +377,7 @@ class DevStats {
     // Asks for a summary of both calls and the depth now; the page's updates run it.
     function requestSummary() as Void {
         _pending |= STEPS_SUMMARY;
+        _shapeDue = true;
     }
 
     // Runs one waiting step, from the page's onUpdate.

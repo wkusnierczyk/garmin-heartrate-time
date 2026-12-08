@@ -316,9 +316,32 @@ class DevLogicTest {
         for (var i = 0; i < many.lines.size(); i++) {
             Test.assertMessage(many.lines[i].length() <= HistoryShape.WIDTH, "no line wider than the screen's");
         }
+        // The edges and the kinds of gap: all without a value; a leading hole; a hole of exactly three
+        // (a gap) and of two (folded); entries with no value and minutes with no entry in one gap; four
+        // digits.
+        Test.assertEqualMessage(shapeOf([0, null, 1, null, 2, null] as Array<Number?>), "[-3]", "no value at all");
+        Test.assertEqualMessage(shapeOf([0, null, 1, null, 2, 70, 3, 71, 4, 72] as Array<Number?>), "[-2 3v72]",
+            "a leading hole shows");
+        Test.assertEqualMessage(shapeOf([0, 70, 1, 70, 2, null, 3, null, 4, null, 5, 70, 6, 70] as Array<Number?>),
+            "[2v70 -3 2v70]", "three minutes without a value are a gap");
+        Test.assertEqualMessage(shapeOf([0, 70, 1, 70, 2, null, 3, null, 4, 70] as Array<Number?>), "[5v70]",
+            "two are counted into the run");
+        Test.assertEqualMessage(shapeOf([0, 70, 1, null, 5, 71] as Array<Number?>), "[1v70 -1~3 1v71]",
+            "a gap of both kinds");
+        Test.assertEqualMessage(shapeOf([0, 70, 1001, 71] as Array<Number?>), "[1v70 ~1000 1v71]", "four digits");
         var last = many.lines[HistoryShape.LINES - 1];
         Test.assertMessage(last.find("4v265 -4") != null, "the newest kept: " + last);
         return true;
+    }
+
+    // A shape of (minute, value) pairs from minute 100000, oldest first, as its lines.
+    static function shapeOf(pairs as Array<Number?>) as String {
+        var shape = new HistoryShape();
+        for (var i = 0; i + 1 < pairs.size(); i += 2) {
+            shape.add((100000 + (pairs[i] as Number)) * 60, pairs[i + 1]);
+        }
+        shape.close();
+        return shape.lines.toString();
     }
 
     // The recorder's line in the log and the runs that filled (#107): the span of the minutes filled
@@ -348,6 +371,14 @@ class DevLogicTest {
         rec.outcome = Recorder.STOPPED;
         line = DevRecService.line("B", rec, now);
         Test.assertEqualMessage(line.substring(11, line.length()) as String, " s a360 w360 p6 f2 c-1 t4", "no bits, no span");
+        // A run that gave way: no cursor or "t" of its own, in the line or the service's figures.
+        var gave = new Recorder(new Retention.Plan(Retention.week()), new RecordStore(), new History(), true);
+        gave.outcome = Recorder.GAVE_WAY;
+        line = DevRecService.line("B", gave, now);
+        Test.assertEqualMessage(line.substring(11, line.length()) as String, " g a0 w0 p0 f0 c- t-", "gave way: " + line);
+        var figures = DevRecService.figures(gave, new StorageStore(), now * 60, 5);
+        Test.assertEqualMessage(figures[DevRecService.CURSOR], DevCalls.NONE, "no cursor stored");
+        Test.assertEqualMessage(figures[DevRecService.ERASURE_COUNT], -1, "nor a t");
 
         rec.fills = bits;
         var ring = [] as Array<Number>;

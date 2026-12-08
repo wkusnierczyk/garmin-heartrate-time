@@ -137,9 +137,9 @@
          F {CLOCK NUMBERS[-4]} f{NUM NUMBERS[-3]} {FLAG NUMBERS[-2]}-{FLAG NUMBERS[-1]}m
          F {CLOCK NUMBERS[-8]} f{NUM NUMBERS[-7]} {FLAG NUMBERS[-6]}-{FLAG NUMBERS[-5]}m
          F {CLOCK NUMBERS[-12]} f{NUM NUMBERS[-11]} {FLAG NUMBERS[-10]}-{FLAG NUMBERS[-9]}m
-         [G_POSITIVE {NUM MORE[0]}] B {CLOCK MORE[0]} f{NUM MORE[11]} c{NUM MORE[12]} t{NUM MORE[13]}
+         [G_POSITIVE {NUM MORE[0]}] B {CLOCK MORE[0]} f{NUM MORE[11]} c{LATE MORE[12]} t{FLAG MORE[13]}
     -->
-    <jsonData id="DevScreen12">["13/15 Shape, fills","|9911000|no shape yet","|1211000|","|1211001|","|1211002|","|1211003|","F |107996| f|7997| |1007998|-|1007999|m","F |107992| f|7993| |1007994|-|1007995|m","F |107988| f|7989| |1007990|-|1007991|m","|9808000|B |108000| f|8011| c|8012| t|8013|"]</jsonData>
+    <jsonData id="DevScreen12">["13/15 Shape, fills","|9911000|no shape yet","|1211000|","|1211001|","|1211002|","|1211003|","F |107996| f|7997| |1007998|-|1007999|m","F |107992| f|7993| |1007994|-|1007995|m","F |107988| f|7989| |1007990|-|1007991|m","|9808000|B |108000| f|8011| c|1108012| t|1008013|"]</jsonData>
 
     <!-- 14 Recorder
          run {NUM NUMBERS[0]} @{CLOCK NUMBERS[2]} g{NUM NUMBERS[1]}
