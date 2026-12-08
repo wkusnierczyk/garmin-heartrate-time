@@ -66,6 +66,8 @@ class HistoryWalk {
     var window as Array<Number>? = null;
     var windowTimes as Array<Number>? = null;
     var windowBase as Number = 0;
+    // The history's shape (#107), fed the same samples, or null.
+    var shape as HistoryShape? = null;
 
     private var _histogram as Array<Number>;
 
@@ -86,6 +88,10 @@ class HistoryWalk {
 
     // when is epoch seconds or null; value is beats a minute, or null for an invalid sample.
     function add(when as Number?, value as Number?) as Void {
+        var sh = shape;
+        if (sh != null) {
+            sh.add(when, value);
+        }
         n += 1;
         if (value == null) {
             invalid += 1;

@@ -28,6 +28,10 @@ module DevKeys {
     const SERVICE_ERROR = "xk"; // the service's last error text
     const READS = "xo";         // check E's low-power reads still waiting for the history
     const RECORDER_SERVICE = "xq";  // the service's last recorder run (#15), DevRecService.SIZE numbers
+    // #107: the face's last three runs that filled minutes behind the cursor (written by its saves),
+    // and the shape of the history at the face's last start or return (HistoryShape), for screen 13.
+    const FACE_FILLS = "xy";
+    const SHAPE = "xv";
 
     // The service's temporal event: every 2 hours (design/DESIGN.md, R11).
     const SERVICE_PERIOD = 7200;

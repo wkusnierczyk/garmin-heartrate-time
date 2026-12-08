@@ -1,4 +1,5 @@
 using Toybox.Application;
+using Toybox.Application.Storage;
 using Toybox.Graphics;
 using Toybox.Time;
 using Toybox.WatchUi;
@@ -68,9 +69,10 @@ class DevPageView extends WatchUi.View {
 
 // What one screen of the page reads for itself, and holds only while it is shown: its lines as
 // written by tools/dev-screens.py (a jsonData resource; DevPages.lines lays them out), the service's
-// runs and its last error (screens 9 and 10), the face's recorder's figures (14, read again at each
-// update), what the store holds (15, read a slot an update: reading every byte of 29 pages in one
-// call is too near the watchdog, review of PR #74, finding 8) and the service's recorder run (15).
+// runs and its last error (screens 9 and 10), the history's shape and the runs that filled (13, #107),
+// the face's recorder's figures (14, read again at each update), what the store holds (15, read a
+// slot an update: reading every byte of 29 pages in one call is too near the watchdog, review of PR
+// #74, finding 8) and the service's recorder run (13 and 15).
 // Nothing for the other screens, which show the collectors' own figures.
 class DevScreen {
 
@@ -78,6 +80,9 @@ class DevScreen {
     var numbers as Array<Number> = [] as Array<Number>;
     var more as Array<Number> = [] as Array<Number>;
     var text as String = "";
+    // Screen 13's text lines: the history shape's heading and its newest runs (anything but a String
+    // in them is a line left out, DevPages.line).
+    var words as Array<String> = [] as Array<String>;
 
     private var _page as Number;
     // The next slot of the store to read, or -1 once every slot is read.
@@ -92,6 +97,16 @@ class DevScreen {
             if (page == DevPages.RUNS) {
                 text = stats.loadString(DevKeys.SERVICE_ERROR);
             }
+        } else if (page == DevPages.SHAPE) {
+            try {
+                var shape = Storage.getValue(DevKeys.SHAPE);
+                if (shape instanceof Lang.Array) {
+                    words = shape as Array<String>;
+                }
+            } catch (e) {
+            }
+            numbers = stats.loadNumbers(DevKeys.FACE_FILLS, -DevRec.FILL);
+            more = stats.loadNumbers(DevKeys.RECORDER_SERVICE, DevRecService.SIZE);
         } else if (page == DevPages.RECORDER) {
             numbers = DevRec.face();
         } else if (page == DevPages.STORE) {

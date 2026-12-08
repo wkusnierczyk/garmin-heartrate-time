@@ -28,12 +28,58 @@ module DevRecService {
         FREE_MIN,   // the least free memory before a write
         WRITE_MS,   // the slowest write
         MS,         // the run, record to release
+        FILLED,     // minutes filled behind the cursor (#104, #107)
+        CURSOR,     // the cursor after the run, as minutes from the run's minute (-1: the next one)
+        ERASURE_COUNT,  // "t"
         SIZE
     }
 
     function figures(rec as Recorder, store as StorageStore, now as Number, ms as Number) as Array<Number> {
         return [now, rec.outcome, rec.asked, rec.walked, rec.placed, rec.written, rec.erased,
-            store.skipped + store.failed, store.freeMin, store.writeMsMax, ms] as Array<Number>;
+            store.skipped + store.failed, store.freeMin, store.writeMsMax, ms, rec.filled, now / 60 - rec.cursor,
+            rec.t] as Array<Number>;
+    }
+
+    // ---- The log's line per run, and the runs that filled (#107) ----
+
+    // One run of the recorder as one short line of the device log: who ran it (F the face, B the
+    // background service; S is the summaries' tag), the local time, the outcome's letter (r ran, o off, g gave way, n no history, s a
+    // write not made) with * for a rescan, then the samples asked for and walked, the minutes placed,
+    // those filled behind the cursor, with the oldest and newest of them as minutes ago when known,
+    // the cursor after the run as minutes from now (-1: the next minute) and "t". About 30 characters:
+    //   HRT F 12:50 r a6 w6 p5 f0 c-1 t3
+    //   HRT F 13:50 r* a360 w360 p6 f2@44-43 c-1 t4
+    function line(who as String, rec as Recorder, now as Number) as String {
+        var clock = System.getClockTime();
+        var text = "HRT " + who + " " + clock.hour.format("%02d") + ":" + clock.min.format("%02d") + " "
+            + "-rogns".substring(rec.outcome, rec.outcome + 1) + (rec.rescan ? "*" : "") + " a" + rec.asked
+            + " w" + rec.walked + " p" + rec.placed + " f" + rec.filled;
+        var span = fillSpan(rec.fills, rec.fillFrom);
+        if (span != null) {
+            text += "@" + (now - span[0]) + "-" + (now - span[1]);
+        }
+        return text + " c" + (now - rec.cursor) + " t" + rec.t;
+    }
+
+    // The oldest and newest minute a run filled, from its bits (Recorder.fills), or null for none.
+    function fillSpan(fills as ByteArray?, from as Number) as [Number, Number]? {
+        if (fills == null) {
+            return null;
+        }
+        var lo = -1;
+        var hi = -1;
+        for (var i = 0; i < fills.size(); i++) {
+            var b = fills[i];
+            for (var k = 0; b != 0 && k < 8; k++) {
+                if ((b & (1 << k)) != 0) {
+                    if (lo < 0) {
+                        lo = i * 8 + k;
+                    }
+                    hi = i * 8 + k;
+                }
+            }
+        }
+        return (lo < 0) ? null : [from + lo, from + hi];
     }
 
 }
@@ -50,6 +96,7 @@ module DevRec {
         WRITES, WRITE_MS, WRITE_MS_MAX, FREE, FREE_MIN, SKIPPED,
         REBUILDS, REBUILD_STEPS, REBUILD_MS, STEP_MS_MAX,
         ERASURES, SWEEPS,
+        FILLED,         // minutes the last run filled behind the cursor (#107)
         SIZE
     }
 
@@ -73,6 +120,23 @@ module DevRec {
 
     const NONE = -99999;
 
+    // The face's runs that filled, stored for screen 13 (DevKeys.FACE_FILLS): FILL numbers each, newest
+    // last, at most `kept`.
+    enum { FILL_TIME, FILL_N, FILL_OLD, FILL_NEW, FILL }
+
+    // `ring` with a run that filled added: when (epoch seconds), how many minutes, and the oldest and
+    // newest as minutes ago (-1 when not known: the face's plot data took the bits first).
+    function pushFill(ring as Array<Number>, rec as Recorder, nowSec as Number, kept as Number) as Array<Number> {
+        var now = nowSec / 60;
+        var span = DevRecService.fillSpan(rec.fills, rec.fillFrom);
+        if (ring.size() >= kept * FILL) {
+            ring = ring.slice(ring.size() - (kept - 1) * FILL, null);
+        }
+        ring.addAll([nowSec, rec.filled, (span != null) ? now - span[0] : -1, (span != null) ? now - span[1] : -1]
+            as Array<Number>);
+        return ring;
+    }
+
     function face() as Array<Number> {
         var out = DevStats.zeros(SIZE);
         var s = Recording.source;
@@ -91,6 +155,7 @@ module DevRec {
         out[MOST_WALKED] = s.mostWalked;
         out[LAG] = (s.lastRun > 0) ? s.lastRun / 60 - rec.cursor : 0;
         out[ERASURE_COUNT] = rec.t;
+        out[FILLED] = rec.filled;
         var store = s.store;
         if (store instanceof StorageStore) {
             out[WRITES] = store.writes;
@@ -202,8 +267,13 @@ module DevRec {
         return (value < 0) ? "-" : value.toString();
     }
 
-    // The log's line after a run of the face's recorder, or a rebuild's end: once each.
+    // The log's line after a run of the face's recorder (DevRecService.line), and after a rebuild's
+    // end: once each. A run is one that counted (ran, off, no history) or that a write not made
+    // stopped (the store's skips); runs that gave way are counted on screen 14 only, since the face
+    // tries again at every update while the service holds the store. A run that filled minutes is
+    // kept for screen 13 too (#107).
     var loggedRuns as Number = 0;
+    var loggedSkips as Number = 0;
     var loggedRebuilds as Number = 0;
 
     function log() as Void {
@@ -211,14 +281,19 @@ module DevRec {
         if (s == null) {
             return;
         }
-        if (s.runs != loggedRuns) {
+        var store = s.store;
+        var skips = (store instanceof StorageStore) ? store.skipped + store.failed : 0;
+        if (s.runs != loggedRuns || skips != loggedSkips) {
             loggedRuns = s.runs;
-            var f = face();
-            System.println("HRT rec run #" + f[RUNS] + " " + outcome(f[OUTCOME]) + " " + f[RUN_MS] + " ms: asked "
-                + f[ASKED] + " walked " + f[WALKED] + " placed " + f[PLACED] + ", lag " + f[LAG] + " min, t "
-                + f[ERASURE_COUNT] + "; writes " + f[WRITES] + " last " + f[WRITE_MS] + " ms max " + f[WRITE_MS_MAX]
-                + ", free " + f[FREE] + " min " + f[FREE_MIN] + ", skipped " + f[SKIPPED] + "; erasures "
-                + f[ERASURES] + " sweeps " + f[SWEEPS] + "; used " + System.getSystemStats().usedMemory);
+            var rec = s.rec;
+            var nowSec = Time.now().value();
+            System.println(DevRecService.line("F", rec, nowSec / 60) + ((skips != loggedSkips) ? " k" + skips : ""));
+            loggedSkips = skips;
+            if (rec.filled > 0 && rec.outcome == Recorder.RAN) {
+                var stats = Dev.get();
+                stats.keep(DevKeys.FACE_FILLS,
+                    pushFill(stats.loadNumbers(DevKeys.FACE_FILLS, -FILL), rec, nowSec, 3));
+            }
         }
         if (s.rebuilds != loggedRebuilds && !s.rebuilding()) {
             loggedRebuilds = s.rebuilds;

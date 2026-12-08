@@ -265,4 +265,103 @@ class DevLogicTest {
         return true;
     }
 
+
+    // The history's shape (#107), fed oldest first: two values, 140 minutes with no entry at all, ten
+    // values, ten entries without a value, three values, a hole of two minutes counted into them, five
+    // more, and the minute in progress without a value.
+    (:test)
+    static function theShapeKeepsRunsOfMinutes(logger as Test.Logger) as Boolean {
+        var top = 100000;
+        var shape = new HistoryShape();
+        shape.add((top - 172) * 60, 61);
+        shape.add((top - 171) * 60, 60);
+        for (var i = 30; i >= 1; i--) {
+            var v = null;
+            if (i <= 5) {
+                v = 69 + i;
+            } else if (i >= 8 && i <= 10) {
+                v = 80;
+            } else if (i >= 21) {
+                v = 150;
+            }
+            shape.add((top - i) * 60, v);
+        }
+        shape.add(top * 60, null);
+        shape.close();
+        Test.assertEqualMessage(shape.lines.toString(), "[2v61 ~140 10v150 -10, 10v80 -1]",
+            "the runs, oldest first, in lines of at most 20 characters");
+        Test.assertEqualMessage(shape.more, 0, "every run kept");
+
+        // Odd entries are left out: a minute twice, one older than the one before, one without a time.
+        var odd = new HistoryShape();
+        odd.add((top - 1) * 60, 70);
+        odd.add((top - 1) * 60 + 20, 71);
+        odd.add((top - 5) * 60, 72);
+        odd.add(null, 73);
+        odd.add(top * 60, 74);
+        odd.close();
+        Test.assertEqualMessage(odd.lines.toString(), "[2v74]", "only the ordered minutes are runs");
+        var none = new HistoryShape();
+        none.close();
+        Test.assertEqualMessage(none.lines.size(), 0, "an empty history, no runs");
+
+        // More runs than are kept: the newest lines, and how many older ones were left out.
+        var many = new HistoryShape();
+        for (var i = 0; i < 200; i++) {
+            many.add((top + i) * 60, (i % 8 < 4) ? 70 + i : null);
+        }
+        many.close();
+        Test.assertEqualMessage(many.lines.size(), HistoryShape.LINES, "as many lines as are kept");
+        Test.assertMessage(many.more > 0, "the older lines counted: " + many.more);
+        for (var i = 0; i < many.lines.size(); i++) {
+            Test.assertMessage(many.lines[i].length() <= HistoryShape.WIDTH, "no line wider than the screen's");
+        }
+        var last = many.lines[HistoryShape.LINES - 1];
+        Test.assertMessage(last.find("4v265 -4") != null, "the newest kept: " + last);
+        return true;
+    }
+
+    // The recorder's line in the log and the runs that filled (#107): the span of the minutes filled
+    // from the run's bits, and the ring of the last three.
+    (:test)
+    static function aRunIsOneShortLine(logger as Test.Logger) as Boolean {
+        var now = 30000000;
+        var rec = new Recorder(new Retention.Plan(Retention.week()), new RecordStore(), new History(), false);
+        rec.outcome = Recorder.RAN;
+        rec.rescan = true;
+        rec.asked = 360;
+        rec.walked = 360;
+        rec.placed = 6;
+        rec.filled = 2;
+        rec.cursor = now + 1;
+        rec.t = 4;
+        rec.fillFrom = now - 360;
+        var bits = new [46]b;
+        bits[1] = 0x0c;
+        rec.fills = bits;
+        var line = DevRecService.line("F", rec, now);
+        Test.assertEqualMessage(line.substring(0, 6) as String, "HRT F ", "who ran it");
+        Test.assertEqualMessage(line.substring(11, line.length()) as String, " r* a360 w360 p6 f2@350-349 c-1 t4",
+            "then the run: " + line);
+        rec.fills = null;
+        rec.rescan = false;
+        rec.outcome = Recorder.STOPPED;
+        line = DevRecService.line("B", rec, now);
+        Test.assertEqualMessage(line.substring(11, line.length()) as String, " s a360 w360 p6 f2 c-1 t4", "no bits, no span");
+
+        rec.fills = bits;
+        var ring = [] as Array<Number>;
+        for (var i = 0; i < 4; i++) {
+            ring = DevRec.pushFill(ring, rec, now * 60 + i, 3);
+        }
+        Test.assertEqualMessage(ring.size(), 3 * DevRec.FILL, "three kept");
+        Test.assertEqualMessage(ring[DevRec.FILL_TIME], now * 60 + 1, "the oldest gone");
+        Test.assertEqualMessage(ring[2 * DevRec.FILL + DevRec.FILL_OLD], 350, "the oldest minute filled, minutes ago");
+        Test.assertEqualMessage(ring[2 * DevRec.FILL + DevRec.FILL_NEW], 349, "and the newest");
+        rec.fills = null;
+        ring = DevRec.pushFill(ring, rec, now * 60, 3);
+        Test.assertEqualMessage(ring[2 * DevRec.FILL + DevRec.FILL_OLD], -1, "not known once the bits are gone");
+        return true;
+    }
+
 }

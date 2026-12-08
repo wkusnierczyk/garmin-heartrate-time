@@ -10,9 +10,9 @@ memory the whole day; on the watch the face ran out of memory opening the page (
 data: one jsonData resource per screen, which the page loads for the screen shown and lets go when it
 is left (DevScreen), and a small interpreter, DevPages.lines.
 
-Each screen is its title, numbered as the page shows it (screens 1 and 13 are gone since #95, and
-the others keep their numbers), and its lines, all Strings, the fewest bytes the page holds while it is
-shown. A line is text with its figures between bars, `upd |12| a |13|`: a figure is fmt * 100000 + src
+Each screen is its title, numbered as the page shows it (screen 1 is gone since #95; 13, gone then
+too, is the history's shape since #107; every screen keeps its number), and its lines, all Strings,
+the fewest bytes the page holds while it is shown. A line is text with its figures between bars, `upd |12| a |13|`: a figure is fmt * 100000 + src
 * 1000 + index, written in a format (F below) from a source (S below): the collectors' arrays, what the
 screen read for itself, or a text. An index from 500 on counts from the end (999 the last). A line
 whose figure is missing (an index past the end) is left out, which is how screens 7 and 10 show as
@@ -36,7 +36,8 @@ PAGES = 'dev/source/DevPages.mc'
 # DevPages' formats and sources: the same names and order there (checked below).
 F = ['NUM', 'CLOCK', 'STAMP', 'CODE', 'SIGNED', 'MIN_AGO', 'SEC_AGO', 'MEAN', 'OUTCOME', 'FLOOR', 'FLAG',
      'LATE', 'TEXT', 'PAGE_BYTES', 'FREE']
-S = ['COUNTERS', 'HISTORY', 'MATCH', 'PROBES', 'ALL', 'ASLEEP', 'STARTS', 'NUMBERS', 'MORE', 'SCREEN_TEXT', 'ERROR']
+S = ['COUNTERS', 'HISTORY', 'MATCH', 'PROBES', 'ALL', 'ASLEEP', 'STARTS', 'NUMBERS', 'MORE', 'SCREEN_TEXT', 'ERROR',
+     'WORDS']
 G = ['G_POSITIVE', 'G_EMPTY']
 # A guard's format: GUARD + its kind (DevPages.GUARD).
 GUARD = 98
@@ -273,6 +274,31 @@ def depth():
     ]
 
 
+def shape():
+    """The history's shape at the face's last start or return, the face's last three runs that filled
+    minutes behind the cursor (newest first) and the service's last run (#107)."""
+    def w(i):
+        return [fig('TEXT', 'WORDS', i)]
+
+    def fill(k):
+        base = -k * DevRec.FILL
+
+        def f(field, fmt='NUM'):
+            return fig(fmt, 'NUMBERS', base + getattr(DevRec, field))
+        return ['F ', f('FILL_TIME', 'CLOCK'), ' f', f('FILL_N'), ' ', f('FILL_OLD', 'FLAG'), '-', f('FILL_NEW', 'FLAG'),
+                'm']
+
+    def q(field, fmt='NUM'):
+        return fig(fmt, 'MORE', getattr(DevRecService, field))
+    return 'Shape, fills', [
+        [guard('G_EMPTY', fig('TEXT', 'WORDS', 0)), 'no shape yet'],
+        w(0), w(1), w(2), w(3),
+        fill(1), fill(2), fill(3),
+        [guard('G_POSITIVE', q('TIME')), 'B ', q('TIME', 'CLOCK'), ' f', q('FILLED'), ' c', q('CURSOR'), ' t',
+         q('ERASURE_COUNT')],
+    ]
+
+
 def recorder():
     def n(field, fmt='NUM'):
         return fig(fmt, 'NUMBERS', getattr(DevRec, field))
@@ -280,7 +306,7 @@ def recorder():
         ['run ', n('RUNS'), ' @', n('LAST_RUN', 'CLOCK'), ' g', n('GAVE_WAY')],
         [n('OUTCOME', 'OUTCOME'), ' ', n('RUN_MS'), 'ms lag ', n('LAG')],
         ['rd ', n('ASKED'), '/', n('WALKED'), ' pl ', n('PLACED')],
-        ['mx ', n('MOST_WALKED'), ' t ', n('ERASURE_COUNT')],
+        ['mx ', n('MOST_WALKED'), ' t ', n('ERASURE_COUNT'), ' f ', n('FILLED')],
         ['wr ', n('WRITES'), ' ', n('WRITE_MS'), 'ms mx ', n('WRITE_MS_MAX')],
         ['fr ', n('FREE'), ' mn ', n('FREE_MIN')],
         ['sk ', n('SKIPPED'), ' er ', n('ERASURES'), ' sw ', n('SWEEPS')],
@@ -307,13 +333,14 @@ def store():
     ]
 
 
-# Each screen with the number it has always had: screen 1 (the calls, check A) and screen 13 (the
-# summaries; the log keeps them whole) are gone (#95, the memory they took), and the others keep
-# their numbers out of 15, which the procedure and the notes of the days of measurements use.
+# Each screen with the number it has always had: screen 1 (the calls, check A) is gone (#95, the
+# memory it took), and the others keep their numbers out of 15, which the procedure and the notes of
+# the days of measurements use. Screen 13 (the summaries, gone in #95; the log keeps them whole) is
+# the history's shape and the runs that filled since #107.
 NUMBERED = 15
 SCREENS = [(2, history('History SH', 'SENSOR')), (3, history('History AM', 'MONITOR')), (4, minutes()),
            (5, display()), (6, low_power()), (7, starts()), (8, saves()), (9, service()), (10, runs()),
-           (11, watchdog()), (12, depth()), (14, recorder()), (15, store())]
+           (11, watchdog()), (12, depth()), (13, shape()), (14, recorder()), (15, store())]
 
 
 def readable(line):

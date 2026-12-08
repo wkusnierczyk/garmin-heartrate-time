@@ -40,8 +40,9 @@ import Toybox.Lang;
 // iterator figures, check B), what only the page shows is read by the page for the screen shown
 // (DevScreen), and check E's window and the interval histogram exist only while a walk lasts. Since
 // #95 check A (screen 1) and the summaries' short lines (screen 13) are gone; the log keeps each
-// summary whole. Every counter keeps its place, so that a
-// sideload over an earlier build loads the day's counters.
+// summary whole. Screen 13 is the history's shape and the runs that filled since #107, stored apart
+// from the counters (keep). Every counter keeps its place, so that a sideload over an earlier build
+// loads the day's counters.
 class DevStats {
 
     // The counters, DevKeys.COUNTERS. Times are epoch seconds, 0 for never.
@@ -96,7 +97,8 @@ class DevStats {
     // Check E's comparison against a wake: a wake this many seconds after a low-power read.
     const WAKE_WITHIN = 10;
     const MAX_WATCHDOG_WALKS = 64;
-    // Screen 13, the last summaries in short, is gone (#95): the log has each summary whole.
+    // Screen 13, the last summaries in short, is gone (#95): the log has each summary whole. (Screen
+    // 13 is the history's shape since #107.)
     // Failing writes one save makes before it leaves the rest for the next: a store that
     // stays full must not make every onEnterSleep() a run of failing writes. The counters
     // are tried whatever happened, so a save makes at most one more.
@@ -106,6 +108,9 @@ class DevStats {
     // Steps waiting for an onUpdate: at most one runs per call.
     enum { STEP_SENSOR = 1, STEP_MONITOR = 2, STEP_DEPTH = 4 }
     const STEPS_SUMMARY = 7;
+    // The face away this long (seconds) when it is shown again: an activity, say. The history's shape
+    // is taken again (#107), as the recorder rescans (RecorderSource.RESCAN_AFTER).
+    const AWAY = 600;
 
     // What has changed since the last save, beyond the counters and the minutes.
     // 1 was check A's calls with the error text, now the error text alone; 4 was the summaries'
@@ -130,6 +135,8 @@ class DevStats {
 
     private var _reads as LowReads;
     private var _pending as Number = 0;
+    // The next SensorHistory summary also takes the history's shape (#107).
+    private var _shapeDue as Boolean = false;
     private var _dirty as Number = 0;
     private var _halfHour as Number = 0;
     private var _loaded as Boolean = false;
@@ -203,8 +210,10 @@ class DevStats {
             _dirty |= DIRTY_STARTS;
             memory(now);
             register(now);
-            // A summary now, and the next at the next half hour, not at the next minute.
+            // A summary now, with the history's shape, and the next at the next half hour, not at
+            // the next minute.
             _pending |= STEPS_SUMMARY;
+            _shapeDue = true;
             _halfHour = now / 1800;
             System.println("HRT start #" + counters[STARTS] + " stops=" + counters[STOPS]
                 + " used=" + counters[MEM_USED] + " free=" + counters[MEM_FREE]
@@ -282,6 +291,11 @@ class DevStats {
             // steps "another face" and "an activity" of the procedure read.
             if (now - history[Hist.SENSOR * Hist.SIZE + Hist.TIME] > 600) {
                 _pending |= STEPS_SUMMARY;
+            }
+            // Back after an activity: what the history holds now (#107).
+            if (counters[HIDE_TIME] > 0 && now - counters[HIDE_TIME] >= AWAY) {
+                _pending |= STEP_SENSOR;
+                _shapeDue = true;
             }
         } catch (e) {
             fault(e);
@@ -381,7 +395,7 @@ class DevStats {
             DevKeys.MINUTES_ALL, DevKeys.MINUTES_ASLEEP,
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
             DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
-            DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE
+            DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             try {
@@ -412,6 +426,7 @@ class DevStats {
         _lowTime = 0;
         _wokeAt = 0;
         _pending = STEPS_SUMMARY;
+        _shapeDue = true;
         _dirty = DIRTY_ALL;
         _loaded = true;
         System.println("HRT reset");
@@ -628,8 +643,14 @@ class DevStats {
 
     private function summariseSensor(now as Number) as Void {
         var walk = sensorWalk();
+        var shaping = _shapeDue ? new HistoryShape() : null;
+        walk.shape = shaping;
+        _shapeDue = false;
         var code = walkSensor(walk, MAX_WALK, Hist.SENSOR, true);
         finish(Hist.SENSOR, walk, code, now, "S");
+        if (shaping != null) {
+            shaped(shaping, walk, now);
+        }
         if (DevCalls.worked(code)) {
             pairReads(walk, now);
         }
@@ -673,6 +694,31 @@ class DevStats {
         counters[DEPTH_TIME] = now;
         System.println("HRT depth c=" + code + " old=" + DevText.minutesAgo(now, oldest)
             + " new=" + DevText.secondsAgo(now, newest) + " mem=" + taken);
+    }
+
+    // The history's shape (#107), from the summary's walk: one line of the log after the summary's,
+    // and screen 13's lines, stored at once (a start or a return is rare): when it was taken, the
+    // newest entry's age in seconds, + for a value and - for none, and the newest three lines of runs.
+    private function shaped(shaping as HistoryShape, walk as HistoryWalk, now as Number) as Void {
+        shaping.close();
+        var lines = shaping.lines;
+        var n = lines.size();
+        var shape = [DevText.clock(now) + " n" + DevText.secondsAgo(now, walk.newest) + (walk.lastHadValue ? "+" : "-")]
+            as Array<String>;
+        shape.addAll(lines.slice((n > 3) ? n - 3 : 0, null));
+        keep(DevKeys.SHAPE, shape);
+        var line = "HRT H" + ((shaping.more > 0) ? " +" + shaping.more : "");
+        for (var i = 0; i < n; i++) {
+            line += " " + lines[i];
+        }
+        System.println(line);
+    }
+
+    // A write outside the saves, made only with the free memory a save needs (#107: screen 13's).
+    function keep(key as String, value as Array<Number> or Array<String>) as Void {
+        if (System.getSystemStats().freeMemory >= StorageStore.MIN_FREE) {
+            put(key, value);
+        }
     }
 
     private function summariseMonitor(now as Number) as Void {
