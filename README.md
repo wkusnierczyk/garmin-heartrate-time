@@ -6,11 +6,12 @@ A Garmin Connect IQ watch face that shows your heart rate over time, not only it
 time, the current heart rate, and a plot of the heart rate over the last hour, the day, the last 24
 hours or the week.
 
-See it on [its site](https://wkusnierczyk.github.io/garmin-heartrate-time/), and get it from the
+See it on [the face's site](https://wkusnierczyk.github.io/garmin-heartrate-time/), and get it from the
 Connect IQ store in two editions: the free
 [Lite](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3) and the paid
-[Premium](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64), both from 0.1.1 (see
-[Installation](#installation)). What changes between releases is in [`CHANGELOG.md`](CHANGELOG.md).
+[Premium](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64), both since 0.1.1,
+their first store release (see [Installation](#installation)). What changes between releases is in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 ![Heartrate Time on five watches: the timeline as a gauge in bars and as a curve, the distribution, always-on, and Premium's timeline in the centre, with the date](store/lite/graphics/HeartrateTimeHero-small.png)
 
