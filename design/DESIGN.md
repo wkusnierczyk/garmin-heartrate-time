@@ -1466,6 +1466,35 @@ gap; up and down turn a page; a scroll bar as well as the arrows.
   after, with `Out Of Memory`. The *Week* figures do not show a rebuild's dip: with a store of a few
   hours the rebuild ends within its first update, before the probe reads; the 34-update rebuild of
   the table above needs a fuller store.
+
+  *#95, the owner's four choices (2026-12-08):* `make sideload` makes a release build (`-r`; the
+  development build 86,829 bytes, against 90,913 for the debug build sideloaded until then); the
+  About and licence pages are counted and drawn a line at a time (`TextColumn.walk`, `count`,
+  `AboutLayout.drawBlock`), so no block's lines are held; the plot's log line (`DevPlot`) and
+  screens 1 and 13 left the development build. Measured in the simulator (`epix2pro47mm`, freshly
+  restarted, 2026-12-08), the development build as Premium, with the probe that now holds only the
+  views and delegates the view stack holds and turns the licence a page an update. The probe's own
+  code takes 2,133 bytes from every figure in a debug build and 1,897 in a release one:
+
+  | Moment | Before (`dev-0.1.2`, debug) | After, debug | After, release (`-r`, as sideloaded) |
+  |---|--:|--:|--:|
+  | Steady, Last 24 h | 7,032 | 10,144 | 12,792 |
+  | The menu open | 2,616 | 5,680 | 8,328 |
+  | The menu and About, lowest while laid out and drawn | 792 | 3,904 | 6,552 |
+  | The menu, About hidden under the licence page | 2,008 | 5,072 | 7,720 |
+  | The licence page over both: lowest while counting | crashed | 2,800 | 5,448 |
+  | The licence page: lowest over its 26 turns | | 2,816 | 5,464 |
+  | All closed | | 9,592 | 12,240 |
+
+  So the licence page opens over the menu: at its lowest 5,448 bytes free in the release build the
+  watch gets, about 7.3 KB without the probe; before, it crashed (`Unexpected Type Error` in the
+  wrap, as on the watch). The menu takes about 4.4 KB. Hidden, the About page holds 608 bytes over
+  the menu alone (its view, its delegate and what the system keeps for a view on its stack): the
+  1,336 measured before was mostly the probe's own reference to the page's layout, which
+  `AboutView.onHide` lets go. The watch's steady figure is lower than the simulator's (a heavier
+  plot), so the margin there is less; the owner checks the page on the watch. The release build of
+  `dev-0.1.2` and the *Week* rebuild were not measured: the simulator stopped answering after the
+  release probe.
 - **As built (#66)**: `source/Licence.mc` (the blocks' ids and kinds, the turn, the thumb and the
   bar), `resources/strings/licence.xml`; in `source/About.mc`, `AboutLayout` with `licence` (counts,
   no text, for both pages), `About.draw` (the bar on the licence page), `About.licence` and
