@@ -1,4 +1,3 @@
-using Toybox.ActivityMonitor;
 using Toybox.Application.Properties;
 using Toybox.Application.Storage;
 using Toybox.Background;
@@ -12,7 +11,8 @@ import Toybox.Lang;
 // The development build's background service: the recorder's (#15, RecorderService.run), first,
 // and then what it measures (design/recording.md, M7 and M11; design/DESIGN.md, section 20,
 // questions 1, 10 and 12). Every 2 hours it runs the recorder and stores what that run did
-// (DevKeys.RECORDER_SERVICE), then tries the three heart-rate calls, counts the samples the history
+// (DevKeys.RECORDER_SERVICE), then tries the current heart rate and SensorHistory (ActivityMonitor
+// too until #79), counts the samples the history
 // gives, reads the memory it has, reads the key the face stores and writes its own, and notes how
 // late it ran. The measurements page shows the last eight runs and the recorder's last.
 //
@@ -104,10 +104,7 @@ class DevService extends System.ServiceDelegate {
         runs[at + DevKeys.RUN_SENSOR_N] = counted[1];
         put(runs, at, 3, started);
 
-        counted = activityMonitor();
-        runs[at + DevKeys.RUN_MONITOR] = counted[0];
-        runs[at + DevKeys.RUN_MONITOR_N] = counted[1];
-        put(runs, at, 4, started);
+        // Stage 4 was ActivityMonitor's history, gone with #79 (the owner's memory decision).
 
         try {
             var stats = System.getSystemStats();
@@ -141,7 +138,6 @@ class DevService extends System.ServiceDelegate {
         System.println("HRT service #" + seq + " late=" + late
             + " cur=" + runs[at + DevKeys.RUN_CURRENT]
             + " S=" + runs[at + DevKeys.RUN_SENSOR] + "/" + runs[at + DevKeys.RUN_SENSOR_N]
-            + " A=" + runs[at + DevKeys.RUN_MONITOR] + "/" + runs[at + DevKeys.RUN_MONITOR_N]
             + " free=" + runs[at + DevKeys.RUN_FREE]);
         return seq;
     }
@@ -211,35 +207,6 @@ class DevService extends System.ServiceDelegate {
             return [code, n];
         } catch (e) {
             DevCalls.lastError = "S: " + e.getErrorMessage();
-            return [DevCalls.EXCEPTION, n];
-        }
-    }
-
-    private function activityMonitor() as Array<Number> {
-        var n = 0;
-        try {
-            if (!((Toybox has :ActivityMonitor) && (ActivityMonitor has :getHeartRateHistory))) {
-                return [DevCalls.NO_SYMBOL, 0];
-            }
-            var iterator = ActivityMonitor.getHeartRateHistory(MAX_SAMPLES, true) as ActivityMonitor.HeartRateIterator?;
-            if (iterator == null) {
-                return [DevCalls.RETURNED_NULL, 0];
-            }
-            var code = DevCalls.OK_NO_VALUE;
-            for (var i = 0; i < MAX_SAMPLES; i++) {
-                var sample = iterator.next();
-                if (sample == null) {
-                    break;
-                }
-                var rate = sample.heartRate;
-                if (i == 0 && rate != null && rate != ActivityMonitor.INVALID_HR_SAMPLE) {
-                    code = DevCalls.OK_VALUE;
-                }
-                n++;
-            }
-            return [code, n];
-        } catch (e) {
-            DevCalls.lastError = "A: " + e.getErrorMessage();
             return [DevCalls.EXCEPTION, n];
         }
     }

@@ -183,13 +183,12 @@ class DevPageDelegate extends WatchUi.BehaviorDelegate {
 module DevActions {
 
     const SUMMARY = "Summary now";
-    const WATCHDOG = "Watchdog step";
     const RESET = "Reset everything";
 
+    // The watchdog step went with #79 (the owner's memory decision).
     function build() as WatchUi.Menu2 {
         var menu = new WatchUi.Menu2({ :title => "Run a step" });
-        menu.addItem(new WatchUi.MenuItem(SUMMARY, "Both history calls", SUMMARY, null));
-        menu.addItem(new WatchUi.MenuItem(WATCHDOG, "Doubles; will crash", WATCHDOG, null));
+        menu.addItem(new WatchUi.MenuItem(SUMMARY, "The history, its shape", SUMMARY, null));
         menu.addItem(new WatchUi.MenuItem(RESET, "Clears all figures", RESET, null));
         return menu;
     }
@@ -199,10 +198,6 @@ module DevActions {
         if (SUMMARY.equals(id)) {
             stats.requestSummary();
             return DevPages.SENSOR;
-        }
-        if (WATCHDOG.equals(id)) {
-            stats.watchdogStep();
-            return DevPages.PROBES;
         }
         if (RESET.equals(id)) {
             stats.reset();

@@ -96,9 +96,10 @@ module DevText {
 module DevPages {
 
     // Screen 1 is the update times awake since #79 (check A's until #95), and 16 those in always-on.
+    // Screens 3, 4 and 6 went with #79 (the owner's memory decision): the page steps over their
+    // numbers, which stay unused.
     enum {
-        AWAKE_TIMES, SENSOR, MONITOR, MINUTES, DISPLAY, LOW_POWER, STARTS, SAVES, SERVICE, RUNS, PROBES, DEPTH,
-        SHAPE, RECORDER, STORE, LOW_TIMES,
+        AWAKE_TIMES, SENSOR, DISPLAY, STARTS, SAVES, SERVICE, RUNS, FAULTS, WAITS, SHAPE, RECORDER, STORE, LOW_TIMES,
         COUNT
     }
 
@@ -111,8 +112,7 @@ module DevPages {
         return [Rez.JsonData.DevScreen1, Rez.JsonData.DevScreen2, Rez.JsonData.DevScreen3, Rez.JsonData.DevScreen4,
             Rez.JsonData.DevScreen5, Rez.JsonData.DevScreen6, Rez.JsonData.DevScreen7, Rez.JsonData.DevScreen8,
             Rez.JsonData.DevScreen9, Rez.JsonData.DevScreen10, Rez.JsonData.DevScreen11, Rez.JsonData.DevScreen12,
-            Rez.JsonData.DevScreen13, Rez.JsonData.DevScreen14, Rez.JsonData.DevScreen15, Rez.JsonData.DevScreen16][page]
-            as ResourceId;
+            Rez.JsonData.DevScreen13][page] as ResourceId;
     }
 
     // What a screen's lines are made of (tools/dev-screens.py, which checks these against its own and
@@ -123,8 +123,7 @@ module DevPages {
         F_LATE, F_TEXT, F_PAGE_BYTES, F_FREE
     }
     enum {
-        S_COUNTERS, S_HISTORY, S_MATCH, S_PROBES, S_ALL, S_ASLEEP, S_STARTS, S_NUMBERS, S_MORE, S_SCREEN_TEXT, S_ERROR,
-        S_WORDS
+        S_COUNTERS, S_HISTORY, S_STARTS, S_NUMBERS, S_MORE, S_SCREEN_TEXT, S_ERROR, S_WORDS
     }
     // A line's guard, a figure of format GUARD + kind: the line is shown only when the figure is above
     // 0, or its source empty.
@@ -222,10 +221,6 @@ module DevPages {
         switch ((code / 1000) % 100) {
             case S_COUNTERS: return s.counters;
             case S_HISTORY: return s.history;
-            case S_MATCH: return s.match;
-            case S_PROBES: return s.probes;
-            case S_ALL: return s.minutes.all;
-            case S_ASLEEP: return s.minutes.asleep;
             case S_STARTS: return s.starts;
             case S_NUMBERS: return screen.numbers;
             case S_MORE: return screen.more;

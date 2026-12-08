@@ -3,7 +3,8 @@ import Toybox.Lang;
 
 // The face's cost on the watch (#79): the time each update takes, awake and in always-on, split into
 // its parts, and the face's recorder's runs, as histograms rather than lists of samples, so that a day
-// of 80,000 updates is a fixed 304 bytes (DevStats.perf, a ByteArray stored as one value under
+// of about 30,000 updates (on the epix Pro, about 230 awake and 1,000 in always-on an hour) is a fixed
+// 304 bytes (DevStats.perf, a ByteArray stored as one value under
 // DevKeys.PERF, under a page's 372 bytes). Screens 1 and 16 show the figures, the log has them every two
 // hours (`HRT P`, DevStats). Pure.
 //
@@ -13,9 +14,10 @@ import Toybox.Lang;
 // or the bucket is the last: up to about half too high (11 for 8), never too low.
 //
 // In bytes, little-endian, the fewest the figures need (an Array of Numbers took about 5 bytes a
-// number, 0.85 KB in all, too much for the build's steady memory, #79): a count in 2 bytes, which stops at 65,535 (about two
-// and a half days of always-on updates in its busiest bucket: reset at the start of each day of
-// measurement), the largest in 2 (65,535 ms at most) and the sum in 4.
+// number, 0.85 KB in all, too much for the build's steady memory, #79): a count in 2 bytes, which
+// stops at 65,535, the largest in 2 (65,535 ms at most) and the sum in 4. The first count to stop is
+// the recorder's 0 ms bucket, which nearly every update adds to: after about two days. So reset at the
+// start of each day of measurement; screens 1 and 16 say `full` once a count has stopped (FULL).
 module DevPerf {
 
     // The histograms, in this order in DevStats.perf.
@@ -39,7 +41,7 @@ module DevPerf {
     // What screens 1 and 16 and the log show (figures): per histogram, FIGS numbers; then the time of
     // the reset and now (epoch seconds).
     enum { N, P50, P95, TOP, SECONDS, FIGS }
-    enum { RESET = 40, NOW, FIGURES }
+    enum { RESET = 40, NOW, FULL, FIGURES }
 
     // The number of `bytes` bytes at `at`, little-endian.
     function get(perf as ByteArray, at as Number, bytes as Number) as Number {
@@ -92,16 +94,21 @@ module DevPerf {
     }
 
     // Per histogram: how many, the median and the 95th percentile as shown (see above; 0 for none), the
-    // largest, and the seconds in all; then the reset's time and now's.
+    // largest, and the seconds in all; then the reset's time and now's, and 1 when a count has stopped.
     function figures(perf as ByteArray, now as Number, reset as Number) as Array<Number> {
         var out = new [FIGURES] as Array<Number>;
+        out[FULL] = 0;
         for (var h = 0; h < HISTS; h++) {
             var at = h * SIZE;
             var o = h * FIGS;
             var max = get(perf, at + MAX, 2);
             var n = 0;
             for (var b = 0; b < BUCKETS; b++) {
-                n += count(perf, h, b);
+                var c = count(perf, h, b);
+                n += c;
+                if (c == 65535) {
+                    out[FULL] = 1;
+                }
             }
             out[o + N] = n;
             out[o + P50] = 0;

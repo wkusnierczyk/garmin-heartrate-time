@@ -92,23 +92,19 @@ class DevPerfTest {
         return true;
     }
 
-    // Stored as one value of a page at most, and read back as it was (#79); none stored, zeros.
-    // The simulator's stored times are put back afterwards.
+    // Stored as one value of a page at most, with the saves, and read back as it was (#79); none stored,
+    // zeros. The collectors' keys are cleared afterwards, as DevStatsTest's are.
     (:test)
     static function theTimesAreStoredInOneValue(logger as Test.Logger) as Boolean {
-        var old = Storage.getValue(DevKeys.PERF);
-        // Never loaded: it stores nothing of its own (save), only what putPerf writes.
         var s = new DevStats();
+        s.reset();
         s.timed(Scene.WOKEN, 45, 10, 3, false, -1, 1);
-        var stored = s.putPerf();
+        s.onHide();
         var value = Storage.getValue(DevKeys.PERF);
         var back = s.loadPerf();
         Storage.deleteValue(DevKeys.PERF);
         var none = s.loadPerf();
-        if (old != null) {
-            Storage.setValue(DevKeys.PERF, old as Storage.ValueType);
-        }
-        Test.assertMessage(stored, "stored, with the simulator's memory free");
+        DevStatsTest.clearKeys();
         Test.assertMessage(value instanceof Lang.ByteArray && (value as ByteArray).size() == DevPerf.LENGTH,
             "one ByteArray");
         Test.assertMessage(DevPerf.LENGTH <= 372, "of a page at most");

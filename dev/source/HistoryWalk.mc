@@ -31,10 +31,9 @@ module Hist {
         SIZE
     }
 
-    // The slots of DevStats.history.
+    // The slots of DevStats.history: ActivityMonitor's summary (screen 3) went with #79.
     enum {
         SENSOR,     // SensorHistory.getHeartRateHistory, 360 samples at most, in one call
-        MONITOR,    // ActivityMonitor.getHeartRateHistory, 360 at most, in one call
         SLOTS
     }
 
@@ -62,10 +61,6 @@ class HistoryWalk {
     // Whether the last sample fed had a value: with the oldest first, that is the newest.
     var lastHadValue as Boolean = false;
 
-    // Check E's minutes (watch), or null: the walk holds them only while it lasts.
-    var window as Array<Number>? = null;
-    var windowTimes as Array<Number>? = null;
-    var windowBase as Number = 0;
     // The history's shape (#107), fed the same samples, or null.
     var shape as HistoryShape? = null;
 
@@ -75,15 +70,6 @@ class HistoryWalk {
     function initialize(histogram as Array<Number>) {
         IntervalStats.clear(histogram);
         _histogram = histogram;
-    }
-
-    // Has the walk note each minute's sample from epoch minute `base` on, for check E:
-    // values[k] is the valid value of minute base + k and times[k] the sample's timestamp,
-    // each 0 where the history has none. The caller clears both.
-    function watch(values as Array<Number>, times as Array<Number>, base as Number) as Void {
-        window = values;
-        windowTimes = times;
-        windowBase = base;
     }
 
     // when is epoch seconds or null; value is beats a minute, or null for an invalid sample.
@@ -133,15 +119,6 @@ class HistoryWalk {
             }
         }
         newest = when;
-        var values = window;
-        var times = windowTimes;
-        if (values != null && times != null) {
-            var k = when / 60 - windowBase;
-            if (k >= 0 && k < values.size()) {
-                times[k] = when;
-                values[k] = (value == null) ? 0 : value;
-            }
-        }
     }
 
     function median() as Number {

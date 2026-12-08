@@ -10,23 +10,18 @@ import Toybox.Lang;
 (:background)
 module DevKeys {
 
-    // Gone (#95): xa, check A's calls; xh, screen 13's summaries.
+    // Gone (#95): xa, check A's calls; xh, screen 13's summaries. Gone (#79, the owner's memory
+    // decision): xu and xl, the minutes per hour; xw and xp, the watchdog step; xe and xo, check E.
     // A watch that ran an earlier build keeps them in storage, unread.
-    const MINUTES_ALL = "xu";   // distinct minutes with an onUpdate, per clock hour
-    const MINUTES_ASLEEP = "xl";  // the same between onEnterSleep and onExitSleep
     const SERVICE_RUNS = "xb";  // the service's last eight runs, RUN_SIZE numbers each
     const COUNTERS = "xc";      // everything counted, as numbers
-    const WATCHDOG = "xw";      // check F's bracket: the count being attempted, the last passed
 
-    const HISTORY = "xn";       // the latest summary of each call, as numbers
-    const MATCH = "xe";         // check E: totals and the last pairs
+    const HISTORY = "xn";       // the latest SensorHistory summary, as numbers
     const STARTS = "xr";        // when the face last started, newest last
-    const PROBES = "xp";        // the watchdog step's figures
     const ERROR = "xm";         // the face's last error text, on screen 11 (screen 1 until #95)
     const FACE_BEAT = "xf";     // when the face last stored, for the service to read
     const SERVICE_BEAT = "xg";  // [run number, time] of the service's last run, for the face
     const SERVICE_ERROR = "xk"; // the service's last error text
-    const READS = "xo";         // check E's low-power reads still waiting for the history
     const RECORDER_SERVICE = "xq";  // the service's last recorder run (#15), DevRecService.SIZE numbers
     // #107: the face's last three runs that filled minutes behind the cursor (written by its saves),
     // and the shape of the history at the face's last start or return (HistoryShape), for screen 13.
@@ -45,15 +40,13 @@ module DevKeys {
     enum {
         RUN_SEQ,        // 1, 2, 3...
         RUN_TIME,       // epoch seconds
-        RUN_STAGE,      // 1 started, 2 current value read, 3 SensorHistory, 4 ActivityMonitor,
+        RUN_STAGE,      // 1 started, 2 current value read, 3 SensorHistory, (4 ActivityMonitor until #79),
                         // 5 memory read and the beat written, 9 finished (the property step too)
         RUN_LATE,       // seconds after the previous run's time plus the period; NONE on the first
         RUN_EVENT_AGE,  // seconds since Background.getLastTemporalEventTime(); NONE without one
         RUN_CURRENT,    // DevCalls code
         RUN_SENSOR,     // DevCalls code
         RUN_SENSOR_N,   // samples counted, 360 at most
-        RUN_MONITOR,    // DevCalls code
-        RUN_MONITOR_N,
         RUN_USED,       // System.getSystemStats(), read last
         RUN_FREE,
         RUN_TOTAL,

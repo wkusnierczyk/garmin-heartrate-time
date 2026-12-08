@@ -56,10 +56,11 @@ DEV_PRG = 'HeartrateTimeDev.prg'
 # (" @", "cur") are fragments a store build may well hold for reasons of its own.
 MIN_LENGTH = 6
 # The fewest strings the sources must yield, or the parsing is taken to be broken: well under the
-# count (100 at #82, after ALLOWED; 79 at #95, with the plot's log line and screens 1 and 13 gone),
-# so that an entry added to ALLOWED or a label dropped does not trip it, while a reader that finds
-# next to nothing does.
-MIN_MARKERS = 60
+# count (100 at #82, after ALLOWED; 79 at #95, with the plot's log line and screens 1 and 13 gone;
+# 54 at #79, with check E, the watchdog step, the depth, the minutes per hour and ActivityMonitor's
+# summary gone), so that an entry added to ALLOWED or a label dropped does not trip it, while a
+# reader that finds next to nothing does.
+MIN_MARKERS = 40
 
 # Strings of the development build that a store build may hold too, each for a reason.
 ALLOWED = {
