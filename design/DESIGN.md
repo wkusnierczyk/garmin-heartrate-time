@@ -2499,7 +2499,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   | 13 | Shape, fills | The history's shape at the face's last start, return after ten minutes away or *Summary now* (#107): its newest runs of minutes with and without a value; the face's last three recorder runs that filled minutes behind the cursor, and the service's last run. Until #95, the last eight summaries' short lines. |
   | 14 | Recorder | The face's recorder (#15): runs, the last one's outcome, read, writes and memory, retention, the rebuilds of the plot data. |
   | 15 | Store | What the store holds (pages, minutes, floors and flags), and the service's last recorder run. |
-  | 16 | Always-on ms | Since the last reset (#79): the updates not awake and the time since the reset; the whole update and the scene (the update less the recorder); the recorder in every update; the face's recorder's runs. |
+  | 16 | Always-on ms | Since the last reset (#79): the always-on updates and the time since the reset; the whole update; the recorder in every update (the display off included); the face's recorder's runs. |
 
 - **How the history is read there**, which the recorder takes over where it applies:
   - a scheduled summary walks **at most 360 samples** in one call, each call in an `onUpdate()` of
@@ -2518,14 +2518,14 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   and the stage it reached, stored after every step.
 - **The update times** (#79, `DevPerf`): every update of the face is timed, all of it and its parts
   (the face's own calls, overridden in `DevView` to time them, and the plot's own timing), into
-  histograms of milliseconds (two buckets an octave to 192 ms, then the largest and the sum): 162
-  numbers whatever the day's length, stored as three values of a page at most with the half-hourly
-  round, let go under the settings and read back at the next update that is not the recorder's
-  rescan, and logged every two hours (`HRT P`). Screens 1 and 16; the page still opens on screen 2.
-- **Where the measurements are kept.** In `Application.Storage` under twenty keys that begin
+  histograms of milliseconds (two buckets an octave to 192 ms, then the largest and the sum): a
+  `ByteArray` of 304 bytes whatever the day's length (a count in two bytes, stopping at 65,535),
+  stored as one value under a page with the half-hourly round, and logged every two hours (`HRT P`).
+  Screens 1 and 16; the page still opens on screen 2.
+- **Where the measurements are kept.** In `Application.Storage` under eighteen keys that begin
   with `"x"` (`dev/source/DevKeys.mc`), which nothing of the recorder reads, sweeps or clears, and
-  which a layout change leaves alone. None is a `ByteArray`: whether one can be stored is among
-  the questions, and the counters must not depend on the answer.
+  which a layout change leaves alone. None is a `ByteArray` but the update times' (#79, since the
+  recorder's pages showed that one can be stored).
 - Counters live in memory and are written on `onEnterSleep()`, `onHide()` and `onStop()`, and
   once after each round of summaries (every half hour at least), never from `onUpdate()`.
 - **Nothing of it is in a store build**: `make check` (`tools/check-dev-leak.py`) checks the

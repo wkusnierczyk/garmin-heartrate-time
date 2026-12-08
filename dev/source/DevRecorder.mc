@@ -308,10 +308,9 @@ module DevRec {
                 skipMinute = nowSec / 60;
             }
             System.println(line);
-            var perf = Dev.get().perf;
-            if (ran && perf.size() > 0) {
-                // The run's time into screen 16's histogram (#79); none while the times are let go.
-                DevPerf.add(perf, DevPerf.RUNS, s.runMs);
+            if (ran) {
+                // The run's time into screen 16's histogram (#79).
+                DevPerf.add(Dev.get().perf, DevPerf.RUNS, s.runMs);
             }
             loggedRuns = s.runs;
             if (ran && rec.filled > 0 && rec.outcome == Recorder.RAN) {

@@ -130,8 +130,8 @@ class DevStats {
     var match as Array<Number>;
     var starts as Array<Number>;
     var probes as Array<Number>;
-    // The time per update and the recorder's runs (#79, DevPerf); empty while let go under the settings.
-    var perf as Array<Number>;
+    // The time per update and the recorder's runs (#79, DevPerf).
+    var perf as ByteArray;
     // The update times go to the log at the next update that is not the recorder's rescan (#79).
     private var _perfLog as Boolean = false;
     // The last failure noted, shown on screen 11 with the faults (since #95; screen 1 until then)
@@ -161,7 +161,7 @@ class DevStats {
         match = zeros(matchSize());
         starts = [] as Array<Number>;
         probes = zeros(PROBES);
-        perf = zeros(DevPerf.LENGTH);
+        perf = new [DevPerf.LENGTH]b;
     }
 
     function matchPairs() as Number {
@@ -245,35 +245,25 @@ class DevStats {
         update(asleep, mode, false);
     }
 
-    // Under the settings (#79): the update times are stored and let go before the menu is made, so that
-    // the menu, the About and licence pages and the measurements page have their 0.8 KB; the face reads
-    // them back at its next update (timed). Kept when there is too little memory to store them.
-    function yieldPerf() as Void {
-        if (perf.size() > 0 && putPerf()) {
-            perf = [] as Array<Number>;
-        }
-    }
-
-    // The update times stored, a part at a time, each only with the free memory a write needs; whether
-    // all three were.
+    // The update times stored, one value of 304 bytes (under a page's 372), only with the free memory a
+    // write needs; whether they were.
     function putPerf() as Boolean {
-        var keys = [DevKeys.PERF, DevKeys.PERF_2, DevKeys.PERF_3] as Array<String>;
-        for (var i = 0; i < 3; i++) {
-            if (System.getSystemStats().freeMemory < StorageStore.MIN_FREE
-                || !put(keys[i], perf.slice(i * DevPerf.PART, (i + 1) * DevPerf.PART) as Array<Number>)) {
-                _unsaved |= DIRTY_PERF;
-                return false;
-            }
+        if (System.getSystemStats().freeMemory < StorageStore.MIN_FREE || !put(DevKeys.PERF, perf)) {
+            _unsaved |= DIRTY_PERF;
+            return false;
         }
         return true;
     }
 
-    // And read back: a part stored by no build, or of another size, is zeros.
-    function loadPerf() as Array<Number> {
-        var p = loadNumbers(DevKeys.PERF, DevPerf.PART);
-        p.addAll(loadNumbers(DevKeys.PERF_2, DevPerf.PART));
-        p.addAll(loadNumbers(DevKeys.PERF_3, DevPerf.PART));
-        return p;
+    // And read back: none stored, or of another size or type (an earlier build's), is zeros.
+    function loadPerf() as ByteArray {
+        var stored = null;
+        try {
+            stored = Storage.getValue(DevKeys.PERF);
+        } catch (e) {
+            note("get " + DevKeys.PERF, e);
+        }
+        return (stored instanceof Lang.ByteArray && stored.size() == DevPerf.LENGTH) ? stored : new [DevPerf.LENGTH]b;
     }
 
     // A wait of the face, by what decided it (Face.waited).
@@ -283,27 +273,17 @@ class DevStats {
 
     // The time one update of the face took (#79), from DevView, in the scene it drew (Scene): all of it,
     // and its parts, each -1 when the update had none: the line, the plot with low / avg / high in it,
-    // whether that was a redraw, low / avg / high, and the recorder with the plot data. In always-on the
-    // update less the recorder is the scene; with the display off there is none. busy: the recorder
-    // rescanned in this update; the times let go under the settings are read back only at an update
-    // that is not busy, and this one's are dropped meanwhile.
-    function timed(scene as Number, busy as Boolean, total as Number, line as Number, plot as Number, redraw as Boolean,
+    // whether that was a redraw, low / avg / high, and the recorder with the plot data. With the display
+    // off the face draws nothing: such an update counts for the recorder alone (screen 5 counts them).
+    // The times stay in memory, 304 bytes, under the settings too: nothing is read in the update.
+    function timed(scene as Number, total as Number, line as Number, plot as Number, redraw as Boolean,
                    stats as Number, rec as Number) as Void {
         try {
-            if (perf.size() == 0) {
-                if (busy) {
-                    return;
-                }
-                // Back from under the settings (yieldPerf).
-                perf = loadPerf();
-            }
             var p = perf;
-            var awake = scene == Scene.WOKEN;
-            DevPerf.add(p, awake ? DevPerf.AWAKE : DevPerf.LOW, total);
-            DevPerf.add(p, DevPerf.REC, rec);
-            if (scene == Scene.LOW_POWER) {
-                DevPerf.add(p, DevPerf.SCENE, total - rec);
+            if (scene != Scene.OFF) {
+                DevPerf.add(p, (scene == Scene.WOKEN) ? DevPerf.AWAKE : DevPerf.LOW, total);
             }
+            DevPerf.add(p, DevPerf.REC, rec);
             if (line >= 0) {
                 DevPerf.add(p, DevPerf.LINE, line);
             }
@@ -480,7 +460,7 @@ class DevStats {
             DevKeys.SERVICE_RUNS, DevKeys.COUNTERS, DevKeys.WATCHDOG, DevKeys.HISTORY, DevKeys.MATCH,
             DevKeys.STARTS, DevKeys.PROBES, DevKeys.ERROR, DevKeys.FACE_BEAT, DevKeys.SERVICE_BEAT,
             DevKeys.SERVICE_ERROR, DevKeys.READS, DevKeys.RECORDER_SERVICE, DevKeys.FACE_FILLS, DevKeys.SHAPE,
-            DevKeys.PERF, DevKeys.PERF_2, DevKeys.PERF_3
+            DevKeys.PERF
         ] as Array<String>;
         for (var i = 0; i < keys.size(); i++) {
             try {
@@ -507,11 +487,7 @@ class DevStats {
         _reads = new LowReads();
         match = zeros(matchSize());
         probes = zeros(PROBES);
-        // Let go under the settings (yieldPerf), the times stay so: their keys are cleared above, and the
-        // face reads back zeros at its next update.
-        if (perf.size() > 0) {
-            perf = zeros(DevPerf.LENGTH);
-        }
+        perf = new [DevPerf.LENGTH]b;
         error = "";
         _lowTime = 0;
         _wokeAt = 0;
@@ -947,9 +923,8 @@ class DevStats {
         if ((dirty & DIRTY_PROBES) != 0) {
             write(DIRTY_PROBES, DevKeys.PROBES, probes);
         }
-        // Let go under the settings (yieldPerf), they are in storage already. Three values of a page at
-        // most, each with the free memory a write needs (putPerf).
-        if ((dirty & DIRTY_PERF) != 0 && perf.size() > 0 && _failedWrites < MAX_FAILED_WRITES) {
+        // One value under a page, with the free memory a write needs (putPerf).
+        if ((dirty & DIRTY_PERF) != 0 && _failedWrites < MAX_FAILED_WRITES) {
             putPerf();
         }
         if ((dirty & DIRTY_READS) != 0) {
@@ -995,7 +970,7 @@ class DevStats {
     }
 
     // True when the value was stored. A failure is counted and its text kept.
-    private function put(key as String, value as Number or String or Array<Number> or Array<String>) as Boolean {
+    private function put(key as String, value as Number or String or Array<Number> or Array<String> or ByteArray) as Boolean {
         try {
             store(key, value as Storage.ValueType);
             return true;

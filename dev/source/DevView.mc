@@ -14,8 +14,8 @@ import Toybox.Lang;
 //
 // Each update is timed (#79, DevPerf): all of drawFace, and its parts through the face's own calls,
 // overridden here to time them and do nothing else: the line (drawOps), low / avg / high (drawStats),
-// and the recorder with the plot data (TimedPlot.update); the plot's own time is Plot.lastMs. In
-// always-on the update less the recorder is the scene. On a MIP watch with the wrist down the face
+// and the recorder with the plot data (TimedPlot.update); the plot's own time is Plot.lastMs. With the
+// display off only the recorder is counted. On a MIP watch with the wrist down the face
 // draws its awake scene, the plot straight to the screen (Plot.DIRECT): those updates count as awake.
 class DevView extends Face {
 
@@ -54,11 +54,8 @@ class DevView extends Face {
         drawFace(dc);
         var total = System.getTimer() - started;
         var scene = Scene.choose(mode, _asleep);
-        // The recorder's rescan took this update: nothing more is read here (#107, #79).
-        var source = Recording.source;
-        var busy = source != null && source.walked > RecorderSource.SHARE;
         var timed = _timed;
-        Dev.get().timed(scene, busy, total, _line, (plot.serial != drawn) ? plot.lastMs : -1,
+        Dev.get().timed(scene, total, _line, (plot.serial != drawn) ? plot.lastMs : -1,
             plot.lastAction == Plot.REDRAW || plot.lastAction == Plot.DIRECT, _stats,
             (timed != null) ? timed.updateMs : 0);
         DevRec.log();
@@ -69,7 +66,8 @@ class DevView extends Face {
                 DevMenu.fittedLabel(dc, frame, Graphics.FONT_XTINY, Edition.isPremium()),
                 Graphics.TEXT_JUSTIFY_CENTER);
         }
-        Dev.get().onUpdate(_asleep, mode, busy);
+        var source = Recording.source;
+        Dev.get().onUpdate(_asleep, mode, source != null && source.walked > RecorderSource.SHARE);
     }
 
     // The parts of an update, timed (#79): each calls the face's own and keeps the time it took.

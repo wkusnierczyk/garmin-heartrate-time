@@ -85,7 +85,7 @@ DevRecService = Space(**enums(_service_part))
 DevRec = Space(**enums(_face_part))
 DevPerf = Space(**enums(read('dev/source/DevPerf.mc')))
 # DevPerf's layouts follow on from the histograms by explicit numbers, which must match.
-assert DevPerf.MAX == DevPerf.BUCKETS and DevPerf.LENGTH == DevPerf.HISTS * DevPerf.SIZE
+assert DevPerf.MAX == 2 * DevPerf.BUCKETS and DevPerf.LENGTH == DevPerf.HISTS * DevPerf.SIZE
 assert DevPerf.RESET == DevPerf.HISTS * DevPerf.FIGS
 # LowReads' constants that are not enums.
 LowReads.PAIRS = int(re.search(r'const PAIRS = (\d+);', open('dev/source/LowReads.mc').read()).group(1))
@@ -366,13 +366,13 @@ def awake_times():
 
 
 def low_times():
-    """The updates not awake since the reset (always-on and the display off), and the minutes since it
-    (#79); the whole update and the always-on scene (the update less the recorder; none with the display
-    off); the recorder in every update, awake or not; the face's recorder's runs."""
+    """The always-on updates since the reset, and the minutes since it (#79); the whole update; the
+    recorder in every update, awake, in always-on or with the display off; the face's recorder's runs.
+    (The always-on scene less the recorder had a histogram of its own until the build's memory needed
+    its bytes: the recorder takes 0 or 1 ms in most updates, so `up` is close to it.)"""
     return 'Always-on ms', [
         ['n ', counted('LOW'), ' in ', fig('MIN_AGO', 'NUMBERS', DevPerf.RESET), fig('NUM', 'NUMBERS', DevPerf.NOW)],
         times('up ', 'LOW'),
-        times('sc ', 'SCENE'),
         times('rc ', 'REC'),
         ['runs ', counted('RUNS')],
         times('rn ', 'RUNS'),

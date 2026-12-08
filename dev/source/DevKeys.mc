@@ -32,12 +32,10 @@ module DevKeys {
     // and the shape of the history at the face's last start or return (HistoryShape), for screen 13.
     const FACE_FILLS = "xy";
     const SHAPE = "xv";
-    // #79: the update times and the recorder's runs (DevPerf), for screens 1 and 16, in three values
-    // of DevPerf.PART numbers each, every one under the 372 bytes of a page (the largest value written
-    // since the out-of-memory crash of 2026-12-04).
+    // #79: the update times and the recorder's runs (DevPerf), for screens 1 and 16: a ByteArray of
+    // DevPerf.LENGTH bytes, under the 372 bytes of a page (the largest value written since the
+    // out-of-memory crash of 2026-12-04).
     const PERF = "xt";
-    const PERF_2 = "xs";
-    const PERF_3 = "xz";
 
     // The service's temporal event: every 2 hours (design/DESIGN.md, R11).
     const SERVICE_PERIOD = 7200;

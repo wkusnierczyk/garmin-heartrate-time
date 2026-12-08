@@ -70,11 +70,6 @@ itself (the service's runs on screens 9 and 10, the history's shape and the runs
 the recorder's figures on 14, the store on 15) it reads when it is shown and lets go when it is left.
 So screen 15 reads the store anew each time it is shown, a page an update, and the figures of screens
 1, 14 and 16 are those of the moment the screen was shown (turn away and back to read them again).
-The face itself lets go of its update times while the settings are open (#79: stored, and read back at
-its next update that is not the recorder's rescan), so that the menu and the licence page have that
-memory; screens 1 and 16 read them from storage meanwhile, about 1.3 KB while one is shown (by
-arithmetic: the times, their figures and the screen's lines), within what screen 9 takes. That is why
-the page opens on screen 2.
 
 ## The screens
 
@@ -102,7 +97,7 @@ them as before; the page counts out of sixteen since #79 (`5/16 Display`).
 | 13 | Shape, fills | What the heart-rate history held at the face's last start, its last return after ten minutes or more away (an activity) or the last *Summary now*, #107: when (`12:50`), the newest entry's age in seconds with `+` for a value and `-` for none (`n30s-`: the minute in progress has no value yet), then the newest three lines of its runs of minutes, oldest first (*Reading the history's shape*, below). Then the face's last three recorder runs that **filled** minutes behind its cursor, newest first: `F` the time, `f` the minutes filled, and the oldest and newest of them in minutes ago (`---m` when the face took the minutes into its plot before they were noted). Last, the service's last recorder run: `B` the time, `f` the minutes it filled, `c` its cursor afterwards (minutes from the run's minute: `-1` is the next minute, so it kept up) and `t`, the erasure count; `c-` and `t-` when it gave way to the face (most daytime runs) or a write stopped it first. Until #95, the summaries' short lines. |
 | 14 | Recorder | The face's recorder (#15): its runs, when the last was and how many gave way to the service (`g`); how the last ended (`ran`, `off`: *Record history* off, `gave`, `nohist`: the history call not to be had, `STOP`: a write not made), its milliseconds, and how many minutes the cursor was behind the run's minute (`lag`, 0 or 1 when it keeps up); the samples asked for and walked (`rd`), the minutes it set (`pl`); the most a run walked (`mx`), the erasure count (`t`) and the minutes the last run filled behind its cursor (`f`, #107); the face's writes (`wr`), the last one's milliseconds and the slowest; the free memory before the last write and the least seen (`fr`, `mn`); writes skipped for want of memory or that failed (`sk`), erasures (`er`, pages deleted or trimmed) and sweeps (`sw`); rebuilds of the plot data (`rb`), the last one's updates (`u`), its milliseconds and its slowest update's. |
 | 15 | Store | What the store holds, read when the screen is shown: pages, their bytes, and slots holding anything else (`bad`); the minutes with a heart rate, and the oldest and newest of them, in minutes ago (`min`); the keep floor (`k`, set by *Clear history*), the copy floor (`c`, set when *Record history* comes back on) and *off since* (`o`), each as minutes ago or `-`; the flags `q` (a clearing from the phone acknowledged), `w` (*Record history* as last set on the watch, 1 off and 2 on), `d` (the history held more than one entry a minute) and the layout version `v`. Then the service's last recorder run (`bg`): its time, how it ended and its milliseconds; samples asked for and walked, minutes set; pages written, erasures, writes skipped; the least free memory before a write and the slowest write. |
-| 16 | Always-on ms | Since the last reset (#79): `n` the updates not awake (always-on, or the display off), and how long ago the reset was (`in 810m`); `up` the whole update and `sc` the always-on scene (the update less the recorder: the time and the heart rate in grey, and their checkerboard; with the display off there is none, so those updates are in `n` and `up` but not in `sc`, and screen 5 counts them, `off`), as on screen 1; `rc` the recorder with the plot data, in every update, awake or not (most only find that no run is due); `runs` how many runs the face's recorder made, and `rn` their median, 95th percentile, longest and seconds in all. |
+| 16 | Always-on ms | Since the last reset (#79): `n` the always-on updates, and how long ago the reset was (`in 810m`); `up` the whole update, as on screen 1; `rc` the recorder with the plot data, in every update, awake, in always-on or with the display off (most only find that no run is due); `runs` how many runs the face's recorder made, and `rn` their median, 95th percentile, longest and seconds in all. |
 
 A line a little longer than the round screen is cut by its edge; the device log has every summary in
 full.
@@ -142,10 +137,11 @@ half too high (11 for a bucket of 8 to 11 ms). The longest and the seconds in al
 - **Awake or not** is the scene the face drew (`Scene`). On a MIP watch with the wrist down the face
   draws its awake scene, the plot straight to the screen once a minute: those updates count on
   screen 1, their plot as `rd`. With the display off (`off` on screen 5) the face draws nothing: those
-  updates count on screen 16 in `n`, `up` and `rc`, not in `sc`.
-- **The times are not complete in two cases**: the face's first update after the settings close,
-  when it is the recorder's rescan (its times are dropped, so that nothing is read in that update);
-  and a restart without a stop, which loses the half hour before it.
+  updates count in `rc` alone. The always-on scene less the recorder has no histogram of its own (the
+  memory): the recorder takes 0 or 1 ms in most updates, so `up` on screen 16 is close to it.
+- **A count stops at 65,535** in each bucket (two bytes, for the memory): always-on's busiest bucket
+  reaches it in about two and a half days, so **reset at the start of each day of measurement**. A
+  restart without a stop loses the half hour before it.
 - **Updates a day**: `n` over the time since the reset, on screen 16 (`in 810m`); screen 5 counts the
   same updates by display mode, screen 4 the minutes with one.
 - **The time the face takes a day**: the seconds of `up` on screens 1 and 16 together, over the same
@@ -194,12 +190,12 @@ plot's period at *Last 24 h* (or *Day* or *Week*), writes about 1.3 KB:
   low-power reads were paired, `HRT E` (about 90): up to about 0.7 KB, the most of it;
 - every two hours the service's two lines (`HRT B`, `HRT service #...`, about 120 bytes together) and
   the face's `HRT saw service` (30);
-- every two hours the update times (#79), `HRT P [...]`, about 290 bytes, at the first update after
-  each two-hour boundary that is not busy with a summary or the recorder's rescan: the figures of screens 1 and
-  16 in this order, five for each of nine histograms (the count, the median, the 95th percentile, the
-  longest, the seconds in all) for an awake update, the line, the copy, the redraw, low / avg / high,
-  an update not awake, its scene, the recorder and the recorder's runs; then the reset's time and the
-  line's, in seconds since 1970.
+- every two hours the update times (#79), `HRT P [...]`, about 260 bytes, at the first update after
+  each two-hour boundary that is not busy with a summary or the recorder's rescan: the figures of
+  screens 1 and 16 in this order, five for each of eight histograms (the count, the median, the 95th
+  percentile, the longest, the seconds in all) for an awake update, the line, the copy, the redraw,
+  low / avg / high, an always-on update, the recorder and the recorder's runs; then the reset's time
+  and the line's, in seconds since 1970.
 
 Starts, stops and returns add a line or two each (`HRT start`, `HRT stop`, about 60 bytes), the
 history's shape (`HRT H`) up to about 130 bytes, a rebuild about 100 (`HRT rec rebuild`). Sleep mode
@@ -467,15 +463,18 @@ free than the watch):
   background service's grows 619 bytes (14,040 to 14,659, of 64 KB). Lite and
   Premium do not change. Not yet measured in the simulator: what this leaves free at steady state
   and under the licence page.
-- **#79** (screens 1 and 16, the update times) adds 2,283 bytes of code and data to the release build
-  (`--build-stats`, `epix2pro47mm`: 89,147 to 91,430); the background service's grows 62 bytes (the
-  storage keys). The update times themselves are 162 numbers, about 0.85 KB more held while the face
-  runs, but not under the settings: the face stores them (three values of 54 numbers, each under a
-  page's 372 bytes, each only with 8,192 bytes free) and lets them go before the menu is made, and
-  reads them back at its next update that is not the recorder's rescan. So the menu, the About and
-  licence pages and this page have about 2.3 KB less than before #79, and the face at steady state
-  about 3.1 KB less (by arithmetic; not yet measured in the simulator or on the watch). Lite and
-  Premium do not change.
+- **#79** (screens 1 and 16, the update times) adds 2,280 bytes of code and data to the release build
+  (`--build-stats`, `epix2pro47mm`: 89,147 to 91,427); the background service's grows 63 bytes (the
+  storage key). The update times themselves are a `ByteArray` of 304 bytes, held all the time and
+  stored as one value (under a page's 372 bytes, only with 8,192 bytes free): about 2.6 KB in all.
+  **Measured** in the simulator (2026-12-08, `epix2pro47mm`, as Premium on *Last 24 h*, release
+  build, a probe of 2,054 bytes added back) at `83b862f`, when the times were 162 `Number`s (about
+  0.85 KB): **steady about 9,050 bytes free** at the end of an update; the menu open, about 4,810; the
+  About page, about 3,720 at its lowest; **the licence page, about 3,370** at its lowest over its 26
+  turns. The `ByteArray` that replaced them gives back about 0.54 KB of that, by
+  arithmetic: steady about 9.6 KB, the licence page about 3.9 KB. The watch reads about 1.5 KB less
+  than the simulator: steady about 8.1 KB there, near the recorder's floor of 8,192 for a write, so
+  photograph screen 14's `fr` and `mn` right after the sideload. Lite and Premium do not change.
 - `pg f` on screen 7 is the free memory with the menu and the page open: the figure to photograph.
   Screen 9, with eight service runs, takes about 1.3 KB more than screen 7 (the simulator): on the
   watch the free memory there is expected below the collectors' 8,192-byte floor for a save, so
