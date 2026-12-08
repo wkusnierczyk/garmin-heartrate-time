@@ -1,3 +1,4 @@
+using Toybox.Application.Properties;
 using Toybox.Graphics;
 using Toybox.Math;
 using Toybox.System;
@@ -221,7 +222,8 @@ class AboutTest {
             return true;
         }
         var w = settings.screenWidth;
-        var head = ["Version", version(), "Build", commit(), "Font", "Saira Semi", "Condensed",
+        var head = ["Version", version(), "Build", commit(), "Edition", Edition.isPremium() ? "Premium" : "Lite", "Font",
+            "Saira Semi", "Condensed",
             "Copyright 2016 The Saira", "Project Authors", "(omnibus.type@"] as Array<String>;
         var tail = ["Drawn here as Heartrate", "Semi Condensed, a", "modified version.", "Licence", "SIL Open Font",
             "License 1.1", "openfontlicense.org", "Select: full text"] as Array<String>;
@@ -354,6 +356,84 @@ class AboutTest {
             Test.assertMessage(view.scroll(1), what + ": and it scrolls on");
             Test.assertEqualMessage(view.offset, at + again.step, what + ": from there");
             view.onHide();
+        }
+        return true;
+    }
+
+    // The edition, after the build (owner, 2026-12-08, #122): a label, Edition, over its value, as
+    // Version over the version, then the gap and the font's credit. Each store edition's suite holds
+    // its own value; the development build's holds both, its switch set each way.
+    (:test :lite)
+    static function theLitePageNamesItsEdition(logger as Test.Logger) as Boolean {
+        return checkEdition(topOfThePage(), "Lite", "Lite");
+    }
+
+    (:test :premium)
+    static function thePremiumPageNamesItsEdition(logger as Test.Logger) as Boolean {
+        return checkEdition(topOfThePage(), "Premium", "Premium");
+    }
+
+    // The page is laid out and drawn in each position, and the switch put back as it was found (the
+    // simulator keeps the property table across runs), before anything is asserted: the layout keeps
+    // the ids it was made with, so its lines are the same after.
+    (:test :dev)
+    static function theDevelopmentPageNamesTheEditionItsSwitchSelects(logger as Test.Logger) as Boolean {
+        var before = PropertyUtils.getPropertyElseDefault(Edition.DEV_PREMIUM, false);
+        Properties.setValue(Edition.DEV_PREMIUM, true);
+        var premium = topOfThePage();
+        Properties.setValue(Edition.DEV_PREMIUM, false);
+        var lite = topOfThePage();
+        Properties.setValue(Edition.DEV_PREMIUM, (before instanceof Lang.Boolean) ? before as Boolean : false);
+        return checkEdition(premium, "Premium", "the switch on") && checkEdition(lite, "Lite", "the switch off");
+    }
+
+    // The page on this watch's screen, laid out now, and its draw at the top recorded; nothing
+    // asserted, so that the development build's test can put its switch back first.
+    static function topOfThePage() as [Graphics.Dc, AboutLayout, AboutRecorder]? {
+        var dc = LineDrawnTest.measuringDc();
+        if (dc == null) {
+            return null;
+        }
+        var settings = System.getDeviceSettings();
+        var layout = new AboutLayout(dc, settings.screenWidth, settings.screenHeight,
+            settings.screenShape == System.SCREEN_SHAPE_ROUND, null, false);
+        var page = new AboutRecorder(dc);
+        About.draw(page as Graphics.Dc, layout, 0, false);
+        return [dc, layout, page];
+    }
+
+    // The page's first lines are Version, Build and Edition, each a label over its value, then the
+    // font: the edition's label a label (grey FONT_XTINY) and its value a value (white FONT_SMALL), as
+    // Version over the version; right under the build, and a gap before the font. The draw at the top
+    // draws them in that order, as many as reach into the window (on the Venu Sq 2's larger fonts,
+    // not the font's).
+    static function checkEdition(top as [Graphics.Dc, AboutLayout, AboutRecorder]?, edition as String, what as String)
+            as Boolean {
+        if (top == null) {
+            return false;
+        }
+        var lines = new PageLines(top[0], top[1]);
+        var page = top[2];
+        var want = ["Version", version(), "Build", commit(), "Edition", edition, "Font"] as Array<String>;
+        Test.assertMessage(lines.texts.size() > want.size(), what + ": the page has its lines");
+        for (var i = 0; i < want.size(); i++) {
+            Test.assertMessage(lines.texts[i].equals(want[i]), what + ": line " + i + " is \"" + want[i] + "\", not \""
+                + lines.texts[i] + "\"");
+        }
+        Test.assertEqualMessage(lines.kinds[4], About.LABEL, what + ": Edition is a label, as Version");
+        Test.assertEqualMessage(lines.kinds[5], About.VALUE, what + ": the edition a value, as the version");
+        Test.assertEqual(About.fontOf(About.LABEL), Graphics.FONT_XTINY);
+        Test.assertEqual(About.colourOf(About.LABEL, false), 0xAAAAAA);
+        Test.assertEqual(About.fontOf(About.VALUE), Graphics.FONT_SMALL);
+        Test.assertEqual(About.colourOf(About.VALUE, false), 0xFFFFFF);
+        var value = lines.ys[2] - lines.ys[1];
+        Test.assertEqualMessage(lines.ys[4] - lines.ys[3], value, what + ": right under the build, as Build under the version");
+        Test.assertMessage(lines.ys[6] - lines.ys[5] > value, what + ": a gap before the font");
+        Test.assertMessage(page.texts.size() >= 5, what + ": the draw at the top reaches the edition's label");
+        for (var i = 0; i < page.texts.size() && i < want.size(); i++) {
+            Test.assertMessage(page.texts[i].equals(want[i]), what + ": drawn " + i + ", \"" + want[i] + "\"");
+            Test.assertEqual(page.fonts[i], About.fontOf(lines.kinds[i]));
+            Test.assertEqual(page.colours[i], About.colourOf(lines.kinds[i], false));
         }
         return true;
     }
