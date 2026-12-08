@@ -18,7 +18,7 @@
 /* Ember, the face's default colours: dim amber at 45 bpm to bright red at 175 (design/DESIGN.md §10.1).
    The page's accent is a darker ember on the light page, so that it reads as text. */
 :root {
-  --bg: #f5f2ee; --surface: #fffdfa; --fg: #1c1714; --muted: #645a53; --line: #ddd5cd;
+  --bg: #ffffff; --surface: #f8f6f4; --fg: #1c1714; --muted: #645a53; --line: #ddd5cd;
   --accent: #b5360f; --accent-soft: #f7e3d6;
   --screen: #000000; --bezel: #2a2624; --bezel-edge: #4a4440;
   --ember: linear-gradient(90deg, #6b5a1e 0%, #c9a227 25%, #ff9f1c 50%, #ff5a1f 75%, #ff2d2d 100%);
@@ -101,12 +101,12 @@ tbody th { text-transform: none; letter-spacing: .02em; font-size: 16px; color: 
 .edition { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .edition .price { font: 500 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
 
-/* Gallery: the store's watch renders, on their own white. */
+/* Gallery: the store's watch renders, unframed. */
 .gallery { display: grid; gap: 14px; }
 .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 @media (max-width: 860px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .shot { margin: 0; display: grid; gap: 8px; align-content: start; min-width: 0; }
-.shot img { display: block; width: 100%; max-width: 200px; height: auto; justify-self: center; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
+.shot img { display: block; width: 100%; max-width: 200px; height: auto; justify-self: center; }
 .shot figcaption { font-size: 15px; line-height: 1.4; color: var(--muted); text-align: center; }
 
 .more { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 32px; padding: 0; margin: 0; list-style: none; }
@@ -122,11 +122,11 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
 <main>
   <header>
     <div class="intro">
-      <div class="eyebrow">A Garmin watch face · 0.1.1</div>
+      <div class="eyebrow">A Garmin watch face</div>
       <h1>Heartrate Time</h1>
       <div class="ember" aria-hidden="true"></div>
-      <p class="lede">A watch shows the heart rate now; Heartrate Time also shows how it went. One line with the time, a heart and the current heart rate, and under it a plot of the heart rate over a period: the last hour, the day, the last 24 hours or the week.</p>
-      <p class="muted">The face records the heart rate itself, one value a minute, and keeps the record on the watch.</p>
+      <p class="lede">A watch shows the heart rate now; Heartrate Time also shows how it went. One line with the time, a heart and the current heart rate, and a plot of the heart rate over a period: the last hour, the day, the last 24 hours or the week.</p>
+      <p class="muted">The face keeps its own record of the heart rate, one value a minute, on the watch.</p>
       <div class="links">
         <a class="primary" href="https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3">Heartrate Time<small>Lite · free · Connect IQ store</small></a>
         <a class="primary" href="https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64">Heartrate Time Premium<small>paid · Connect IQ store</small></a>
@@ -157,7 +157,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
       <div class="idea"><h3>The timeline</h3>
         <p>The heart rate as the period went by: one bar per bucket, or a curve, at the bucket's mean. Where the watch had no reading, the plot has a gap, never a bridged line. Drawn as a gauge round the bezel, higher values reach further in; Premium can also draw it in the centre, under the line.</p></div>
       <div class="idea"><h3>The distribution</h3>
-        <p>How long the heart rate spent in each band over the period, as bars. The bands are 10 bpm wide, from 40 to your maximum heart rate, or your own heart-rate zones, <code>Z1</code> to <code>Z5</code>.</p></div>
+        <p>How long the heart rate spent in each band over the period, as bars. The bands are 10 bpm wide, from 40 to your maximum heart rate, or your own heart-rate zones, <code>&lt;Z1</code> and <code>Z1</code> to <code>Z5</code>.</p></div>
       <div class="idea"><h3>Lowest, average, highest</h3>
         <p>The period's lowest, average and highest heart rate, each after a small symbol of three stacked bars. The lit bar says which is which.</p></div>
       <div class="idea"><h3>Always-on</h3>
@@ -180,16 +180,16 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
   <section id="data" aria-labelledby="data-h">
     <h2 id="data-h">Recorded on your watch</h2>
     <p>The watch keeps only the last six hours of heart-rate history. The face copies it into a record of its own, one value a minute, before the watch forgets it: while the face is shown, and every two hours from a background service while it is not, so the night is recorded too. After installing, the plot starts with the six hours the watch holds.</p>
-    <p>The record is kept for the edition's longest period: 24 hours in Lite, 7 days in Premium. Older readings are deleted automatically while Heartrate Time is your watch face.</p>
+    <p>The record is kept for the edition's longest period: 24 hours in Lite, 7 days in Premium. Older readings are deleted automatically while Heartrate Time is your watch face. If you switch to another face, what was recorded until then stays on the watch, untouched, until you switch back.</p>
     <div class="note">
-      <p><b>Your heart rate stays on your watch.</b> The face has no internet access, no phone app and no analytics, and its developer never receives your data. <i>Clear history</i> in the face's settings erases the record; <i>Record history</i> off stops it. The full statement, for both editions: <a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/privacy.md">Your data</a>.</p>
+      <p><b>The face's record stays on your watch.</b> The face has no internet access, no phone app and no analytics, and its developer never receives your data. <i>Clear history</i> in the face's settings erases the record; <i>Record history</i> off stops it. Your watch and Garmin Connect keep their own heart-rate history, under Garmin's privacy policy; <i>Clear history</i> erases only the face's record. The full statement, for both editions: <a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/privacy.md">Your data</a>.</p>
       <p class="muted">Heartrate Time is not a medical device. Its plots are for information only.</p>
     </div>
   </section>
 
   <section id="editions" aria-labelledby="editions-h">
     <h2 id="editions-h">Two editions</h2>
-    <p>Two apps in the Connect IQ store, built from one source tree. Premium is a separate app: it installs alongside Lite, and nothing carries over from it, neither the record nor the settings. Every setting can be changed on the watch, and in the Connect IQ app on the phone.</p>
+    <p>Two apps in the Connect IQ store, built from one source tree. Premium is a separate app: it installs alongside Lite, and nothing carries over from Lite, neither the record nor the settings. Every setting can be changed on the watch, and in the Connect IQ app on the phone.</p>
     <div class="editions">
       <div class="edition">
         <div class="price">Free</div>
@@ -206,7 +206,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
     </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th scope="col"></th><th scope="col">Lite</th><th scope="col">Premium</th></tr></thead>
+        <thead><tr><td></td><th scope="col">Lite</th><th scope="col">Premium</th></tr></thead>
         <tbody>
           <tr><th scope="row">Plot</th><td>the timeline, drawn as a gauge round the bezel, or the distribution, in the centre</td><td>the timeline in the centre or as the gauge, or the distribution</td></tr>
           <tr><th scope="row">Period</th><td>the last 24 hours</td><td>hour, day, last 24 hours, week</td></tr>
@@ -270,7 +270,7 @@ footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line)
   </section>
 
   <footer>
-    <span>Heartrate Time 0.1.1. Shared as is, as an open-source project. <a href="https://github.com/wkusnierczyk/garmin-heartrate-time">wkusnierczyk/garmin-heartrate-time</a> on GitHub · <a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/LICENSE">MIT License</a></span>
+    <span>Heartrate Time. Shared as is, as an open-source project. <a href="https://github.com/wkusnierczyk/garmin-heartrate-time">wkusnierczyk/garmin-heartrate-time</a> on GitHub · <a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/LICENSE">MIT License</a></span>
     <span>Typeface: Saira Semi Condensed, Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved font name "Saira", under the <a href="fonts/OFL-SairaSemiCondensed.txt">SIL Open Font License 1.1</a>. The face draws it as bitmap fonts named Heartrate Semi Condensed, a modified version under the same licence (<a href="https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/fonts.md">Fonts</a>).</span>
   </footer>
 </main>

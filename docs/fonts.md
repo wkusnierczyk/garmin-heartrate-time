@@ -148,6 +148,7 @@ the licence beside them, `docs/fonts/OFL-SairaSemiCondensed.txt`. Nothing is fet
 The two files are the TTFs above compressed whole to WOFF2 with fontTools (`fontTools.ttLib.woff2`):
 not subset and with no WOFF metadata, so the outlines and every table come back unchanged but for
 what the WOFF2 format itself changes (the transformed `glyf` and `loca`, the `head` flag and checksum,
-and the 8-byte, empty `DSIG` stub, which the conversion drops). OFL FAQ 2.2.1 lets such a file keep the font's name;
-a subset would be a Modified Version (FAQ 2.6) and could not be called Saira. The page credits the
-typeface and links the licence in its footer.
+and the 8-byte, empty `DSIG` stub, which the conversion drops). OFL FAQ 2.2.1 lets such a file keep
+the font's name. A subset would be a Modified Version (FAQ 2.6), which keeps the name only as a
+Functionally Equivalent web font (FAQ 2.7, 2.8); converting the whole font avoids that question. The
+page credits the typeface and links the licence in its footer.

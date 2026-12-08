@@ -93,8 +93,8 @@ The hero draft's placement is random, so look at it and run it again if it is po
 The site's landing page, [`docs/index.html`](index.html), shows copies of these images in
 `docs/images/`: both editions' captures and their gallery renders, converted to lossless WebP with
 `cwebp -lossless -z 9`. They are WebP and not PNG because the repository stores every `.png` with Git
-LFS, and a GitHub Pages site built from a branch serves an LFS file's pointer, not the image. `make graphics` does not
-write them: after it, convert the changed images again.
+LFS, and a GitHub Pages site built from a branch serves an LFS file's pointer, not the image.
+`make graphics` does not write them: after it, convert the changed images again.
 
 ## The hero
 
