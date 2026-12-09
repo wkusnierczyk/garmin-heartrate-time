@@ -1,3 +1,4 @@
+using Toybox.Application.Storage;
 using Toybox.Test;
 
 import Toybox.Lang;
@@ -201,6 +202,53 @@ class DevLogicTest {
         ring = DevRec.pushFill(ring, rec, now * 60, 3);
         Test.assertEqualMessage(ring[2 * DevRec.FILL + DevRec.FILL_OLD], -1, "not known once the bits are gone");
         return true;
+    }
+
+    // What a process finds of the newest pages (#132): each page's cursor, and what is not a page.
+    (:test)
+    static function aViewNamesEachPage(logger as Test.Logger) as Boolean {
+        var p = 83412;
+        var now = Page.first(p) + 52;
+        var plan = new Retention.Plan(Retention.week());
+        var store = new FakeStore();
+        store.put(Recorder.slotKey(plan.slot(p)), page(p, 52) as Storage.ValueType);
+        store.put(Recorder.slotKey(plan.slot(p - 1)), page(p - 1, 360) as Storage.ValueType);
+        store.put(Recorder.slotKey(plan.slot(p - 2)), page(p - 2, 45) as Storage.ValueType);
+        store.put(Recorder.slotKey(plan.slot(p - 3)), page(p - 3 - plan.pages, 360) as Storage.ValueType);
+        store.put(Recorder.slotKey(plan.slot(p - 4)), 7);
+        var puts = store.puts;
+        var seen = DevRecService.view(store, now);
+        Test.assertEqualMessage(store.puts, puts, "a view writes nothing");
+        var line = DevRecService.viewLine("F", "start", seen);
+        Test.assertEqualMessage(line.substring(0, 6) as String, "HRT V ", "its tag");
+        Test.assertEqualMessage(line.substring(6, 8) as String, "F ", "who looked");
+        Test.assertEqualMessage(line.substring(13, line.length()) as String,
+            " start 412:52 411:360 410:45 409:old 408:bad 407:-", "then the pages: " + line);
+        return true;
+    }
+
+    // A page whose cursor is lower than at the last look, or that is gone, went back (#132); a new
+    // page, a longer one and one that has left the view did not.
+    (:test)
+    static function aPageThatWentBackIsNoticed(logger as Test.Logger) as Boolean {
+        Test.assertMessage(!DevRecService.wentBack(null, [12, 5, 360] as Array<Number>), "the first look");
+        Test.assertMessage(!DevRecService.wentBack([12, 5, 360] as Array<Number>, [12, 9, 360] as Array<Number>),
+            "a longer page");
+        Test.assertMessage(!DevRecService.wentBack([12, 360, 360] as Array<Number>, [13, 2, 360] as Array<Number>),
+            "the next page, and the oldest out of view");
+        Test.assertMessage(DevRecService.wentBack([12, 9, 360] as Array<Number>, [12, 9, 45] as Array<Number>),
+            "an older page shorter");
+        Test.assertMessage(DevRecService.wentBack([12, 360, 360] as Array<Number>, [13, 2, 45] as Array<Number>),
+            "compared page by page, not place by place");
+        Test.assertMessage(DevRecService.wentBack([12, 9, 360] as Array<Number>,
+            [12, DevRecService.NO_PAGE, 360] as Array<Number>), "a page gone");
+        return true;
+    }
+
+    static function page(p as Number, upto as Number) as ByteArray {
+        var b = Page.make(p, 0);
+        Page.setUpto(b, upto);
+        return b;
     }
 
 }

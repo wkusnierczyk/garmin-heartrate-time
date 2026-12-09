@@ -166,6 +166,8 @@ class DevStats {
             System.println("HRT start #" + counters[STARTS] + " stops=" + counters[STOPS]
                 + " used=" + counters[MEM_USED] + " free=" + counters[MEM_FREE]
                 + " reg=" + counters[REGISTER_CODE]);
+            // Before the recorder's first run of this process, which may place minutes again (#132).
+            DevRec.look("start");
         } catch (e) {
             fault(e);
         }
@@ -319,6 +321,7 @@ class DevStats {
         counters[STOP_TIME] = now;
         _dirty |= DIRTY_PERF;
         save(now);
+        DevRec.look("stop");
         System.println("HRT stop #" + counters[STOPS] + " updates=" + counters[UPDATES]);
     }
 
@@ -448,6 +451,7 @@ class DevStats {
                         counters[SERVICE_DELAY_MAX] = delay;
                     }
                     System.println("HRT saw service #" + seq + " after " + delay + "s");
+                    DevRec.look("seen");
                 }
             }
         } catch (e) {

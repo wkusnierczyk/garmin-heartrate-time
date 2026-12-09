@@ -93,6 +93,71 @@ module DevRecService {
         return (lo < 0) ? null : [from + lo, from + hi];
     }
 
+    // ---- What this process finds stored (#132) ----
+
+    // The newest pages looked at: six, a day and a half at most, so every page the 24 hours show.
+    const VIEW_PAGES = 6;
+    // In a view, in place of a page's cursor.
+    const NO_PAGE = -1;     // nothing in the slot
+    const OLD_PAGE = -2;    // another page's remains
+    const BAD_PAGE = -3;    // not a page
+
+    // The newest pages as this process finds them: the present page's number, then each page's
+    // cursor, the newest first. Read only, and no minute is counted: one read a page.
+    function view(store as RecordStore, now as Number) as Array<Number> {
+        var plan = new Retention.Plan(Retention.week());
+        var p = now / Page.MINUTES;
+        var out = [p] as Array<Number>;
+        for (var i = 0; i < VIEW_PAGES; i++) {
+            var value = store.get(Recorder.slotKey(plan.slot(p - i)));
+            var n = Page.numberOf(value);
+            if (value == null) {
+                out.add(NO_PAGE);
+            } else if (n == null) {
+                out.add(BAD_PAGE);
+            } else {
+                out.add((n == p - i) ? Page.upto(value as ByteArray) : OLD_PAGE);
+            }
+        }
+        return out;
+    }
+
+    // A view as one line of the log: who looked (F the face, B the service), the local time, the
+    // moment, then each page's number (its last three digits) and cursor:
+    //   HRT V F 19:29 start 412:52 411:360 410:45 409:360 408:360 407:-
+    function viewLine(who as String, moment as String, seen as Array<Number>) as String {
+        var clock = System.getClockTime();
+        var text = "HRT V " + who + " " + clock.hour.format("%02d") + ":" + clock.min.format("%02d") + " " + moment;
+        for (var i = 1; i < seen.size(); i++) {
+            var upto = seen[i];
+            text += " " + ((seen[0] - i + 1) % 1000) + ":"
+                + ((upto >= 0) ? upto.toString() : (upto == NO_PAGE) ? "-" : (upto == OLD_PAGE) ? "old" : "bad");
+        }
+        return text;
+    }
+
+    // Whether a page in both views is shorter in the later one, or gone.
+    function wentBack(before as Array<Number>?, after as Array<Number>) as Boolean {
+        if (before == null) {
+            return false;
+        }
+        for (var i = 1; i < after.size(); i++) {
+            var j = before[0] - after[0] + i;
+            if (j >= 1 && j < before.size() && before[j] >= 0 && after[i] < before[j]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Looks and logs. Never takes its caller down.
+    function logView(who as String, moment as String) as Void {
+        try {
+            System.println(viewLine(who, moment, view(new StorageStore(), Time.now().value() / 60)));
+        } catch (e) {
+        }
+    }
+
 }
 
 
@@ -290,6 +355,24 @@ module DevRec {
     var skipMinute as Number = 0;
     var loggedRebuilds as Number = 0;
 
+    // What the face last found stored (#132).
+    var seen as Array<Number>? = null;
+
+    // Looks at the newest pages and logs them when `moment` is given (the face's start and stop, a
+    // service run seen), and always when one went back since the face's last look.
+    function look(moment as String?) as Void {
+        try {
+            var found = DevRecService.view(new StorageStore(), Time.now().value() / 60);
+            var back = DevRecService.wentBack(seen, found);
+            if (back || moment != null) {
+                System.println(DevRecService.viewLine("F", ((moment != null) ? moment : "run") + (back ? "!" : ""),
+                    found));
+            }
+            seen = found;
+        } catch (e) {
+        }
+    }
+
     function log() as Void {
         var s = Recording.source;
         if (s == null) {
@@ -311,6 +394,7 @@ module DevRec {
             if (ran) {
                 // The run's time into screen 16's histogram (#79).
                 DevPerf.add(Dev.get().perf, DevPerf.RUNS, s.runMs);
+                look(null);
             }
             loggedRuns = s.runs;
             if (ran && rec.filled > 0 && rec.outcome == Recorder.RAN) {
