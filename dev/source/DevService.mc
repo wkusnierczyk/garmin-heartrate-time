@@ -29,10 +29,10 @@ class DevService extends System.ServiceDelegate {
 
     function onTemporalEvent() as Void {
         // What this process finds stored, before and after its own run (#132).
-        DevRecService.logView("B", "in");
+        DevRecService.look("in", false);
         record();
         var seq = run();
-        DevRecService.logView("B", "out");
+        DevRecService.look("out", true);
         Background.exit(seq);
     }
 

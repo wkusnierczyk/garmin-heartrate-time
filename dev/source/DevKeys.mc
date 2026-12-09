@@ -31,6 +31,8 @@ module DevKeys {
     // DevPerf.LENGTH bytes, under the 372 bytes of a page (the largest value written since the
     // out-of-memory crash of 2026-12-04).
     const PERF = "xt";
+    // #132: the second copies of the newest pages' headers (DevRecService.mirror), this and the slot.
+    const COPY = "xz";
 
     // The service's temporal event: every 2 hours (design/DESIGN.md, R11).
     const SERVICE_PERIOD = 7200;

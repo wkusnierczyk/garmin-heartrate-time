@@ -103,57 +103,94 @@ module DevRecService {
     const BAD_PAGE = -3;    // not a page
 
     // The newest pages as this process finds them: the present page's number, then each page's
-    // cursor, the newest first. Read only, and no minute is counted: one read a page.
+    // cursor, the newest first, then their second copies' (mirror), likewise. Read only, and no
+    // minute is counted: one read a page or copy.
     function view(store as RecordStore, now as Number) as Array<Number> {
-        var plan = new Retention.Plan(Retention.week());
         var p = now / Page.MINUTES;
+        var plan = new Retention.Plan(Retention.week());
         var out = [p] as Array<Number>;
-        for (var i = 0; i < VIEW_PAGES; i++) {
-            var value = store.get(Recorder.slotKey(plan.slot(p - i)));
+        for (var i = 0; i < 2 * VIEW_PAGES; i++) {
+            var q = p - i % VIEW_PAGES;
+            var value = store.get((i < VIEW_PAGES) ? Recorder.slotKey(plan.slot(q)) : DevKeys.COPY + plan.slot(q));
             var n = Page.numberOf(value);
             if (value == null) {
                 out.add(NO_PAGE);
             } else if (n == null) {
                 out.add(BAD_PAGE);
             } else {
-                out.add((n == p - i) ? Page.upto(value as ByteArray) : OLD_PAGE);
+                out.add((n == q) ? Page.upto(value as ByteArray) : OLD_PAGE);
             }
         }
         return out;
     }
 
+    // Brings the second copies up to the pages of a view, and the view with them. A copy is as large
+    // as its page and has its number and cursor, but no minute: it is there to show whether a page
+    // and a copy under another key go back together. A copy ahead of its page is left.
+    function mirror(store as RecordStore, seen as Array<Number>) as Void {
+        var plan = new Retention.Plan(Retention.week());
+        for (var i = 0; i < VIEW_PAGES; i++) {
+            var upto = seen[1 + i];
+            if (upto < 0 || upto <= seen[1 + VIEW_PAGES + i]) {
+                continue;
+            }
+            var q = seen[0] - i;
+            var copy = Page.make(q, 0);
+            Page.setUpto(copy, upto);
+            if (store.put(DevKeys.COPY + plan.slot(q), copy as Storage.ValueType)) {
+                seen[1 + VIEW_PAGES + i] = upto;
+            }
+        }
+    }
+
     // A view as one line of the log: who looked (F the face, B the service), the local time, the
-    // moment, then each page's number (its last three digits) and cursor:
-    //   HRT V F 19:29 start 412:52 411:360 410:45 409:360 408:360 407:-
+    // moment, then each page's number (its last three digits), its cursor and its copy's:
+    //   HRT V F 19:29 start 412:52/52 411:360/360 410:45/360 409:360/360 408:360/360 407:-/-
     function viewLine(who as String, moment as String, seen as Array<Number>) as String {
         var clock = System.getClockTime();
         var text = "HRT V " + who + " " + clock.hour.format("%02d") + ":" + clock.min.format("%02d") + " " + moment;
-        for (var i = 1; i < seen.size(); i++) {
-            var upto = seen[i];
-            text += " " + ((seen[0] - i + 1) % 1000) + ":"
-                + ((upto >= 0) ? upto.toString() : (upto == NO_PAGE) ? "-" : (upto == OLD_PAGE) ? "old" : "bad");
+        var wide = seen.size() / 2;
+        for (var i = 0; i < wide; i++) {
+            text += " " + ((seen[0] - i) % 1000) + ":" + cursorText(seen[1 + i]) + "/" + cursorText(seen[1 + wide + i]);
         }
         return text;
     }
 
-    // Whether a page in both views is shorter in the later one, or gone.
+    function cursorText(upto as Number) as String {
+        return (upto >= 0) ? upto.toString() : (upto == NO_PAGE) ? "-" : (upto == OLD_PAGE) ? "old" : "bad";
+    }
+
+    // Whether a page, or a copy, in both views is shorter in the later one, or gone.
     function wentBack(before as Array<Number>?, after as Array<Number>) as Boolean {
         if (before == null) {
             return false;
         }
-        for (var i = 1; i < after.size(); i++) {
-            var j = before[0] - after[0] + i;
-            if (j >= 1 && j < before.size() && before[j] >= 0 && after[i] < before[j]) {
-                return true;
+        var wide = after.size() / 2;
+        var moved = after[0] - before[0];
+        for (var i = 0; i < wide; i++) {
+            var j = i - moved;
+            if (j < 0 || j >= wide) {
+                continue;
+            }
+            for (var row = 1; row <= 1 + wide; row += wide) {
+                if (before[row + j] >= 0 && after[row + i] < before[row + j]) {
+                    return true;
+                }
             }
         }
         return false;
     }
 
-    // Looks and logs. Never takes its caller down.
-    function logView(who as String, moment as String) as Void {
+    // The service's look, logged; with `copy`, the second copies brought up first. Never takes its
+    // caller down.
+    function look(moment as String, copy as Boolean) as Void {
         try {
-            System.println(viewLine(who, moment, view(new StorageStore(), Time.now().value() / 60)));
+            var store = new StorageStore();
+            var seen = view(store, Time.now().value() / 60);
+            if (copy) {
+                mirror(store, seen);
+            }
+            System.println(viewLine("B", moment, seen));
         } catch (e) {
         }
     }
@@ -359,14 +396,19 @@ module DevRec {
     var seen as Array<Number>? = null;
 
     // Looks at the newest pages and logs them when `moment` is given (the face's start and stop, a
-    // service run seen), and always when one went back since the face's last look.
+    // service run seen), and always when one went back since the face's last look. Without a moment
+    // it is the look after a run, which then brings the second copies up.
     function look(moment as String?) as Void {
         try {
-            var found = DevRecService.view(new StorageStore(), Time.now().value() / 60);
+            var store = new StorageStore();
+            var found = DevRecService.view(store, Time.now().value() / 60);
             var back = DevRecService.wentBack(seen, found);
             if (back || moment != null) {
                 System.println(DevRecService.viewLine("F", ((moment != null) ? moment : "run") + (back ? "!" : ""),
                     found));
+            }
+            if (moment == null) {
+                DevRecService.mirror(store, found);
             }
             seen = found;
         } catch (e) {

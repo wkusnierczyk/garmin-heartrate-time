@@ -223,7 +223,20 @@ class DevLogicTest {
         Test.assertEqualMessage(line.substring(0, 6) as String, "HRT V ", "its tag");
         Test.assertEqualMessage(line.substring(6, 8) as String, "F ", "who looked");
         Test.assertEqualMessage(line.substring(13, line.length()) as String,
-            " start 412:52 411:360 410:45 409:old 408:bad 407:-", "then the pages: " + line);
+            " start 412:52/- 411:360/- 410:45/- 409:old/- 408:bad/- 407:-/-", "then the pages: " + line);
+        // The second copies: made for each good page, no minute in them, and never shortened.
+        DevRecService.mirror(store, seen);
+        line = DevRecService.viewLine("F", "run", seen);
+        Test.assertEqualMessage(line.substring(13, line.length()) as String,
+            " run 412:52/52 411:360/360 410:45/45 409:old/- 408:bad/- 407:-/-", "the copies made: " + line);
+        Test.assertEqualMessage(DevRecService.view(store, now).toString(), seen.toString(), "and stored");
+        store.put(Recorder.slotKey(plan.slot(p - 1)), page(p - 1, 100) as Storage.ValueType);
+        puts = store.puts;
+        seen = DevRecService.view(store, now);
+        DevRecService.mirror(store, seen);
+        Test.assertEqualMessage(store.puts, puts, "a page that went back leaves its copy");
+        line = DevRecService.viewLine("F", "run", seen);
+        Test.assertMessage(line.find(" 411:100/360 ") != null, "and both show: " + line);
         return true;
     }
 
@@ -231,17 +244,20 @@ class DevLogicTest {
     // page, a longer one and one that has left the view did not.
     (:test)
     static function aPageThatWentBackIsNoticed(logger as Test.Logger) as Boolean {
-        Test.assertMessage(!DevRecService.wentBack(null, [12, 5, 360] as Array<Number>), "the first look");
-        Test.assertMessage(!DevRecService.wentBack([12, 5, 360] as Array<Number>, [12, 9, 360] as Array<Number>),
-            "a longer page");
-        Test.assertMessage(!DevRecService.wentBack([12, 360, 360] as Array<Number>, [13, 2, 360] as Array<Number>),
-            "the next page, and the oldest out of view");
-        Test.assertMessage(DevRecService.wentBack([12, 9, 360] as Array<Number>, [12, 9, 45] as Array<Number>),
-            "an older page shorter");
-        Test.assertMessage(DevRecService.wentBack([12, 360, 360] as Array<Number>, [13, 2, 45] as Array<Number>),
-            "compared page by page, not place by place");
-        Test.assertMessage(DevRecService.wentBack([12, 9, 360] as Array<Number>,
-            [12, DevRecService.NO_PAGE, 360] as Array<Number>), "a page gone");
+        // Two pages and their two copies.
+        Test.assertMessage(!DevRecService.wentBack(null, [12, 5, 360, 5, 360] as Array<Number>), "the first look");
+        Test.assertMessage(!DevRecService.wentBack([12, 5, 360, 5, 360] as Array<Number>,
+            [12, 9, 360, 5, 360] as Array<Number>), "a longer page");
+        Test.assertMessage(!DevRecService.wentBack([12, 360, 360, 360, 360] as Array<Number>,
+            [13, 2, 360, DevRecService.NO_PAGE, 360] as Array<Number>), "the next page, and the oldest out of view");
+        Test.assertMessage(DevRecService.wentBack([12, 9, 360, 9, 360] as Array<Number>,
+            [12, 9, 45, 9, 360] as Array<Number>), "an older page shorter");
+        Test.assertMessage(DevRecService.wentBack([12, 360, 360, 360, 360] as Array<Number>,
+            [13, 2, 45, 2, 360] as Array<Number>), "compared page by page, not place by place");
+        Test.assertMessage(DevRecService.wentBack([12, 360, 360, 360, 360] as Array<Number>,
+            [13, 2, 360, 2, 45] as Array<Number>), "a copy shorter");
+        Test.assertMessage(DevRecService.wentBack([12, 9, 360, 9, 360] as Array<Number>,
+            [12, DevRecService.NO_PAGE, 360, 9, 360] as Array<Number>), "a page gone");
         return true;
     }
 
