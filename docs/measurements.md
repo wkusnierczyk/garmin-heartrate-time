@@ -29,7 +29,7 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
 (the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; the second,
 `design/measurements/2026-12-09.md`: steps 1, 2 and 7, step 6 as #107's activity block only, and the
 first day's open questions as far as that day answers them). Steps 4, 5, 8 and 9 and #76's reading
-of step 6 are still to run, and not measured by this build: see *The day*, and the second note's
+of step 6 are still to run (#138, release 0.1.3), and not measured by this build: see *The day*, and the second note's
 *Still unmeasured*.
 
 ## The menu and the page
@@ -109,7 +109,7 @@ full.
 
 ## Reading screen 6
 
-Gone with screen 6 (#79). Check E is #76's: see that issue.
+Gone with screen 6 (#79). Check E is #138's: see that issue.
 
 ## Reading screens 1 and 16 (#79)
 
@@ -155,7 +155,7 @@ watchdog): a walk takes 170 to 190 instructions a sample, so the 360 samples of 
 summary take about 65,000, which is 27 % of the epix Pro's 240,000 and 55 % of the Forerunner 255's
 120,000. In the simulator the loop tripped between 630 and 720 samples on `fr255` and between 1,260
 and 1,350 on `epix2pro47mm` (#33). The **Watchdog step** that measured it on the watch went with #79
-(the owner's memory decision); it is #76's check F: see that issue.
+(the owner's memory decision); it is check F, #138's: see that issue.
 
 ## The device log
 
@@ -202,7 +202,7 @@ not only at the end of the day.
 Set **always-on display on** for the day. Wear the watch as usual. Each step ends with photographs of
 the screens named; when in doubt, photograph all thirteen. **In this build #76's steps 4, 5, 6 (its
 reading), 8 and 9 are not measured**: what they read went with #79 (the owner's memory decision of
-2026-12-08; see #76). They stay below, marked, so that the numbering and the order of the day for #107
+2026-12-08; see #138). They stay below, marked, so that the numbering and the order of the day for #107
 and #79 do not change.
 
 1. **Install and check.** `make sideload`, and select *Heartrate Time Dev* as the watch face.
@@ -225,15 +225,15 @@ and #79 do not change.
    screen 10 a run about every two hours.
 3. **The storage steps.** Done on 2026-12-04 (`design/measurements/2026-12-04.md`); the steps are
    gone from the build (#78).
-4. **A changing heart rate, wrist down** (check E). **Not measured in this build** (see #76).
-5. **Another face for 30 minutes.** **Not measured in this build** (see #76).
+4. **A changing heart rate, wrist down** (check E). **Not measured in this build** (see #138).
+5. **Another face for 30 minutes.** **Not measured in this build** (see #138).
 6. **An activity.** The activity of *Around an activity*, below (#107), 20 minutes or more; #76's
    reading of it (is the activity in the history, screens 2, 3, 7 and 10) is **not measured in this
-   build** (see #76); screens 2, 7 and 10 are photographed with the block's step 4.
+   build** (see #138); screens 2, 7 and 10 are photographed with the block's step 4.
 7. **Overnight.** Sleep with it.
    Send, in the morning: screens 2, 5 (`off`), 9, 10, 14 and 16.
-8. **Restart.** **Not measured in this build** (see #76).
-9. **The watchdog.** **Not measured in this build**: the step went with #79 (see #76).
+8. **Restart.** **Not measured in this build** (see #138).
+9. **The watchdog.** **Not measured in this build**: the step went with #79 (see #138).
 
 Optional, any time after step 2: take the watch off for 15 minutes and put it back (screen 2:
 `inv`, `n`); and repeat step 7 with always-on display **off**.
@@ -280,7 +280,7 @@ go with step 6 of *The day*: one recorded activity of 20 minutes or more serves 
 
 **The order of the day** (with #76's steps of *The day*, and #79's, which its build adds): steps 1 to
 3 of *The day* first, step 1's go or no-go included; then this block, steps 1 to 8 below, with step 6
-of *The day* as its activity. #76's steps 4, 5, 8 and 9 are not measured in this build (see #76): they
+of *The day* as its activity. #76's steps 4, 5, 8 and 9 are not measured in this build (see #138): they
 leave the order as it was, with nothing to do in their places. Keep the plot's period at *Last 24 h* all day (*The device log*). #79's
 notes and photographs go with these steps and change none of them (*The cost of an update and the
 battery*, below): day 1's battery window runs from step 1 of *The day* to just before the cable of
@@ -491,6 +491,6 @@ free than the watch):
   of samples, so nothing depends on it yet.
 - Since #79 (the owner's memory decision): check E (whether a low-power read is live), the minutes
   per hour, the history's depth, `ActivityMonitor`'s history, and the watchdog's bracket on the
-  watch. They are #76's: see that issue, and `design/measurements/2026-12-09.md`, *Still
+  watch. They are #138's: see that issue, and `design/measurements/2026-12-09.md`, *Still
   unmeasured*, for the build that would measure each.
 - The complication's heart-rate value against the comparisons of check E (screen 6 until #79).

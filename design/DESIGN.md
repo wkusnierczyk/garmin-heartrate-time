@@ -2531,7 +2531,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   once after each summary (every half hour at least), never from `onUpdate()`.
 - **Gone with #79** (the owner's memory decision of 2026-12-08, about 5.8 KB of code and data and
   some 0.6 KB of arrays): check E, the watchdog step, the history's depth, the minutes per hour and
-  `ActivityMonitor`'s summary, in the face and in the service. They are #76's questions.
+  `ActivityMonitor`'s summary, in the face and in the service. They are #138's questions (#76's until 2026-12-15).
 - **Nothing of it is in a store build**: `make check` (`tools/check-dev-leak.py`) checks the
   jungles and searches every Lite and Premium binary for the development build's strings.
 
