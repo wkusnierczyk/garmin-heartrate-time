@@ -865,12 +865,13 @@ included** (§16.4): only the drawing is skipped.
 | | AMOLED, high power | AMOLED, always-on | AMOLED, display off | MIP, wrist up | MIP, wrist down |
 |---|---|---|---|---|---|
 | Scene | everything | §14.2 | nothing | everything | everything |
-| Redrawn | every second | once a minute, from the clock | never | every second | once a minute |
+| Redrawn | every second | at every update; what it shows changes once a minute, from the clock | never | every second | once a minute |
 | Burn-in limits | none | yes | none | none | none |
 
 `onUpdate()` comes far more often than once a minute in always-on on the epix Pro (measured for
-Matrix Time), so the always-on scene is a function of the clock minute alone: drawn twice in a
-minute, it lights the same pixels. `onPartialUpdate()` is not used on any display.
+Matrix Time; on Heartrate Time's day 1, about 21 a minute on average and up to 57 by day:
+[Performance](../docs/performance.md)), so the always-on scene is a function of the clock minute
+alone: drawn twice in a minute, it lights the same pixels. `onPartialUpdate()` is not used on any display.
 
 ### 14.2 AMOLED always-on
 

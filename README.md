@@ -268,8 +268,8 @@ Condensed's, by The Saira Project Authors ([The bitmaps' name](docs/fonts.md#the
 * [Fonts](docs/fonts.md): the typeface, its licence, and every font's size on every screen.
 * [Development](docs/development.md): build, editions, the store bundle, the development build, CI,
   devices and releases.
-* [Performance](docs/performance.md): the face's time on the watch's processor and its battery cost,
-  as measured on the watch (a first day so far, with the development build).
+* [Performance](docs/performance.md): the time the face takes on the watch and its battery cost, as
+  measured on the watch (a first day so far, with the development build).
 * [Measuring on the watch](docs/measurements.md): the day of wear with the development build.
 * [Considerations and decisions](docs/considerations.md): what was considered, decided and still open.
 * [Design](design/DESIGN.md), with its behavioural reference, the

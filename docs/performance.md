@@ -15,13 +15,13 @@ In short, from day 1:
 
 - **An update takes about 47 ms** at the median (between 32 and 47 ms), awake and in always-on alike:
   45 ms on average in always-on, 49 ms awake.
-- **The face spent 1,407 s on the processor in 20.9 hours, 1.9 % of the time** (about 27 minutes a
-  day): 1,209 s in always-on (1.6 % of the time) and 198 s awake (0.3 %).
-- **86 % of that is the always-on scene, drawn again at every update** though it changes once a
-  minute: about 21 updates a minute on average, up to 57 by day. This is the largest cost, and the one
-  to work on first (*What it means*).
-- **The recorder** took 140 s in all: 45 s in its 217 runs (about 0.1 to 0.6 s each), the rest in the
-  small check of every update.
+- **The face's updates took 1,407 s in 20.9 hours, 1.9 % of the time** (about 27 minutes a day):
+  1,209 s in always-on (1.6 % of the time) and 198 s awake (0.3 %).
+- **86 % of that is in always-on, where the scene is drawn again at every update** though it changes
+  once a minute: about 21 updates a minute on average, up to 57 by day. This is the largest cost, and
+  the one to work on first (*What it means*).
+- **The recorder** took 140 s in all, within the updates above: 45 s in its 217 runs (about 0.1 to
+  0.6 s each), the rest in the updates between them, 2 ms or less in 95 % of all updates.
 - **The battery** fell about 0.6 % an hour overnight (sleep mode) and about 1.0 % an hour by day,
   with the development build. That is an upper bound for the face, not a comparison (*The battery*).
 
@@ -55,7 +55,10 @@ changes), low / avg / high, and the recorder with the plot's data (`Plot.update`
 update. Each goes into a histogram rather than a list, so a median or a 95th percentile is known only
 to its bucket: **`47` means between 32 and 47 ms**, and a figure is never too low, up to about half
 too high. The longest and the seconds in all are exact (the seconds rounded down). How to read them:
-[*Reading screens 1 and 16*](measurements.md#reading-screens-1-and-16-79).
+[*Reading screens 1 and 16*](measurements.md#reading-screens-1-and-16-79). The times are elapsed
+times on that clock, not processor time: whatever the watch does in the middle of an update, and any
+wait, counts in it. **[inferred]** marks a figure worked out from the measured ones, not measured
+itself.
 
 The figures were read off the build's measurements page (screens 1, 5, 14 to 16), photographed at
 steps of the day, and from its device log, which has all of them every two hours (`HRT P`). **Day 1's
@@ -63,9 +66,11 @@ final figures are the log's `HRT P` line of 19:00**, over the 20.9 hours (75,181
 22:07.
 
 **What the timing leaves out**: the development build's own work (its instruments, its log lines, its
-half-hourly reading of the system's history, about 0.3 to 0.45 s each, and the `DEV` label), which no store
-build has; the watch's own work to bring a drawn frame to the screen; and the background service,
-which runs in a process of its own and is logged separately.
+half-hourly reading of the system's history, about 0.29 s each and 0.42 to 0.46 s at a start of the
+face, and the `DEV` label), which no store build has; everything outside `Face.drawFace`: the face's
+other callbacks (its start, `onShow`, the sleep callbacks, the settings menu) and its updates while
+the settings cover it; the watch's own work to bring a drawn frame to the screen; and the background
+service, which runs in a process of its own and is logged separately.
 
 ## An update, awake
 
@@ -80,11 +85,12 @@ drew the plot again (a bucket closed, or the data or a setting changed).
 | The plot, drawn again | 146 | 127 | 191 | 207 | 17 | 116 |
 | Low / avg / high (with a redraw) | 146 | 31 | 31 | 32 | 4 | 27 |
 
-- **The line is the largest part of an awake update**: 78 of its 198 s, about 19 ms an update. It is
-  drawn every second though, without seconds, it changes once a minute.
+- **The line is the largest part timed on its own**: 78 of the 198 s, about 19 ms an update. It is
+  drawn every second: its time changes once a minute, its heart rate whenever the reading does (the
+  heart rate is read at every awake update, [design, 6.6](../design/DESIGN.md#66-the-current-heart-rate)).
 - **The plot is cheap between buckets**: copying its buffer takes 2 to 3 ms. Drawing it again takes
   about 0.1 s, and comes once in about 28 awake updates.
-- **The rest**, 89 s, is the recorder's share of the awake updates (below), the screen's clear, and
+- **The rest**, 89 s, not split further and larger than the line, is the recorder's share of the awake updates (below), the screen's clear, and
   the reads of the clock and the heart rate. The long updates (95th percentile 191 ms, longest
   560 ms) are those that drew the plot again or ran the recorder **[inferred]**.
 
@@ -141,28 +147,32 @@ it goes:
 ## Background and periodic work
 
 **The face's recorder** ([design, 16.4](../design/DESIGN.md#164-the-recorder)) runs in the face's
-update every five minutes, at each start of the face, and once an hour as a rescan of the system's six
-hours of history. Over day 1: **217 runs, 45 s in all** (about 207 ms on average), the median under
-191 ms, the longest 580 ms. The log of 08:40 to 19:16 has each run (`HRT F`, 157 of them):
+update every five minutes and at each start of the face; a run is a rescan of the system's six hours
+of history at a start, when the face is shown again (at most every 10 minutes), and an hour after
+the last rescan. Over day 1: **217 runs, 45 s in all** (about 207 ms on average), the median between
+128 and 191 ms, the longest 580 ms. The log has each run from 08:40 to 19:00 (`HRT F`, 146 of them),
+but for 15:06 to 15:30, which is in neither of its copies:
 
-- the runs of every five minutes (98): a median of 115 ms, in two groups, about 110 ms (58 runs) and
-  250 to 350 ms (29), with 11 between; what makes the slower group is not established;
-- the rescans of the whole six hours (`r*`, 360 samples; 35, at the hour and at each start): 322 to
-  432 ms, a median of 357 ms.
+- the runs of every five minutes (99): a median of 115 ms, in two groups, about 110 ms (58 runs) and
+  250 to 350 ms (30), with 11 between; what makes the slower group is not established;
+- the rescans of the whole six hours (`r*`, 360 samples; 30): 322 to 580 ms, a median of 357 ms;
+- short runs of 1 to 4 samples (17), a minute or two after a start or a rescan: 79 to 114 ms.
 
 Overnight the runs were slower: more than half took 192 ms or more (screen 16 at 07:44: 55 runs, 12 s).
 
 Between its runs the recorder only finds that no run is due, and the plot's data follows: **the
-recorder in every update** (30,914 updates) has a median of 2 ms and took 140 s in all, of which the
-runs are 45 s, so about 3 ms an update besides them.
+recorder in every update** (30,914 updates) took 2 ms or less in 95 % of them and 140 s in all. The
+runs are 45 s of it. Of the other 95 s, at most about 59 s can be in the 95 % of updates at 2 ms or
+less; the rest, 36 s or more, is in the few updates that work out the plot's data again (after a run,
+at a start, a rebuild's steps) **[inferred]**.
 
-**A rebuild of the plot's data**, at each start of the face: 19 in the day's log, each over 5 updates,
-355 to 444 ms in all, the slowest update of each 75 to 105 ms. The face starts again after an activity,
+**A rebuild of the plot's data**, at each start of the face: 14 in the day's log (to 19:00), each over
+5 updates, 400 to 444 ms in all, the slowest update of each 91 to 105 ms. The face starts again after an activity,
 the settings or another app; on day 1 also after each look at the measurements page (32 starts by
 17:41), which the store builds do not have.
 
 **The background service** ([design, 16.4](../design/DESIGN.md#164-the-recorder)) runs every two
-hours in a process of its own. In day 1's log (10:06 to 22:06, seven runs) every run gave way to the
+hours in a process of its own. In day 1's log (10:06 to 18:06, five runs) every run gave way to the
 face, which was recording itself, and took 44 to 46 ms. A run that records, when the face has not run
 for a while, is not in day 1's log: **its time is still to be measured**.
 
@@ -183,7 +193,8 @@ The window ends at the cable of about 15:07, which charges: the readings after i
 15.9 hours, about 0.8 % an hour.
 
 Why only an upper bound: the development build's instruments, its log and its half-hourly readings of
-the history run on top of the face, and the measurements page kept the screen on while the owner read
+the history run on top of the face, and its background service makes a reading of its own (360
+samples, 210 ms on screen 9 at 07:44) every two hours, and the measurements page kept the screen on while the owner read
 it (several sessions a day, their length not noted). And one day is not a comparison: a reading is
 to a whole point, and the day's own use (notifications, glances, the activity) moves the battery as
 much as the face might.
@@ -208,14 +219,17 @@ them as the upper bound, and how much of a difference the face's time above acco
 From day 1, for the work to come:
 
 - **The always-on scene is drawn again at every update though it changes once a minute**
-  ([design, 14.1](../design/DESIGN.md#141-which-scene)): 1,209 of the face's 1,407 s, at about 21
-  updates a minute on average (up to 57 by day). Drawing it once a minute would take that to about a
-  twentieth, if the watch keeps the screen between updates when the face draws nothing. **Whether the
+  ([design, 14.1](../design/DESIGN.md#141-which-scene)): the always-on updates are 1,209 of the face's
+  1,407 s, at about 21 a minute on average (up to 57 by day). Drawing the scene once a minute would
+  take the drawing to about a twentieth; the recorder's share of those updates (at most its 140 s)
+  stays, so always-on's 1,209 s would fall to about a sixth or a seventh **[inferred]**. That holds
+  if the watch keeps the screen between updates when the face draws nothing. **Whether the
   epix Pro does is not known**: to be tried in the development build before anything is changed.
-- **The awake line** (78 s, 19 ms an update) is drawn every second, though it changes once a minute.
-  It is the largest awake part, but awake updates are 14 % of the face's time: a smaller win.
-- **The recorder's check of every update** (about 3 ms, 95 s a day besides the runs) costs about twice
-  its runs; worth a look once always-on is done.
+- **The awake line** (78 s, 19 ms an update) is drawn every second, with the heart rate read each
+  time; only its time is fixed for a minute. It is the largest awake part timed on its own, but awake
+  updates are 14 % of the face's time: a smaller win.
+- **The recorder's work between its runs** (95 s in the 20.9 hours, most of it in the updates that
+  work out the plot's data again) costs about twice its runs; worth a look once always-on is done.
 - **The plot** (copied in 2 to 3 ms, drawn again in about 0.1 s about once in 28 awake updates) and
   **the rebuild** at a start (about 0.4 s) are not worth changing.
 
