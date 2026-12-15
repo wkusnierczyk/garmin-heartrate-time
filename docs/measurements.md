@@ -275,6 +275,8 @@ blank. Not known: when the system fills an activity's minutes into its history, 
 and whether the entry of the minute in progress, stored without a value, gets one later. These steps
 go with step 6 of *The day*: one recorded activity of 20 minutes or more serves both.
 
+**Results**: the day of 2026-12-09, with two activities, is in `design/activity-history.md`.
+
 **The order of the day** (with #76's steps of *The day*, and #79's, which its build adds): steps 1 to
 3 of *The day* first, step 1's go or no-go included; then this block, steps 1 to 8 below, with step 6
 of *The day* as its activity. #76's steps 4, 5, 8 and 9 are not measured in this build (see #76): they
