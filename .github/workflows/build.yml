@@ -13,12 +13,15 @@
 # turn. So each edition's per-family builds, each store edition's export and the store
 # check are jobs of their own, and a run takes as long as its slowest job.
 #
-# A pull request whose changes are all documentation -- design/, docs/ and the *.md
-# files at the top -- runs the consistency checks alone (#141). Its code is the
-# base's, which the push that moved the base built and tested in full, and every
-# push to main or a dev-* branch still runs everything. The checks job reads the
-# documents the tools check (design/DESIGN.md, docs/fonts.md, docs/graphics.md),
-# so it always runs.
+# A pull request whose changes all lie under design/ or docs/, or are *.md files at
+# the top, runs the consistency checks alone (#141). Its code is the base's, which
+# the push that moved the base built and tested in full, and every push to main or a
+# dev-* branch still runs everything. The checks job reads the files of these the
+# tools check (design/DESIGN.md, docs/fonts.md, docs/graphics.md, and fonts.md and
+# README.md at the top, which tools/check-font-config.py reads), so it always runs.
+# A job skipped by its if: reports as passed, under its unexpanded matrix name
+# ("build (${{ matrix.edition }})"): make no matrix job's expanded name a required
+# status check, or a documentation pull request would wait on it forever.
 #
 # Why a container rather than a plain runner. The SDK is a public download, but
 # the device definitions monkeyc compiles against are not in it: the SDK manager
@@ -37,8 +40,8 @@
 # must grant this repository read access ("Manage Actions access"), or the pull
 # is refused. A pull request from a FORK may not be able to pull it at all: a fork
 # run gets a read-only token and no secrets, and a repository grant covers this
-# repository, not its forks. Such a PR runs the consistency checks only: the build
-# and test jobs are skipped for it (their if:), where they would only
+# repository, not its forks. Such a PR runs the consistency checks only: the build,
+# store, export and test jobs are skipped for it (their if:), where they would only
 # fail at the image pull, which says nothing about the change
 # (wkusnierczyk/garmin-watch-faces#37, step 4).
 #
@@ -47,8 +50,8 @@
 # diff here to show it. An SDK bump is then a visible one-line change with a
 # green run behind it. (The Makefile deliberately does NOT pin the SDK -- it
 # follows whatever the SDK manager has selected -- but a local developer chooses
-# that; CI does not.) The build and test jobs pin the same digest: bump both
-# together, and re-check that the image still defines every product in
+# that; CI does not.) The build, store, export and test jobs pin the same digest:
+# bump the four together (and release.yml's), and re-check that the image still defines every product in
 # manifest.xml. A product added to the manifests that the image lacks fails the
 # build job (tools/ci-devices.py) and needs a rebuilt resources image.
 #
@@ -62,11 +65,19 @@ on:
     branches: [main, 'dev-*']
   pull_request:
 
-# Read the repository; nothing else. The two container jobs add packages: read, to pull
-# the private tester image. The checks job, the only one a fork's pull request runs,
-# does not have it.
+# Read the repository; nothing else. The four container jobs add packages: read, to pull
+# the private tester image. The checks and changes jobs, the only ones a fork's pull
+# request runs, do not have it.
 permissions:
   contents: read
+
+# A new push to a pull request cancels its run still in progress: a run is about twenty
+# jobs, against the account's limit of concurrent jobs, which every repository's runs
+# share, and the superseded run's results answer for a commit nobody will merge. A push
+# to main or a dev-* branch is never cancelled: each one is built in full.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -131,40 +142,40 @@ jobs:
   # Whether the change touches anything but documentation: code=false only for a pull
   # request whose every changed file is under design/ or docs/, or a *.md file at the
   # top. A push is always code=true. The diff is of the merge commit the pull request is
-  # checked out as against the base it was opened on, so it holds the pull request's own
-  # changes and nothing that reached the base since. An empty diff counts as code, so a
-  # mistake here runs too much rather than too little.
+  # checked out as against its first parent, the base it was merged with, so it holds
+  # the pull request's own changes alone. --no-renames, or a file moved from tools/ into
+  # docs/ would be listed under its new name alone and pass for documentation. An empty
+  # diff counts as code, so a mistake here runs too much rather than too little.
   changes:
     name: what changed
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      # Full history, for the base commit; no LFS, since only names are read. The SHA pin
+      # The merge commit and its parents; no LFS, since only names are read. The SHA pin
       # as in the checks job.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0
+          fetch-depth: 2
 
       - name: Documentation alone?
         id: diff
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [ "$EVENT" != pull_request ]; then
             echo "A push: everything runs."
             echo code=true >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(git diff --name-only "$BASE" HEAD)
+          files=$(git diff --no-renames --name-only HEAD^1 HEAD)
           echo "Changed:"; echo "$files"
           others=$(echo "$files" | grep -vE '^(design/|docs/)|^[^/]+\.md$' || true)
           if [ -z "$files" ] || [ -n "$others" ]; then
             echo code=true >> "$GITHUB_OUTPUT"
           else
-            echo "Documentation alone: build, export and test are skipped."
+            echo "Documentation alone: build, store, export and test are skipped."
             echo code=false >> "$GITHUB_OUTPUT"
           fi
 
@@ -208,7 +219,9 @@ jobs:
       # it and the failure would look like a broken script.
       #
       # libarchive-tools is bsdtar: a store bundle is a 7-zip archive, which GNU
-      # tar cannot read, and tools/check-dev-leak.py opens the exported ones.
+      # tar cannot read, and tools/check-dev-leak.py opens the exported ones in the
+      # export job. This job opens none; it installs the same list as the store and
+      # export jobs so that one list is kept, not three.
       - name: Install make, git, git-lfs, python3 and bsdtar
         run: |
           apt-get update
@@ -288,6 +301,16 @@ jobs:
             echo "::error::$built builds ran, not the $expected families"
             status=1
           fi
+
+          # Nothing a build writes may be a tracked change or an untracked file that
+          # .gitignore misses: make export's stamp would then read -dirty (#66). The
+          # export, in its own job, no longer comes after these builds to see it.
+          dirty=$(git -c safe.directory="$PWD" status --porcelain)
+          if [ -n "$dirty" ]; then
+            echo "::error::the builds left the tree dirty:"
+            echo "$dirty"
+            status=1
+          fi
           exit $status
 
   store:
@@ -310,21 +333,9 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # The image is ubuntu:jammy plus the SDK, so it carries none of these as a
-      # matter of its own design. make is how the build is spelled everywhere
-      # else in this project -- calling monkeyc directly here would be a second
-      # copy of the build flags, free to drift from the Makefile's. git lets
-      # actions/checkout clone rather than fall back to a tarball download, and
-      # git-lfs is what makes its lfs: true do anything: without it checkout fails
-      # outright with "Unable to locate executable file: git-lfs".
-      #
-      # python3 is named even though it is already there: it arrives as a
-      # transitive dependency of the simulator's GTK stack rather than because
-      # anyone chose it, so a slimmer image would take tools/ci-devices.py with
-      # it and the failure would look like a broken script.
-      #
-      # libarchive-tools is bsdtar: a store bundle is a 7-zip archive, which GNU
-      # tar cannot read, and tools/check-dev-leak.py opens the exported ones.
+      # The build job's packages, for the reasons given there. python3 runs
+      # tools/check-manifests.py and tools/check-dev-leak.py (through make); this job
+      # opens no bundle, so bsdtar is there only to keep one list.
       - name: Install make, git, git-lfs, python3 and bsdtar
         run: |
           apt-get update
@@ -363,6 +374,11 @@ jobs:
                            SDK_BIN=/connectiq/bin \
                            DEV_KEY=/tmp/ci_key
 
+          # As at the end of the family builds: nothing check-store or check-capture
+          # writes may leave the tree dirty, or make export's stamp would read -dirty.
+          dirty=$(git -c safe.directory="$PWD" status --porcelain)
+          test -z "$dirty" || { echo "::error::check-store left the tree dirty:"; echo "$dirty"; exit 1; }
+
   export:
     name: export (${{ matrix.edition }})
     runs-on: ubuntu-latest
@@ -389,21 +405,9 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      # The image is ubuntu:jammy plus the SDK, so it carries none of these as a
-      # matter of its own design. make is how the build is spelled everywhere
-      # else in this project -- calling monkeyc directly here would be a second
-      # copy of the build flags, free to drift from the Makefile's. git lets
-      # actions/checkout clone rather than fall back to a tarball download, and
-      # git-lfs is what makes its lfs: true do anything: without it checkout fails
-      # outright with "Unable to locate executable file: git-lfs".
-      #
-      # python3 is named even though it is already there: it arrives as a
-      # transitive dependency of the simulator's GTK stack rather than because
-      # anyone chose it, so a slimmer image would take tools/ci-devices.py with
-      # it and the failure would look like a broken script.
-      #
-      # libarchive-tools is bsdtar: a store bundle is a 7-zip archive, which GNU
-      # tar cannot read, and tools/check-dev-leak.py opens the exported ones.
+      # The build job's packages, for the reasons given there. python3 runs
+      # tools/check-manifests.py and tools/check-dev-leak.py, and bsdtar is what the
+      # latter opens the exported bundle with.
       - name: Install make, git, git-lfs, python3 and bsdtar
         run: |
           apt-get update
@@ -450,13 +454,14 @@ jobs:
       # matched nothing would otherwise hand the check no bundle.
       #
       # Each edition's build stamp, the version and commit its About page shows
-      # (#66), is removed first and looked for after. Any build of the edition
-      # before the export leaves one behind, so without this an export that had
-      # stopped writing its own would pass here on that one -- and release.yml, which exports on a fresh
-      # checkout, would ship Unknown. AboutTest proves the stamp reaches a build;
-      # this proves export writes it: the manifest's version, and the commit
-      # checked out, without -dirty, since nothing before the export may change a
-      # tracked file or leave an untracked one that is not ignored.
+      # (#66), is removed first and looked for after. No build of the edition runs
+      # before the export in this job, so the removal is a guard against a step
+      # added later: an export that had stopped writing its own stamp would pass
+      # on one left behind -- and release.yml, which exports on a fresh checkout,
+      # would ship Unknown. AboutTest proves the stamp reaches a build; this proves
+      # export writes it: the manifest's version, and the commit checked out,
+      # without -dirty. The control build above must leave the tree clean for that;
+      # the build and store jobs check the same of every other build.
       - name: Export the store bundle
         shell: bash
         env:
@@ -480,6 +485,7 @@ jobs:
           esac
           ls -l export/$bundle-*.iq
           python3 tools/check-dev-leak.py export/*.iq
+
   test:
     name: unit tests (${{ matrix.edition }}, ${{ matrix.device }})
     runs-on: ubuntu-latest
@@ -524,8 +530,8 @@ jobs:
       contents: read
       packages: read
     container:
-      # The same digest, and the same credentials, as the build job; bump both
-      # together.
+      # The same digest, and the same credentials, as the build, store and export
+      # jobs; bump the four together.
       image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
       credentials:
         username: ${{ github.actor }}
