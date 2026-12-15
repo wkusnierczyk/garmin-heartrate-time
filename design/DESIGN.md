@@ -1752,18 +1752,22 @@ the minute is floor(`when` / 60). Ignore the iterator's index, `getMin()` and `g
 = 0 and `upto` = 0): **if the minute's byte is 0, set it** (R7). A minute before the cursor is
 written only by a rescan, below.
 
-**The rescan (#104).** The system's history is not final either: on the owner's epix Pro (Gen 2),
-2026-12-07, the minutes of three recorded activities, which the cursor had passed with nothing in
-them, were filled in later, most likely when each activity was saved (a dump of the history at
-13:49 held them, one a minute; the record had them blank; a rescan filled them on the watch). A run from the cursor never
-sees such minutes again, so the activities stayed blank in the record. A **rescan** reads as if the
+**The rescan (#104, #107).** The system's history is not final either: on the owner's epix Pro
+(Gen 2), 2026-12-09, entries written without a value just after the watch came off its charging
+cable got their value one to two hours later, behind a cursor that had passed them
+(`design/activity-history.md`, section 2). A recorded activity's minutes were all in the history at
+the face's return, for both activities that day; whether they are there during the activity is not
+measured. On 2026-12-07 the minutes of three activities stayed blank in the record until a rescan
+filled them on the watch (#104); why is open (`design/activity-history.md`, section 3: a stored page
+going back, #132, fits part of it). And a page that goes back (#132) leaves minutes behind the
+cursor empty. A run from the cursor never sees such minutes again. A **rescan** reads as if the
 cursor were now − 360 (or `copyFrom`, if later): count 360, every valid sample at or after that
 minute placed into a byte still 0. R7 holds, so nothing stored changes, not even a minute the
 history no longer has a value for; nothing before `copyFrom` is filled, so neither a clearing nor a time with
 Record history off is undone. Steps 6 and 7 are as for any run. The service rescans at every run;
 the face at its start, when shown again 10 minutes or more after its last rescan (an activity is
 longer; a glance at a widget is not, and a rescan walks 360 samples), at least every hour on screen
-(when the system fills an activity in, relative to its save, is not measured), and at once after
+(on 2026-12-09 the hourly rescan is the one that found late values after the cable), and at once after
 the clock was set back. A rescan that read samples is not due again before those times even if its
 write was refused, so that a face short of memory does not walk 360 samples at every run. A rescan
 that fills a minute before the cursor the run started from **raises `"t"` before it writes**, as an
@@ -2532,7 +2536,7 @@ One build of the face for the owner to sideload, in place of a separate probe fa
   once after each summary (every half hour at least), never from `onUpdate()`.
 - **Gone with #79** (the owner's memory decision of 2026-12-08, about 5.8 KB of code and data and
   some 0.6 KB of arrays): check E, the watchdog step, the history's depth, the minutes per hour and
-  `ActivityMonitor`'s summary, in the face and in the service. They are #76's questions.
+  `ActivityMonitor`'s summary, in the face and in the service. They are #138's questions (#76's until 2026-12-15).
 - **Nothing of it is in a store build**: `make check` (`tools/check-dev-leak.py`) checks the
   jungles and searches every Lite and Premium binary for the development build's strings.
 
