@@ -27,9 +27,10 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
 (section 8). The results so far are under `design/measurements/`, one file a day of measurements
 (the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; the second,
-`design/measurements/2026-12-09.md`: steps 1, 2 and 7 with #107's activity block, and the first day's
-open questions as far as that day answers them). Steps 4, 5, 6, 8 and 9 are still to run, and not
-measured by this build: see *The day*, and the second note's *Still unmeasured*.
+`design/measurements/2026-12-09.md`: steps 1, 2 and 7, step 6 as #107's activity block only, and the
+first day's open questions as far as that day answers them). Steps 4, 5, 8 and 9 and #76's reading
+of step 6 are still to run, and not measured by this build: see *The day*, and the second note's
+*Still unmeasured*.
 
 ## The menu and the page
 
@@ -341,8 +342,9 @@ of the face, at a return after ten minutes or more, and at *Summary now*, the su
 
 The shape is the history (`SensorHistory`, the last 360 entries) as runs of minutes, oldest first:
 `40v163` is 40 minutes with a value, the highest 163 (an activity stands out by it); `-12` twelve
-entries without a value; `~140` 140 minutes with no entry at all (the watch off the wrist or on its
-charger); `-3~2` both. A stretch without a value shorter than three minutes is counted into the run
+entries without a value (the watch off the wrist: on 2026-12-09 ten minutes on the cable read `-10`,
+`design/measurements/2026-12-09.md`); `~140` 140 minutes with no entry at all (not seen on the watch
+yet, nor what would cause it: the cable gave entries without a value, not `~`); `-3~2` both. A stretch without a value shorter than three minutes is counted into the run
 around it, except at either end: a last `-1` is the minute in progress, stored without a value yet. A
 `+2` in front says two older lines of runs did not fit (the log keeps six lines of 20 characters,
 screen 13 the newest three). The summary's line before it has the counts: entries, minutes, the
