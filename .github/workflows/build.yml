@@ -8,6 +8,21 @@
 # builds every product their manifests name (#12) -- and runs each edition's unit tests
 # in the simulator under a virtual display, on four screens (#42).
 #
+# In parallel jobs (#141): monkeyc has no option to build in parallel, and the one job
+# that used to do all the compiling took nine minutes, five of them the two exports in
+# turn. So each edition's per-family builds, each store edition's export and the store
+# check are jobs of their own, and a run takes as long as its slowest job.
+#
+# A pull request whose changes all lie under design/ or docs/, or are *.md files at
+# the top, runs the consistency checks alone (#141). Its code is the base's, which
+# the push that moved the base built and tested in full, and every push to main or a
+# dev-* branch still runs everything. The checks job reads the files of these the
+# tools check (design/DESIGN.md, docs/fonts.md, docs/graphics.md, and fonts.md and
+# README.md at the top, which tools/check-font-config.py reads), so it always runs.
+# A job skipped by its if: reports as passed, under its unexpanded matrix name
+# ("build (${{ matrix.edition }})"): make no matrix job's expanded name a required
+# status check, or a documentation pull request would wait on it forever.
+#
 # Why a container rather than a plain runner. The SDK is a public download, but
 # the device definitions monkeyc compiles against are not in it: the SDK manager
 # pulls them from monkeynet.garmin.com behind a Garmin account sign-in, one
@@ -25,8 +40,8 @@
 # must grant this repository read access ("Manage Actions access"), or the pull
 # is refused. A pull request from a FORK may not be able to pull it at all: a fork
 # run gets a read-only token and no secrets, and a repository grant covers this
-# repository, not its forks. Such a PR runs the consistency checks only: the build
-# and test jobs are skipped for it (their if:), where they would only
+# repository, not its forks. Such a PR runs the consistency checks only: the build,
+# store, export and test jobs are skipped for it (their if:), where they would only
 # fail at the image pull, which says nothing about the change
 # (wkusnierczyk/garmin-watch-faces#37, step 4).
 #
@@ -35,8 +50,8 @@
 # diff here to show it. An SDK bump is then a visible one-line change with a
 # green run behind it. (The Makefile deliberately does NOT pin the SDK -- it
 # follows whatever the SDK manager has selected -- but a local developer chooses
-# that; CI does not.) The build and test jobs pin the same digest: bump both
-# together, and re-check that the image still defines every product in
+# that; CI does not.) The build, store, export and test jobs pin the same digest:
+# bump the four together (and release.yml's), and re-check that the image still defines every product in
 # manifest.xml. A product added to the manifests that the image lacks fails the
 # build job (tools/ci-devices.py) and needs a rebuilt resources image.
 #
@@ -50,11 +65,19 @@ on:
     branches: [main, 'dev-*']
   pull_request:
 
-# Read the repository; nothing else. The two container jobs add packages: read, to pull
-# the private tester image. The checks job, the only one a fork's pull request runs,
-# does not have it.
+# Read the repository; nothing else. The four container jobs add packages: read, to pull
+# the private tester image. The checks and changes jobs, the only ones a fork's pull
+# request runs, do not have it.
 permissions:
   contents: read
+
+# A new push to a pull request cancels its run still in progress: a run is about twenty
+# jobs, against the account's limit of concurrent jobs, which every repository's runs
+# share, and the superseded run's results answer for a commit nobody will merge. A push
+# to main or a dev-* branch is never cancelled: each one is built in full.
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
@@ -116,11 +139,61 @@ jobs:
       - name: Launcher icons
         run: make check-icons GRAPHICS_PYTHON="$RUNNER_TEMP/tools/bin/python"
 
-  build:
-    name: build and export
+  # Whether the change touches anything but documentation: code=false only for a pull
+  # request whose every changed file is under design/ or docs/, or a *.md file at the
+  # top. A push is always code=true. The diff is of the merge commit the pull request is
+  # checked out as against its first parent, the base it was merged with, so it holds
+  # the pull request's own changes alone. --no-renames, or a file moved from tools/ into
+  # docs/ would be listed under its new name alone and pass for documentation. An empty
+  # diff counts as code, so a mistake here runs too much rather than too little.
+  changes:
+    name: what changed
     runs-on: ubuntu-latest
-    # Skipped for a fork's pull request, which cannot pull the private image (top).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      # The merge commit and its parents; no LFS, since only names are read. The SHA pin
+      # as in the checks job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Documentation alone?
+        id: diff
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "A push: everything runs."
+            echo code=true >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+          echo "Changed:"; echo "$files"
+          others=$(echo "$files" | grep -vE '^(design/|docs/)|^[^/]+\.md$' || true)
+          if [ -z "$files" ] || [ -n "$others" ]; then
+            echo code=true >> "$GITHUB_OUTPUT"
+          else
+            echo "Documentation alone: build, store, export and test are skipped."
+            echo code=false >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: build (${{ matrix.edition }})
+    runs-on: ubuntu-latest
+    needs: changes
+    # Skipped for a fork's pull request, which cannot pull the private image (top), and for
+    # a pull request that changes documentation alone (top).
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    # One job per edition, so the three editions' builds run at once (top). fail-fast
+    # off, so one edition's failure does not cancel the others' results.
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, premium, dev]
     # A job's permissions replace the workflow's, so contents: read is repeated.
     permissions:
       contents: read
@@ -146,7 +219,9 @@ jobs:
       # it and the failure would look like a broken script.
       #
       # libarchive-tools is bsdtar: a store bundle is a 7-zip archive, which GNU
-      # tar cannot read, and tools/check-dev-leak.py opens the exported ones.
+      # tar cannot read, and tools/check-dev-leak.py opens the exported ones in the
+      # export job. This job opens none; it installs the same list as the store and
+      # export jobs so that one list is kept, not three.
       - name: Install make, git, git-lfs, python3 and bsdtar
         run: |
           apt-get update
@@ -181,7 +256,7 @@ jobs:
       # check, in the checks job, holds the three manifests to one product list.
       # Each edition is built for each family, because each has its own jungle,
       # sources and resources, and a type error in premium/ or dev/ is in no other
-      # build.
+      # build. One edition per job, the matrix's.
       #
       # Past that, every build runs even after one fails, so a run reports all the
       # damage rather than the first of it. A make in an if condition is exempt
@@ -191,52 +266,99 @@ jobs:
       # anything make started that read it too: it would swallow the rest of the
       # list, the loop would end early and the step would pass having built less.
       # monkeyc does not, but make gets </dev/null all the same, and the builds
-      # are counted: fewer than families times editions fails the step.
-      - name: Build every edition for one product per device family
+      # are counted: fewer than the families fails the step.
+      - name: Build the edition for one product per device family
         shell: bash
         env:
           HOME: /root
         run: |
           devices=$(python3 tools/ci-devices.py)
           test -n "$devices" || { echo "::error::no device families resolved"; exit 1; }
-          echo "Building $(echo "$devices" | wc -l) families, in three editions:"
+          echo "Building ${{ matrix.edition }} for $(echo "$devices" | wc -l) families:"
           echo "$devices"
 
+          edition=${{ matrix.edition }}
           mkdir -p bin
           status=0
           built=0
-          editions=0
-          for edition in lite premium dev; do
-            editions=$((editions + 1))
-            while read -r family device; do
-              echo "::group::$edition -- $family -- $device"
-              built=$((built + 1))
-              if make build EDITION="$edition" \
-                            DEVICE="$device" \
-                            SDK_BIN=/connectiq/bin \
-                            DEV_KEY=/tmp/ci_key \
-                            OUTPUT="bin/$edition-$device.prg" </dev/null; then
-                ls -l "bin/$edition-$device.prg"
-              else
-                echo "::error::build failed for $edition on $device ($family)"
-                status=1
-              fi
-              echo "::endgroup::"
-            done <<< "$devices"
-          done
-          expected=$(( $(echo "$devices" | wc -l) * editions ))
+          while read -r family device; do
+            echo "::group::$edition -- $family -- $device"
+            built=$((built + 1))
+            if make build EDITION="$edition" \
+                          DEVICE="$device" \
+                          SDK_BIN=/connectiq/bin \
+                          DEV_KEY=/tmp/ci_key \
+                          OUTPUT="bin/$edition-$device.prg" </dev/null; then
+              ls -l "bin/$edition-$device.prg"
+            else
+              echo "::error::build failed for $edition on $device ($family)"
+              status=1
+            fi
+            echo "::endgroup::"
+          done <<< "$devices"
+          expected=$(echo "$devices" | wc -l)
           if [ "$built" -ne "$expected" ]; then
-            echo "::error::$built builds ran, not the $expected of $editions editions for each family"
+            echo "::error::$built builds ran, not the $expected families"
+            status=1
+          fi
+
+          # Nothing a build writes may be a tracked change or an untracked file that
+          # .gitignore misses: make export's stamp would then read -dirty (#66). The
+          # export, in its own job, no longer comes after these builds to see it.
+          dirty=$(git -c safe.directory="$PWD" status --porcelain)
+          if [ -n "$dirty" ]; then
+            echo "::error::the builds left the tree dirty:"
+            echo "$dirty"
             status=1
           fi
           exit $status
+
+  store:
+    name: store check
+    runs-on: ubuntu-latest
+    needs: changes
+    # Skipped for a fork's pull request, which cannot pull the private image (top), and for
+    # a pull request that changes documentation alone (top).
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    # A job's permissions replace the workflow's, so contents: read is repeated.
+    permissions:
+      contents: read
+      packages: read
+    container:
+      # Private: see the note at the top for the credentials and the package grant.
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # The build job's packages, for the reasons given there. python3 runs
+      # tools/check-manifests.py and tools/check-dev-leak.py (through make); this job
+      # opens no bundle, so bsdtar is there only to keep one list.
+      - name: Install make, git, git-lfs, python3 and bsdtar
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make git git-lfs python3 libarchive-tools
+
+      # lfs: true, and the SHA pin, for the reasons given in the checks job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+
+      # See the note at the top: a throwaway key, generated per run, never stored.
+      - name: Generate a throwaway signing key
+        run: |
+          openssl genrsa -out /tmp/ci_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER \
+            -in /tmp/ci_key.pem -out /tmp/ci_key -nocrypt
 
       # The development build has a switch between the editions, a menu and
       # collectors that must never reach the store. make check-store builds the
       # three editions under their own names and fails if the Lite or the Premium
       # binary holds any of the development build's strings, with the development
       # binary as the control that must hold them all. make check runs the same
-      # search without building, so on the bare runner above it sees the jungles
+      # search without building, so on the checks job's bare runner it sees the jungles
       # alone; this is where it sees binaries. It then compiles make graphics'
       # capture builds of Lite and Premium (make check-capture), which nothing else
       # builds, so a change that breaks capture/ fails here.
@@ -252,7 +374,70 @@ jobs:
                            SDK_BIN=/connectiq/bin \
                            DEV_KEY=/tmp/ci_key
 
-      # A different check from the builds above rather than a larger one: monkeyc -e
+          # As at the end of the family builds: nothing check-store or check-capture
+          # writes may leave the tree dirty, or make export's stamp would read -dirty.
+          dirty=$(git -c safe.directory="$PWD" status --porcelain)
+          test -z "$dirty" || { echo "::error::check-store left the tree dirty:"; echo "$dirty"; exit 1; }
+
+  export:
+    name: export (${{ matrix.edition }})
+    runs-on: ubuntu-latest
+    needs: changes
+    # Skipped for a fork's pull request, which cannot pull the private image (top), and for
+    # a pull request that changes documentation alone (top).
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    # One job per store edition, so the two exports, the slowest step of a run, go at
+    # once (top).
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, premium]
+    # A job's permissions replace the workflow's, so contents: read is repeated.
+    permissions:
+      contents: read
+      packages: read
+    container:
+      # Private: see the note at the top for the credentials and the package grant.
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      # The build job's packages, for the reasons given there. python3 runs
+      # tools/check-manifests.py and tools/check-dev-leak.py, and bsdtar is what the
+      # latter opens the exported bundle with.
+      - name: Install make, git, git-lfs, python3 and bsdtar
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make git git-lfs python3 libarchive-tools
+
+      # lfs: true, and the SHA pin, for the reasons given in the checks job.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+
+      # See the note at the top: a throwaway key, generated per run, never stored.
+      - name: Generate a throwaway signing key
+        run: |
+          openssl genrsa -out /tmp/ci_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER \
+            -in /tmp/ci_key.pem -out /tmp/ci_key -nocrypt
+
+      # The leak check's control (tools/check-dev-leak.py): the development build,
+      # which must hold every string the check looks for in the store bundle, or the
+      # check could not have found them there either. Built here, since this job
+      # does not share a workspace with the others.
+      - name: Build the development build, the leak check's control
+        shell: bash
+        env:
+          HOME: /root
+        run: |
+          make build EDITION=dev DEVICE=epix2pro47mm SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+          ls -l HeartrateTimeDev.prg
+
+      # A different check from the per-family builds rather than a larger one: monkeyc -e
       # builds EVERY product the manifest names, not one per family, and fails if
       # any one of them lacks a device definition, or uses an API its Connect IQ
       # version lacks. Otherwise the only thing that builds the whole list is a
@@ -263,51 +448,53 @@ jobs:
       # is never exported, and make export refuses it. bash runs the step under -e,
       # so a failed export stops it.
       #
-      # Then the bundles themselves are searched for the development build's
-      # strings, every .prg inside them, with HeartrateTimeDev.prg, which the step
-      # above left here, as the control. The bundles must be listed by name first:
-      # a glob that matched nothing would otherwise hand the check no bundle.
-      #
-      # Deliberately no if: clause: a failure in the per-family build fails here
-      # too, on the same cause, so the default -- skip once an earlier step has
-      # failed -- reports the fault once.
+      # Then the bundle itself is searched for the development build's strings,
+      # every .prg inside it, with HeartrateTimeDev.prg, which the step above
+      # built, as the control. The bundle is listed by name first: a glob that
+      # matched nothing would otherwise hand the check no bundle.
       #
       # Each edition's build stamp, the version and commit its About page shows
-      # (#66), is removed first and looked for after. The steps above leave one
-      # behind, so without this an export that had stopped writing its own would
-      # pass here on that one -- and release.yml, which exports on a fresh
-      # checkout, would ship Unknown. AboutTest proves the stamp reaches a build;
-      # this proves export writes it: the manifest's version, and the commit
-      # checked out, without -dirty, since nothing before the export may change a
-      # tracked file or leave an untracked one that is not ignored.
-      - name: Export the store bundle of each store edition
+      # (#66), is removed first and looked for after. No build of the edition runs
+      # before the export in this job, so the removal is a guard against a step
+      # added later: an export that had stopped writing its own stamp would pass
+      # on one left behind -- and release.yml, which exports on a fresh checkout,
+      # would ship Unknown. AboutTest proves the stamp reaches a build; this proves
+      # export writes it: the manifest's version, and the commit checked out,
+      # without -dirty. The control build above must leave the tree clean for that;
+      # the build and store jobs check the same of every other build.
+      - name: Export the store bundle
         shell: bash
         env:
           HOME: /root
         run: |
           rm -rf export lite/resources-stamp premium/resources-stamp
+          edition=${{ matrix.edition }}
           commit=$(git -c safe.directory="$PWD" rev-parse HEAD | cut -c1-7)
-          for edition in lite premium; do
-            echo "::group::export -- $edition"
-            make export EDITION="$edition" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
-            manifest=manifest.xml
-            test "$edition" = lite || manifest=manifest-$edition.xml
-            version=$(sed -nE 's/.*<iq:application[^>]* version="([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$manifest")
-            stamp=$edition/resources-stamp/strings/stamp.xml
-            grep -qxF "    <string id=\"AppVersion\">$version</string>" "$stamp" &&
-              grep -qxF "    <string id=\"AppCommit\">$commit</string>" "$stamp" || {
-              echo "::error::make export did not write $edition's build stamp, version $version and commit $commit (#66)"
-              cat "$stamp" || true; git -c safe.directory="$PWD" status --short; exit 1; }
-            echo "::endgroup::"
-          done
-          ls -l export/HeartrateTime-*.iq export/HeartrateTimePremium-*.iq
+          make export EDITION="$edition" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+          manifest=manifest.xml
+          test "$edition" = lite || manifest=manifest-$edition.xml
+          version=$(sed -nE 's/.*<iq:application[^>]* version="([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$manifest")
+          stamp=$edition/resources-stamp/strings/stamp.xml
+          grep -qxF "    <string id=\"AppVersion\">$version</string>" "$stamp" &&
+            grep -qxF "    <string id=\"AppCommit\">$commit</string>" "$stamp" || {
+            echo "::error::make export did not write $edition's build stamp, version $version and commit $commit (#66)"
+            cat "$stamp" || true; git -c safe.directory="$PWD" status --short; exit 1; }
+          case $edition in
+            lite) bundle=HeartrateTime ;;
+            premium) bundle=HeartrateTimePremium ;;
+          esac
+          ls -l export/$bundle-*.iq
           python3 tools/check-dev-leak.py export/*.iq
 
   test:
     name: unit tests (${{ matrix.edition }}, ${{ matrix.device }})
     runs-on: ubuntu-latest
-    # Skipped for a fork's pull request, which cannot pull the private image (top).
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: changes
+    # Skipped for a fork's pull request, which cannot pull the private image (top), and for
+    # a pull request that changes documentation alone (top).
+    if: >-
+      needs.changes.outputs.code == 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     # Each edition has its own suite (source/tests, plus premium/source/tests and
     # dev/source/tests where the jungle adds them), and the Makefile runs one at a
     # time: one simulator, one port. A job per edition gives each its own
@@ -343,8 +530,8 @@ jobs:
       contents: read
       packages: read
     container:
-      # The same digest, and the same credentials, as the build job; bump both
-      # together.
+      # The same digest, and the same credentials, as the build, store and export
+      # jobs; bump the four together.
       image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
       credentials:
         username: ${{ github.actor }}
