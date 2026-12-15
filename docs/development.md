@@ -126,9 +126,13 @@ editions for one product per screen family (`tools/ci-devices.py`: nine families
 `make check-store`, `make export` for Lite and for Premium, which builds every product in their manifests, with the
 bundles searched for anything of the development build, and `make test` for each edition on four
 products: the epix Pro (Gen 2) 47 mm, the fēnix 7 (MIP, 260 px), the fēnix 7X (MIP, 280 px) and the
-Venu Sq 2 (320x360). The container image is private, so a pull
-request from a fork runs `make check` and `make help` only. CI signs with a throwaway key, never the
-developer key.
+Venu Sq 2 (320x360). These run as parallel jobs: one per edition for the family builds, one per store
+edition for the export, one for `make check-store`, and one per edition and product for the tests. A
+run takes as long as its slowest job, the export, about 4 minutes. A pull request whose changes are all
+documentation (`design/`, `docs/` or a `*.md` file at the top) runs `make check` and `make help` only:
+its code is the base's, which the push that moved the base built and tested. The container image is
+private, so a pull request from a fork also runs only `make check` and `make help`. CI signs with a
+throwaway key, never the developer key.
 
 ## Devices
 
