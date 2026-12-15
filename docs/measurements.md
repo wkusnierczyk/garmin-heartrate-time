@@ -26,8 +26,10 @@ keeps a copy of what it sent, `.dev/sideloads/<app>-<commit>-<watch>.prg` and it
 What the figures decide is in `design/DESIGN.md`, section 20, and in the notes it names:
 `design/system-heart-rate.md` (checks A to F), `design/recording.md` (M1 to M12), `design/devices.md`
 (section 8). The results so far are under `design/measurements/`, one file a day of measurements
-(the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; steps 4, 5, 6, 8 and 9
-still to run, and not measured by this build: see *The day*).
+(the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; the second,
+`design/measurements/2026-12-09.md`: steps 1, 2 and 7 with #107's activity block, and the first day's
+open questions as far as that day answers them). Steps 4, 5, 6, 8 and 9 are still to run, and not
+measured by this build: see *The day*, and the second note's *Still unmeasured*.
 
 ## The menu and the page
 
@@ -487,5 +489,6 @@ free than the watch):
   of samples, so nothing depends on it yet.
 - Since #79 (the owner's memory decision): check E (whether a low-power read is live), the minutes
   per hour, the history's depth, `ActivityMonitor`'s history, and the watchdog's bracket on the
-  watch. They are #76's: see that issue.
+  watch. They are #76's: see that issue, and `design/measurements/2026-12-09.md`, *Still
+  unmeasured*, for the build that would measure each.
 - The complication's heart-rate value against the comparisons of check E (screen 6 until #79).
