@@ -358,7 +358,8 @@ What a day of wear says about the face's cost: the time per update as a distribu
 always-on, by part (screens 1 and 16, *Reading screens 1 and 16*); the updates a day; the recorder's,
 the service's and the rebuild's run times (the log, and screens 14 to 16); and the battery against
 one of the watch's own faces, with the same settings and activity (`playbook/reference/performance.md`).
-The insights go to `docs/performance.md` and a note on the face's site once the days are done (#79).
+The insights go to [Performance](performance.md) and a note on the face's site: day 1's are there,
+days 2 and 3 are still to come (#79).
 
 **Set up at the sideload**: nothing besides the device log of *The device log*. **Only the owner can**:
 wear the watch, note the battery and the times, photograph the screens, and wear a face of Garmin's
