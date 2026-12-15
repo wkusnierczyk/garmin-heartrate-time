@@ -352,6 +352,8 @@ fills about twelve minutes every hour, spread across it, says the minute in prog
 later); and `t` with the rebuild lines (`HRT rec rebuild`) against the photographs of the face (did
 the drawn activity go when the plot was rebuilt).
 
+**Results**: the day of 2026-12-09, with two activities, is in `design/activity-history.md`.
+
 ## The cost of an update and the battery (#79)
 
 What a day of wear says about the face's cost: the time per update as a distribution, awake and in
