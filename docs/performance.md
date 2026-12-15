@@ -22,8 +22,8 @@ In short, from day 1:
   the one to work on first (*What it means*).
 - **The recorder** took 140 s in all, within the updates above: 45 s in its 217 runs (about 0.1 to
   0.6 s each), the rest in the updates between them, 2 ms or less in 95 % of all updates.
-- **The battery** fell about 0.6 % an hour overnight (sleep mode) and about 1.0 % an hour by day,
-  with the development build. That is an upper bound for the face, not a comparison (*The battery*).
+- **The battery** fell about 0.6 % an hour from 22:07 to 07:44 (mostly the night, in sleep mode) and
+  about 1.0 % an hour by day, with the development build. That is an upper bound for the face, not a comparison (*The battery*).
 
 ## Contents
 
@@ -119,7 +119,7 @@ the `HRT P` lines, two hours apart:
 
 | Until | Hours | Awake updates | an hour | Always-on updates | an hour | a minute | Face's time | Share of the time |
 |:--|--:|--:|--:|--:|--:|--:|--:|--:|
-| 09:00 (from 22:07; sleep mode 22:00 to 06:00) | 10.9 | 691 | 63 | 9,305 | 855 | 14 | 453 s | 1.2 % |
+| 09:00 (from 22:07: the night, sleep mode 22:00 to 06:00, and the morning to 09:00) | 10.9 | 691 | 63 | 9,305 | 855 | 14 | 453 s | 1.2 % |
 | 11:00 | 2.0 | 342 | 171 | 3,680 | 1,845 | 31 | 179 s | 2.5 % |
 | 13:00 | 2.0 | 800 | 400 | 6,789 | 3,394 | 57 | 322 s | 4.5 % |
 | 15:00 (the yoga, the face off about 20 min) | 2.0 | 719 | 360 | 1,918 | 959 | 16 | 130 s | 1.8 % |
@@ -127,10 +127,14 @@ the `HRT P` lines, two hours apart:
 | 19:00 (the second activity, the face off about 25 min) | 2.0 | 775 | 388 | 2,983 | 1,494 | 25 | 181 s | 2.5 % |
 | **All** | **20.9** | **4,052** | **194** | **26,859** | **1,286** | **21** | **1,407 s** | **1.9 %** |
 
-The face's time is the awake and the always-on updates' seconds together. Why the watch updates
-always-on four times as often between 11:00 and 13:00 as overnight is not known; the screens of the
-morning say the same (about 11 always-on updates a minute until 07:44, about 41 a minute from 07:44 to
-13:31). A first, shorter look on 2026-12-04 had seen about 1,000 an hour.
+The face's time is the awake and the always-on updates' seconds together. The first line covers the
+night and the first three hours of the morning together, so it gives no rate for the night alone, and
+nothing else does: the screens of 07:44 count from the reset too. **The night's rate is not
+established**: it is at most all of the first line's 9,305 always-on updates in the night's 7.9 hours,
+about 20 a minute, and could be far lower, since at the day's highest two-hour rate (57 a minute)
+the three morning hours alone would hold them all. By day, the two-hour lines go from 16 to 57 a
+minute; why the watch updates always-on so much more often at some times than at others is not
+known. A first, shorter look on 2026-12-04 had seen about 1,000 an hour.
 
 **The face's time a day**: 1,407 s in 20.9 hours, **1.9 % of the time, about 27 minutes a day**. Where
 it goes:
@@ -158,7 +162,8 @@ but for 15:06 to 15:30, which is in neither of its copies:
 - the rescans of the whole six hours (`r*`, 360 samples; 30): 322 to 580 ms, a median of 357 ms;
 - short runs of 1 to 4 samples (17), a minute or two after a start or a rescan: 79 to 114 ms.
 
-Overnight the runs were slower: more than half took 192 ms or more (screen 16 at 07:44: 55 runs, 12 s).
+The runs until 07:44, the night and the early morning, were slower: more than half of those 55 took
+192 ms or more (screen 16 at 07:44, 12 s in all); when in that time they ran is not known.
 
 Between its runs the recorder only finds that no run is due, and the plot's data follows: **the
 recorder in every update** (30,914 updates) took 2 ms or less in 95 % of them and 140 s in all. The
