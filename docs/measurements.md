@@ -275,6 +275,8 @@ blank. Not known: when the system fills an activity's minutes into its history, 
 and whether the entry of the minute in progress, stored without a value, gets one later. These steps
 go with step 6 of *The day*: one recorded activity of 20 minutes or more serves both.
 
+**Results**: the day of 2026-12-09, with two activities, is in `design/activity-history.md`.
+
 **The order of the day** (with #76's steps of *The day*, and #79's, which its build adds): steps 1 to
 3 of *The day* first, step 1's go or no-go included; then this block, steps 1 to 8 below, with step 6
 of *The day* as its activity. #76's steps 4, 5, 8 and 9 are not measured in this build (see #76): they
@@ -351,8 +353,6 @@ activity's minutes appear, and when, against the save); the `F` and `B` lines' `
 fills about twelve minutes every hour, spread across it, says the minute in progress gets its value
 later); and `t` with the rebuild lines (`HRT rec rebuild`) against the photographs of the face (did
 the drawn activity go when the plot was rebuilt).
-
-**Results**: the day of 2026-12-09, with two activities, is in `design/activity-history.md`.
 
 ## The cost of an update and the battery (#79)
 
