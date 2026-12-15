@@ -1,6 +1,8 @@
 # Heartrate Time
 
 [![build](https://github.com/wkusnierczyk/garmin-heartrate-time/actions/workflows/build.yml/badge.svg)](https://github.com/wkusnierczyk/garmin-heartrate-time/actions/workflows/build.yml)
+[![Connect IQ Lite](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F9fe6c212-044a-4535-abd4-cc93d48cd4d3&query=%24.latestExternalVersion&label=Connect%20IQ%20Lite&prefix=v&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/9fe6c212-044a-4535-abd4-cc93d48cd4d3)
+[![Connect IQ Premium](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapps.garmin.com%2Fapi%2FappsLibraryExternalServices%2Fapi%2Fasw%2Fapps%2F0b696a8a-b05a-4198-8afb-81236382fd64&query=%24.latestExternalVersion&label=Connect%20IQ%20Premium&prefix=v&logo=garmin&color=007CC3)](https://apps.garmin.com/apps/0b696a8a-b05a-4198-8afb-81236382fd64)
 
 A Garmin Connect IQ watch face that shows your heart rate over time, not only its current value: the
 time, the current heart rate, and a plot of the heart rate over the last hour, the day, the last 24
