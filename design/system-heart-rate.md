@@ -11,7 +11,8 @@ development build's measurements page (#29, #33; procedure `docs/measurements.md
 about 42 hours on the owner's **epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4**. Its figures
 are in `design/measurements/2026-12-04.md` and are marked **[measured]** below, beside the question
 each answers. **Checks A and B are answered, D and E in part; C and F are not measured**, nor the
-activity, another face and the restart: see *Measured on the epix Pro, 2026-12-04*.
+activity, another face and the restart: see *Measured on the epix Pro, 2026-12-04*. The day of
+2026-12-08 to 09 (`design/measurements/2026-12-09.md`) adds to D, off the wrist, and a restart in part.
 
 Every figure carries one of these marks:
 
@@ -23,7 +24,7 @@ Every figure carries one of these marks:
 | **[report]** | A forum post by a developer or a Garmin employee. Not documentation; linked, with the date of the post. |
 | **[assumed]** | My inference. Not checked. |
 | **[measure]** | Only a watch can tell: see *Measuring on the epix Pro*. Where it stays, it is still unmeasured. |
-| **[measured]** | Measured on the owner's epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4, on 2026-12-04, with the development build; the screen or log line is named, and transcribed in `design/measurements/2026-12-04.md`. One watch, one firmware, about 42 hours: it says what this watch did, not what every product does. |
+| **[measured]** | Measured on the owner's epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4, on 2026-12-04 (or on 2026-12-08 to 09, where that day is named), with the development build; the screen or log line is named, and transcribed in `design/measurements/2026-12-04.md` (or `design/measurements/2026-12-09.md`). One watch, one firmware, about 42 hours: it says what this watch did, not what every product does. |
 
 ## Answer in short
 
@@ -51,7 +52,8 @@ Every figure carries one of these marks:
 | Week | No | No | Own recording needed |
 
   "Alone" also assumes the watch has not restarted: the history goes back only "up to the last power
-  cycle" **[doc]**.
+  cycle" **[doc]**. On the epix Pro, one restart (2026-12-09) left the history whole **[measured]**
+  (`design/measurements/2026-12-09.md`, *Still unmeasured*, step 8).
 - What the system history is good for beyond the hour plot is **backfill**: after the face was off
   screen (another face, an app, an activity) or after the face itself restarted, up to 6 hours of
   one-minute samples can be read back instead of leaving a gap. `design/recording.md` builds the
@@ -124,7 +126,7 @@ It is `null`:
 | High power (about ten seconds after a wrist gesture or on returning to the face) | `onUpdate()` every second | **[doc: `Toybox/WatchUi/WatchFace.html`]** |
 | Low power | `onUpdate()` at the top of every minute | **[doc, same page]** |
 | Low power, where partial updates exist | `onPartialUpdate()` in the other 59 seconds, inside the power budget | **[doc, same page]** |
-| Low power on the epix Pro | Once a minute only: the supported-devices list of `WatchFace.onPartialUpdate` (75 products) has no epix and no Venu **[doc, same page]**; "With the AMOLED devices, onPartialUpdate() isn't used" **[report, thread 286382, 2022-02-18]** | **[measured]**, check D: 60 minutes of 60 with an `onUpdate()`, nearly all of them asleep, in six hours worn by day (always-on display **[assumed]** on); 43 to 55 in five others, for reasons not known; through a night in sleep mode, 5 minutes in the hours 23 to 05. `onPartialUpdate()` was not counted |
+| Low power on the epix Pro | Once a minute only: the supported-devices list of `WatchFace.onPartialUpdate` (75 products) has no epix and no Venu **[doc, same page]**; "With the AMOLED devices, onPartialUpdate() isn't used" **[report, thread 286382, 2022-02-18]** | **[measured]**, check D: 60 minutes of 60 with an `onUpdate()`, nearly all of them asleep, in six hours worn by day (always-on display **[assumed]** on); 43 to 55 in five others, for reasons not known; through a night in sleep mode, 5 minutes in the hours 23 to 05. On 2026-12-09, always-on on (the owner): the always-on scene drawn about 41 times a minute by day, 16 to 57 by two-hour window, not once (`design/measurements/2026-12-09.md`, *4*). `onPartialUpdate()` was not counted |
 
 Whether the value read at the top of a low-power minute is a live reading or an older one: check E.
 **Measured**: a low-power read and the first value read awake within ten seconds after it differ by
@@ -272,9 +274,12 @@ Read this table with care:
   samples seen: 8 of 360 were invalid at 10:27 (4 at 10:00, 9 at 10:42) while the 360 still spanned 359
   minutes with no interval other than 60 s (screens 2, 3 and 13; log `i9`). Where they came from is
   **unknown**: the watch lay on a table while the 10:27 photographs were taken, and the count grew
-  from 4 to 8 to 9 around then, but which minutes were invalid is not recorded. The 15 minutes off the
-  wrist (`docs/measurements.md`, optional step) were not run, and the afternoon on the cable fell
-  outside the 6 hours read. Place samples by `when`, never by the index.
+  from 4 to 8 to 9 around then, but which minutes were invalid is not recorded. **On 2026-12-09
+  [measured]** every invalid entry the log could place was the watch off the wrist on the cable: about
+  ten minutes on it read as ten entries without a value (`-10`), the 360 entries still over 359
+  minutes, every interval 60 s; the page's photo sessions added none
+  (`design/measurements/2026-12-09.md`, *3*). So off the wrist is the likely source of 2026-12-04's
+  too **[assumed]**. Place samples by `when`, never by the index.
 - A sample of the `ActivityMonitor` call may come without a time: `HeartRateSample.when` is declared
   `Moment or Null` **[doc]**, where `SensorSample.when` is a `Moment`. A sample with no `when` cannot be
   placed on a timeline: the face skips it, and the probe counts such samples (check B). Whether any
@@ -288,8 +293,11 @@ Read this table with care:
   no samples for an activity, backfill cannot cover exactly the time the face is off screen.
   **[measure]**, step 5; **not run yet** (`docs/measurements.md`, step 6).
 - After a restart of the watch: empty, by the wording "up to the last power cycle" **[doc]**.
-  **[measure]**, step 7, since the retention policy (#5) depends on it; **not run yet**
-  (`docs/measurements.md`, step 8).
+  **Not on the epix Pro, once [measured]**: right after the owner's restart of 2026-12-09 at about
+  22:45 the history had 360 entries over 359 minutes, every interval 60 s, none missing (log `HRT S
+  22:45 360 359m ... gaps=0`; `design/measurements/2026-12-09.md`, *Still unmeasured*, step 8). One
+  restart on one watch: step 8 (`docs/measurements.md`) is still to run, photographed, before the
+  retention policy (#5) rests on it.
 - The newest sample is not "now": up to one interval old **[assumed]**, and **7 to 56 seconds old in
   every reading [measured]** (screens 2, 3 and 12, `new 52s`, `new 53s`; log, `new=7s` to `new=56s`). A
   half-hour lag was reported and then put down to the simulator by the same poster: "Seems to be an
@@ -502,7 +510,9 @@ state set in `onExitSleep()` and `onEnterSleep()`): `onUpdate()` calls, `onParti
 > hours worn by day (06, 07, 09, 18, 20, 21): in those hours the face was updated every minute, nearly
 > all of them asleep. Five other daytime hours had fewer, for reasons not recorded: 55/55 at 08, 49/48
 > at 11, 50/50 at 12, 46/45 at 17, 43/43 at 19. Always-on display by day is **[assumed]** on: the
-> owner did not state it with the figures, and the procedure asks for it. Through the night, worn in
+> owner did not state it with the figures, and the procedure asks for it (on 2026-12-09 it was on, the
+> owner, and the face drew its always-on scene about 41 times a minute by day:
+> `design/measurements/2026-12-09.md`, *4*). Through the night, worn in
 > sleep mode from about 22:10 to 06:00 (do not disturb, no lighting on a gesture): **no minute in the
 > hours 23 and 01 to 05, 5 at 00 (1 of them asleep)** and 10 at 22 (1 asleep). What the 5 minutes at
 > 00 were is **unknown**; that the system stops drawing the face in sleep mode is the owner's
@@ -628,13 +638,13 @@ epix Pro (Gen 2) 47 mm, firmware 28.08, Connect IQ 6.0.4; the development build,
 | A. Do the calls work | **Answered** | All three work in the face and in the background service, and give values; no failure (screens 1, 9, 10) | Nothing for the decision. `Toybox has :Complications` is not checked by the build |
 | B. The history | **Answered** | 360 samples, 60 s apart, the oldest 359 minutes old: 6 hours; never more than one a minute; invalid minutes are entries; `SensorHistory` and `ActivityMonitor` agree; no sample without a `when`; iterator +1.8 KB, walk 330 to 353 ms (screens 2, 3, 12, 13; log) | Nothing for the decision |
 | C. The period options | **Not answered** | A `Number` period of 360 and no period work, in both orders; a `Duration` is not tried | A step the build does not have. Nothing depends on it while reads are capped by a `Number` |
-| D. How often the face runs | **In part**: a day (always-on **[assumed]** on) and a night in sleep mode | Every minute in six daytime hours, 43 to 55 in five others; in the night's hours 23 to 05, 5 minutes, all at 00; 9 updates with the display off (screens 4, 5) | The owner: always-on by day, and what the 5 minutes at 00 were. Always-on off: the optional repeat of step 7. `onPartialUpdate()` is not counted |
+| D. How often the face runs | **In part**: a day (always-on **[assumed]** on) and a night in sleep mode; on 2026-12-09 a day with always-on on (the owner) | Every minute in six daytime hours, 43 to 55 in five others; in the night's hours 23 to 05, 5 minutes, all at 00; 9 updates with the display off (screens 4, 5). 2026-12-09: the always-on scene about 41 times a minute by day; an update at least every five minutes the face was on screen; inside the sleep schedule up to 113 minutes without one (`design/measurements/2026-12-09.md`) | What the 5 minutes at 00 were (a log line an hour through the night, the owner); minutes per hour again. Always-on off: the optional repeat of step 7. `onPartialUpdate()` is not counted |
 | E. Is the low-power value live | **In part** | Measured: 94 wake pairs within 1.2 bpm; `+1` the smallest history difference (screen 6). Read by *Reading screen 6* **[assumed]**: the value is live, the history about a minute behind | Step 4, the controlled rise, to confirm the history comparison. The complication is not read by the build |
 | F. Watchdog headroom | **Not answered** | Only a floor: 360 samples a call in the face, 720 in one service run, no trip | Step 9, the *Watchdog step*, until the face stops with `IQ!`; then screen 11 |
 | Another face (the note's step 4) | Not run | | Step 5 |
 | An activity (the note's step 5) | Not run | | Step 6 |
-| Off the wrist (the note's step 3) | Not run | Invalid minutes seen, not tied to a time off the wrist | The optional 15 minutes off the wrist |
-| A restart (the note's step 7) | Not run | | Step 8 |
+| Off the wrist (the note's step 3) | **Answered on 2026-12-09**, on the cable | An entry without a value a minute, none missing (`design/measurements/2026-12-09.md`, *3*) | Off the wrist without the cable, if it matters |
+| A restart (the note's step 7) | **In part, 2026-12-09** (the owner's restart for #132, log only) | The history came through whole; the face's figures and registration too; no `onStop()` recorded | Step 8, photographed |
 
 So #1's question, which periods the system history covers alone, is answered for the epix Pro: the
 hour, and nothing longer (*Answer in short*). Checks C and F are open, D and E answered in part, and
