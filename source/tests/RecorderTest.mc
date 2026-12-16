@@ -215,8 +215,8 @@ class RecorderTest {
         Test.assertEqualMessage(service.record(NOW, sec, true, on()), Recorder.GAVE_WAY, "a face lease of 100 s: the service gives way");
         Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and leaves no lease of its own");
         Test.assertMessage(store.get("p2") == null, "having touched nothing");
-        // #132: on 2026-12-09 every page that went back did so after a service run that gave way and
-        // wrote only its lease. A service run that finds the face at work writes and deletes nothing.
+        // #132 (DESIGN.md §16.4): a service run that finds the face at work writes and deletes
+        // nothing.
         Test.assertEqualMessage(store.puts, 0, "the service, giving way, writes nothing");
         Test.assertEqualMessage(store.removes, 0, "nor deletes anything");
         // The face starts between the service's first look and its lease: the service, looking
@@ -576,21 +576,21 @@ class RecorderTest {
         return true;
     }
 
-    // Second review, 2 and 3: the service whose own lease cannot be written, while the face holds
-    // the store, erases nothing: retention only with the turn. Through RecorderService.run itself.
+    // Second review, 2 and 3: the service whose own lease cannot be written erases nothing:
+    // retention only with the turn. Through RecorderService.run itself. The face is away, so the
+    // service gets past its first look and tries the write (#132).
     (:test)
     static function theServiceRetainsOnlyWithTheTurn(logger as Test.Logger) as Boolean {
         var plan = lite();
         var store = new FakeStore();
         store.put(Recorder.VERSION_KEY, 1);
-        store.put(Recorder.FACE_LEASE, NOW * 60);
         store.put(Recorder.slotKey(0), "torn");
         store.refuse = "b";
         var service = serviceRun(plan, store, new FakeHistory(NOW), NOW, on());
+        Test.assertEqualMessage(service.outcome, Recorder.STOPPED, "the lease could not be written");
         Test.assertEqualMessage(service.erased, 0, "nothing erased without the turn");
         Test.assertMessage("torn".equals(store.get(Recorder.slotKey(0))), "the damaged slot is the next run's");
         store.refuse = null;
-        store.remove(Recorder.FACE_LEASE);
         service = serviceRun(plan, store, new FakeHistory(NOW + 1), NOW + 1, on());
         Test.assertMessage(service.erased > 0 && store.get(Recorder.slotKey(0)) == null, "with the turn, the sweep deletes it");
         Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and the lease is released");

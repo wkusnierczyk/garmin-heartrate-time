@@ -196,10 +196,10 @@ class Recorder {
     // Announce, then look: this process's lease with the present time, then the other's. A lease
     // younger than its hold keeps this process off the store; one dated in the future counts as
     // expired (the clock was set back). The service looks first as well: finding the face at work,
-    // it leaves without writing or deleting anything (#132: on 2026-12-09 every page that went back
-    // did so after a service run that gave way having written only its lease). One that finds the
-    // face away still announces, then looks again, and gives way, clearing its lease, if the face
-    // came in between. nowSec is the epoch second.
+    // it leaves without writing or deleting anything (#132, defensive: on 2026-12-09 pages went back
+    // at starts of the face and at its first runs after service runs that had given way, and still
+    // written; DESIGN.md §16.4). One that finds the face away still announces, then looks again, and
+    // gives way, clearing its lease, if the face came in between. nowSec is the epoch second.
     function take(nowSec as Number) as Boolean {
         _raised = false;
         _stopped = false;
