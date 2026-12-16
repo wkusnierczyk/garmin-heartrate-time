@@ -1668,12 +1668,14 @@ earlier run**: every page a run writes, it has loaded from storage in the same r
 of `design/recording.md`, adapted):
 
 1. *Announce, then look.* The run writes its own lease with the present time (`"f"` for the face,
-   `"b"` for the service), and only then reads the other's.
-2. *Give way.* The service, finding `"f"` younger than 10 minutes, sets `"b"` to 0 and exits: the
-   face is running and records every 5 minutes itself. The face, finding `"b"` younger than 30
-   seconds (the longest a service may run **[doc]**), does nothing at this update and tries again
-   at the next.
-3. *Run and release.* The service sets `"b"` to 0 when it ends. The face sets `"f"` to 0 in
+   `"b"` for the service), and only then reads the other's. **The service looks first as well**:
+   finding `"f"` younger than 10 minutes before it announces, it exits having written and deleted
+   nothing (#132, below).
+2. *Give way.* The service, finding `"f"` younger than 10 minutes after announcing (the face came
+   in between), deletes `"b"` and exits: the face is running and records every 5 minutes itself.
+   The face, finding `"b"` younger than 30 seconds (the longest a service may run **[doc]**), does
+   nothing at this update and tries again at the next.
+3. *Run and release.* The service deletes `"b"` when it ends. The face deletes `"f"` in
    `onHide()` and `onStop()`, so that a service run right after it leaves is not turned away.
 
 Because each side writes before it reads, both cannot find the other's lease clear, **provided a
@@ -1681,6 +1683,19 @@ Because each side writes before it reads, both cannot find the other's lease cle
 **[measure]** (§20). A lease left by a process that was stopped expires by its age, and **a lease
 dated after the present moment counts as expired** (the clock was set back): otherwise it would
 hold the other side off for as long as the clock was moved.
+
+*Why the service looks first (#132).* On 2026-12-09 the face's stored pages went back to an older
+version eleven times, found at a start of the face or at its first run after a service run. Every
+service run logged that day had given way to the face, and still wrote: its lease, written and
+deleted, and, since the watch ran the development build (`964fa7c`), the development service's own
+figures (its measurement screens) and a property. The cause is not known (Garmin's forum reports
+`Application.Storage` seen differently by an app and its background process). It did not show in
+two days of the store build (2026-12-13 to 15, the owner's eye on the plot) nor in 19 hours of
+logs of the development build `640e94b` on 2026-12-15 and 16, whose service writes as `964fa7c`'s
+did. Looking first is defensive: in the store builds, a service run that finds the face at work,
+the case of every daytime run, now writes and deletes nothing in storage. The development build's
+service still stores its figures at every run, so wearing it does not test this. It keeps the
+protocol's guarantee, since a service that finds the face away still announces and looks again.
 
 **1. Version.** If `"v"` is not this build's layout version: raise `"t"`, delete `"m"` and `"r"`,
 delete every page, and **last** set `"v"`. Stopped anywhere before that last write, the next run
