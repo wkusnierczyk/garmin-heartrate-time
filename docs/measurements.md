@@ -131,10 +131,12 @@ half too high (11 for a bucket of 8 to 11 ms). The longest and the seconds in al
   draws its awake scene, the plot straight to the screen once a minute: those updates count on
   screen 1, their plot as `rd`. With the display off (`off` on screen 5) the face draws nothing: those
   updates count in `rc` alone. The always-on scene less the recorder has no histogram of its own (the
-  memory): the recorder takes 0 or 1 ms in most updates, so `up` on screen 16 is close to it.
-- **A count stops at 65,535** in each bucket (two bytes, for the memory). The first to stop is the
-  recorder's 0 ms bucket (`rc`), which nearly every update adds to: at about 1,230 updates an hour
-  (230 awake, 1,000 in always-on, on the epix Pro), after about two days. Screens 1 and 16 then show a
+  memory): the recorder takes 2 ms or less in 95 % of updates (day 1, [Performance](performance.md)),
+  and at most about an eighth of `up` on screen 16 over a day, so `up` is close to it.
+- **A count stops at 65,535** in each bucket (two bytes, for the memory). The first to stop is one of
+  the recorder's (`rc`) smallest buckets, which nearly every update adds to: at about 1,480 updates an
+  hour (day 1 on the epix Pro: 194 awake and 1,286 in always-on on average, up to about 3,800 in an
+  hour by day), after two days or less. Screens 1 and 16 then show a
   line `full: reset`, and the figures are short from then on: **reset at the start of each day of
   measurement**. A restart without a stop loses the half hour before it.
 - **Updates a day**: `n` over the time since the reset, on screen 16 (`in 810m`); screen 5 counts the
@@ -364,7 +366,8 @@ What a day of wear says about the face's cost: the time per update as a distribu
 always-on, by part (screens 1 and 16, *Reading screens 1 and 16*); the updates a day; the recorder's,
 the service's and the rebuild's run times (the log, and screens 14 to 16); and the battery against
 one of the watch's own faces, with the same settings and activity (`playbook/reference/performance.md`).
-The insights go to `docs/performance.md` and a note on the face's site once the days are done (#79).
+The insights go to [Performance](performance.md) and a note on the face's site: day 1's are there,
+days 2 and 3 are still to come (#79).
 
 **Set up at the sideload**: nothing besides the device log of *The device log*. **Only the owner can**:
 wear the watch, note the battery and the times, photograph the screens, and wear a face of Garmin's
@@ -422,9 +425,9 @@ cost. No screens: the store builds have none. Note the same as on day 2.
 
 **What the results will compare**: the battery's points per hour of day 3 against day 2, the published
 figure; day 1's beside them, as the upper bound with its screen-on time; and how the face's own figures
-(from day 1) account for a difference: the seconds a day of screens 1 and 16 (the face's time on the
-processor), the always-on updates a day (each a few milliseconds, about a thousand an hour), the
-recorder's and the service's runs.
+(from day 1) account for a difference: the seconds a day of screens 1 and 16 (the time the face's updates
+take), the always-on updates a day (about 45 ms each and about 1,300 an hour on day 1,
+[Performance](performance.md)), the recorder's and the service's runs.
 
 ## Memory (#78)
 
