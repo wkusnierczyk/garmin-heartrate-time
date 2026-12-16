@@ -1,2 +1,2 @@
-- The About page in the settings now says which edition you have: Lite or Premium.
-- A safeguard for the heart-rate record: the background job no longer touches the stored record while the face is in use. This guards against a rare problem, seen once on a test watch, where stored minutes went back to an older version and a few hours of the plot were lost.
+- The About page in the face's settings on the watch now says which edition you have: Lite or Premium.
+- A precaution for the heart-rate record: while the face is in use, the background job now leaves the watch's storage alone. It is aimed at a rare problem, seen on one day on a test watch, where stored minutes went back to an older version and a few hours of the plot were lost. Its cause is not yet known.

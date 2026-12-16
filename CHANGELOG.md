@@ -22,11 +22,12 @@ Both editions, Lite 0.1.2 and Premium 0.1.2.
 
 * The About page names the edition, `Lite` or `Premium`, under the version and the build. (#122)
 
-### Fixed
+### Changed
 
-* The background service leaves the stored record untouched while the face is in use. This guards
-  against the stored minutes going back to an older version, which once lost most of a morning on a
-  test watch. The cause is not known, and the problem has not shown again since. (#132)
+* While the face is in use, the background service leaves the face's storage alone; before, it still
+  wrote and removed its own turn marker there. This is a precaution against the stored minutes going
+  back to an older version, which on one day on a test watch running the development build lost most
+  of a morning. The cause is not known, and the problem has not shown again since. (#132)
 
 ## 0.1.1 -- 2026-12-07
 
