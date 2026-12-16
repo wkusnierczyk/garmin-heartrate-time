@@ -14,6 +14,20 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-heartrate-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## 0.1.2 -- 2026-12-16
+
+Both editions, Lite 0.1.2 and Premium 0.1.2.
+
+### Added
+
+* The About page names the edition, `Lite` or `Premium`, under the version and the build. (#122)
+
+### Fixed
+
+* The background service leaves the stored record untouched while the face is in use. This guards
+  against the stored minutes going back to an older version, which once lost most of a morning on a
+  test watch. The cause is not known, and the problem has not shown again since. (#132)
+
 ## 0.1.1 -- 2026-12-07
 
 The first store release of both editions, for the same 69 watches: Lite 0.1.1, free, and Premium
