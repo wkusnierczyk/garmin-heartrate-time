@@ -211,9 +211,23 @@ class RecorderTest {
         var service = new Recorder(plan, store, hist, true);
         var face = new Recorder(plan, store, hist, false);
         store.put(Recorder.FACE_LEASE, sec - 100);
+        store.puts = 0;
         Test.assertEqualMessage(service.record(NOW, sec, true, on()), Recorder.GAVE_WAY, "a face lease of 100 s: the service gives way");
-        Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and clears its own");
+        Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and leaves no lease of its own");
         Test.assertMessage(store.get("p2") == null, "having touched nothing");
+        // #132: on 2026-12-09 every page that went back did so after a service run that gave way and
+        // wrote only its lease. A service run that finds the face at work writes and deletes nothing.
+        Test.assertEqualMessage(store.puts, 0, "the service, giving way, writes nothing");
+        Test.assertEqualMessage(store.removes, 0, "nor deletes anything");
+        // The face starts between the service's first look and its lease: the service, looking
+        // again, still gives way, and clears its lease.
+        store.remove(Recorder.FACE_LEASE);
+        store.arriveOn = Recorder.SERVICE_LEASE;
+        store.arriveKey = Recorder.FACE_LEASE;
+        store.arriveValue = sec;
+        Test.assertEqualMessage(service.record(NOW, sec, true, on()), Recorder.GAVE_WAY, "the face came in between: the service gives way");
+        Test.assertMessage(store.get(Recorder.SERVICE_LEASE) == null, "and clears its lease");
+        Test.assertMessage(store.get("p2") == null, "having touched no page");
         store.put(Recorder.FACE_LEASE, sec - 660);
         Test.assertEqualMessage(service.record(NOW, sec, true, on()), Recorder.RAN, "11 minutes old: expired");
         service.release();

@@ -1668,11 +1668,13 @@ earlier run**: every page a run writes, it has loaded from storage in the same r
 of `design/recording.md`, adapted):
 
 1. *Announce, then look.* The run writes its own lease with the present time (`"f"` for the face,
-   `"b"` for the service), and only then reads the other's.
-2. *Give way.* The service, finding `"f"` younger than 10 minutes, sets `"b"` to 0 and exits: the
-   face is running and records every 5 minutes itself. The face, finding `"b"` younger than 30
-   seconds (the longest a service may run **[doc]**), does nothing at this update and tries again
-   at the next.
+   `"b"` for the service), and only then reads the other's. **The service looks first as well**:
+   finding `"f"` younger than 10 minutes before it announces, it exits having written and deleted
+   nothing (#132, below).
+2. *Give way.* The service, finding `"f"` younger than 10 minutes after announcing (the face came
+   in between), sets `"b"` to 0 and exits: the face is running and records every 5 minutes itself.
+   The face, finding `"b"` younger than 30 seconds (the longest a service may run **[doc]**), does
+   nothing at this update and tries again at the next.
 3. *Run and release.* The service sets `"b"` to 0 when it ends. The face sets `"f"` to 0 in
    `onHide()` and `onStop()`, so that a service run right after it leaves is not turned away.
 
@@ -1681,6 +1683,16 @@ Because each side writes before it reads, both cannot find the other's lease cle
 **[measure]** (§20). A lease left by a process that was stopped expires by its age, and **a lease
 dated after the present moment counts as expired** (the clock was set back): otherwise it would
 hold the other side off for as long as the clock was moved.
+
+*Why the service looks first (#132).* On 2026-12-09 the face's stored pages went back to an older
+version eleven times, found at a start of the face or at its first run after a service run. Every
+service run logged that day had given way, writing nothing but its own lease and deleting it, so the
+service's lease writes were the only writes of the other process. The cause is not known
+(Garmin's forum reports `Application.Storage` seen differently by an app and its background
+process), and it did not show again in 19 hours of logs on 2026-12-15 and 16. Looking first is
+defensive: a service run that finds the face at work, the case of every daytime run, now touches
+nothing in storage. It keeps the protocol's guarantee, since a service that finds the face away
+still announces and looks again.
 
 **1. Version.** If `"v"` is not this build's layout version: raise `"t"`, delete `"m"` and `"r"`,
 delete every page, and **last** set `"v"`. Stopped anywhere before that last write, the next run
