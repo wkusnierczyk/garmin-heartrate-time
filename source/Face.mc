@@ -110,7 +110,8 @@ class Face extends WatchUi.WatchFace {
         return _frame;
     }
 
-    // The line's measures; null before the first update. StatsDrawnTest's face gives its own.
+    // The line's measures, read by drawStats; null before the first update. StatsDrawnTest's face
+    // gives its own.
     function lineWidths() as LineLayout.Widths? {
         return _widths;
     }
