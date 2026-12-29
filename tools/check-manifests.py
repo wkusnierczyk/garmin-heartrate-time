@@ -12,7 +12,10 @@ not support, and nothing else would notice.
 Two things may differ, and one must:
 
   - the application id MUST differ. It is what makes each a separate app in the store
-    and on the watch rather than an update of another;
+    and on the watch rather than an update of another. Each manifest must carry its own,
+    pinned in PINNED below (#127): that they differ would not catch Lite's and Premium's
+    swapped, which would build each edition's bundle for the other's listing, nor one
+    regenerated;
   - the version may differ. The owner gives each edition a new version on its own terms;
   - nothing else. The name is @Strings.AppName in all three, and Premium's and the
     development build's own names come from their resources-base directories, not from
@@ -23,13 +26,17 @@ privacy statement, docs/privacy.md, promises that the face asks for nothing else
 communications above all, so a fourth fails here even when all three manifests add it (#86).
 Every mention of uses-permission counts, in a comment too, and each must read
 <iq:uses-permission id="..."/>: a form this check cannot read fails rather than passes. make
-export runs this check before it signs anything. Every jungle that sets
-project.manifest must name one of the three, so a fourth manifest cannot go unchecked.
+export runs this check before it signs anything.
+
+Each build's jungle must name its own manifest (JUNGLES), so that no edition is built under
+another's id (#127), and any other jungle that sets project.manifest must name one of the three,
+so a fourth manifest cannot go unchecked.
 
 manifest.xml is the one to edit first; copy the change across. Pure Python, no SDK.
 """
 import difflib
 import glob
+import os
 import re
 import sys
 import uuid
@@ -39,6 +46,26 @@ from manifest_id import application_id
 LITE = 'manifest.xml'
 OTHERS = ('manifest-premium.xml', 'manifest-dev.xml')
 ALL = (LITE,) + OTHERS
+
+# The application id each manifest must carry: for Lite and Premium, the one its store listing
+# was first uploaded under, which the store keys its updates on. An upload publishes at once to
+# whichever app the bundle's id names, so these never change. They are not the store ids in the
+# listings' links, which the store assigns. This is the one place they are written down besides
+# the manifests, and tools/check-dev-leak.py reads the manifests, so it relies on this check.
+PINNED = {
+    'manifest.xml': '356493aa-f84b-48e2-951b-4f1b8783b3e7',
+    'manifest-premium.xml': 'c8620310-60f1-4086-9230-bd62883fd06f',
+    'manifest-dev.xml': '71fd7fdf-7251-4a27-920d-e1ae2103bce3',
+}
+
+# The manifest each build's jungle must name, and no other: with Lite's and Premium's swapped,
+# every manifest would keep its pinned id and each edition still be built under the other's.
+JUNGLES = {
+    'lite.jungle': 'manifest.xml',
+    'premium.jungle': 'manifest-premium.xml',
+    'dev.jungle': 'manifest-dev.xml',
+}
+MANIFEST_RE = re.compile(r'^\s*project\.manifest\s*=\s*(\S+)', re.M)
 
 # The attributes of <iq:application> that are allowed to differ, replaced by a
 # placeholder before the files are compared as text.
@@ -99,13 +126,21 @@ ids = {path: application_id(text) for path, text in texts.items()}
 print("\nMANIFESTS")
 for path in ALL:
     ok(valid_uuid(ids[path]), f"{path} application id {ids[path]} must be a UUID")
+    ok(ids[path] == PINNED[path], f"{path} must carry its pinned application id {PINNED[path]}"
+       + ("" if ids[path] == PINNED[path] else f", not {ids[path]}"))
 ok(len(set(ids.values())) == len(ALL),
    "the manifests must have different application ids, so each is a separate app")
 
 print("\nJUNGLES")
-for jungle in sorted(glob.glob('*.jungle')):
-    for named in re.findall(r'^\s*project\.manifest\s*=\s*(\S+)', open(jungle, encoding='utf-8').read(), re.M):
-        ok(named in ALL, f"{jungle} names {named}, which must be one of {', '.join(ALL)}")
+for jungle in sorted(set(glob.glob('*.jungle')) | set(JUNGLES)):
+    found = MANIFEST_RE.findall(open(jungle, encoding='utf-8').read()) if os.path.exists(jungle) else []
+    if jungle in JUNGLES:
+        own = JUNGLES[jungle]
+        ok(found == [own], f"{jungle} must name {own} alone"
+           + ("" if found == [own] else f", not {', '.join(found) or 'none'}"))
+    else:
+        for named in found:
+            ok(named in ALL, f"{jungle} names {named}, which must be one of {', '.join(ALL)}")
 
 print("\nPERMISSIONS")
 for path in ALL:
