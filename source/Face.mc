@@ -110,13 +110,10 @@ class Face extends WatchUi.WatchFace {
         return _frame;
     }
 
-    // The line's measures, for the development build's fit (#43); null before the first update.
+    // The line's measures, read by drawStats; null before the first update. StatsDrawnTest's face
+    // gives its own.
     function lineWidths() as LineLayout.Widths? {
         return _widths;
-    }
-
-    function drawnSettings() as Settings {
-        return _settings;
     }
 
     // The plot, for the development build's measurements (#16, #17).
