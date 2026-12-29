@@ -14,6 +14,21 @@ Issue numbers in parentheses point at
 [the tracker](https://github.com/wkusnierczyk/garmin-heartrate-time/issues), where the reasoning behind
 each change is recorded in full.
 
+## 0.1.3 -- 2026-12-29
+
+Both editions, Lite 0.1.3 and Premium 0.1.3. Nothing changes on the watch.
+
+### Added
+
+* A performance page,
+  [`docs/performance.md`](https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/performance.md),
+  with a note on [the face's site](https://wkusnierczyk.github.io/garmin-heartrate-time/): how long the face's
+  updates take, measured over a day on one watch. (#79)
+
+### Changed
+
+* Unused measuring code left over from development is gone from both editions. (#126)
+
 ## 0.1.2 -- 2026-12-16
 
 Both editions, Lite 0.1.2 and Premium 0.1.2.

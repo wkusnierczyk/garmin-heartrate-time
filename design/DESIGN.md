@@ -1,6 +1,6 @@
 # Heartrate Time. Design
 
-Status: Lite and Premium 0.1.1, written from the mock the owner approved on 2026-12-02 and its later revisions (§22); three parts provisional (§21); nothing measured on a watch yet (§20)  
+Status: Lite and Premium released ([`CHANGELOG.md`](../CHANGELOG.md)), written from the mock the owner approved on 2026-12-02 and its later revisions (§22); three parts provisional (§21); measured on one watch so far ([`measurements/`](measurements/), [`docs/performance.md`](../docs/performance.md)), the rest still to measure (§20)  
 Version: 0.2  
 Date: 2026-12-03  
 Owner: Wacek  
