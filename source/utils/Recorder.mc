@@ -153,9 +153,10 @@ class Recorder {
     var t as Number = 0;
     var swept as Boolean = false;
     // Set by the caller before record(): read the whole six hours again, not only from the cursor,
-    // and fill every minute still 0 (#104). The system fills its history in after the fact (an
-    // activity's minutes appear when it is saved), behind a cursor that has passed them. `filled`:
-    // the minutes the last run placed before the cursor it started from.
+    // and fill every minute still 0 (#104). The system can fill its history in after the fact
+    // (entries written without a value got it one to two hours later, after the charging cable:
+    // design/activity-history.md), behind a cursor that has passed them. `filled`: the minutes the
+    // last run placed before the cursor it started from.
     var rescan as Boolean = false;
     var filled as Number = 0;
     // Which minutes the last run filled behind its cursor, a bit each from fillFrom, so that the
@@ -194,8 +195,11 @@ class Recorder {
 
     // Announce, then look: this process's lease with the present time, then the other's. A lease
     // younger than its hold keeps this process off the store; one dated in the future counts as
-    // expired (the clock was set back). The service, giving way, clears its lease at once. nowSec is
-    // the epoch second.
+    // expired (the clock was set back). The service looks first as well: finding the face at work,
+    // it leaves without writing or deleting anything (#132, defensive: on 2026-12-09 pages went back
+    // at starts of the face and at its first runs after service runs that had given way, and still
+    // written; DESIGN.md §16.4). One that finds the face away still announces, then looks again, and
+    // gives way, clearing its lease, if the face came in between. nowSec is the epoch second.
     function take(nowSec as Number) as Boolean {
         _raised = false;
         _stopped = false;
@@ -205,14 +209,17 @@ class Recorder {
         erased = 0;
         written = 0;
         turn = false;
+        var theirs = service ? FACE_LEASE : SERVICE_LEASE;
+        var hold = service ? FACE_HOLD : SERVICE_HOLD;
+        if (service && holds(numberAt(theirs), nowSec, hold)) {
+            return false;
+        }
         var mine = service ? SERVICE_LEASE : FACE_LEASE;
         if (!_store.put(mine, nowSec)) {
             _stopped = true;
             return false;
         }
-        var other = numberAt(service ? FACE_LEASE : SERVICE_LEASE);
-        var hold = service ? FACE_HOLD : SERVICE_HOLD;
-        if (other != null && other != 0 && other <= nowSec && nowSec - other < hold) {
+        if (holds(numberAt(theirs), nowSec, hold)) {
             if (service) {
                 _store.remove(mine);
             }
@@ -222,6 +229,12 @@ class Recorder {
         var n = numberAt(ERASURES);
         t = (n != null) ? n : 0;
         return true;
+    }
+
+    // Whether a lease of the given second keeps the other process off: set, not in the future, and
+    // younger than the hold.
+    private function holds(lease as Number?, nowSec as Number, hold as Number) as Boolean {
+        return lease != null && lease != 0 && lease <= nowSec && nowSec - lease < hold;
     }
 
     // The lease released: the service at its end, the face when it is left (onHide, onStop) or

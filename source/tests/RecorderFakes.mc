@@ -14,6 +14,13 @@ class FakeStore extends RecordStore {
     var values as Dictionary<String, Storage.ValueType> = {} as Dictionary<String, Storage.ValueType>;
     var refuse as String? = null;
     var puts as Number = 0;
+    // The deletes made, as puts counts the writes.
+    var removes as Number = 0;
+    // The other process arriving: once a value is written under `arriveOn`, `arriveKey` is set to
+    // `arriveValue`, as if written in between (once).
+    var arriveOn as String? = null;
+    var arriveKey as String = "";
+    var arriveValue as Number = 0;
     // A history whose last iterator is watched: whether it was still held when a page was written.
     var watch as FakeHistory? = null;
     var heldAtWrite as Boolean = false;
@@ -52,10 +59,16 @@ class FakeStore extends RecordStore {
         }
         // A stored ByteArray is a copy: what the caller changes afterwards is not stored.
         values[key] = (value instanceof Lang.ByteArray) ? (value as ByteArray).slice(0, null) : value;
+        var a = arriveOn;
+        if (a != null && key.equals(a)) {
+            arriveOn = null;
+            values[arriveKey] = arriveValue;
+        }
         return true;
     }
 
     function remove(key as String) as Void {
+        removes++;
         values.remove(key);
     }
 
