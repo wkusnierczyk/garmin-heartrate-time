@@ -133,10 +133,10 @@ half too high (11 for a bucket of 8 to 11 ms). The longest and the seconds in al
   updates count in `rc` alone. The always-on scene less the recorder has no histogram of its own (the
   memory): the recorder takes 2 ms or less in 95 % of updates (day 1, [Performance](performance.md)),
   and at most about an eighth of `up` on screen 16 over a day, so `up` is close to it.
-- **A count stops at 65,535** in each bucket (two bytes, for the memory). The first to stop is one of
-  the recorder's (`rc`) smallest buckets, which nearly every update adds to: at about 1,480 updates an
-  hour (day 1 on the epix Pro: 194 awake and 1,286 in always-on on average, up to about 3,800 in an
-  hour by day), after two days or less. Screens 1 and 16 then show a
+- **A count stops at 65,535** in each bucket (two bytes, for the memory). The recorder's (`rc`) take one
+  count at every update, about 1,480 an hour on day 1 (on the epix Pro: 194 awake and 1,286 in
+  always-on), so a bucket that took them all would stop after about 44 hours, the earliest at that
+  rate; how the updates share out among its smallest buckets was not read. Screens 1 and 16 then show a
   line `full: reset`, and the figures are short from then on: **reset at the start of each day of
   measurement**. A restart without a stop loses the half hour before it.
 - **Updates a day**: `n` over the time since the reset, on screen 16 (`in 810m`); screen 5 counts the

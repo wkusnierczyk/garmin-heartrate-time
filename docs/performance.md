@@ -192,9 +192,9 @@ in whole points:
 | 13:30 | 75 % | 6 points in 5 h 46 min: **about 1.0 % an hour**, by day |
 | 14:00 | 74 % | after the yoga (the watch's activity, not the face) |
 
-The window ends at the cable of about 15:07, which charges: the readings after it (74 % at 17:12,
-73 % at 17:41, 71 % at 19:12) are not comparable with those before. Over the window, 13 points in
-15.9 hours, about 0.8 % an hour.
+The table stops at the last reading before the cable of about 15:07, which charges: the readings after
+it (74 % at 17:12, 73 % at 17:41, 71 % at 19:12) are not comparable with those before. From 22:07 to
+14:00, 13 points in 15.9 hours, about 0.8 % an hour.
 
 Why only an upper bound: the development build's instruments, its log and its half-hourly readings of
 the history run on top of the face, and its background service makes a reading of its own (360
@@ -231,8 +231,8 @@ From day 1, for the work to come:
 - **The awake line** (78 s, 19 ms an update) is drawn every second, with the heart rate read each
   time; only its time is fixed for a minute. It is the largest awake part timed on its own, but awake
   updates are 14 % of the face's time: a smaller win ([#137](https://github.com/wkusnierczyk/garmin-heartrate-time/issues/137)).
-- **The recorder's work between its runs** (95 s in the 20.9 hours, most of it in the updates that
-  work out the plot's data again) costs about twice its runs; worth a look once always-on is done.
+- **The recorder's work between its runs** (95 s in the 20.9 hours, at least 36 s of it in the few
+  updates that work out the plot's data again **[inferred]**) costs about twice its runs; worth a look once always-on is done.
 - **The plot** (copied in 2 to 3 ms, drawn again in about 0.1 s about once in 28 awake updates) and
   **the rebuild** at a start (about 0.4 s) are not worth changing.
 
