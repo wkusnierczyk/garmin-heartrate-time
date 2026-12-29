@@ -4,12 +4,11 @@ How much of the watch's time and battery Heartrate Time takes, and how that was 
 come from one watch, the owner's epix Pro (Gen 2) 47 mm (`epix2pro47mm`); no other watch has been
 measured.
 
-**Work in progress (#79).** So far there is one day of measurement, **day 1**, and its figures are a
-**development build's**: the face's own drawing and recording code, the same as in the store builds,
-with the development build's instruments around it. Two more days are to come: **day 2**, the battery
-on one of Garmin's own faces under the same settings, the comparison; and **day 3**, the battery on
-the Premium store build, the build that ships. Until both are done, nothing here says what the face
-costs in battery against another face.
+The figures are from one day of wear, **day 1**, and are a **development build's**: the face's own
+drawing and recording code, the same as in the store builds, with the development build's instruments
+around it. **What the face costs in battery against another face is not measured yet**: that takes two
+more days, one on one of Garmin's own faces (**day 2**) and one on the Premium store build (**day 3**),
+under the same settings ([#153](https://github.com/wkusnierczyk/garmin-heartrate-time/issues/153)).
 
 In short, from day 1:
 
@@ -179,7 +178,7 @@ the settings or another app; on day 1 also after each look at the measurements p
 **The background service** ([design, 16.4](../design/DESIGN.md#164-the-recorder)) runs every two
 hours in a process of its own. In day 1's log (10:06 to 18:06, five runs) every run gave way to the
 face, which was recording itself, and took 44 to 46 ms. A run that records, when the face has not run
-for a while, is not in day 1's log: **its time is still to be measured**.
+for a while, is not in day 1's log: **its time is not measured yet** ([#153](https://github.com/wkusnierczyk/garmin-heartrate-time/issues/153)).
 
 ## The battery
 
@@ -204,20 +203,18 @@ it (several sessions a day, their length not noted). And one day is not a compar
 to a whole point, and the day's own use (notifications, glances, the activity) moves the battery as
 much as the face might.
 
-### Day 2: one of Garmin's own faces (to be measured)
+### Against another face (not measured yet)
 
-One of the watch's own digital faces, always-on display on, the same settings, the same activity and
-the same interactions as day 3, over a window of the same length, charged to 100 % the night before
-([the procedure](measurements.md#the-cost-of-an-update-and-the-battery-79)). **Not measured yet.**
+Two days of battery readings, over windows of the same length, with the same settings, activity and
+interactions, each charged to 100 % the night before
+([the procedure](measurements.md#the-cost-of-an-update-and-the-battery-79),
+[#153](https://github.com/wkusnierczyk/garmin-heartrate-time/issues/153)):
 
-### Day 3: Premium, the store build (to be measured)
+- **Day 2**: one of the watch's own digital faces, always-on display on.
+- **Day 3**: the Premium store build, *Last 24 h*, as a wearer has it, with its background service.
 
-The Premium store build, *Last 24 h*, as a wearer has it, with its background service: the same
-settings, activity and interactions as day 2, over the same window. The store builds have no
-instruments, so day 3 has battery readings only. **Not measured yet.**
-
-The comparison, once both are done: the points an hour of day 3 against day 2, with day 1's beside
-them as the upper bound, and how much of a difference the face's time above accounts for.
+The comparison will be the points an hour of day 3 against day 2, with day 1's beside them as the upper
+bound, and how much of a difference the face's time above accounts for.
 
 ## What it means
 
@@ -229,10 +226,11 @@ From day 1, for the work to come:
   take the drawing to about a twentieth; the recorder's share of those updates (at most its 140 s)
   stays, so always-on's 1,209 s would fall to about a sixth or a seventh **[inferred]**. That holds
   if the watch keeps the screen between updates when the face draws nothing. **Whether the
-  epix Pro does is not known**: to be tried in the development build before anything is changed.
+  epix Pro does is not known**: to be tried in the development build before anything is changed
+  ([#136](https://github.com/wkusnierczyk/garmin-heartrate-time/issues/136)).
 - **The awake line** (78 s, 19 ms an update) is drawn every second, with the heart rate read each
   time; only its time is fixed for a minute. It is the largest awake part timed on its own, but awake
-  updates are 14 % of the face's time: a smaller win.
+  updates are 14 % of the face's time: a smaller win ([#137](https://github.com/wkusnierczyk/garmin-heartrate-time/issues/137)).
 - **The recorder's work between its runs** (95 s in the 20.9 hours, most of it in the updates that
   work out the plot's data again) costs about twice its runs; worth a look once always-on is done.
 - **The plot** (copied in 2 to 3 ms, drawn again in about 0.1 s about once in 28 awake updates) and

@@ -29,7 +29,7 @@ What the figures decide is in `design/DESIGN.md`, section 20, and in the notes i
 (the first, `design/measurements/2026-12-04.md`: steps 1 to 3 and a night; the second,
 `design/measurements/2026-12-09.md`: steps 1, 2 and 7, step 6 as #107's activity block only, and the
 first day's open questions as far as that day answers them). Steps 4, 5, 8 and 9 and #76's reading
-of step 6 are still to run (#138, release 0.1.3), and not measured by this build: see *The day*, and the second note's
+of step 6 are still to run (#138), and not measured by this build: see *The day*, and the second note's
 *Still unmeasured*.
 
 ## The menu and the page
@@ -367,7 +367,7 @@ always-on, by part (screens 1 and 16, *Reading screens 1 and 16*); the updates a
 the service's and the rebuild's run times (the log, and screens 14 to 16); and the battery against
 one of the watch's own faces, with the same settings and activity (`playbook/reference/performance.md`).
 The insights go to [Performance](performance.md) and a note on the face's site: day 1's are there,
-days 2 and 3 are still to come (#79).
+days 2 and 3 are still to come (#153).
 
 **Set up at the sideload**: nothing besides the device log of *The device log*. **Only the owner can**:
 wear the watch, note the battery and the times, photograph the screens, and wear a face of Garmin's
