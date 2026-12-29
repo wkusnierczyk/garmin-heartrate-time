@@ -221,13 +221,16 @@ class Bundles(unittest.TestCase):
 
 
 class Manifests(unittest.TestCase):
-    """check-manifests.py on copies of the tracked manifests, run where the copies are."""
+    """check-manifests.py on copies of the tracked manifests and jungles, run where the copies are."""
 
     MANIFESTS = ('manifest.xml', 'manifest-premium.xml', 'manifest-dev.xml')
+    JUNGLES = ('lite.jungle', 'premium.jungle', 'dev.jungle')
     LAST = '<iq:uses-permission id="UserProfile"/>'
 
     def check(self, change=lambda text: text, extra=None):
         with tempfile.TemporaryDirectory() as work:
+            for name in self.JUNGLES:
+                shutil.copy(os.path.join(ROOT, name), work)
             for name, text in (extra or {}).items():
                 with open(os.path.join(work, name), 'w', encoding='utf-8') as handle:
                     handle.write(text)
@@ -277,6 +280,20 @@ class Manifests(unittest.TestCase):
         done = self.check(extra={'other.jungle': 'project.manifest = manifest-other.xml\n'})
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn('FAIL  other.jungle names manifest-other.xml', done.stdout)
+
+    # Each manifest keeps its pinned id, but each edition would be built with the other's.
+    def test_the_store_editions_jungles_swapped_fail(self):
+        done = self.check(extra={'lite.jungle': 'project.manifest = manifest-premium.xml\n',
+                                 'premium.jungle': 'project.manifest = manifest.xml\n'})
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  lite.jungle must name manifest.xml alone, not manifest-premium.xml\n', done.stdout)
+        self.assertIn('FAIL  premium.jungle must name manifest-premium.xml alone, not manifest.xml\n', done.stdout)
+        self.assertIn('OK    dev.jungle must name manifest-dev.xml alone\n', done.stdout)
+
+    def test_a_jungle_naming_no_manifest_fails(self):
+        done = self.check(extra={'lite.jungle': '# project.manifest = manifest.xml\n'})
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  lite.jungle must name manifest.xml alone, not none\n', done.stdout)
 
     def test_a_permission_across_lines_is_read(self):
         done = self.check(lambda text: text.replace(

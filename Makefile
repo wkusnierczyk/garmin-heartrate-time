@@ -521,7 +521,7 @@ ifeq ($(EDITION),dev)
 else
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
 	@python3 tools/check-manifests.py >/dev/null || { \
-	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
+	  echo "The manifests fail make check-manifests (a permission, an id, a jungle): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
 	$(stamp)
@@ -542,9 +542,10 @@ endif
 # The three manifests duplicate the product list, and everything else but the application
 # id and version. Checked rather than generated, as in Matrix Time. Each must carry its own
 # application id, pinned in the tool, so that Lite's and Premium's cannot be swapped, nor one
-# regenerated or copied (#127). Each may declare only the three permissions of DESIGN.md §18,
-# which docs/privacy.md promises (#86). export runs it first, so no bundle is signed with
-# another id or permission. Pure Python, no SDK.
+# regenerated or copied, and each build's jungle must name its own manifest (#127). Each may
+# declare only the three permissions of DESIGN.md §18, which docs/privacy.md promises (#86).
+# export runs it first, so no bundle is signed with another id or permission. Pure Python, no
+# SDK.
 ## Check that the three manifests agree, each with its pinned id and only the face's three permissions
 check-manifests:
 	@echo "Checking the manifests against each other..."

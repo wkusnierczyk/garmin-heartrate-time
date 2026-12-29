@@ -74,7 +74,8 @@ the app its bundle's id names. So each manifest's id is pinned, in `PINNED` in
 [`tools/check-manifests.py`](../tools/check-manifests.py), and never changes. `make check-manifests`,
 which is part of `make check` and which `make export` runs before it deletes or builds anything, fails
 when a manifest carries any other id: Lite's and Premium's swapped, one regenerated, or one copied from
-another manifest (#127). These are not the ids in the store listings' links, which the store assigns.
+another manifest (#127). It fails too when an edition's jungle names another edition's manifest, which
+would build the edition under the other's id. These are not the ids in the store listings' links, which the store assigns.
 
 ## The store bundle
 
