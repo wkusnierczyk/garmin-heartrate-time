@@ -869,7 +869,7 @@ included** (§16.4): only the drawing is skipped.
 | Burn-in limits | none | yes | none | none | none |
 
 `onUpdate()` comes far more often than once a minute in always-on on the epix Pro (measured for
-Matrix Time; on Heartrate Time's day 1, about 21 a minute on average and up to 57 by day:
+Matrix Time; on Heartrate Time's day 1, about 21 a minute on average and up to 57 over two hours:
 [Performance](../docs/performance.md)), so the always-on scene is a function of the clock minute
 alone: drawn twice in a minute, it lights the same pixels. `onPartialUpdate()` is not used on any display.
 
