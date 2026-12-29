@@ -521,7 +521,7 @@ ifeq ($(EDITION),dev)
 else
 	@test -n "$(APP_VERSION)" || { echo "No MAJOR.MINOR.PATCH application version found in $(MANIFEST)."; exit 1; }
 	@python3 tools/check-manifests.py >/dev/null || { \
-	  echo "The manifests fail make check-manifests (a permission, an id): run it for the details."; exit 1; }
+	  echo "The manifests fail make check-manifests (a permission, an id, a jungle): run it for the details."; exit 1; }
 	$(require_sdk)
 	$(require_key)
 	$(stamp)
@@ -540,10 +540,13 @@ else
 endif
 
 # The three manifests duplicate the product list, and everything else but the application
-# id and version. Checked rather than generated, as in Matrix Time. Each may declare only the
-# three permissions of DESIGN.md §18, which docs/privacy.md promises (#86); export runs it
-# first, so no bundle is signed with another. Pure Python, no SDK.
-## Check that the three manifests agree, with only the face's three permissions
+# id and version. Checked rather than generated, as in Matrix Time. Each must carry its own
+# application id, pinned in the tool, so that Lite's and Premium's cannot be swapped, nor one
+# regenerated or copied, and each build's jungle must name its own manifest (#127). Each may
+# declare only the three permissions of DESIGN.md §18, which docs/privacy.md promises (#86).
+# export runs it first, so no bundle is signed with another id or permission. Pure Python, no
+# SDK.
+## Check that the three manifests agree, each with its pinned id and only the face's three permissions
 check-manifests:
 	@echo "Checking the manifests against each other..."
 	@python3 tools/check-manifests.py
@@ -606,9 +609,10 @@ test-release:
 # checks the jungles alone, and check-store is the one that builds first.
 # tools/manifest_id.py, the one parser of a manifest's id, and check-dev-leak's bundle names
 # against their ids (#39): an upload publishes to whichever app the id names, so a misnamed
-# bundle must fail. Writes made-up 7-zip bundles, so it needs libarchive's tar: macOS's tar, or
-# bsdtar on Linux (libarchive-tools). No SDK.
-## Test the id checks: the manifest id parser, and bundle names against their ids
+# bundle must fail; and check-manifests' pinned ids (#127) and permissions (#86). Writes
+# made-up 7-zip bundles, so it needs libarchive's tar: macOS's tar, or bsdtar on Linux
+# (libarchive-tools). No SDK.
+## Test the id checks: the manifest id parser, the pinned ids, and bundle names against their ids
 test-checks:
 	@echo "Testing the id checks..."
 	@python3 tools/test-checks.py
