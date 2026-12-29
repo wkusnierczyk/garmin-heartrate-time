@@ -20,8 +20,9 @@ Both editions, Lite 0.1.3 and Premium 0.1.3. Nothing changes on the watch.
 
 ### Added
 
-* A performance page, [`docs/performance.md`](docs/performance.md), with a note on
-  [the face's site](https://wkusnierczyk.github.io/garmin-heartrate-time/): how long the face's
+* A performance page,
+  [`docs/performance.md`](https://github.com/wkusnierczyk/garmin-heartrate-time/blob/main/docs/performance.md),
+  with a note on [the face's site](https://wkusnierczyk.github.io/garmin-heartrate-time/): how long the face's
   updates take, measured over a day on one watch. (#79)
 
 ### Changed
