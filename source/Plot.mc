@@ -22,8 +22,9 @@ import Toybox.Lang;
 // walked SHARE or fewer, as every read after the first does (a few samples every five
 // minutes), shares its update with them, so a plot drawn once a minute is never starved.
 //
-// What one update did is kept in lastAction, lastMs and the counts beside them, and what the
-// buffer cost the face's memory in bufferBytes, for the development build's measurements.
+// What the last call of draw did, how long it took and how many there were (lastAction, lastMs,
+// serial) are kept for the development build's update times (DevView, #79); lastAction, lastBuckets
+// and bufferBytes are read by the tests.
 class Plot {
 
     // What an update did with the plot.
@@ -42,19 +43,13 @@ class Plot {
 
     var lastAction as Number = NONE;
     var lastMs as Number = 0;
-    // Counted up at each update the plot did something in, so that a log can tell a new one.
+    // Counted up at each call of draw, so that DevView can tell a new lastMs from an old one.
     var serial as Number = 0;
-    // How long the last step of the source took, how many samples it walked, how many minutes
-    // the last plot data went over, and how many buckets the last drawing drew.
-    var readMs as Number = 0;
-    var lastWalked as Number = 0;
-    var lastBuilt as Number = 0;
+    // How many buckets the last drawing drew.
     var lastBuckets as Number = 0;
     // What creating the buffer took from the face's memory (System.getSystemStats().usedMemory
     // before and after), or -1 before it was created.
     var bufferBytes as Number = -1;
-    // The texts at the axis's ends when the plot was last drawn, for the same log.
-    var lastEnds as [String, String] = ["", ""];
 
     // The gauge's bottom line's font (#75), and the face that draws its texts and heart
     // (Face.drawTextAt, fillPolygonAt), both set by the face; the face by a weak reference, since
@@ -103,7 +98,7 @@ class Plot {
         _sink = face.weak();
     }
 
-    // The plot data, or null before the first read; for the development build's log.
+    // The plot data, or null before the first read; for the tests.
     function data() as PlotData? {
         return _data;
     }
@@ -121,25 +116,18 @@ class Plot {
         if (due) {
             _lastRead = now;
         }
-        var started = System.getTimer();
         var status = _source.step(now, due, window);
-        lastWalked = _source.walked;
-        if (status != PlotSource.IDLE) {
-            readMs = System.getTimer() - started;
-        }
         var data = _data;
         if (status == PlotSource.DONE || data == null || !data.window.equals(window)) {
             _rebuild = true;
         }
-        var heavy = lastWalked > SHARE;
+        var heavy = _source.walked > SHARE;
         // The source's own work in this update: minutes added or scanned.
-        lastBuilt = _source.built;
-        _bigBuild = lastBuilt > BIG_BUILD;
+        _bigBuild = _source.built > BIG_BUILD;
         if (_rebuild && !heavy) {
             var fresh = _source.plotData(window);
-            if (_source.built > lastBuilt) {
-                lastBuilt = _source.built;
-                _bigBuild = lastBuilt > BIG_BUILD;
+            if (_source.built > BIG_BUILD) {
+                _bigBuild = true;
             }
             if (fresh != null) {
                 _rebuild = false;
@@ -258,10 +246,10 @@ class Plot {
     }
 
     // Draws the plot awake into dc from data (null: the baseline or the base arc alone), the
-    // timeline or the distribution as the settings say, and keeps what it drew for the log; then
-    // the lowest, average and highest heart rate (§11, #48), from the same data, through the
-    // face: shown by the derived settings (always in Lite), and only with a valid minute in the
-    // period, so neither while the plot data is being built nor for an empty history (§13).
+    // timeline or the distribution as the settings say; then the lowest, average and highest heart
+    // rate (§11, #48), from the same data, through the face: shown by the derived settings (always
+    // in Lite), and only with a valid minute in the period, so neither while the plot data is being
+    // built nor for an empty history (§13).
     private function paint(dc as Graphics.Dc, frame as Layout.Frame, settings as Settings, mip as Boolean,
                            font as Graphics.FontType, window as Period.Window, offset as Number, is24Hour as Boolean,
                            data as PlotData?) as Void {
@@ -270,13 +258,11 @@ class Plot {
             dist.data = data;
             dist.awake(dc);
             lastBuckets = dist.drawn;
-            lastEnds = ["", ""];
         } else {
             var p = painter(frame, settings, mip, font, window, offset, is24Hour);
             p.data = data;
             p.awake(dc, frame.gauge);
             lastBuckets = p.drawn;
-            lastEnds = p.ends;
         }
         var ref = _sink;
         var face = (ref != null) ? ref.get() as Face? : null;
