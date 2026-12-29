@@ -27,7 +27,7 @@ Both editions, Lite 0.1.3 and Premium 0.1.3. Nothing changes on the watch.
 
 ### Changed
 
-* Measuring code left over from development is gone from both editions. (#126)
+* Unused measuring code left over from development is gone from both editions. (#126)
 
 ## 0.1.2 -- 2026-12-16
 

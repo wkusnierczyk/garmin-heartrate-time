@@ -1,1 +1,1 @@
-- Internal clean-up: measuring code left over from development is removed. Nothing changes on the watch.
+- Internal clean-up: unused measuring code left over from development is removed. Nothing changes on the watch.
