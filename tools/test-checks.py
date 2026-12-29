@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test the id checks that stand between a bundle and the store (#39).
 
-An upload publishes at once, to whichever app the bundle's id names, so two things are held
+An upload publishes at once, to whichever app the bundle's id names, so these are held
 to their refusals here, as tools/test-release-notes.py holds the release check to its own:
 
   - tools/manifest_id.py, the one parser of a manifest's application id that
@@ -9,6 +9,8 @@ to their refusals here, as tools/test-release-notes.py holds the release check t
     its id in double or single quotes;
   - tools/check-dev-leak.py's bundle names against their ids: a store edition's name must
     carry that edition's tracked id, and any other name fails;
+  - tools/check-manifests.py's pinned ids (#127): the store editions' ids swapped, or one
+    changed or copied, fails;
   - tools/check-manifests.py's permissions (#86): a permission outside the three the privacy
     statement names fails, even when all three manifests declare it.
 
@@ -24,6 +26,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -217,14 +220,17 @@ class Bundles(unittest.TestCase):
         self.assertIn('must hold none of them', done.stdout)
 
 
-class ManifestPermissions(unittest.TestCase):
-    """check-manifests.py on copies of the tracked manifests, run where the copies are."""
+class Manifests(unittest.TestCase):
+    """check-manifests.py on copies of the tracked manifests and jungles, run where the copies are."""
 
     MANIFESTS = ('manifest.xml', 'manifest-premium.xml', 'manifest-dev.xml')
+    JUNGLES = ('lite.jungle', 'premium.jungle', 'dev.jungle')
     LAST = '<iq:uses-permission id="UserProfile"/>'
 
     def check(self, change=lambda text: text, extra=None):
         with tempfile.TemporaryDirectory() as work:
+            for name in self.JUNGLES:
+                shutil.copy(os.path.join(ROOT, name), work)
             for name, text in (extra or {}).items():
                 with open(os.path.join(work, name), 'w', encoding='utf-8') as handle:
                     handle.write(text)
@@ -241,6 +247,27 @@ class ManifestPermissions(unittest.TestCase):
         done = self.check()
         self.assertEqual(done.returncode, 0, done.stdout)
 
+    def assert_not_pinned(self, done, path, found):
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertRegex(done.stdout, rf'FAIL  {re.escape(path)} must carry its pinned application id '
+                                      rf'[0-9a-f-]{{36}}, not {found}\n')
+
+    # Each id is in one manifest only, so replacing it in every text changes that one alone.
+    def test_the_store_editions_ids_swapped_fail(self):
+        done = self.check(lambda text: text.replace(LITE, OTHER).replace(PREMIUM, LITE).replace(OTHER, PREMIUM))
+        self.assert_not_pinned(done, 'manifest.xml', PREMIUM)
+        self.assert_not_pinned(done, 'manifest-premium.xml', LITE)
+        self.assertIn('OK    manifest-dev.xml must carry its pinned application id', done.stdout)
+
+    def test_a_changed_id_fails(self):
+        for path, own in zip(self.MANIFESTS, (LITE, PREMIUM, DEV)):
+            with self.subTest(path):
+                self.assert_not_pinned(self.check(lambda text: text.replace(own, OTHER)), path, OTHER)
+
+    def test_a_copied_id_fails(self):
+        done = self.check(lambda text: text.replace(PREMIUM, LITE))
+        self.assert_not_pinned(done, 'manifest-premium.xml', LITE)
+
     def test_a_fourth_permission_in_every_manifest_fails(self):
         done = self.check(lambda text: text.replace(
             self.LAST, self.LAST + '\n<iq:uses-permission id="Communications"/>'))
@@ -253,6 +280,20 @@ class ManifestPermissions(unittest.TestCase):
         done = self.check(extra={'other.jungle': 'project.manifest = manifest-other.xml\n'})
         self.assertEqual(done.returncode, 1, done.stdout)
         self.assertIn('FAIL  other.jungle names manifest-other.xml', done.stdout)
+
+    # Each manifest keeps its pinned id, but each edition would be built with the other's.
+    def test_the_store_editions_jungles_swapped_fail(self):
+        done = self.check(extra={'lite.jungle': 'project.manifest = manifest-premium.xml\n',
+                                 'premium.jungle': 'project.manifest = manifest.xml\n'})
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  lite.jungle must name manifest.xml alone, not manifest-premium.xml\n', done.stdout)
+        self.assertIn('FAIL  premium.jungle must name manifest-premium.xml alone, not manifest.xml\n', done.stdout)
+        self.assertIn('OK    dev.jungle must name manifest-dev.xml alone\n', done.stdout)
+
+    def test_a_jungle_naming_no_manifest_fails(self):
+        done = self.check(extra={'lite.jungle': '# project.manifest = manifest.xml\n'})
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn('FAIL  lite.jungle must name manifest.xml alone, not none\n', done.stdout)
 
     def test_a_permission_across_lines_is_read(self):
         done = self.check(lambda text: text.replace(
